@@ -157,14 +157,15 @@ fun QoshulApp(engineOverride: AppEngine? = null) {
         androidx.compose.runtime.LaunchedEffect(Unit) {
             val client = az.qoshul.app.core.backend.SupabaseBackend.client
                 ?: return@LaunchedEffect
-            // D-187: sessionStatus axını qərarlaşana qədər gözlə — restart-da
-            // yalançı çıxış YOX (storage asinxron yüklənir).
-            val decided = withTimeoutOrNull(10_000L) {
-                client.auth.sessionStatus.firstOrNull { st ->
-                    st !is io.github.jan.supabase.auth.status.SessionStatus.LoadingFromStorage
+            // D-187: sessionStatus ilk QƏRAR dəyərinə qədər gözlənilir —
+            // restart-da storage asinxron yüklənir, dərhal NotAuthenticated
+            // yalançı çıxış verirdi. Authenticated → signIn (refresh daxil).
+            val decided = kotlinx.coroutines.withTimeoutOrNull(10_000L) {
+                io.github.jan.supabase.auth.status.SessionStatus.Authenticated.let { wanted ->
+                    client.auth.sessionStatus.firstOrNull { st -> st == wanted }
                 }
             }
-            if (decided is io.github.jan.supabase.auth.status.SessionStatus.Authenticated) {
+            if (decided != null) {
                 engine.signIn()
             }
         }

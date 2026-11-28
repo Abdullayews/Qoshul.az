@@ -185,10 +185,10 @@ object SupabaseReader {
         )
     }
 
-    /** D-187: koroutine scope — loadAll çağırılan kontekstdə paralel uşaq job-lar. */
+    /** D-187: paralel uşaq job — loadAll kontekstində. */
     private suspend fun <T> parallel(block: suspend () -> T): kotlinx.coroutines.Deferred<T> =
         kotlinx.coroutines.coroutineScope {
-            kotlinx.coroutines.parallel { block() }
+            kotlinx.coroutines.async { block() }
         }
 
     // ── Tədbirlər ──
