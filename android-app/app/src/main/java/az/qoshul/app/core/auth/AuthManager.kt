@@ -81,8 +81,12 @@ object AuthManager {
             }
         }
 
-    /** App-scope collector — yalnız İLK qərar üçün (sonra özünü dayandırır). */
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    /** App-scope collector — yalnız İLK qərar üçün (sonra özünü dayandırır).
+     *  LAZY: JVM unit testlərində Dispatchers.Main yoxdur — statik init
+     *  partlamasın (yalnız start() çağırılanda yaranır, testlər keçir). */
+    private val scope: CoroutineScope by lazy {
+        CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    }
     private var decideJob: kotlinx.coroutines.Job? = null
 
     /** App start-da BİR dəfə çağırılır (MainActivity). */
