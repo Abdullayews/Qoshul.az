@@ -1,6 +1,8 @@
 package az.qoshul.app.core.backend
 
+import io.github.jan.supabase.auth.auth
 import io.ktor.client.HttpClient
+import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.engine.cio.CIO
 import io.ktor.client.request.header
 import io.ktor.client.request.post
@@ -41,8 +43,10 @@ object GeminiClient {
         val token = SupabaseBackend.client?.auth?.currentAccessTokenOrNull()
             ?: return ""
         val http = HttpClient(CIO) {
-            // CIO default timeout-u qaldırılır (requestTimeoutMillis)
-            this.requestTimeout { TIMEOUT_MS }
+            // D-187: Gemini şəbəkəsi + M4 ara qatı üçün vaxtaşımı
+            install(HttpTimeout) {
+                requestTimeoutMillis = TIMEOUT_MS
+            }
         }
         return try {
             val resp = http.post(BackendConfig.m4Url + "/ai/chat") {

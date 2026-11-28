@@ -188,12 +188,7 @@ object SupabaseReader {
     /** D-187: koroutine scope — loadAll çağırılan kontekstdə paralel uşaq job-lar. */
     private suspend fun <T> async(block: suspend () -> T): kotlinx.coroutines.Deferred<T> =
         kotlinx.coroutines.coroutineScope {
-            val def = kotlinx.coroutines.CompletableDeferred<T>()
-            kotlinx.coroutines.launch {
-                runCatching { block() }.onSuccess { def.complete(it) }
-                    .onFailure { def.completeExceptionally(it) }
-            }
-            def
+            kotlinx.coroutines.async { block() }
         }
 
     // ── Tədbirlər ──
