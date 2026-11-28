@@ -156,6 +156,12 @@ sealed interface SyncEvent {
     data class SetAvatarIntent(val imageKey: String) : SyncEvent
 
     /**
+     * D-187: fn_set_cover — cover (uzun şəkil) açarı. Boş string NULL
+     * yazır (0016 üçvəziyyətli clearing).
+     */
+    data class SetCoverIntent(val imageKey: String) : SyncEvent
+
+    /**
      * D-175: fn_assistant_reply — „Qoşa“ köməkçisinin sualı SERVERƏ gedir;
      * cavab (şablon mətn + [TƏDBİR] JSON) RPC-nin özündən gəlir.
      * Klient tərəfli cavab generatoru silindi.

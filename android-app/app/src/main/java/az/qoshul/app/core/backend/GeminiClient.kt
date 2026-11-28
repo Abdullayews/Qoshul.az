@@ -1,0 +1,82 @@
+package az.qoshul.app.core.backend
+
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.cio.CIO
+import io.ktor.client.request.header
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.isSuccess
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+
+/**
+ * D-187 (sahib direktivi: „sistemdə Gemini API məntiqi əlavə et … keyi
+ * databasedə saxla“): „Qoşa“ köməkçisinin GEMINI yolu.
+ *
+ * Arxitektura: açar KLİENTƏ HEÇ VAXT DÜŞMÜR. Gemini API açarı
+ * `public.ai_api_keys` cədvəlində saxlanılır (0016) və yalnız M4
+ * mikroservisi oxuyur (postgres superuser konteksti; RLS klient
+ * rollarına bağlı). Klient → M4 `POST /m4/ai/chat` (Bearer = Supabase
+ * access token — M4 JWT-ni doğrulayır) → M4 → Gemini API → cavab.
+ *
+ * M4 cavab formatı: {"reply": "cavab mətni"}
+ * Xəta / endpoint yoxdur → boş string (çağıran fallback RPC-yə düşür).
+ */
+object GeminiClient {
+
+    /** M4 çağırışı üçün vaxtaşımı — Gemini şəbəkəsi + M4 ara qatı. */
+    private const val TIMEOUT_MS = 30_000L
+
+    /**
+     * Gemini söhbəti — bir dənə sorğu (stateless; „Qoşa“ konteksti
+     * server tərəfdə qurulmur, hər sual müstəqildir).
+     *
+     * @return cavab mətni; xətada/boşda "" (çağıran fallback işlədir)
+     */
+    suspend fun chat(query: String): String {
+        val token = SupabaseBackend.client?.auth?.currentAccessTokenOrNull()
+            ?: return ""
+        val http = HttpClient(CIO) {
+            // CIO default timeout-u qaldırılır (requestTimeoutMillis)
+            this.requestTimeout { TIMEOUT_MS }
+        }
+        return try {
+            val resp = http.post(BackendConfig.m4Url + "/ai/chat") {
+                header("Authorization", "Bearer $token")
+                header("apikey", BackendConfig.supabaseAnonKey)
+                header("Content-Type", "application/json")
+                setBody(
+                    Json.encodeToString(
+                        kotlinx.serialization.serializer(),
+                        buildJsonObject {
+                            put("query", query)
+                        },
+                    ),
+                )
+            }
+            if (resp.status.isSuccess()) {
+                val el = Json.parseToJsonElement(resp.bodyAsText()).jsonObject
+                (el["reply"] as? JsonPrimitive)?.content ?: ""
+            } else {
+                if (BackendConfig.isConfigured) {
+                    az.qoshul.app.core.safety.Safety.onCaught?.invoke(
+                        "gemini-chat",
+                        IllegalStateException("M4 /ai/chat HTTP ${resp.status.value}"),
+                    )
+                }
+                ""
+            }
+        } catch (t: Throwable) {
+            if (BackendConfig.isConfigured) {
+                az.qoshul.app.core.safety.Safety.onCaught?.invoke("gemini-chat", t)
+            }
+            ""
+        } finally {
+            http.close()
+        }
+    }
+}

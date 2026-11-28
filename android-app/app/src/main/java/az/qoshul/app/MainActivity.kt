@@ -66,6 +66,7 @@ import az.qoshul.app.features.shell.AppShell
 import az.qoshul.app.features.venues.VenueDetailScreen
 import az.qoshul.app.features.xp.XpCardScreen
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.firstOrNull
 
 /**
  * Tək Activity (D-036): bütün UI Compose; naviqasiya öz back-stack
@@ -142,11 +143,25 @@ fun QoshulApp(engineOverride: AppEngine? = null) {
     // D-151: SESSİYA BƏRPASI — restart-dan sonra login qalır (SettingsStorage);
     // serverdən data oxunur (demo data mənbəyi yoxdur). Yalnız istehsal
     // engine-ində (test engineOverride gəlirsə keçilir).
+    //
+    // D-187 (BUG: „proqramı bağladıqda hesabdan çıxış edir“): əvvəl
+    // LaunchedEffect bir dəfə işləyib `isSignedIn()` oxuyurdu. Restart-da
+    // SettingsSessionManager hələ diskdən sessiyanı ASİNXRON yükləyir —
+    // ilk çox millisaniyədə sessionStatus=NotAuthenticated → yalançı
+    // „çıxış“ (AuthScreen). Həll: sessionStatus AXININI izlə — sessiya
+    // diskdən gələnə qədər GÖZLƏ (Loading status), yalnız dəyər
+    // qərarlaşanda qərar ver. refreshFromServer artıq signIn içindədir.
     if (engineOverride == null) {
         androidx.compose.runtime.LaunchedEffect(Unit) {
-            if (az.qoshul.app.core.backend.SupabaseBackend.isSignedIn()) {
-                engine.signIn()
-                engine.refreshFromServer()
+            az.qoshul.app.core.backend.SupabaseBackend.client?.auth?.let { auth ->
+                // D-187: sessionStatus axını — diskdən sessiya gələnə qədər
+                // Loading görünür; NotAuthenticated qərarlaşanda AuthScreen.
+                val status = firstOrNull(auth.sessionStatus) { st ->
+                    st is io.github.jan.supabase.auth.status.SessionStatus.Authenticated
+                }
+                if (status is io.github.jan.supabase.auth.status.SessionStatus.Authenticated) {
+                    engine.signIn() // içində refreshFromServer da var
+                }
             }
         }
     }

@@ -145,6 +145,8 @@ internal fun mapEventImpl(e: SyncEvent): BackendCall? = when (e) {
         "p_interests" to e.interests,
     )
     is SyncEvent.SetAvatarIntent -> rpcCall("fn_set_avatar", "p_image_key" to e.imageKey)
+    // D-187: cover (uzun şəkil) açarı — 0016 fn_set_cover
+    is SyncEvent.SetCoverIntent -> rpcCall("fn_set_cover", "p_image_key" to e.imageKey)
     // D-175: „Qoşa“ cavabı serverdə qurulur (fn_assistant_reply)
     is SyncEvent.AssistantIntent ->
         rpcCall("fn_assistant_reply", "p_query" to e.query)

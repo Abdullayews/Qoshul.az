@@ -109,6 +109,8 @@ class AppEngine(
     // friends_baku); profil redaktə ekranından seçilir; boş → imagePaint
     // default avatar (friends_baku) göstərir
     private var avatarV = ""
+    /** D-187: cover (uzun şəkil) açarı — profil başlığı fonu / kəşf kartı üzü. */
+    private var coverImageKeyV = ""
     private var cityV = ""
     private var statusV = ""
     private var universityV = ""
@@ -267,6 +269,7 @@ class AppEngine(
         profileLoaded = profileLoadedV, syncError = syncErrorV,
         profileName = profileNameV, firstName = firstNameV, lastName = lastNameV,
         avatar = avatarV,
+        coverImageKey = coverImageKeyV,
         city = cityV, status = statusV, university = universityV, workField = workFieldV,
         languages = languagesV, interests = interestsV, goals = goalsV,
         personality = personalityV, availability = availabilityV,
@@ -576,6 +579,8 @@ class AppEngine(
             }
             // D-176: avatar açarı serverdən bərpa (fn_set_avatar orada yazır)
             if (me.avatar.isNotBlank()) avatarV = me.avatar
+            // D-187: cover açarı serverdən bərpa
+            if (me.coverImageKey.isNotBlank()) coverImageKeyV = me.coverImageKey
         }
         // listlər — ServerDataSource mutable konteynerlərinə yazılır
         (dataSource as? ServerDataSource)?.apply {
@@ -800,6 +805,18 @@ class AppEngine(
         emit()
         // D-152: avatar serverdə photo_urls[0] kəimi saxlanılır
         report(SyncEvent.SetAvatarIntent(key))
+    }
+
+    /**
+     * D-187 (sahib direktivi: „userin özünün seçdiyi uzun şəklin … ətrafını
+     * yuvarlaqlaşdır“): COVER (uzun şəkil) seçimi — brend açarlarından.
+     * Serverdə profiles.cover_image_key saxlanılır (0016); kəşf kartının
+     * üz şəkli və profil başlığı bu açardan göstərilir.
+     */
+    fun setCover(key: String) {
+        coverImageKeyV = key
+        emit()
+        report(SyncEvent.SetCoverIntent(key))
     }
 
     /**
@@ -1032,10 +1049,16 @@ class AppEngine(
      * gəlir — fn_record_swipe cavabındakı `matched` bayrağı. Köhnə klient
      * tərəfli `Person` proqnoz sahəsi SİLİNDİ (server avtoriteti, qayda 8).
      *
+     * D-187 (sahib direktivi): „Keç“ → 30 GÜN bu insan görünmür (server
+     * pəncərəsi — fn_read_swipes/fn_match_candidates 0016); „Maraqlanıram“
+     * → kart TAM SİLİNİR (LIKE həmişə qalıcı) və söhbət açılır.
+     *
      * Axın (maraq bildiriləndə): TƏK RPC — fn_record_swipe birbaşa çağırılır
      * (ikili güzgü report() YOX — ikiqat yazma olmazdı). Cavab:
      *  • MATCHED     → optimistic match UI + XP (serverdə onsuz da hazır);
-     *  • NOT_MATCHED → swipe serverdə qeyd olundu, match yoxdur;
+     *  • NOT_MATCHED → swipe serverdə qeyd olundu, match yoxdur — amma
+     *                  kart yenə SİLİNİR və chat AÇILIR (D-187: maraq =
+     *                  söhbət başlanğıcı, qarşılıqlılıq şərt deyil);
      *  • ERROR       → KART GERİ QAYIDIR (swipesV-dən silinir — istifadəçi
      *                  yenidən swipe edə bilər), xəta istifadəçiyə görünür;
      *  • OFFLINE     → server yoxdur (test engine / PLACEHOLDER) — güzgü
@@ -1070,6 +1093,10 @@ class AppEngine(
                 return false
             }
             SwipeOutcome.NOT_MATCHED -> {
+                // D-187: maraq QEYDƏ ALINDI (kart silinir, chat açılır) —
+                // qarşılıqlı match hələ yoxdur, amma söhbət açıqdır
+                lastLikedPersonIdV = personId
+                friendMessagesV.getOrPut(personId) { mutableListOf() }
                 emit()
                 return false
             }
@@ -1079,6 +1106,7 @@ class AppEngine(
                 friendshipsV[personId] = "accepted"
                 friendMessagesV.getOrPut(personId) { mutableListOf() }
                 lastMatchedPersonIdV = personId
+                lastLikedPersonIdV = personId
                 notify(
                     NotifType.MATCH,
                     "Yeni match: ${p.fullName}",
@@ -1104,6 +1132,19 @@ class AppEngine(
 
     /** Server təsdiqli son match (UI dialoq üçün; consume ilə təmizlənir). */
     private var lastMatchedPersonIdV: String? = null
+
+    /**
+     * D-187: son MARAQ bildirilən insan (match OLMASA da) — MatchScreen
+     * swipe animasiyası bitəndə birbaşa söhbətə keçir. Consume ilə təmizlənir.
+     */
+    private var lastLikedPersonIdV: String? = null
+
+    /** D-187: son maraq bildirilən şəxs (match olsun-olmasın) — UI keçidi üçün. */
+    fun consumeLastLiked(): String? {
+        val v = lastLikedPersonIdV
+        lastLikedPersonIdV = null
+        return v
+    }
 
     /**
      * D-176: swipe RPC — fn_record_swipe birbaşa (sinxron, timeout qorumalı).
@@ -1533,6 +1574,21 @@ class AppEngine(
         emit()
     }
 
+    // ═════════════ D-187: maraq bildirilən insanlar (chat siyahısı) ═════════════
+
+    /**
+     * D-187 (sahib direktivi: „maraqlanıram dedikdə onunla chat açılmalıdır
+     * (chat açıldıqda tam o siyahıdan sil ki chatı olan insanı yenidən
+     * görməsin)“): MARAQ BİLDİRİLMİŞ insanlar — kəşf dəstindən silinmiş,
+     * Söhbətlər tabında göstərilir. Match olsun-olmasın: maraq = açıq
+     * söhbət kanalı (LIKE serverdə qalıcıdır — fn_read_swipes həmişə
+     * qaytarır, kart bir daha geri gəlmir).
+     */
+    val likedPeople: List<Person>
+        get() = dataSource.people.filter { p ->
+            swipesV[p.id] == true && !blockedV.contains(p.id)
+        }
+
     // ═════════════════════════ Söhbətlər ═════════════════════════
 
     fun sendEventMessage(eventId: String, text: String) {
@@ -1597,15 +1653,17 @@ class AppEngine(
     // ═════════════════════════ Assistant (server axını, D-175) ═════════════════════════
 
     /**
-     * D-175 (ikinci dalğa): „Qoşa“ köməkçisi — cavab SERVERDƏN gəlir
-     * (fn_assistant_reply RPC). Köhnə klient tərəfli şablon generator
-     * şablon generatoru TAM SİLİNDİ (qayda 8 — məntiq serverdə).
+     * D-175 (ikinci dalğa): „Qoşa“ köməkçisi — cavab SERVERDƏN gəlir.
+     * D-187 (sahib direktivi: „sistemdə Gemini API məntiqi əlavə et“):
+     * BİRİNCİL yol M4 `/ai/chat` Gemini PROKSİDİR (açar ai_api_keys
+     * cədvəlində — klientə heç vaxt düşmür; Gemini API açarı M4-dən
+     * istifadə olunur). M4 cavab verməsə (endpoint yoxdur / xəta),
+     * KÖHNE fn_assistant_reply RPC-yə qayıdış (fallback) — funksionallıq
+     * heç vaxt tam sönük qalmır.
      *
-     * Axın: sual → optimistic „Sən“ mesajı + busy → RPC (scope daxilində)
-     * → cavab gələndə tam mətn bir dəfəyə əlavə olunur (yazı simulyasiyası
-     * YOXDUR — typing yalnız Supabase Realtime kanalı ilə görünür).
-     * Xətada: köməkçi XƏTA KARTI görünür (syncError-a da düşür — Snackbar).
-     * Server konfiqurasiyasızdırsa (PLACEHOLDER/test) dərhal xəta kartı.
+     * Axın: sual → optimistic „Sən“ mesajı + busy → M4 POST /ai/chat
+     * (Bearer = Supabase ANON; M4 JWT-ni doğrulayır) → cavab gələndə
+     * mesaj əlavə olunur. Xətada: fallback RPC → o da alınmadısa xəta kartı.
      */
     fun sendAssistant(text: String) {
         if (text.isBlank() || assistantBusyV) return
@@ -1627,26 +1685,34 @@ class AppEngine(
         }
         assistantJob?.cancel()
         assistantJob = s.launch {
-            // Safety.of bloku non-suspend olduqlarından rpcNow (suspend)
-            // burada birbaşa try/catch ilə çağırılır
-            val reply = try {
-                val call = az.qoshul.app.core.backend.SupabaseSync.mapEvent(
-                    SyncEvent.AssistantIntent(text.trim()),
-                )
-                if (call == null) "" else {
-                    val r = az.qoshul.app.core.backend.SupabaseBackend.rpcNow(call).getOrNull()
-                    // fn_assistant_reply → "cavab mətni" (skalar string)
-                    (r as? kotlinx.serialization.json.JsonPrimitive)?.content ?: ""
-                }
+            // 1) Gemini (M4 /ai/chat) — D-187
+            var reply = try {
+                az.qoshul.app.core.backend.GeminiClient.chat(text.trim())
             } catch (t: Throwable) {
-                az.qoshul.app.core.safety.Safety.onCaught?.invoke("assistant-rpc", t)
+                az.qoshul.app.core.safety.Safety.onCaught?.invoke("assistant-gemini", t)
                 ""
+            }
+            // 2) Fallback: köhnə server RPC (fn_assistant_reply)
+            if (reply.isBlank()) {
+                reply = try {
+                    val call = az.qoshul.app.core.backend.SupabaseSync.mapEvent(
+                        SyncEvent.AssistantIntent(text.trim()),
+                    )
+                    if (call == null) "" else {
+                        val r = az.qoshul.app.core.backend.SupabaseBackend.rpcNow(call).getOrNull()
+                        // fn_assistant_reply → "cavab mətni" (skalar string)
+                        (r as? kotlinx.serialization.json.JsonPrimitive)?.content ?: ""
+                    }
+                } catch (t: Throwable) {
+                    az.qoshul.app.core.safety.Safety.onCaught?.invoke("assistant-rpc", t)
+                    ""
+                }
             }
             if (reply.isBlank()) {
                 assistantErrorV = "Cavab alınmadı — bir azdan yenidən yaz"
                 az.qoshul.app.core.safety.Safety.onCaught?.invoke(
                     "assistant",
-                    IllegalStateException("fn_assistant_reply boş cavab"),
+                    IllegalStateException("Gemini və fallback RPC boş cavab"),
                 )
             } else {
                 assistantMsgsV.add(ChatMessage("Qoşa", reply))
@@ -1730,6 +1796,8 @@ data class AppUiState(
     val lastName: String,
     /** D-112: profil şəkli açarı (imagePaint). */
     val avatar: String,
+    /** D-187: cover (uzun şəkil) açarı — profil başlığı / kəşf kartı üzü. */
+    val coverImageKey: String = "",
     val city: String,
     val status: String,
     val university: String,

@@ -34,6 +34,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.Groups
@@ -225,7 +226,16 @@ private fun ChatList(
     val st by engine.state.collectAsStateWithLifecycle()
     val joinedEvents = st.events.filter { it.id in st.joined }
     val friends = engine.acceptedFriends
+    // D-187 (sahib direktivi): maraq bildirilən insanlar DA söhbət
+    // siyahısındadır — „maraqlanıram“ = chat açılır. Yalnız liked (LIKE)
+    // və hələ DOST OLMAYANLAR göstərilir (acceptedFriends ayrıca var).
+    val likedOnly = engine.likedPeople.filter { p ->
+        // D-187: yalnız LIKE-am, amma hələ dostluq QƏBUL olunmayanlar —
+        // acceptedFriends siyahısında onsuz da görünənləri təkrarlama
+        st.friendships[p.id] != "accepted" && p.id !in st.blocked
+    }
 
+    // matches: liked içində "Match" etiketi ilə görünür
     LazyColumn(
         contentPadding = androidx.compose.foundation.layout.PaddingValues(
             // UI-7 (D-098): 132→24dp — Söhbətlər tabında nav həmişə GİZLİDİR,
@@ -237,16 +247,17 @@ private fun ChatList(
         item { ViewHeading(title = "Söhbətlər", subtitle = "Görüşdən əvvəl tanış olaq.") }
         // D-151 (master-spec bölmə 7): boş vəziyyət estetik EmptyState ilə
         // göstərilir — D-115 ləğvü spec əsasında geri alındı.
-        if (joinedEvents.isEmpty() && friends.isEmpty()) {
+        // D-187: likedOnly də siyahı hesablanır (maraq = söhbət açılıb).
+        if (joinedEvents.isEmpty() && friends.isEmpty() && likedOnly.isEmpty()) {
             item {
                 EmptyState(
                     icon = Icons.Filled.ChatBubbleOutline,
-                    text = "Hələ söhbət yoxdur.\nTədbirə qoşul və ya match et — " +
+                    text = "Hələ söhbət yoxdur.\nTədbirə qoşul və ya maraq bildir — " +
                         "söhbətlər burada açılır.",
                 )
             }
         }
-        if (joinedEvents.isNotEmpty() || friends.isNotEmpty()) {
+        if (joinedEvents.isNotEmpty() || friends.isNotEmpty() || likedOnly.isNotEmpty()) {
             if (joinedEvents.isNotEmpty()) {
                 item {
                     SectionHeading(
@@ -281,6 +292,24 @@ private fun ChatList(
                             imageKey = p.image, title = p.fullName,
                             subtitle = "${p.city} · " +
                                 (if (p.id in st.matches) "Match" else "Dost") + " · Şəxsi",
+                            onClick = { onOpenFriend(p.id) },
+                        )
+                    }
+                }
+            }
+            // D-187 (sahib direktivi: „maraqlanıram dedikdə onunla chat
+            // açılmalıdır“): maraq bildirilən, hələ dost olmayan insanlar.
+            if (likedOnly.isNotEmpty()) {
+                item {
+                    Spacer(Modifier.height(16.dp))
+                    SectionHeading(title = "Maraq bildirdiyin", icon = Icons.Filled.FavoriteBorder)
+                }
+                items(likedOnly, key = { "liked-" + it.id }) { p ->
+                    StaggerIn(0) {
+                        ChatRow(
+                            imageKey = p.image, title = p.fullName,
+                            subtitle = "${p.city} · " +
+                                (if (p.id in st.matches) "Match" else "Maraqlı") + " · Şəxsi",
                             onClick = { onOpenFriend(p.id) },
                         )
                     }

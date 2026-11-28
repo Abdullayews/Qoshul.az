@@ -14,6 +14,7 @@
 //!   GET  /admin/actions
 
 pub mod admin;
+pub mod ai_chat;
 pub mod config;
 pub mod fcm;
 pub mod google_auth;
@@ -97,6 +98,9 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         // D-156: dinamik klient konfiqi — google_web_client_id APK-ya
         // build-time deyil, run-time ötürülür (28444 xətası çözümü).
         .route("/config", get(google_auth::public_config))
+        // D-187 (sahib direktivi: Gemini API məntiqi): „Qoşa“ proksi —
+        // açar ai_api_keys cədvəlində (yalnız M4 oxuyur), JWT qorumalı.
+        .route("/ai/chat", post(ai_chat::ai_chat))
         .with_state(state.clone());
     let protected_routes = Router::new()
         .route("/jobs/reminders/run", post(run_reminders_now))

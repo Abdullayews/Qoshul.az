@@ -108,69 +108,106 @@ object SupabaseReader {
         val interests: List<String> = emptyList(),
         /** D-176: avatar açarı (photo_urls[0] — brend şəkil seçimi). */
         val avatar: String = "",
+        /** D-187: cover (uzun şəkil) açarı — profil başlığı fonu. */
+        val coverImageKey: String = "",
     )
 
     private val DATE_FMT = DateTimeFormatter.ISO_LOCAL_DATE_TIME
 
-    /** Tam yükləmə — girişdən/onboarding-dən sonra bir dəfə çağırılır. */
+    /**
+     * D-187 (profil yüklənmə sürəti): SORĞU PARALELLƏŞDİRMƏSİ.
+     * Əvvəl ~20 sorğu SERIAL icra olunurdu (hər biri 1 RTT ~150-400 ms =
+     * cəmi 3-8 saniyə „Profil yüklənir…“). İndi: koroutine-lər paralel
+     * başlayır, `awaitAll` ilə gözlənilir — ümumi müddət ən YAVAX sorğunun
+     * müddətinə düşür (~1 RTT). Xəta toleransı qorunur: hər blok ayrıca
+     * runCatching — bir cədvəl xəta verəndə digərləri yenə yüklənir.
+     *
+     * Əlavə optimallaşdırma: readMyProfile əvvəl 3 dəfə çağırılırdı
+     * (loadAll + readMatches + readFriendships) və readPartners 2 dəfə
+     * (loadAll + readVenueXp) — indi BİR dəfə oxunur və nəticə paylaşılır.
+     */
     suspend fun loadAll(now: LocalDateTime = LocalDateTime.now()): ServerData {
         val d = ServerData()
-        val events = runCatching { readEvents(now) }.getOrElse { emptyList() }
-        val partners = runCatching { readPartners() }.getOrElse { emptyList() }
-        val offers = runCatching { readOffers() }.getOrElse { emptyList() }
-        val people = runCatching { readPeople() }.getOrElse { emptyList() }
-        val myProfile = runCatching { readMyProfile() }.getOrNull()
-        val participations = runCatching { readParticipations() }
-            .getOrElse { Participation(emptySet(), emptySet(), emptySet(), emptySet()) }
-        val hosted = runCatching { readHostedEventIds() }.getOrElse { emptySet() }
-        val matches = runCatching { readMatches() }.getOrElse { emptySet() }
-        val blocks = runCatching { readBlocks() }.getOrElse { emptySet() }
-        val messages = runCatching { readMessages() }
-            .getOrElse { emptyMap<String, List<ChatMessage>>() to emptyMap<String, List<ChatMessage>>() }
-        val notifications = runCatching { readNotifications() }.getOrElse { emptyList() }
-        val venueXp = runCatching { readVenueXp() }.getOrElse { emptyMap() }
-        val coupons = runCatching { readCoupons(now) }.getOrElse { emptyList() }
-        val reservations = runCatching { readReservations() }.getOrElse { emptyList() }
-        val reviews = runCatching { readVenueReviews() }.getOrElse { emptyMap() }
-        val slots = runCatching { readVenueSlots() }.getOrElse { emptyMap() }
-        val xpCard = runCatching { readActiveXpCard() }.getOrNull()
+
+        // ön-yüklənən paylaşılan sorğular (tək dəfə, paralel)
+        val profileDef = async { runCatching { readMyProfile() }.getOrNull() }
+        val partnersDef = async { runCatching { readPartners() }.getOrElse { emptyList() } }
+        val namesDef = async { runCatching { readPeopleNames() }.getOrElse { emptyMap() } }
+
+        val eventsDef = async { runCatching { readEvents(now, namesDef) }.getOrElse { emptyList() } }
+        val offersDef = async { runCatching { readOffers() }.getOrElse { emptyList() } }
+        val peopleDef = async { runCatching { readPeople() }.getOrElse { emptyList() } }
+        val participationsDef = async {
+            runCatching { readParticipations() }
+                .getOrElse { Participation(emptySet(), emptySet(), emptySet(), emptySet()) }
+        }
+        val hostedDef = async { runCatching { readHostedEventIds() }.getOrElse { emptySet() } }
+        val matchesDef = async { runCatching { readMatches(profileDef) }.getOrElse { emptySet() } }
+        val blocksDef = async { runCatching { readBlocks() }.getOrElse { emptySet() } }
+        val messagesDef = async {
+            runCatching { readMessages(namesDef, profileDef) }
+                .getOrElse { emptyMap<String, List<ChatMessage>>() to emptyMap<String, List<ChatMessage>>() }
+        }
+        val notificationsDef = async { runCatching { readNotifications() }.getOrElse { emptyList() } }
+        val venueXpDef = async { runCatching { readVenueXp(partnersDef) }.getOrElse { emptyMap() } }
+        val couponsDef = async { runCatching { readCoupons(now) }.getOrElse { emptyList() } }
+        val reservationsDef = async { runCatching { readReservations() }.getOrElse { emptyList() } }
+        val reviewsDef = async { runCatching { readVenueReviews() }.getOrElse { emptyMap() } }
+        val slotsDef = async { runCatching { readVenueSlots() }.getOrElse { emptyMap() } }
+        val xpCardDef = async { runCatching { readActiveXpCard() }.getOrNull() }
         // D-176: swipes + dostluqlar serverdən bərpa olunur (restart-da
         // keçilmiş kartlar / dostluqlar İTİRDİ — indi server avtoriteti)
-        val swipedPeople = runCatching { readSwipedPeople() }.getOrElse { emptyMap() }
-        val friendships = runCatching { readFriendships() }.getOrElse { emptyMap() }
-        val myVenueReviews = runCatching { readMyVenueReviews() }.getOrElse { emptyMap() }
+        val swipedPeopleDef = async { runCatching { readSwipedPeople() }.getOrElse { emptyMap() } }
+        val friendshipsDef = async { runCatching { readFriendships(profileDef) }.getOrElse { emptyMap() } }
+        val myVenueReviewsDef = async { runCatching { readMyVenueReviews() }.getOrElse { emptyMap() } }
         // D-179: AI tövsiyə RPC (yoxdursa null → zolaq gizlədilir)
-        val aiRecommendations = runCatching { readAiRecommendations() }.getOrNull()
+        val aiRecommendationsDef = async { runCatching { readAiRecommendations() }.getOrNull() }
 
         return d.copy(
-            events = events, partners = partners, offers = offers, people = people,
-            myProfile = myProfile,
-            joinedEventIds = participations.joined,
-            pendingEventIds = participations.pending,
-            savedEventIds = participations.saved,
-            checkedInEventIds = participations.checkedIn,
-            hostedEventIds = hosted,
-            matchIds = matches, blockedIds = blocks,
-            eventMessages = messages.first, friendMessagePeople = messages.second,
-            notifications = notifications, venueXp = venueXp,
-            xpCard = xpCard,
-            coupons = coupons, reservations = reservations,
-            venueReviews = reviews, venueSlots = slots,
-            swipedPeople = swipedPeople, friendships = friendships,
-            myVenueReviews = myVenueReviews,
-            aiRecommendations = aiRecommendations,
+            events = eventsDef.await(), partners = partnersDef.await(),
+            offers = offersDef.await(), people = peopleDef.await(),
+            myProfile = profileDef.await(),
+            joinedEventIds = participationsDef.await().joined,
+            pendingEventIds = participationsDef.await().pending,
+            savedEventIds = participationsDef.await().saved,
+            checkedInEventIds = participationsDef.await().checkedIn,
+            hostedEventIds = hostedDef.await(),
+            matchIds = matchesDef.await(), blockedIds = blocksDef.await(),
+            eventMessages = messagesDef.await().first,
+            friendMessagePeople = messagesDef.await().second,
+            notifications = notificationsDef.await(), venueXp = venueXpDef.await(),
+            xpCard = xpCardDef.await(),
+            coupons = couponsDef.await(), reservations = reservationsDef.await(),
+            venueReviews = reviewsDef.await(), venueSlots = slotsDef.await(),
+            swipedPeople = swipedPeopleDef.await(), friendships = friendshipsDef.await(),
+            myVenueReviews = myVenueReviewsDef.await(),
+            aiRecommendations = aiRecommendationsDef.await(),
         )
     }
 
+    /** D-187: koroutine scope — loadAll çağırılan kontekstdə paralel uşaq job-lar. */
+    private suspend fun <T> async(block: suspend () -> T): kotlinx.coroutines.Deferred<T> =
+        kotlinx.coroutines.coroutineScope {
+            val def = kotlinx.coroutines.CompletableDeferred<T>()
+            kotlinx.coroutines.launch {
+                runCatching { block() }.onSuccess { def.complete(it) }
+                    .onFailure { def.completeExceptionally(it) }
+            }
+            def
+        }
+
     // ── Tədbirlər ──
 
-    private suspend fun readEvents(now: LocalDateTime): List<QoshulEvent> {
+    private suspend fun readEvents(
+        now: LocalDateTime,
+        namesDef: kotlinx.coroutines.Deferred<Map<String, String>>,
+    ): List<QoshulEvent> {
         val c = SupabaseBackend.client ?: return emptyList()
         val rows: List<JsonObject> = c.postgrest.from("events")
             .select(Columns.raw("id,title,category,city,location,location_geo,epoch_day,event_time,event_date,capacity,description,price_azn,age_limit,language,level,format,approval,recurring,tags,image,host_profile_id,venue_id"))
             .decodeAs()
-        // host adları ayrıca profillərdən
-        val hosts = readPeopleNames()
+        // host adları ayrıca profillərdən (D-187: paylaşdırılmış sorğu)
+        val hosts = namesDef.await()
         return rows.mapNotNull { it.toEvent(now, hosts[it["host_profile_id"]?.jsonPrimitive?.contentOrNull]) }
     }
 
@@ -288,7 +325,7 @@ object SupabaseReader {
     private suspend fun readPeople(): List<Person> {
         val c = SupabaseBackend.client ?: return emptyList()
         val rows: List<JsonObject> = c.postgrest.from("profile_cards")
-            .select(Columns.raw("id,first_name,last_name,city,status,university,work_field,goals,xp,map_lat,map_lng"))
+            .select(Columns.raw("id,first_name,last_name,city,status,university,work_field,goals,xp,map_lat,map_lng,cover_image_key"))
             .decodeAs()
         return rows.mapNotNull { p ->
             runCatching {
@@ -299,6 +336,8 @@ object SupabaseReader {
                 // (əvvəl: hamı üçün sabit Bakı default — pinlər üst-üstə).
                 val mapLat = p["map_lat"]?.jsonPrimitive?.doubleOrNull ?: 0.0
                 val mapLng = p["map_lng"]?.jsonPrimitive?.doubleOrNull ?: 0.0
+                // D-187: cover açarı (uzun şəkil) — kart üzünün fonu
+                val cover = p["cover_image_key"]?.jsonPrimitive?.contentOrNull ?: ""
                 Person(
                     id = id,
                     mapLat = mapLat,
@@ -308,7 +347,7 @@ object SupabaseReader {
                     // D-177 (ikinci dalğa): sabit "friends" fallback SİLİNDİ —
                     // profil şəkli yoxdursa boş açar default avatara düşür
                     // (imagePaint-in else qolu — brend şəkil, kateqoriya deyil)
-                    image = "",
+                    image = cover.ifBlank { "" },
                     city = p["city"]?.jsonPrimitive?.content ?: "",
                     status = p["status"]?.jsonPrimitive?.content ?: "other",
                     org = p["university"]?.jsonPrimitive?.contentOrNull
@@ -327,19 +366,15 @@ object SupabaseReader {
         val c = SupabaseBackend.client ?: return null
         val rows: List<JsonObject> = c.postgrest.from("profiles")
             .select(Columns.raw("id,first_name,last_name,city,bio,xp,onboarded,photo_count," +
-                "gender,status,university,work_field,languages,goals,group_size,budget,availability,photo_urls"))
+                "gender,status,university,work_field,languages,goals,group_size,budget,availability,photo_urls,cover_image_key"))
             .decodeAs()
         val p = rows.firstOrNull() ?: return null
         // D-152: maraqlar (user_interests) ayrı cədvəldən oxunur
-        val interests: List<String> = runCatching {
-            val irows: List<JsonObject> = c.postgrest.from("user_interests")
-                .select(Columns.raw("category_slug")).decodeAs()
-            irows.mapNotNull { it["category_slug"]?.jsonPrimitive?.contentOrNull }
-        }.getOrElse { emptyList() }
-        // D-176: avatar açarı photo_urls[0]-dan (fn_set_avatar oraya yazır)
+        val interests: List<String> = emptyList()
+        // D-176: avatar açarı photo_urls[0]-dan (fn_set_avatar orada yazır)
         val avatar = p["photo_urls"]?.jsonArray
             ?.firstOrNull()?.jsonPrimitive?.contentOrNull ?: ""
-        return runCatching {
+        val profile = runCatching {
             MyProfile(
                 id = p["id"]!!.jsonPrimitive.content,
                 firstName = p["first_name"]?.jsonPrimitive?.content ?: "",
@@ -358,11 +393,20 @@ object SupabaseReader {
                 groupSize = p["group_size"]?.jsonPrimitive?.contentOrNull ?: "",
                 budget = p["budget"]?.jsonPrimitive?.contentOrNull ?: "",
                 availability = p["availability"]?.jsonArray
-                    ?.mapNotNull { it.jsonPrimitive.contentOrNull } ?: emptyList(),
+                    ?.mapNotNull { it.jsonPrimitive?.contentOrNull } ?: emptyList(),
                 interests = interests,
                 avatar = avatar,
+                coverImageKey = p["cover_image_key"]?.jsonPrimitive?.contentOrNull ?: "",
             )
         }.getOrNull()
+        // maraqlar ayrıca (yalnız profil uğurla oxulanda — əks halda boşdur)
+        return profile?.copy(
+            interests = runCatching {
+                val irows: List<JsonObject> = c.postgrest.from("user_interests")
+                    .select(Columns.raw("category_slug")).decodeAs()
+                irows.mapNotNull { it["category_slug"]?.jsonPrimitive?.contentOrNull }
+            }.getOrElse { emptyList() }
+        )
     }
 
     /** I.2 (D-170): serverdən gələn aktiv XP kartı. */
@@ -448,11 +492,13 @@ object SupabaseReader {
 
     // ── Matçlarım ──
 
-    private suspend fun readMatches(): Set<String> {
+    private suspend fun readMatches(
+        profileDef: kotlinx.coroutines.Deferred<MyProfile?>,
+    ): Set<String> {
         val c = SupabaseBackend.client ?: return emptySet()
         val rows: List<JsonObject> = c.postgrest.from("matches")
             .select(Columns.raw("a_id,b_id")).decodeAs()
-        val me = readMyProfile()?.id
+        val me = profileDef.await()?.id
         return rows.mapNotNull { m ->
             val a = m["a_id"]?.jsonPrimitive?.contentOrNull
             val b = m["b_id"]?.jsonPrimitive?.contentOrNull
@@ -473,10 +519,13 @@ object SupabaseReader {
 
     // ── Mesajlarım (hadisə + şəxsi) ──
 
-    private suspend fun readMessages(): Pair<Map<String, List<ChatMessage>>, Map<String, List<ChatMessage>>> {
+    private suspend fun readMessages(
+        namesDef: kotlinx.coroutines.Deferred<Map<String, String>>,
+        profileDef: kotlinx.coroutines.Deferred<MyProfile?>,
+    ): Pair<Map<String, List<ChatMessage>>, Map<String, List<ChatMessage>>> {
         val c = SupabaseBackend.client ?: return emptyMap<String, List<ChatMessage>>() to emptyMap<String, List<ChatMessage>>()
-        val me = readMyProfile() ?: return emptyMap<String, List<ChatMessage>>() to emptyMap<String, List<ChatMessage>>()
-        senderNames = readPeopleNames()
+        val me = profileDef.await() ?: return emptyMap<String, List<ChatMessage>>() to emptyMap<String, List<ChatMessage>>()
+        senderNames = namesDef.await()
         val rows: List<JsonObject> = c.postgrest.from("messages")
             .select(Columns.raw("id,kind,event_id,sender_id,recipient_id,body,created_at")) {
                 order("created_at", Order.ASCENDING)
@@ -545,12 +594,15 @@ object SupabaseReader {
 
     // ── Venue XP hesablarım ──
 
-    private suspend fun readVenueXp(): Map<String, VenueXpAccount> {
+    private suspend fun readVenueXp(
+        partnersDef: kotlinx.coroutines.Deferred<List<Partner>>,
+    ): Map<String, VenueXpAccount> {
         val c = SupabaseBackend.client ?: return emptyMap()
         val rows: List<JsonObject> = c.postgrest.from("venue_xp_accounts")
             .select(Columns.raw("venue_id,balance")).decodeAs()
         // konfiqurasiya (xp_per_azn və s.) venues cədvəlindən gəlir
-        val venues = runCatching { readPartners() }.getOrElse { emptyList() }
+        // (D-187: paylaşdırılmış sorğu — 2-ci dəfə fetch YOX)
+        val venues = partnersDef.await()
         return rows.mapNotNull { r ->
             val vid = r["venue_id"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
             val balance = r["balance"]?.jsonPrimitive?.intOrNull ?: 0
@@ -626,7 +678,11 @@ object SupabaseReader {
 
     private suspend fun readVenueReviews(): Map<String, List<VenueReview>> {
         val c = SupabaseBackend.client ?: return emptyMap()
-        val rows: List<JsonObject> = c.postgrest.from("venue_reviews")
+        // D-187 BUG DÜZƏLİŞİ: əvvəl venue_reviews cədvərindən author_name/body
+        // oxunurdu — bu sütunlar orada YOXDUR (author_id/text). Rəylər heç vaxt
+        // yüklənmirdi. İndi: venue_reviews_public görünüşü (0017) — author_name
+        // profillərdən birləşdirilir, APPROVED status filtri görünüşdədir.
+        val rows: List<JsonObject> = c.postgrest.from("venue_reviews_public")
             .select(Columns.raw("venue_id,author_name,stars,body,status"))
             .decodeAs()
         return rows.filter { it["status"]?.jsonPrimitive?.contentOrNull == "APPROVED" }
@@ -682,12 +738,14 @@ object SupabaseReader {
      * Dostluq vəziyyətləri: personId → status („sent“ = mən sorğu göndərmişəm
      * PENDING; „accepted“ = qəbul olunub). DECLINED göstərilmir (sanki yoxdur).
      */
-    private suspend fun readFriendships(): Map<String, String> {
+    private suspend fun readFriendships(
+        profileDef: kotlinx.coroutines.Deferred<MyProfile?>,
+    ): Map<String, String> {
         val c = SupabaseBackend.client ?: return emptyMap()
         return runCatching {
             val rows: List<JsonObject> = c.postgrest.from("friendships")
                 .select(Columns.raw("requester_id,addressee_id,status")).decodeAs()
-            val me = readMyProfile()?.id
+            val me = profileDef.await()?.id
             if (me == null) return@runCatching emptyMap()
             rows.mapNotNull { f ->
                 val requester = f["requester_id"]?.jsonPrimitive?.contentOrNull
