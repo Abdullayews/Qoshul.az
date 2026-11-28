@@ -18,6 +18,9 @@ import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Columns
 import io.github.jan.supabase.postgrest.query.Order
 import io.github.jan.supabase.postgrest.rpc
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
@@ -186,16 +189,16 @@ object SupabaseReader {
     }
 
     /** D-187: paralel uşaq job — loadAll kontekstində (coroutineScope.async). */
-    private suspend fun <T> fetchDef(block: suspend () -> T): kotlinx.coroutines.Deferred<T> =
-        kotlinx.coroutines.coroutineScope {
-            kotlinx.coroutines.async { block() }
+    private suspend fun <T> fetchDef(block: suspend () -> T): Deferred<T> =
+        coroutineScope {
+            async { block() }
         }
 
     // ── Tədbirlər ──
 
     private suspend fun readEvents(
         now: LocalDateTime,
-        namesDef: kotlinx.coroutines.Deferred<Map<String, String>>,
+        namesDef: Deferred<Map<String, String>>,
     ): List<QoshulEvent> {
         val c = SupabaseBackend.client ?: return emptyList()
         val rows: List<JsonObject> = c.postgrest.from("events")
@@ -488,7 +491,7 @@ object SupabaseReader {
     // ── Matçlarım ──
 
     private suspend fun readMatches(
-        profileDef: kotlinx.coroutines.Deferred<MyProfile?>,
+        profileDef: Deferred<MyProfile?>,
     ): Set<String> {
         val c = SupabaseBackend.client ?: return emptySet()
         val rows: List<JsonObject> = c.postgrest.from("matches")
@@ -515,8 +518,8 @@ object SupabaseReader {
     // ── Mesajlarım (hadisə + şəxsi) ──
 
     private suspend fun readMessages(
-        namesDef: kotlinx.coroutines.Deferred<Map<String, String>>,
-        profileDef: kotlinx.coroutines.Deferred<MyProfile?>,
+        namesDef: Deferred<Map<String, String>>,
+        profileDef: Deferred<MyProfile?>,
     ): Pair<Map<String, List<ChatMessage>>, Map<String, List<ChatMessage>>> {
         val c = SupabaseBackend.client ?: return emptyMap<String, List<ChatMessage>>() to emptyMap<String, List<ChatMessage>>()
         val me = profileDef.await() ?: return emptyMap<String, List<ChatMessage>>() to emptyMap<String, List<ChatMessage>>()
@@ -590,7 +593,7 @@ object SupabaseReader {
     // ── Venue XP hesablarım ──
 
     private suspend fun readVenueXp(
-        partnersDef: kotlinx.coroutines.Deferred<List<Partner>>,
+        partnersDef: Deferred<List<Partner>>,
     ): Map<String, VenueXpAccount> {
         val c = SupabaseBackend.client ?: return emptyMap()
         val rows: List<JsonObject> = c.postgrest.from("venue_xp_accounts")
@@ -734,7 +737,7 @@ object SupabaseReader {
      * PENDING; „accepted“ = qəbul olunub). DECLINED göstərilmir (sanki yoxdur).
      */
     private suspend fun readFriendships(
-        profileDef: kotlinx.coroutines.Deferred<MyProfile?>,
+        profileDef: Deferred<MyProfile?>,
     ): Map<String, String> {
         val c = SupabaseBackend.client ?: return emptyMap()
         return runCatching {

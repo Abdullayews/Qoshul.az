@@ -93,6 +93,15 @@ class AppEngine(
     // — auth/onboarding —
     private var signedInV = false
     private var onboardedV = false
+    /**
+     * D-187 (çıxış bug-ı): restart-da SESSİYA BƏRPASI gedərkən true —
+     * UI AuthScreen əvəzinə loading göstərir. MainActivity LaunchedEffect
+     * sessionStatus qərarına çatanda [sessionRestoreDone] çağırır:
+     * Authenticated → signIn (signedInV=true olur); əks halda false qalır
+     * → AuthScreen düzgün göstərilir. Fresh install-da restore heç
+     * başlamır (LaunchedEffect dərhal NotAuthenticated görür).
+     */
+    private var sessionRestoringV = false
     // C (D-170): onboarded qərarı YALNIZ serverdən gələn profillə verilir.
     // profileLoadedV=false → UI loading göstərir, onboarding AÇILMIR;
     // xəta → syncErrorV + UI retry düyməsi (səssiz udma YOXDUR)
@@ -266,6 +275,7 @@ class AppEngine(
     private fun buildState() = AppUiState(
         version = ++version,
         signedIn = signedInV, onboarded = onboardedV,
+        sessionRestoring = sessionRestoringV,
         profileLoaded = profileLoadedV, syncError = syncErrorV,
         profileName = profileNameV, firstName = firstNameV, lastName = lastNameV,
         avatar = avatarV,
@@ -678,8 +688,32 @@ class AppEngine(
      */
     fun signIn() {
         signedInV = true
+        sessionRestoringV = false
         emit()
         refreshFromServer()
+    }
+
+    /**
+     * D-187 (çıxış bug-ı): restart-da sessiya bərpası BAŞLAYIR — UI loading
+     * göstərir (AuthScreen YOX). MainActivity-dən çağırılır.
+     */
+    fun sessionRestoreStart() {
+        if (!signedInV && !sessionRestoringV) {
+            sessionRestoringV = true
+            emit()
+        }
+    }
+
+    /**
+     * D-187: sessiya bərpası QƏRARA ÇATDI — Authenticated deyilsə loading
+     * qapanır, AuthScreen göstərilir. (Authenticated halında [signIn]
+     * sessionRestoringV=false edir.)
+     */
+    fun sessionRestoreDone() {
+        if (sessionRestoringV && !signedInV) {
+            sessionRestoringV = false
+            emit()
+        }
     }
 
     // D-149: signInDemo() SİLİNDİ — vahid hardcoded demo hesabı (D-050
@@ -688,6 +722,7 @@ class AppEngine(
 
     fun signOut() {
         signedInV = false
+        sessionRestoringV = false
         // C: növbəti girişdə profil yenidən serverdən oxunana qədər loading
         profileLoadedV = false
         syncErrorV = ""
@@ -1787,6 +1822,11 @@ data class AppUiState(
     // auth/onboarding
     val signedIn: Boolean,
     val onboarded: Boolean,
+    /**
+     * D-187 (çıxış bug-ı): restart-da sessiya bərpası gedir — true olanda UI
+     * AuthScreen YOX, loading göstərir (yalançı „çıxış“ flaşının qarşısı).
+     */
+    val sessionRestoring: Boolean = false,
     /** C (D-170): profil serverdən oxunub? false → loading ekranı. */
     val profileLoaded: Boolean = false,
     /** C (D-170): son sync xətası (boş = xəta yoxdur). */
