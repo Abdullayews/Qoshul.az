@@ -66,9 +66,8 @@ import az.qoshul.app.features.shell.AppShell
 import az.qoshul.app.features.venues.VenueDetailScreen
 import az.qoshul.app.features.xp.XpCardScreen
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Tək Activity (D-036): bütün UI Compose; naviqasiya öz back-stack
@@ -155,25 +154,17 @@ fun QoshulApp(engineOverride: AppEngine? = null) {
     // qərarlaşanda qərar ver. refreshFromServer artıq signIn içindədir.
     if (engineOverride == null) {
         androidx.compose.runtime.LaunchedEffect(Unit) {
-            az.qoshul.app.core.backend.SupabaseBackend.client?.auth?.let { auth ->
-                // D-187: sessionStatus axını — diskdən sessiya gələnə qədər
-                // Loading görünür; NotAuthenticated qərarlaşanda AuthScreen.
-                // collect ilk uyğun dəyəri gözləyir (Loading → Authenticated).
-                var signedIn = false
-                auth.sessionStatus.collect { st ->
-                    if (st is io.github.jan.supabase.auth.status.SessionStatus.Authenticated) {
-                        signedIn = true
-                        engine.signIn() // içində refreshFromServer da var
-                        return@collect
-                    }
-                    // NotAuthenticated qərarlaşdı — axını bitir (AuthScreen)
-                    if (st !is io.github.jan.supabase.auth.status.SessionStatus.LoadingFromStorage &&
-                        !signedIn
-                    ) {
-                        kotlinx.coroutines.currentCoroutineContext()
-                            .cancel(kotlinx.coroutines.CancellationException("session_decided"))
-                    }
+            val client = az.qoshul.app.core.backend.SupabaseBackend.client
+                ?: return@LaunchedEffect
+            // D-187: sessionStatus LoadingFromStorage -> qərar gələnə qədər
+            // gözlə — restart-da yalançı çıxış YOX. 10s təhlükəsizlik həddi.
+            val decided = withTimeoutOrNull(10_000L) {
+                client.auth.sessionStatus.firstOrNull { st ->
+                    st !is io.github.jan.supabase.auth.status.SessionStatus.LoadingFromStorage
                 }
+            }
+            if (decided is io.github.jan.supabase.auth.status.SessionStatus.Authenticated) {
+                engine.signIn() // içində refreshFromServer da var
             }
         }
     }
