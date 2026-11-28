@@ -68,8 +68,7 @@ class AuthFlowAuditTest {
         // SignedIn(onboarded=true) → MainShell (ana menyu BİRBAŞA)
         assertTrue(
             "SignedIn(onboarded=true) → MainShell (ana menyu) olmalıdır",
-            Regex("phase\.onboarded\).*\n*.*true -> MainShell", RegexOption.DOT_MATCHES_ALL)
-                .containsMatchIn(m) || m.contains("true -> MainShell"),
+            m.contains("true -> MainShell"),
         )
         val a = src(am)
         assertTrue(
@@ -78,7 +77,7 @@ class AuthFlowAuditTest {
         )
         assertTrue(
             "AuthManager onboarding keşi (restart ani ana menyu) olmalıdır",
-            a.contains("qoshul_auth") && a.contains("cachedOnboarded"),
+            a.contains("Settings()") && a.contains("cachedOnboarded"),
         )
     }
 
@@ -89,10 +88,11 @@ class AuthFlowAuditTest {
             "applyServerData profil gələndə AuthManager.onProfileLoaded çağırmalıdır (server onboarded qərarı)",
             e.contains("AuthManager.onProfileLoaded(it.onboarded)"),
         )
+        // finishOnboarding gövdəsində onProfileLoaded(true) var:
+        val fo = e.indexOf("fun finishOnboarding")
         assertTrue(
             "finishOnboarding → AuthManager.onProfileLoaded(true) (ana menyu ANİ + keş)",
-            Regex("finishOnboarding[\\s\\S]*?AuthManager\.onProfileLoaded\\(true\\)")
-                .containsMatchIn(e),
+            fo >= 0 && e.indexOf("AuthManager.onProfileLoaded(true)", fo) >= 0,
         )
         assertTrue(
             "signOut → AuthManager.resetToSignedOut (çıxışda ana menyu bağlanır)",
