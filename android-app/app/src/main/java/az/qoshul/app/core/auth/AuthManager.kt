@@ -57,14 +57,28 @@ object AuthManager {
     private val stateV = MutableStateFlow(AuthUiState())
     val state: StateFlow<AuthUiState> = stateV
 
-    /** Onboarded keşi (restart ani ana menyu). Android-də default
-     *  SharedPreferences; multiplatform Settings() arqumansızdır. */
-    private val cache = Settings()
+    /**
+     * Onboarded keşi (restart ani ana menyu). Android-də SharedPreferences
+     * (multiplatform-settings-no-arg). LAZY + müdafiəli: JVM unit testlərində
+     * settings-no-arg jar native hissəsi olmadığından sinif inicializatoru
+     * ExceptionInInitializerError verirdi (bütün AuthManager istifadə edən
+     * testlər sınyırdı) — beləliklə class-load təmizdir, xəta halında
+     * yalnız in-memory keş qalır (funksional davranış, restart keşi yox).
+     */
+    private val cache: Settings? by lazy { runCatching { Settings() }.getOrNull() }
+    @Volatile private var memOnboarded: Boolean? = null
     private var cachedOnboarded: Boolean?
-        get() = if (cache.hasKey("onboarded")) cache.getBoolean("onboarded", false) else null
+        get() = memOnboarded ?: cache?.let {
+            runCatching {
+                if (it.hasKey("onboarded")) it.getBoolean("onboarded", false) else null
+            }.getOrNull()
+        }
         set(v) {
-            if (v == true) cache.putBoolean("onboarded", true)
-            else cache.remove("onboarded")
+            memOnboarded = v
+            runCatching {
+                if (v == true) cache?.putBoolean("onboarded", true)
+                else cache?.remove("onboarded")
+            }
         }
 
     /** App-scope collector — yalnız İLK qərar üçün (sonra özünü dayandırır). */
