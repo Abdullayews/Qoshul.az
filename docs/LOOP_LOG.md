@@ -218,3 +218,34 @@ demo seed, ripple, animasiya.
 
 **Verifikasiya**: CI (build + 56 audit testi), serverdə canlı Gemini testi.
 **Açıq qalan**: real cihaz vizual yoxlama (sahib).
+### Metrik qeydi — 2026-11-28 17:56 (avtomatik)
+
+- Release: v0.65.0 · APK 32079726 bayt (30.6 MB)
+- CI (main, 57168b2): success
+- Testlər: 368 unit (o cümlədən 56 audit)
+- Soyuq başlanğıc / login vaxtı: ölçülmədi — real cihaz tələb olunur
+
+
+### Loop 6 yekun tamamlama — 2026-11-28 (CI yaşıl + release)
+
+**CI qırmızıdan yaşıla (5 cəhd, dərslər)**:
+1. `firstOrNull` K2 tip çıxarışı → collect+cancel → sonda `firstOrNull` import
+   ilə düzgün həll; əsl problem: supabase `auth` EXTENSION idi (FQN işləmir)
+2. `kotlinx.coroutines.async` top-level deprecated funksiyaya resolve olunur —
+   extension FQN çağırıla BİLMƏZ; import + `coroutineScope { async {} }`
+3. JVM test adlarında `/` qadağan → `kontur/label` → `kontur label`
+4. Audit testlərdə path: repoDir = android-app/ → `../supabase/`, `../service/`
+5. Köhnə D-183/MapBackend testləri yeni semantikaya uyğunlaşdırıldı
+   (attribution→Ayarlar; bright→liberty)
+
+**Sessiya bərpası (2.0 həll — UI qapısı)**: `sessionRestoring` state +
+`SessionRestoreLoader` — restart-da AuthScreen FLAŞI yox, „Giriş yoxlanılır…"
+loader; qərar gələndə düzgün ekran. MainActivity LaunchedEffect 10s
+təhlükəsizlik həddi ilə sessionStatus gözləyir.
+
+**Davamlılıq**: 0016-ya GRANT SELECT service_role (canlı 42501 dərsi);
+serverdə docker-compose.m4.yml repo versiyası ilə əvəz olundu (supabase_default
+external şəbəkə — M4 yenidən qalxanda da auth DNS işləyir).
+
+**Nəticə**: main 57168b2 CI success → tag v0.65.0 → release
+(Qoshul.az-v0.65.0.apk, 30.6 MB, 368 unit test yaşıl).
