@@ -567,18 +567,20 @@ class DirectivesAuditTest {
 
     @Test
     fun `D-183 attribution xeritede gorunur (OSM kredit)`() {
-        val scr = read("$main/features/map/MapScreen.kt")
+        // D-187 (sahib direktivi: „xəritədə openstreetmap sözünü sil“):
+        // çip xəritədən SİLİNDİ; lisenziya krediti Ayarlar→Haqqında-da
+        // qalır (hüquqi tələb). Bu test indi orada sübut edir.
+        val settings = read("$main/features/settings/SettingsScreen.kt")
         assertTrue(
-            "MAP_ATTRIBUTION çipi xəritədə render olunmalıdır",
-            scr.contains("MAP_ATTRIBUTION"),
+            "OSM krediti Ayarlar→Haqqında-da saxlanılmalıdır",
+            settings.contains("© OpenStreetMap contributors"),
         )
         val canvas = read("$main/features/map/MaplibreCanvas.kt")
         assertTrue(
-            "attribution mətnində „© OpenStreetMap contributors“ olmalıdır",
+            "attribution sabiti („© OpenStreetMap contributors“) qalır — Ayarlar üçün",
             canvas.contains("© OpenStreetMap contributors"),
         )
     }
-
     @Test
     fun `D-183 manifest OpenGL ES 3 elan olunub`() {
         val mf = read("app/src/main/AndroidManifest.xml")
@@ -795,7 +797,7 @@ class DirectivesAuditTest {
 
     @Test
     fun `D-187 like kart siyahisinden qalici silinir ve pass 30 gun penceresindedir`() {
-        val sql = read("supabase/migrations/0016_swipe_window_cover_ai_keys.sql")
+        val sql = read("../supabase/migrations/0016_swipe_window_cover_ai_keys.sql")
         assertTrue("fn_read_swipes 30 günlük PASS pəncərəsi olmalıdır",
             "interval '30 days'" in sql)
         assertTrue("LIKE hərəkətləri həmişə qaytarılır (kart geri gəlmir)",
@@ -804,7 +806,7 @@ class DirectivesAuditTest {
 
     @Test
     fun `D-187 cover sekili serverde saxlanilir ve UIda yumru kunc gosterilir`() {
-        val sql = read("supabase/migrations/0016_swipe_window_cover_ai_keys.sql")
+        val sql = read("../supabase/migrations/0016_swipe_window_cover_ai_keys.sql")
         assertTrue("profiles.cover_image_key sütunu olmalıdır", "cover_image_key" in sql)
         assertTrue("fn_set_cover RPC olmalıdır", "fn_set_cover" in sql)
         val edit = read("app/src/main/java/az/qoshul/app/features/profile/ProfileEditScreen.kt")
@@ -820,7 +822,7 @@ class DirectivesAuditTest {
 
     @Test
     fun `D-187 Gemini acar yalniz DBde, klient M4 proksiden istifade edir`() {
-        val sql = read("supabase/migrations/0016_swipe_window_cover_ai_keys.sql")
+        val sql = read("../supabase/migrations/0016_swipe_window_cover_ai_keys.sql")
         assertTrue("ai_api_keys cədvəli RLS ilə qorunmalıdır",
             "ai_api_keys" in sql && "enable row level security" in sql)
         val gemini = read("app/src/main/java/az/qoshul/app/core/backend/GeminiClient.kt")
@@ -830,7 +832,7 @@ class DirectivesAuditTest {
         val engine = read("app/src/main/java/az/qoshul/app/core/engine/AppEngine.kt")
         assertTrue("sendAssistant GeminiClient-ı çağırır",
             "GeminiClient.chat" in engine)
-        val m4 = read("service/src/ai_chat.rs")
+        val m4 = read("../service/src/ai_chat.rs")
         assertTrue("M4 /ai/chat JWT qorumalıdır", "UNAUTHORIZED" in m4)
         assertTrue("M4 açarı ai_api_keys-dən oxuyur", "ai_api_keys" in m4)
     }

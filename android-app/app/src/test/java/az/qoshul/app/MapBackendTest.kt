@@ -174,20 +174,20 @@ class MapBackendTest {
     }
 
     @Test
-    fun `maplibre fallback bright stilidir (D-170 paritet qalir)`() {
-        // raster-saturation vektor stildə mümkün deyil — bright (ən doyğun
-        // OpenFreeMap stili) D-170-dən qalır; şərhdə D-180 qərarı sənədlidir
+    fun `maplibre fallback liberty stilidir (D-187 OSM Carto pariteti)`() {
+        // D-187 (sahib direktivi: „openstreetmap üçün rəng temasından istifadə
+        // et“): bright → liberty — OSM Carto klassik görünüşü (openstreetmap.org
+        // standart rəng dili). D-180-in saturation qərarı Google backendə aiddir.
         val src = java.io.File(repoDir(), "app/src/main/java/az/qoshul/app/features/map/MaplibreCanvas.kt").readText()
         assertTrue(
-            "MAP_STYLE_URL bright olmalıdır",
-            src.contains("styles/bright"),
+            "MAP_STYLE_URL liberty olmalıdır (OSM Carto)",
+            src.contains("styles/liberty"),
         )
         assertTrue(
-            "D-180 qərarı sənədlənməlidir (raster-saturation imkansızlığı)",
-            src.contains("raster-saturation MÜMKÜN DEYİL"),
+            "D-187 qərarı sənədlənməlidir (OSM rəng teması)",
+            src.contains("OSM Carto"),
         )
     }
-
 
     // ═══ D-180: xəritə pinləri real (yuvarlaqlaşdırılmış) koordinat ═══
 
