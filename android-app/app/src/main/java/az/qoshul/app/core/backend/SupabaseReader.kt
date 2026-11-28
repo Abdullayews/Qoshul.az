@@ -130,38 +130,38 @@ object SupabaseReader {
         val d = ServerData()
 
         // ön-yüklənən paylaşılan sorğular (tək dəfə, paralel)
-        val profileDef = async { runCatching { readMyProfile() }.getOrNull() }
-        val partnersDef = async { runCatching { readPartners() }.getOrElse { emptyList() } }
-        val namesDef = async { runCatching { readPeopleNames() }.getOrElse { emptyMap() } }
+        val profileDef = parallel { runCatching { readMyProfile() }.getOrNull() }
+        val partnersDef = parallel { runCatching { readPartners() }.getOrElse { emptyList() } }
+        val namesDef = parallel { runCatching { readPeopleNames() }.getOrElse { emptyMap() } }
 
-        val eventsDef = async { runCatching { readEvents(now, namesDef) }.getOrElse { emptyList() } }
-        val offersDef = async { runCatching { readOffers() }.getOrElse { emptyList() } }
-        val peopleDef = async { runCatching { readPeople() }.getOrElse { emptyList() } }
-        val participationsDef = async {
+        val eventsDef = parallel { runCatching { readEvents(now, namesDef) }.getOrElse { emptyList() } }
+        val offersDef = parallel { runCatching { readOffers() }.getOrElse { emptyList() } }
+        val peopleDef = parallel { runCatching { readPeople() }.getOrElse { emptyList() } }
+        val participationsDef = parallel {
             runCatching { readParticipations() }
                 .getOrElse { Participation(emptySet(), emptySet(), emptySet(), emptySet()) }
         }
-        val hostedDef = async { runCatching { readHostedEventIds() }.getOrElse { emptySet() } }
-        val matchesDef = async { runCatching { readMatches(profileDef) }.getOrElse { emptySet() } }
-        val blocksDef = async { runCatching { readBlocks() }.getOrElse { emptySet() } }
-        val messagesDef = async {
+        val hostedDef = parallel { runCatching { readHostedEventIds() }.getOrElse { emptySet() } }
+        val matchesDef = parallel { runCatching { readMatches(profileDef) }.getOrElse { emptySet() } }
+        val blocksDef = parallel { runCatching { readBlocks() }.getOrElse { emptySet() } }
+        val messagesDef = parallel {
             runCatching { readMessages(namesDef, profileDef) }
                 .getOrElse { emptyMap<String, List<ChatMessage>>() to emptyMap<String, List<ChatMessage>>() }
         }
-        val notificationsDef = async { runCatching { readNotifications() }.getOrElse { emptyList() } }
-        val venueXpDef = async { runCatching { readVenueXp(partnersDef) }.getOrElse { emptyMap() } }
-        val couponsDef = async { runCatching { readCoupons(now) }.getOrElse { emptyList() } }
-        val reservationsDef = async { runCatching { readReservations() }.getOrElse { emptyList() } }
-        val reviewsDef = async { runCatching { readVenueReviews() }.getOrElse { emptyMap() } }
-        val slotsDef = async { runCatching { readVenueSlots() }.getOrElse { emptyMap() } }
-        val xpCardDef = async { runCatching { readActiveXpCard() }.getOrNull() }
+        val notificationsDef = parallel { runCatching { readNotifications() }.getOrElse { emptyList() } }
+        val venueXpDef = parallel { runCatching { readVenueXp(partnersDef) }.getOrElse { emptyMap() } }
+        val couponsDef = parallel { runCatching { readCoupons(now) }.getOrElse { emptyList() } }
+        val reservationsDef = parallel { runCatching { readReservations() }.getOrElse { emptyList() } }
+        val reviewsDef = parallel { runCatching { readVenueReviews() }.getOrElse { emptyMap() } }
+        val slotsDef = parallel { runCatching { readVenueSlots() }.getOrElse { emptyMap() } }
+        val xpCardDef = parallel { runCatching { readActiveXpCard() }.getOrNull() }
         // D-176: swipes + dostluqlar serverdən bərpa olunur (restart-da
         // keçilmiş kartlar / dostluqlar İTİRDİ — indi server avtoriteti)
-        val swipedPeopleDef = async { runCatching { readSwipedPeople() }.getOrElse { emptyMap() } }
-        val friendshipsDef = async { runCatching { readFriendships(profileDef) }.getOrElse { emptyMap() } }
-        val myVenueReviewsDef = async { runCatching { readMyVenueReviews() }.getOrElse { emptyMap() } }
+        val swipedPeopleDef = parallel { runCatching { readSwipedPeople() }.getOrElse { emptyMap() } }
+        val friendshipsDef = parallel { runCatching { readFriendships(profileDef) }.getOrElse { emptyMap() } }
+        val myVenueReviewsDef = parallel { runCatching { readMyVenueReviews() }.getOrElse { emptyMap() } }
         // D-179: AI tövsiyə RPC (yoxdursa null → zolaq gizlədilir)
-        val aiRecommendationsDef = async { runCatching { readAiRecommendations() }.getOrNull() }
+        val aiRecommendationsDef = parallel { runCatching { readAiRecommendations() }.getOrNull() }
 
         return d.copy(
             events = eventsDef.await(), partners = partnersDef.await(),
@@ -186,9 +186,9 @@ object SupabaseReader {
     }
 
     /** D-187: koroutine scope — loadAll çağırılan kontekstdə paralel uşaq job-lar. */
-    private suspend fun <T> async(block: suspend () -> T): kotlinx.coroutines.Deferred<T> =
+    private suspend fun <T> parallel(block: suspend () -> T): kotlinx.coroutines.Deferred<T> =
         kotlinx.coroutines.coroutineScope {
-            kotlinx.coroutines.async { block() }
+            kotlinx.coroutines.parallel { block() }
         }
 
     // ── Tədbirlər ──

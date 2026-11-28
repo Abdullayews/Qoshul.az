@@ -33,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import az.qoshul.app.core.engine.AppEngine
+import io.github.jan.supabase.auth.auth
 import az.qoshul.app.core.model.EventProposal
 import az.qoshul.app.core.model.Partner
 import az.qoshul.app.core.model.QoshulEvent
@@ -156,15 +157,15 @@ fun QoshulApp(engineOverride: AppEngine? = null) {
         androidx.compose.runtime.LaunchedEffect(Unit) {
             val client = az.qoshul.app.core.backend.SupabaseBackend.client
                 ?: return@LaunchedEffect
-            // D-187: sessionStatus LoadingFromStorage -> qərar gələnə qədər
-            // gözlə — restart-da yalançı çıxış YOX. 10s təhlükəsizlik həddi.
+            // D-187: sessionStatus axını qərarlaşana qədər gözlə — restart-da
+            // yalançı çıxış YOX (storage asinxron yüklənir).
             val decided = withTimeoutOrNull(10_000L) {
                 client.auth.sessionStatus.firstOrNull { st ->
                     st !is io.github.jan.supabase.auth.status.SessionStatus.LoadingFromStorage
                 }
             }
             if (decided is io.github.jan.supabase.auth.status.SessionStatus.Authenticated) {
-                engine.signIn() // içində refreshFromServer da var
+                engine.signIn()
             }
         }
     }
