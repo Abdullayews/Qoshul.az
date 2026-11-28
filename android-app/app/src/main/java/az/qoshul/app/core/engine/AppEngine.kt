@@ -93,15 +93,6 @@ class AppEngine(
     // — auth/onboarding —
     private var signedInV = false
     private var onboardedV = false
-    /**
-     * D-187 (çıxış bug-ı): restart-da SESSİYA BƏRPASI gedərkən true —
-     * UI AuthScreen əvəzinə loading göstərir. MainActivity LaunchedEffect
-     * sessionStatus qərarına çatanda [sessionRestoreDone] çağırır:
-     * Authenticated → signIn (signedInV=true olur); əks halda false qalır
-     * → AuthScreen düzgün göstərilir. Fresh install-da restore heç
-     * başlamır (LaunchedEffect dərhal NotAuthenticated görür).
-     */
-    private var sessionRestoringV = false
     // C (D-170): onboarded qərarı YALNIZ serverdən gələn profillə verilir.
     // profileLoadedV=false → UI loading göstərir, onboarding AÇILMIR;
     // xəta → syncErrorV + UI retry düyməsi (səssiz udma YOXDUR)
@@ -275,7 +266,6 @@ class AppEngine(
     private fun buildState() = AppUiState(
         version = ++version,
         signedIn = signedInV, onboarded = onboardedV,
-        sessionRestoring = sessionRestoringV,
         profileLoaded = profileLoadedV, syncError = syncErrorV,
         profileName = profileNameV, firstName = firstNameV, lastName = lastNameV,
         avatar = avatarV,
@@ -560,6 +550,13 @@ class AppEngine(
         // fn_save_profile insert-on-conflict ilə sətri bərpa edir).
         profileLoadedV = true
         if (d.myProfile != null) syncErrorV = ""
+        // D-188: onboarded qərarı birbaşa AuthManager-ə çatır — UI
+        // loading gözləmir, ana menyu/onboarding dərhal açılır.
+        // Profil NULL = xəta/reys — qərar keşə buraxılır (AuthManager
+        // özü idarə edir: onProfileLoaded yalnız REAL profil gələndə).
+        d.myProfile?.let {
+            az.qoshul.app.core.auth.AuthManager.onProfileLoaded(it.onboarded)
+        }
         // profil — D-152: onboarding sahələri və maraqlar da bərpa olunur
         d.myProfile?.let { me ->
             // A.1 (D-170): server fallback-i YOX — boş gəlirsə boş qalır
@@ -675,45 +672,23 @@ class AppEngine(
                 profileLoadedV = false
                 syncErrorV = it.message?.take(160) ?: "Şəbəkə xətası — yenidən cəhd et"
                 emit()
+                // D-188: profil qərarı gəlmədi — AuthManager keşi qərar
+                // verir (keş varsa ana menyu qalır, yoxsa onboarding retry)
+                az.qoshul.app.core.auth.AuthManager.onProfileLoadFailed()
             }
         }
     }
 
     /**
      * Giriş + D-152: dərhal serverdən data yüklə.
-     * ƏVVƏLKİ BUG: signIn() yalnız signedInV=true edirdi — data heç vaxt
-     * yüklənmirdi, istifadəçi boş ekranlar görürdü („Supabase qoşulmayıb“).
-     * Artıq hər giriş yolu (email/OTP/Google/sessiya-bərpası) avtomatik
-     * refresh alır.
+     * D-188: UI qərarı (ana menyu/onboarding) artıq AuthManager-dədir —
+     * signIn yalnız signedInV=true edir + refresh başladır; profil
+     * gələndə applyServerData AuthManager.onProfileLoaded çağırır.
      */
     fun signIn() {
         signedInV = true
-        sessionRestoringV = false
         emit()
         refreshFromServer()
-    }
-
-    /**
-     * D-187 (çıxış bug-ı): restart-da sessiya bərpası BAŞLAYIR — UI loading
-     * göstərir (AuthScreen YOX). MainActivity-dən çağırılır.
-     */
-    fun sessionRestoreStart() {
-        if (!signedInV && !sessionRestoringV) {
-            sessionRestoringV = true
-            emit()
-        }
-    }
-
-    /**
-     * D-187: sessiya bərpası QƏRARA ÇATDI — Authenticated deyilsə loading
-     * qapanır, AuthScreen göstərilir. (Authenticated halında [signIn]
-     * sessionRestoringV=false edir.)
-     */
-    fun sessionRestoreDone() {
-        if (sessionRestoringV && !signedInV) {
-            sessionRestoringV = false
-            emit()
-        }
     }
 
     // D-149: signInDemo() SİLİNDİ — vahid hardcoded demo hesabı (D-050
@@ -722,12 +697,13 @@ class AppEngine(
 
     fun signOut() {
         signedInV = false
-        sessionRestoringV = false
         // C: növbəti girişdə profil yenidən serverdən oxunana qədər loading
         profileLoadedV = false
         syncErrorV = ""
         onboardedV = false
         emit()
+        // D-188: UI qərarı AuthManager-dədir — çıxışda SignedOut-a qaytar
+        az.qoshul.app.core.auth.AuthManager.resetToSignedOut()
     }
 
     // ═════════════════════════ Onboarding (ROL B) ═════════════════════════
@@ -780,6 +756,9 @@ class AppEngine(
         profileLoadedV = true
         dailyLogin(today)
         emit()
+        // D-188: ana menyu ANİ açılır — AuthManager phase final qərarı
+        // alır (onboarded=true) + keşə yazılır (restart-da da birbaşa)
+        az.qoshul.app.core.auth.AuthManager.onProfileLoaded(true)
         // D-152: onboarded=true serverdə qeyd alınır — restart-dan sonra
         // istifadəçi bir daha onboarding görmür; şəhər/status və s. də
         // bu son paketdə göndərilir (boş olmayanlar).
@@ -1822,11 +1801,6 @@ data class AppUiState(
     // auth/onboarding
     val signedIn: Boolean,
     val onboarded: Boolean,
-    /**
-     * D-187 (çıxış bug-ı): restart-da sessiya bərpası gedir — true olanda UI
-     * AuthScreen YOX, loading göstərir (yalançı „çıxış“ flaşının qarşısı).
-     */
-    val sessionRestoring: Boolean = false,
     /** C (D-170): profil serverdən oxunub? false → loading ekranı. */
     val profileLoaded: Boolean = false,
     /** C (D-170): son sync xətası (boş = xəta yoxdur). */

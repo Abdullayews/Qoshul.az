@@ -55,13 +55,24 @@ class GoogleAuthAuditTest {
             "googleSignIn-də googleAvailable early-return toy-toyum yaradır (D-165)",
             f.contains("if (!SupabaseBackend.googleAvailable) return"),
         )
-        val funStart = f.indexOf("fun googleSignIn")
-        assertTrue("googleSignIn funksiyası tapılmadı", funStart >= 0)
-        val fetchAt = f.indexOf("SupabaseBackend.fetchGoogleConfig()", funStart)
-        val useAt = f.indexOf("BackendConfig.activeGoogleClientId", funStart)
+        // D-188: googleSignIn → AuthManager.signInWithGoogle (vahid axın);
+        // fetchGoogleConfig orada requireClientId daxilində ÇAĞIRILIR və
+        // client ID istifadəsindən ƏVVƏL gəlir (AuthManager-də sübut):
+        val am = src("app/src/main/java/az/qoshul/app/core/auth/AuthManager.kt")
+        val funStart = am.indexOf("private suspend fun requireClientId")
+        assertTrue("AuthManager.requireClientId tapılmadı", funStart >= 0)
+        val fetchAt = am.indexOf("SupabaseBackend.fetchGoogleConfig()", funStart)
+        val useAt = am.indexOf("BackendConfig.activeGoogleClientId", funStart)
         assertTrue(
-            "googleSignIn: fetchGoogleConfig activeGoogleClientId-dən ƏVVƏL çağırılmalıdır",
+            "AuthManager: fetchGoogleConfig activeGoogleClientId-dən ƏVVƏL çağırılmalıdır",
             fetchAt in 0 until useAt,
+        )
+        // AuthScreen-in Google düyməsi bu vahid axını çağırır:
+        val gs = f.indexOf("fun googleSignIn")
+        assertTrue("googleSignIn funksiyası tapılmadı", gs >= 0)
+        assertTrue(
+            "googleSignIn AuthManager.signInWithGoogle çağırmalıdır (D-188 vahid axın)",
+            f.indexOf("az.qoshul.app.core.auth.AuthManager.signInWithGoogle", gs) >= 0,
         )
     }
 

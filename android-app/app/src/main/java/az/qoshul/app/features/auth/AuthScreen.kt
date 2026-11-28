@@ -139,13 +139,17 @@ fun AuthScreen(onSignedIn: () -> Unit, engine: AppEngine? = null) {
                 // yalnız ŞƏBƏKƏ əməliyyatları üçün 15 s tətbiq olunur —
                 // getCredential istifadəçi dialoqudur, öz timeout-u yoxdur)
                 kotlinx.coroutines.withTimeoutOrNull(AUTH_UI_TIMEOUT_MS) {
-                    SupabaseBackend.signInWithGoogle(context, clientId)
+                    // D-188: vahid AuthManager axını — credential + sessiya +
+                    // profil qərarı bir yerdə; engine.signIn() ayrıca lazım deyil
+                    az.qoshul.app.core.auth.AuthManager.signInWithGoogle(context)
                 } ?: run {
                     error = "Giriş vaxtaşımına uğradı. Yenidən cəhd et."
                     busy = false
                     return@launch
                 }
-                engine?.signIn() ?: onSignedIn()
+                // D-188: AuthManager özü phase=SignedIn verir — əlavə
+                // engine.signIn() çağırışına ehtiyac yoxdur (MainActivity
+                // AuthManager.state-i izləyir, profil gələndə ana menyu açılır)
                 busy = false
             } catch (t: Throwable) {
                 busy = false
@@ -201,19 +205,22 @@ fun AuthScreen(onSignedIn: () -> Unit, engine: AppEngine? = null) {
                 when (mode) {
                     AuthMode.UP -> {
                         SupabaseBackend.signUp(email, pass, name.ifBlank { null })
-                        // autoconfirm on → sessiya dərhal açılır
-                        engine?.signIn() ?: onSignedIn()
+                        // autoconfirm on → sessiya dərhal açılır (D-188: AuthManager)
+                        az.qoshul.app.core.auth.AuthManager.onEmailSignedIn()
+                        engine?.signIn()
                     }
                     AuthMode.ENTER -> {
                         SupabaseBackend.signIn(email, pass)
-                        engine?.signIn() ?: onSignedIn()
+                        az.qoshul.app.core.auth.AuthManager.onEmailSignedIn()
+                        engine?.signIn()
                     }
                     AuthMode.CODE -> {
                         if (code.length != 6 || code.toIntOrNull() == null) {
                             error = "Kod 6 rəqəmdən ibarət olmalıdır."
                         } else {
                             SupabaseBackend.verifyOtp(email, code)
-                            engine?.signIn() ?: onSignedIn()
+                            az.qoshul.app.core.auth.AuthManager.onEmailSignedIn()
+                            engine?.signIn()
                         }
                     }
                     AuthMode.FORGOT -> {

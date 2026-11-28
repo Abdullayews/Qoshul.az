@@ -1,0 +1,180 @@
+package az.qoshul.app.core.auth
+
+import android.content.Context
+import az.qoshul.app.core.backend.BackendConfig
+import az.qoshul.app.core.backend.SupabaseBackend
+import com.russhwolf.settings.Settings
+import io.github.jan.supabase.auth.status.SessionStatus
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+
+/**
+ * D-188 (2026-11-28, direktiv: „giriş sistemini tam sıfırdan yarat; „giriş
+ * yoxlanılır“ / „profil yüklənir“ ekranlarını tam sil; Google ilə girişdə
+ * ana menyu direkt gəlsin; mövcud hesab sahibi onboarding suallarını
+ * yenidən GÖRMƏMƏLİDİR“): VAHİD qərar mərkəzi.
+ *
+ * AXIN (loading ekranları YOXDUR):
+ *   app start → disk sessiyası (AuthManager.start, sinxron + collector) →
+ *     sessiya yoxdur → AuthScreen (dərhal)
+ *     sessiya var  → SignedIn(cachedOnboarded):
+ *        cached=true  → ANA MENYU birbaşa (restart, keşdən)
+ *        cached=null  → tematik fon (<1 s, mətn/spinner YOX) → profil
+ *                       gəlir → onboarded=true → ANA MENYU; false → onboarding
+ *
+ * Giriş (Google/email/OTP) → eyni qərar zənciri. Mövcud istifadəçi heç
+ * vaxt onboarding suallarını görmür: onboarding YALNIZ serverdən
+ * onboarded=false gələndə açılır.
+ *
+ * ONBOARDED KEŞİ (restart ani açılışı üçün): Settings("qoshul_auth")-də
+ * saxlanılır; onProfileLoaded(true) yazır, resetToSignedOut təmizləyir.
+ * Keş köhnə olsa (hesab dəyişikliyi) profil gələndə özünü düzəltməyə
+ * davam edir — SignedIn(onboarded) serverdən gələnlə əvəz olunur.
+ *
+ * Google axını rəsmi sənəd pariteti (supabase.com/docs/guides/auth/
+ * social-sign-in/auth-google — Kotlin): raw nonce (UUID) → SHA-256 hex →
+ * Google-a HASHED, Supabase-a RAW; WEB client ID (setServerClientId)
+ * m4 /config-dən dinamik. Xətalar burada UDULMUR — AuthScreen göstərir.
+ */
+object AuthManager {
+
+    /**
+     * UI qərarı. [onboarded]=null → profil qərarı gözlənilir (tematik fon,
+     * loader YOX); true → ana menyu; false → onboarding (yalnız yeni hesab).
+     */
+    sealed interface Phase {
+        data object SignedOut : Phase
+        data class SignedIn(val onboarded: Boolean?) : Phase
+    }
+
+    data class AuthUiState(val phase: Phase? = null)
+
+    private val stateV = MutableStateFlow(AuthUiState())
+    val state: StateFlow<AuthUiState> = stateV
+
+    /** Onboarded keşi (restart ani ana menyu). */
+    private val cache = Settings("qoshul_auth")
+    private var cachedOnboarded: Boolean?
+        get() = if (cache.hasKey("onboarded")) cache.getBoolean("onboarded") else null
+        set(v) {
+            if (v == true) cache.putBoolean("onboarded", true)
+            else cache.remove("onboarded")
+        }
+
+    /** App-scope collector — yalnız İLK qərar üçün (sonra özünü dayandırır). */
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var decideJob: kotlinx.coroutines.Job? = null
+
+    /** App start-da BİR dəfə çağırılır (MainActivity). */
+    fun start() {
+        val client = SupabaseBackend.client
+        if (client == null) {
+            // Konfiqurasiya yoxdur (fork PLACEHOLDER build) → AuthScreen
+            stateV.value = AuthUiState(phase = Phase.SignedOut)
+            return
+        }
+        // (a) DƏRHAL yoxla — diskdən bərpa olunan sessiya adətən hazır olur:
+        //     keş onboarded=true → ANA MENYU birbaşa (heç bir gözləmə yox).
+        val st = client.auth.sessionStatus.value
+        if (st is SessionStatus.Authenticated) {
+            stateV.value = AuthUiState(phase = Phase.SignedIn(cachedOnboarded))
+            return
+        }
+        // (b) Sessiya hələ diskdən yüklənirsə — axını izlə, ilk qərarlı
+        // dəyərdə phase yaz və dayan. Bu pəncərədə (<1 s) UI-da loader YOX:
+        // tematik fon qalır, sonra birbaşa ana menyu / AuthScreen.
+        if (decideJob?.isActive == true) return
+        decideJob = scope.launch {
+            client.auth.sessionStatus.collect { s ->
+                when (s) {
+                    is SessionStatus.Authenticated -> {
+                        stateV.value = AuthUiState(phase = Phase.SignedIn(cachedOnboarded))
+                        decideJob?.cancel()
+                    }
+                    is SessionStatus.NotAuthenticated -> {
+                        stateV.value = AuthUiState(phase = Phase.SignedOut)
+                        decideJob?.cancel()
+                    }
+                    else -> Unit // yükləmə gedişir — gözlə
+                }
+            }
+        }
+    }
+
+    /**
+     * Google girişi — tam axın (credential + IDToken grant + e-poçt
+     * yoxlaması SupabaseBackend-də). Xəta atılır (AuthScreen göstərir);
+     * uğurda phase=SignedIn(cachedOnboarded).
+     */
+    suspend fun signInWithGoogle(context: Context) {
+        SupabaseBackend.signInWithGoogle(context, requireClientId())
+        onSessionOpened()
+    }
+
+    /**
+     * D-188: AuthScreen email/OTP/signup yolları sessiyanı ÖZLƏRİ açır
+     * (SupabaseBackend.signUp/signIn/verifyOtp) — bura yalnız qərar üçün
+     * gəlirlər. Google yolu ilə eyni phase keçidi.
+     */
+    fun onEmailSignedIn() {
+        onSessionOpened()
+    }
+
+    /**
+     * Profil oxundu — AppEngine.applyServerData çağırır. Serverdən gələn
+     * [onboarded] keşi yazır və phase-i final qərarına salır: true → ana
+     * menyu, false → onboarding (yalnız yeni hesab). Mövcud istifadəçi
+     * (onboarded=true) onboarding suallarını heç vaxt görmür.
+     */
+    fun onProfileLoaded(onboarded: Boolean) {
+        if (onboarded) cachedOnboarded = true
+        stateV.value = AuthUiState(phase = Phase.SignedIn(onboarded))
+    }
+
+    /**
+     * Profil oxunmadı (şəbəkə xətası) — engine refresh onFailure çağırır.
+     * Keş onboarded=true olsa ana menyu QALIR (optimist, xəta Snackbar-la
+     * görünür); keş yoxdursa onboarding-ə düşür (istifadəçi xətanı görür,
+     * onboarding özü RPC yoxlaması ilə yenidən cəhd imkanı verir).
+     */
+    fun onProfileLoadFailed() {
+        val cur = stateV.value.phase
+        if (cur is Phase.SignedIn && cur.onboarded == null) {
+            stateV.value = AuthUiState(phase = Phase.SignedIn(false))
+        }
+    }
+
+    /** Çıxış — AuthScreen-ə qaytar; onboarded keşini də təmizlə. */
+    suspend fun signOut(context: Context? = null) {
+        try {
+            SupabaseBackend.signOut(context)
+        } finally {
+            resetToSignedOut()
+        }
+    }
+
+    /** Engine.signOut / uğursuz girişlər üçün — keş təmizliklə birlikdə. */
+    fun resetToSignedOut() {
+        cachedOnboarded = null
+        stateV.value = AuthUiState(phase = Phase.SignedOut)
+    }
+
+    // ── daxili ──
+
+    private fun onSessionOpened() {
+        val authed = SupabaseBackend.client?.auth?.sessionStatus?.value
+            is SessionStatus.Authenticated
+        stateV.value = if (authed) AuthUiState(phase = Phase.SignedIn(cachedOnboarded))
+        else AuthUiState(phase = Phase.SignedOut)
+    }
+
+    private suspend fun requireClientId(): String {
+        SupabaseBackend.fetchGoogleConfig()
+        return BackendConfig.activeGoogleClientId
+            ?: error("Google girişi konfiqurasiya olunmayıb (Web klient ID yoxdur)")
+    }
+}
