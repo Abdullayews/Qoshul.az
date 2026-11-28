@@ -181,7 +181,7 @@ class PaletteContrastTest {
     }
 
     @Test
-    fun `xarite — su ve yasilliq torpaqdan ayrilir (kontur/label 3_1+)`() {
+    fun `xarite — su ve yasilliq torpaqdan ayrilir (kontur label 3_1+)`() {
         val land = c(az.qoshul.app.core.theme.MapPalette.LAND)
         // OSM pale rənglərində ayrılma tünd köməkçi tonlarla sübut olunur:
         assertTrue("su konturu (tünd mavi) torpaqdan ayrılmalı",
