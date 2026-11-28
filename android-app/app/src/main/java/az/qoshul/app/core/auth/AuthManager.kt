@@ -168,8 +168,8 @@ object AuthManager {
     // ── daxili ──
 
     private fun onSessionOpened() {
-        val authed = SupabaseBackend.client?.auth?.sessionStatus?.value
-            is SessionStatus.Authenticated
+        val cur = SupabaseBackend.client?.auth?.sessionStatus?.value
+        val authed = cur is SessionStatus.Authenticated
         stateV.value = if (authed) {
             AuthUiState(phase = Phase.SignedIn(cachedOnboarded))
         } else {
