@@ -66,7 +66,9 @@ import az.qoshul.app.features.shell.AppShell
 import az.qoshul.app.features.venues.VenueDetailScreen
 import az.qoshul.app.features.xp.XpCardScreen
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.cancel
 
 /**
  * Tək Activity (D-036): bütün UI Compose; naviqasiya öz back-stack
@@ -156,11 +158,21 @@ fun QoshulApp(engineOverride: AppEngine? = null) {
             az.qoshul.app.core.backend.SupabaseBackend.client?.auth?.let { auth ->
                 // D-187: sessionStatus axını — diskdən sessiya gələnə qədər
                 // Loading görünür; NotAuthenticated qərarlaşanda AuthScreen.
-                val status = firstOrNull(auth.sessionStatus) { st ->
-                    st is io.github.jan.supabase.auth.status.SessionStatus.Authenticated
-                }
-                if (status is io.github.jan.supabase.auth.status.SessionStatus.Authenticated) {
-                    engine.signIn() // içində refreshFromServer da var
+                // collect ilk uyğun dəyəri gözləyir (Loading → Authenticated).
+                var signedIn = false
+                auth.sessionStatus.collect { st ->
+                    if (st is io.github.jan.supabase.auth.status.SessionStatus.Authenticated) {
+                        signedIn = true
+                        engine.signIn() // içində refreshFromServer da var
+                        return@collect
+                    }
+                    // NotAuthenticated qərarlaşdı — axını bitir (AuthScreen)
+                    if (st !is io.github.jan.supabase.auth.status.SessionStatus.LoadingFromStorage &&
+                        !signedIn
+                    ) {
+                        kotlinx.coroutines.currentCoroutineContext()
+                            .cancel(kotlinx.coroutines.CancellationException("session_decided"))
+                    }
                 }
             }
         }
