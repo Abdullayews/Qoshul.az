@@ -4,6 +4,7 @@ import android.content.Context
 import az.qoshul.app.core.backend.BackendConfig
 import az.qoshul.app.core.backend.SupabaseBackend
 import com.russhwolf.settings.Settings
+import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.status.SessionStatus
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -56,10 +57,11 @@ object AuthManager {
     private val stateV = MutableStateFlow(AuthUiState())
     val state: StateFlow<AuthUiState> = stateV
 
-    /** Onboarded keşi (restart ani ana menyu). */
-    private val cache = Settings("qoshul_auth")
+    /** Onboarded keşi (restart ani ana menyu). Android-də default
+     *  SharedPreferences; multiplatform Settings() arqumansızdır. */
+    private val cache = Settings()
     private var cachedOnboarded: Boolean?
-        get() = if (cache.hasKey("onboarded")) cache.getBoolean("onboarded") else null
+        get() = if (cache.hasKey("onboarded")) cache.getBoolean("onboarded", false) else null
         set(v) {
             if (v == true) cache.putBoolean("onboarded", true)
             else cache.remove("onboarded")
@@ -168,8 +170,11 @@ object AuthManager {
     private fun onSessionOpened() {
         val authed = SupabaseBackend.client?.auth?.sessionStatus?.value
             is SessionStatus.Authenticated
-        stateV.value = if (authed) AuthUiState(phase = Phase.SignedIn(cachedOnboarded))
-        else AuthUiState(phase = Phase.SignedOut)
+        stateV.value = if (authed) {
+            AuthUiState(phase = Phase.SignedIn(cachedOnboarded))
+        } else {
+            AuthUiState(phase = Phase.SignedOut)
+        }
     }
 
     private suspend fun requireClientId(): String {
