@@ -107,6 +107,8 @@ fun imagePaint(key: String): Painter = when (key) {
     "coffee" -> painterResource(R.drawable.coffee)
     "padel" -> painterResource(R.drawable.padel)
     "tech" -> painterResource(R.drawable.tech)
+    // D-187: cover (uzun şəkil) seçimi üçün brend açarı
+    "night_city" -> painterResource(R.drawable.night_city)
     else -> painterResource(R.drawable.friends_baku)
 }
 

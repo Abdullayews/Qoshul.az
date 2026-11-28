@@ -42,6 +42,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -92,8 +93,22 @@ fun MatchScreen(engine: AppEngine, nav: NavState, onOpenChat: (Person) -> Unit =
     var reportFor by remember { mutableStateOf<Person?>(null) }
     var safetyOpen by remember { mutableStateOf(false) }
     var matchDialog by remember { mutableStateOf<Person?>(null) }
+    // D-187: maraq bildirilən (match olmayan) şəxs — animasyondan sonra chatə keç
+    var lastLiked by remember { mutableStateOf<Person?>(null) }
     val st by engine.state.collectAsStateWithLifecycle()
     val candidates = engine.matchCandidates
+
+    // D-187: LIKE (match-siz) → kart uçub getdikdən ~200ms sonra söhbətə keç.
+    // Gecikmə: kartın uçuş animasiyası (D2=250ms tween) bitməsinə IMKAN —
+    // dərhal keçid animasiyanı kəsib lag hissi verirdi. („lag ola biləcək
+    // yerləri diqqətli olaraq yaz“ — sahib direktivi.)
+    LaunchedEffect(lastLiked) {
+        val p = lastLiked ?: return@LaunchedEffect
+        kotlinx.coroutines.delay(260)
+        lastLiked = null
+        nav.pop()
+        onOpenChat(p)
+    }
 
     PushScreenScaffold(
         title = "Tanış ol",
@@ -148,7 +163,17 @@ fun MatchScreen(engine: AppEngine, nav: NavState, onOpenChat: (Person) -> Unit =
                         engine = engine,
                         onSwiped = { interested ->
                             val matched = engine.swipe(top.id, interested)
-                            if (matched) matchDialog = top
+                            if (matched) {
+                                matchDialog = top
+                            } else if (interested) {
+                                // D-187 (sahib direktivi: „maraqlanıram
+                                // dedikdə onunla chat açılmalıdır“): match
+                                // OLMASA DA maraq = söhbət başlanğıcı —
+                                // kart uçuş animasiyası bitəndə birbaşa
+                                // şəxsi söhbətə keç. (Kart siyahıdan
+                                // serverdə qalıcı LIKE ilə silinir.)
+                                lastLiked = top
+                            }
                         },
                         onReport = { reportFor = top },
                     )

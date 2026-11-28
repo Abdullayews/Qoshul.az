@@ -101,6 +101,16 @@ fun QoshulTheme(content: @Composable () -> Unit) {
     // qoyur — bizim təminat yalnız birbaşa mətnlərə çatır.
     androidx.compose.runtime.CompositionLocalProvider(
         androidx.compose.material3.LocalContentColor provides Q.foreground,
+        // D-187 (sahib direktivi: „hər hansısa düyməyə basıldıqda onun
+        // arxasında basılma göstəricisi olmamalıdır, silinməlidir — indi
+        // olduğu ayarı və ya yeri göstərən göstərici nəzərdə tutulmur
+        // burada, digəri“): RIPPLE (basılma halqası) QLOBAL SÖNDÜRÜLÜR.
+        // Custom elementlər onsuz da indication=null idi (D-121 pressable);
+        // Material3 öz düymələri (Button/TextButton/IconButton/dialoqlar)
+        // LocalRippleConfiguration=null ilə ripple ÇİKMİR. Bu, SEÇİM
+        // göstəricilərini (RadioButton, Switch, aktiv tab) LƏĞV ETMİR —
+        // onlar ripple deyil, komponentin öz state vizualıdır.
+        androidx.compose.material3.LocalRippleConfiguration provides null,
     ) {
         MaterialTheme(
             colorScheme = qoshulColors(),

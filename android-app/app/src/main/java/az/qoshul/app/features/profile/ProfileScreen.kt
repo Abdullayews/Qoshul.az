@@ -137,6 +137,22 @@ fun ProfileScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier.fillMaxWidth(),
             ) {
+                // D-187: COVER (uzun şəkil) — sahib direktivi: „userin özünün
+                // seçdiyi uzun şəkil … ətrafını yuvarlaqlaşdır“. Yumru künc
+                // (20dp) ilə göstərilir; seçim redaktə ekranındadır.
+                if (st.coverImageKey.isNotBlank()) {
+                    Image(
+                        painter = imagePaint(st.coverImageKey),
+                        contentDescription = "Profil cover şəkli",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp)
+                            .height(132.dp)
+                            .clip(RoundedCornerShape(20.dp)),
+                    )
+                    Spacer(Modifier.height(14.dp))
+                }
                 Box(
                     Modifier
                         .size(84.dp)

@@ -1,5 +1,6 @@
 package az.qoshul.app.features.profile
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.Image
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.background
@@ -43,6 +44,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import az.qoshul.app.core.data.Taxonomy
 import az.qoshul.app.core.engine.AppEngine
+import az.qoshul.app.core.motion.pressable
 import az.qoshul.app.core.theme.Q
 import az.qoshul.app.core.theme.T
 import az.qoshul.app.core.ui.NavState
@@ -88,6 +90,8 @@ fun ProfileEditScreen(engine: AppEngine, nav: NavState) {
     var first by rememberSaveable { mutableStateOf(st.firstName) }
     var last by rememberSaveable { mutableStateOf(st.lastName) }
     var avatar by rememberSaveable { mutableStateOf(st.avatar) }
+    // D-187: cover (uzun şəkil) seçimi — profil başlığı fonu
+    var cover by rememberSaveable { mutableStateOf(st.coverImageKey) }
     // — profil təfərrüatları (D-184 / 6.4) —
     var langsKnown by rememberSaveable { mutableStateOf(st.languages) }
     var groupSize by rememberSaveable { mutableStateOf(st.groupSize) }
@@ -100,6 +104,8 @@ fun ProfileEditScreen(engine: AppEngine, nav: NavState) {
     var budgetMax by rememberSaveable { mutableStateOf("") }
 
     val avatarOptions = listOf("coffee", "padel", "tech", "friends_baku")
+    // D-187: cover seçimləri — uzun (cover) brend şəkilləri
+    val coverOptions = listOf("night_city", "friends_baku", "coffee", "padel", "tech")
     val canSave = first.isNotBlank()
 
     /** Dil əlavə dialoqu („+“ düyməsi) — dil + səviyyə seçimi. */
@@ -196,6 +202,56 @@ fun ProfileEditScreen(engine: AppEngine, nav: NavState) {
                     }
                 }
             }
+            // ═══ D-187: COVER (uzun şəkil) seçimi ═══
+            // Sahib direktivi: „userin özünün seçdiyi uzun şəkil … ətrafını
+            // yuvarlaqlaşdır“. Profil başlığının fonu — yumru künc ilə
+            // göstərilir (ProfileScreen); kəşf kartının üz şəkli də budur.
+            Spacer(Modifier.height(22.dp))
+            Text("Uzun şəkil (cover)", style = T.label)
+            Spacer(Modifier.height(4.dp))
+            Text(
+                "Profil başlığının fonu — kart üzündə də görünür.",
+                style = T.chipXs.copy(color = Q.mutedFg),
+            )
+            Spacer(Modifier.height(9.dp))
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+            ) {
+                coverOptions.forEach { key ->
+                    val sel = key == cover
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier
+                            .androidxCoverPick(sel) { cover = key },
+                    ) {
+                        Image(
+                            painter = imagePaint(key),
+                            contentDescription = key,
+                            contentScale = ContentScale.Crop,
+                            // D-187: YUMRU KÜNC — uzun şəkil seçimidə
+                            modifier = Modifier
+                                .size(width = 96.dp, height = 64.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .then(
+                                    if (sel) Modifier.border(2.dp, Q.primaryText, RoundedCornerShape(12.dp))
+                                    else Modifier
+                                ),
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            if (sel) "Seçilib" else key.replaceFirstChar { it.uppercase() },
+                            style = T.chipXs.copy(
+                                fontWeight = if (sel) FontWeight.W700 else FontWeight.W500,
+                                color = if (sel) Q.primaryText else Q.mutedFg,
+                            ),
+                        )
+                    }
+                }
+            }
+
             // — ad / soyad —
             Spacer(Modifier.height(10.dp))
             Text("Ad", style = T.label)
@@ -338,6 +394,8 @@ fun ProfileEditScreen(engine: AppEngine, nav: NavState) {
                 onClick = {
                     engine.setProfileFullName(first.trim(), last.trim())
                     engine.setAvatar(avatar)
+                    // D-187: cover seçimi serverə yazılır (fn_set_cover)
+                    engine.setCover(cover)
                     // D-184: qrup ölçüsü — „Heç nə“ → DB NULL (boş string
                     // p_group_size=null kimi ötürülür — server coalesce
                     // saxlayır, amma bizim RPC yeni parametrlə NULL
@@ -472,4 +530,26 @@ private fun Modifier.androidxAvatarPick(
             if (selected) Q.primaryText else Q.border,
             RoundedCornerShape(Q.rLg.dp),
         )
+)
+
+/**
+ * D-187: cover seçim kartı — seçili halda secondary fon + primary kontur;
+ * ripple YOX (D-121 indication=null dili), scale-tap pressable ilə.
+ */
+private fun Modifier.androidxCoverPick(
+    selected: Boolean,
+    onClick: () -> Unit,
+): Modifier = this.then(
+    Modifier
+        .background(
+            if (selected) Q.secondary else Q.card,
+            RoundedCornerShape(Q.rLg.dp),
+        )
+        .border(
+            if (selected) 1.2.dp else 1.dp,
+            if (selected) Q.primaryText else Q.border,
+            RoundedCornerShape(Q.rLg.dp),
+        )
+        .padding(6.dp)
+        .pressable(onClick = onClick)
 )

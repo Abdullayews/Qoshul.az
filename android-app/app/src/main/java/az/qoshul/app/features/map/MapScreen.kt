@@ -592,24 +592,10 @@ fun MapScreen(engine: AppEngine, nav: NavState, focus: MapFocusState) {
             }
         }
 
-        // — D-183 (P1 §2 attribution tələbi): OSM/OpenFreeMap kredit
-        // sətri — xəritə İSTİFADƏ OLUNDUQDA görünməlidir (lisenziya
-        // tələbi: „© OpenStreetMap contributors“ + provayder). Aşağı-sol
-        // küncdə kiçik çip; pin kartı açılanda gizlənir (üst-üstə düşmə
-        // yoxdur). D-117 SDK overlay-i (iⓘ) ləğv edildiyindən attribution
-        // burada, bizim çipdə göstərilir — hər iki backend üçün.
-        if (selected == null) {
-            Text(
-                MAP_ATTRIBUTION,
-                style = T.metaSm,
-                color = Q.mutedFg,
-                maxLines = 1,
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .navigationBarsPadding()
-                    .padding(start = 10.dp, bottom = 76.dp),
-            )
-        }
+        // — D-187 (sahib direktivi: „xəritədə openstreetmap sözünü sil“):
+        // attribution çipi xəritə ÜZƏRİNDƏ GÖSTƏRİLMİR. Lisenziya krediti
+        // („© OpenStreetMap contributors“) Ayarlar→Haqqında bölməsində
+        // qalır (SettingsScreen D-117/D-183 — hüquqi tələb qorunur).
 
         // — seçilmiş pinin alt kartı (D-025 səth #3) —
         // D-053 fix: kart nav pill-in arxasında qalırdı — „Ətraflı“/„Rezerv et“

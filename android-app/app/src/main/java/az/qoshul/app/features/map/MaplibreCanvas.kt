@@ -60,21 +60,26 @@ import kotlinx.serialization.json.put
 /** Liberty stilinin qlif şrifti (initial hərflər üçün). */
 private const val STYLE_TEXT_FONT = "Noto Sans Regular"
 
-/** D-048: OpenFreeMap „bright“ vektor stili — pulsuz, açarsız. */
-// F.2 (D-170, direktiv: „rəng kontrastını artır“): liberty → bright —
-// yollar ağ-sarı, su canlı göy, yaşıllıq doyğun.
-// D-180 (direktiv: „kontrastı 80% artır“): +80% saturation Google
-// backenddə stil JSON-na tətbiq olunur (GoogleMapCanvas — istehsal APK
-// əsas backendi). Burada (fallback) raster-saturation MÜMKÜN DEYİL —
-// bright VEKTOR stildir və OpenFreeMap-in ən doyğun stilidir; uzaq
-// stil JSON-u runtime-da transformasiya edilmir (offline riski).
-// D-183 (P1 §5.3): URL artıq BuildConfig.MAP_STYLE_URL-dan gəlir —
-// tək konfiqurasiya dəyəri (local.properties → env CI → default
-// OpenFreeMap bright). Burada yalnız DEFAULT qalır (BuildConfig
-// ilə eynidir — bir mənbək prinsipi pozulmasın deyə istinad).
-private const val MAP_STYLE_URL = "https://tiles.openfreemap.org/styles/bright"
+/**
+ * D-048: OpenFreeMap vektor stili — pulsuz, açarsız.
+ * F.2 (D-170): bright — yollar ağ-sarı, su canlı göy, yaşıllıq doyğun.
+ * D-183 (P1 §5.3): URL BuildConfig.MAP_STYLE_URL-dan gəlir.
+ * D-187 (sahib direktivi: „xəritədə openstreetmap sözünü sil … openstreetmap
+ * üçün rəng temasından istifadə et“): DEFAULT stil liberty — OpenFreeMap-in
+ * OSM Carto klassik görünüşünə ən yaxın stili (OpenStreetMap.org saytının
+ * standart rəng dili: açıq bej torpaq, mavi su, yaşıl yaşıllıq, sarı
+ * magistral yollar). „OpenStreetMap“ SÖZÜ xəritə üzərində GÖRÜNMÜR (çip
+ * silindi, bax D-187 MapScreen; lisenziya krediti Ayarlar→Haqqında-da
+ * qalır — hüquqi tələb qorunur).
+ */
+private const val MAP_STYLE_URL = "https://tiles.openfreemap.org/styles/liberty"
 
-/** D-183 (P1 §5.2): xəritə attribution mətni — OSM + provayder. */
+/**
+ * D-183 (P1 §5.2): xəritə attribution mətni — OSM + provayder.
+ * D-187: xəritə ÜZƏRİNDƏ GÖSTƏRİLMİR (sahib direktivi: „xəritədə
+ * openstreetmap sözünü sil“). Sabit yalnız Ayarlar→Haqqında üçün saxlanılır
+ * (SettingsScreen D-117 bölməsi — lisenziya krediti tələbi).
+ */
 internal const val MAP_ATTRIBUTION =
     "© OpenStreetMap contributors · OpenFreeMap"
 

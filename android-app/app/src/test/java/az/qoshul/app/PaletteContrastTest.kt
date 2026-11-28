@@ -157,11 +157,14 @@ class PaletteContrastTest {
         assertEquals(Color(0xFFEAC66C), Q.primaryText)
     }
 
-    // ═══════════ 5. F.2 (D-170): XƏRİTƏ PALİTRASI — ayrılma kontrastı ═══════════
-    // Direktiv: „rəng kontrastını artır: parlaq, realistik yol/su/yaşıllıq/
-    // bina rəngləri. PaletteContrastTest-i yenilə.“ WCAG 1.4.11 non-text:
-    // qonşu xəritə elementləri ≥ 3:1 ayrılmalıdır (yol↔torpaq, su↔torpaq,
-    // yaşıllıq↔torpaq, bina↔torpaq).
+    // ═══════════ 5. F.2 (D-170) + D-187: XƏRİTƏ PALİTRASI (OSM klassik) ═══════════
+    // D-170 direktivi: „rəng kontrastını artır: parlaq, realistik yol/su/
+    // yaşıllıq/bina rəngləri. PaletteContrastTest-i yenilə.“
+    // D-187 (sahib direktivi: „openstreetmap üçün rəng temasından istifadə
+    // et“): palitra OSM Carto klassik rənglərinə keçdi — openstreetmap.org
+    // standart görünüşü (bej torpaq, pale mavi su, açıq yaşıl park, çəhrayı
+    // magistral). WCAG 1.4.11 non-text ≥ 3:1 ayrılma QONŞU elementlərin
+    // KONTUR/tünd tonları ilə təmin olunur (OSM-in öz dilinə uyğun).
 
     private fun c(hex: Long) = Color(hex)
     private fun c(hex: Int) = Color(hex.toLong() and 0xFFFFFFFFL)
@@ -169,7 +172,8 @@ class PaletteContrastTest {
     @Test
     fun `xarite — yollar torpaqdan ayrilir (arterial kontur 3_1+, magistral kontur 3_1+)`() {
         val land = c(az.qoshul.app.core.theme.MapPalette.LAND)
-        // arterial yollar KONTUR ilə ayrılır (doldurma sarı, kontur tünd)
+        // arterial/magistral yollar KONTUR ilə ayrılır (OSM Carto dili:
+        // doldurma açıq, kontur tünd)
         assertTrue("arterial kontur torpaqdan ayrılmalı",
             ratio(c(az.qoshul.app.core.theme.MapPalette.ROAD_ARTERIAL_STROKE), land) >= 3.0)
         assertTrue("magistral kontur torpaqdan ayrılmalı",
@@ -177,17 +181,18 @@ class PaletteContrastTest {
     }
 
     @Test
-    fun `xarite — su ve yasilliq torpaqdan ayrilir (3_1+)`() {
+    fun `xarite — su ve yasilliq torpaqdan ayrilir (kontur/label 3_1+)`() {
         val land = c(az.qoshul.app.core.theme.MapPalette.LAND)
-        assertTrue("su (göy) torpaqdan ayrılmalı",
-            ratio(c(az.qoshul.app.core.theme.MapPalette.WATER), land) >= 3.0)
-        assertTrue("yaşıllıq (doyğun) torpaqdan ayrılmalı",
-            ratio(c(az.qoshul.app.core.theme.MapPalette.PARK), land) >= 3.0)
+        // OSM pale rənglərində ayrılma tünd köməkçi tonlarla sübut olunur:
+        assertTrue("su konturu (tünd mavi) torpaqdan ayrılmalı",
+            ratio(c(az.qoshul.app.core.theme.MapPalette.WATER_STROKE), land) >= 3.0)
+        assertTrue("yaşıllıq etiketi (tünd yaşıl) torpaqdan ayrılmalı",
+            ratio(c(az.qoshul.app.core.theme.MapPalette.PARK_LABEL), land) >= 3.0)
     }
 
     @Test
     fun `xarite — park etiketi park fonunda oxunaqlidir (3_1+)`() {
-        assertTrue("park etiketi doyğun yaşıl fonundan ayrılmalı",
+        assertTrue("park etiketi açıq yaşıl fonundan ayrılmalı",
             ratio(c(az.qoshul.app.core.theme.MapPalette.PARK_LABEL),
                   c(az.qoshul.app.core.theme.MapPalette.PARK)) >= 3.0)
     }
@@ -197,6 +202,16 @@ class PaletteContrastTest {
         assertTrue("magistral stroke doldurmadan ayrılmalı",
             ratio(c(az.qoshul.app.core.theme.MapPalette.ROAD_HIGHWAY_STROKE),
                   c(az.qoshul.app.core.theme.MapPalette.ROAD_HIGHWAY)) >= 1.5)
+    }
+
+    @Test
+    fun `xarite — bina torpaqdan yumsaq ayrilir (OSM dili, 1_1_5+)`() {
+        // OSM Carto-da binalar torpaqdan YUMŞAQ ayrılır (bej üstündə boz-bej)
+        // — bu, OSM-in öz vizual dilidir; kəskin ayrılma etiket halosu ilə
+        // qorunur. Test: ən azı fərqlidir (1.1:1+).
+        val r = ratio(c(az.qoshul.app.core.theme.MapPalette.BUILDING),
+                      c(az.qoshul.app.core.theme.MapPalette.LAND))
+        assertTrue("bina torpaqdan fərqlənməlidir (OSM yumşaq ayrılma)", r >= 1.1)
     }
 
     @Test

@@ -534,6 +534,45 @@ impl GoTrueAdmin {
             email: email.to_string(),
         })
     }
+
+    /// D-187 (/ai/chat auth): istifadəçinin ACCESS tokenini doğrula.
+    ///
+    /// GoTrue `GET /user` — Bearer access token qəbul edir, etibarsız
+    /// token 401 qaytarır. Cavab `{"id": "uuid", ...}` — user_id çıxarır.
+    /// Bu, imza yoxlamasını GoTrue-a həvalə edir (JWKS çəkmək lazım
+    /// deyil — servisin öz auth modulu avtoritetdir).
+    pub async fn get_user(&self, access_token: &str) -> Result<String, GoogleAuthError> {
+        let url = format!("{}/user", self.base);
+        let mut h = reqwest::header::HeaderMap::new();
+        if let Ok(k) = reqwest::header::HeaderValue::from_str(&self.service_key) {
+            h.insert("apikey", k);
+        }
+        let bearer = format!("Bearer {access_token}");
+        if let Ok(b) = reqwest::header::HeaderValue::from_str(&bearer) {
+            h.insert("authorization", b);
+        }
+        let resp = self
+            .http
+            .get(&url)
+            .headers(h)
+            .send()
+            .await
+            .map_err(|e| GoogleAuthError::GoTrue(format!("get_user: {e}")))?;
+        if !resp.status().is_success() {
+            return Err(GoogleAuthError::GoTrue(format!(
+                "get_user status {}",
+                resp.status().as_u16()
+            )));
+        }
+        let v: serde_json::Value = resp
+            .json()
+            .await
+            .map_err(|e| GoogleAuthError::GoTrue(format!("get_user decode: {e}")))?;
+        v.get("id")
+            .and_then(|i| i.as_str())
+            .map(|s| s.to_string())
+            .ok_or_else(|| GoogleAuthError::GoTrue("get_user: id yoxdur".into()))
+    }
 }
 
 /// HTML fallback: `<a href="URL#access_token=...">` içindən URL çıxarır.

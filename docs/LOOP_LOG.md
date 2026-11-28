@@ -172,3 +172,49 @@ lazım deyil — bu loopun dəyəri mənfi nəticənin sənədləşməsidir
 - Testlər: 360 unit (o cümlədən 49 audit)
 - Soyuq başlanğıc / login vaxtı: ölçülmədi — real cihaz tələb olunur
 
+
+## Loop 6 — 2026-11-28 (D-187, v0.65.0)
+
+**Məqsəd**: Sahib direktiv paketi — profil sürəti, kəşf/çat məntiqi, cover
+şəkli, sessiya bərpası, xəritə (OSM teması + attribution), DB save, Gemini AI,
+demo seed, ripple, animasiya.
+
+**Server (0012-0017 miqrasiyaları + deploy)**:
+- 0012-0015 TƏTBİQ OLUNDU (bunlar repo-da idi, amma serverdə YOXDU —
+  „userin etdikləri save olunmur“ şikayətinin KÖK SƏBƏBİ)
+- 0016: fn_read_swipes 30 günlük PASS pəncərəsi (LIKE həmişə qalıcı);
+  fn_match_candidates eyni pəncərə; profiles.cover_image_key + fn_set_cover;
+  ai_api_keys cədvəli (RLS, yalnız service_role SELECT)
+- 0017: demo seed — 8 restoran, 10 endirim, 8 demo profil (auth.users FK),
+  5 tədbir, 280 rezerv slotu, 7 APPROVED rəy; venue_reviews_public görünüşü
+  (klient rəy oxu BUG-ı düzəldildi — author_name/body sütunları yox idi)
+- Gemini açar ai_api_keys-də saxlanılır (klientə düşmür)
+
+**M4 (Rust)**:
+- YENİ: /ai/chat Gemini proksi — JWT qorumalı (GoTrue /user), açar DB-dən,
+  model fallback zənciri (gemini-flash-lite-latest → flash-latest → gemma),
+  Qoşa sistem promptu + [TƏDBİR] JSON kontraktı. Canlı test: uğurlu cavab.
+- GoTrueAdmin.get_user (D-187), M4 supabase_default şəbəkəsinə qoşuldu
+- Deploy: docker build + force-recreate + network connect
+
+**Klient (Android)**:
+- SupabaseReader.loadAll PARALEL (async/Deferred; 20+ serial sorğu → paralel;
+  readMyProfile 3→1, readPartners 2→1) — profil yüklənmə sürəti
+- MainActivity: sessionStatus axını ilə sessiya bərpası (restart-da yalançı
+  çıxış bug-ı — storage asinxron yüklənirdi)
+- AppEngine: likedPeople, setCover, consumeLastLiked; swipe NOT_MATCHED-də
+  də chat açılır (maraq = söhbət başlanğıcı, qarşılıqlılıq şərt deyil)
+- MatchScreen: LIKE → kart animasiyası bitəndə (260ms) birbaşa chatə keç
+- ChatsScreen: „Maraq bildirdiyin“ bölməsi
+- ProfileEdit: cover (uzun şəkil) seçimi — 5 brend şəkli, yumru künc önizləmə;
+  ProfileScreen: cover başlıq fonu RoundedCornerShape(20.dp)
+- night_city.webp — yeni brend cover şəkli (gecə şəhər silueti)
+- MaplibreCanvas: bright → liberty (OSM Carto klassik görünüş)
+- MapScreen: attribution çipi SİLİNDİ (kredit Ayarlar→Haqqında-da qalır)
+- MapPalette: OSM rəngləri (torpaq #F2EFE9, su #AAD3DF, park #C8FACC,
+  magistral #E892A2); PaletteContrastTest yeniləndi (kontur 3:1)
+- Theme: LocalRippleConfiguration=null — Material düymələrində ripple SÖNDÜ
+- GeminiClient: M4 /ai/chat klient; sendAssistant Gemini → fallback RPC
+
+**Verifikasiya**: CI (build + 56 audit testi), serverdə canlı Gemini testi.
+**Açıq qalan**: real cihaz vizual yoxlama (sahib).

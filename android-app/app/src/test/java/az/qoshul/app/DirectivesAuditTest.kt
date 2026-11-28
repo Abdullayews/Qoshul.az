@@ -791,4 +791,92 @@ class DirectivesAuditTest {
         )
     }
 
+    // ═══════════ D-187 (Loop 6): kəşf/cover/Gemini/ripple/xəritə paketi ═══════════
+
+    @Test
+    fun `D-187 like kart siyahisinden qalici silinir ve pass 30 gun penceresindedir`() {
+        val sql = read("supabase/migrations/0016_swipe_window_cover_ai_keys.sql")
+        assertTrue("fn_read_swipes 30 günlük PASS pəncərəsi olmalıdır",
+            "interval '30 days'" in sql)
+        assertTrue("LIKE hərəkətləri həmişə qaytarılır (kart geri gəlmir)",
+            "s.action = 'LIKE'" in sql)
+    }
+
+    @Test
+    fun `D-187 cover sekili serverde saxlanilir ve UIda yumru kunc gosterilir`() {
+        val sql = read("supabase/migrations/0016_swipe_window_cover_ai_keys.sql")
+        assertTrue("profiles.cover_image_key sütunu olmalıdır", "cover_image_key" in sql)
+        assertTrue("fn_set_cover RPC olmalıdır", "fn_set_cover" in sql)
+        val edit = read("app/src/main/java/az/qoshul/app/features/profile/ProfileEditScreen.kt")
+        assertTrue("redaktə ekranında cover seçimi olmalıdır",
+            "Uzun şəkil (cover)" in edit && "androidxCoverPick" in edit)
+        val profile = read("app/src/main/java/az/qoshul/app/features/profile/ProfileScreen.kt")
+        assertTrue("profil başlığında cover yumru künc ilə göstərilir",
+            "coverImageKey" in profile && "RoundedCornerShape(20.dp)" in profile)
+        val engine = read("app/src/main/java/az/qoshul/app/core/engine/AppEngine.kt")
+        assertTrue("engine setCover + SetCoverIntent göndərir",
+            "fun setCover" in engine && "SetCoverIntent" in engine)
+    }
+
+    @Test
+    fun `D-187 Gemini acar yalniz DBde, klient M4 proksiden istifade edir`() {
+        val sql = read("supabase/migrations/0016_swipe_window_cover_ai_keys.sql")
+        assertTrue("ai_api_keys cədvəli RLS ilə qorunmalıdır",
+            "ai_api_keys" in sql && "enable row level security" in sql)
+        val gemini = read("app/src/main/java/az/qoshul/app/core/backend/GeminiClient.kt")
+        assertTrue("GeminiClient M4 /ai/chat istifadə edir", "/ai/chat" in gemini)
+        assertTrue("klientdə Gemini API açarı HARDCODE edilməməlidir",
+            "AQ.Ab8" !in gemini && "AIza" !in gemini)
+        val engine = read("app/src/main/java/az/qoshul/app/core/engine/AppEngine.kt")
+        assertTrue("sendAssistant GeminiClient-ı çağırır",
+            "GeminiClient.chat" in engine)
+        val m4 = read("service/src/ai_chat.rs")
+        assertTrue("M4 /ai/chat JWT qorumalıdır", "UNAUTHORIZED" in m4)
+        assertTrue("M4 açarı ai_api_keys-dən oxuyur", "ai_api_keys" in m4)
+    }
+
+    @Test
+    fun `D-187 ripple qlobal sondurulub`() {
+        val theme = read("app/src/main/java/az/qoshul/app/core/theme/Theme.kt")
+        assertTrue("LocalRippleConfiguration=null təmin edilməlidir",
+            "LocalRippleConfiguration provides null" in theme)
+    }
+
+    @Test
+    fun `D-187 xarite attribution cipi silinib ve OSM reng teması tətbiq edilib`() {
+        val mapScreen = read("app/src/main/java/az/qoshul/app/features/map/MapScreen.kt")
+        assertFalse(
+            "xəritə üzərində attribution çipi olmamalıdır (Ayarlar-da qalır)",
+            "Text(\n                MAP_ATTRIBUTION" in mapScreen,
+        )
+        val canvas = read("app/src/main/java/az/qoshul/app/features/map/MaplibreCanvas.kt")
+        assertTrue("default stil liberty (OSM Carto) olmalıdır", "styles/liberty" in canvas)
+        val palette = read("app/src/main/java/az/qoshul/app/core/theme/MapPalette.kt")
+        assertTrue("torpaq OSM bej olmalıdır", "0xFFF2EFE9" in palette)
+        assertTrue("su OSM pale mavi olmalıdır", "0xFFAAD3DF" in palette)
+        assertTrue("magistral OSM çəhrayı olmalıdır", "0xFFE892A2" in palette)
+        val settings = read("app/src/main/java/az/qoshul/app/features/settings/SettingsScreen.kt")
+        assertTrue("Ayarlar→Haqqında OSM krediti saxlanılır",
+            "OpenStreetMap contributors" in settings)
+    }
+
+    @Test
+    fun `D-187 maraq bildirilen insanlar Sohbetler siyahisinda gorunur`() {
+        val engine = read("app/src/main/java/az/qoshul/app/core/engine/AppEngine.kt")
+        assertTrue("AppEngine.likedPeople getter-i olmalıdır", "val likedPeople" in engine)
+        val chats = read("app/src/main/java/az/qoshul/app/features/chats/ChatsScreen.kt")
+        assertTrue("ChatsScreen Maraq bildirdiyin bölməsi olmalıdır", "Maraq bildirdiyin" in chats)
+        val match = read("app/src/main/java/az/qoshul/app/features/match/MatchScreen.kt")
+        assertTrue("LIKE-dan sonra (match-siz də) chat açılır", "lastLiked" in match)
+    }
+
+    @Test
+    fun `D-187 profil yuklenme surati — loadAll paralel icra olunur`() {
+        val reader = read("app/src/main/java/az/qoshul/app/core/backend/SupabaseReader.kt")
+        assertTrue("sorğular async/Deferred ilə paralel başlayır",
+            "async {" in reader && "Deferred" in reader)
+        assertTrue("venue rəyləri venue_reviews_public görünüşündən oxunur (bug fix)",
+            "venue_reviews_public" in reader)
+    }
+
 }
