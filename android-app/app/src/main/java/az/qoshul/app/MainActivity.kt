@@ -67,9 +67,6 @@ import az.qoshul.app.features.shell.AppShell
 import az.qoshul.app.features.venues.VenueDetailScreen
 import az.qoshul.app.features.xp.XpCardScreen
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.flow.firstOrNull
-import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Tək Activity (D-036): bütün UI Compose; naviqasiya öz back-stack
@@ -136,6 +133,8 @@ fun QoshulApp(engineOverride: AppEngine? = null) {
     val sync = remember { az.qoshul.app.core.backend.BackendSync.create(scope) }
     val engine = engineOverride ?: remember { AppEngine(scope = scope, sync = sync) }
     // I.4 (D-170): RPC xətaları → engine rollback + istifadəçiyə xəta
+    // (D-188: artıq yuxarıdakı engineOverride blokunda qurulmur — burada
+    // qalır, çünki həm istehsal, həm test engine-i üçün işləməlidir)
     androidx.compose.runtime.LaunchedEffect(engine) {
         az.qoshul.app.core.backend.SupabaseBackend.onRpcError = { fn, t ->
             engine.reportFailure("sync:$fn", t)
@@ -154,30 +153,33 @@ fun QoshulApp(engineOverride: AppEngine? = null) {
     // „çıxış“ (AuthScreen). Həll: sessionStatus AXININI izlə — sessiya
     // diskdən gələnə qədər GÖZLƏ (Loading status), yalnız dəyər
     // qərarlaşanda qərar ver. refreshFromServer artıq signIn içindədir.
+    // D-188 (2026-11-28, direktiv: „giriş yoxlanılır / profil yüklənir
+    // hissələrini tam sil; Google ilə girişdə ana menyu birbaşa gəlsin“):
+    // SESSİYA QƏRARI artıq AuthManager-dədir — loading ekranları YOXDUR.
+    // App açılan kimi diskdən bərpa olunan sessiya yoxlanılır (adətən
+    // <200 ms): sessiya varsa ANA MENYU, yoxdursa AuthScreen. Profil
+    // oxunuşu arxa planda gedir; onboarded qərarı gələndə UI özü düzəlir.
     if (engineOverride == null) {
+        // D-188: sessiya qərarı — AuthManager (loading ekranı YOX)
         androidx.compose.runtime.LaunchedEffect(Unit) {
-            val client = az.qoshul.app.core.backend.SupabaseBackend.client
-                ?: return@LaunchedEffect
-            // D-187: sessionStatus ilk QƏRAR dəyərinə qədər gözlənilir —
-            // restart-da SettingsSessionManager diskdən ASİNXRON yüklənir,
-            // dərhal yoxlama NotAuthenticated görüb yalançı „çıxış“ verirdi.
-            // Gözləmə boyu engine.sessionRestoring=true → UI loading
-            // göstərir (AuthScreen flaş YOX). 10s təhlükəsizlik həddi.
-            engine.sessionRestoreStart()
-            val decided = withTimeoutOrNull(10_000L) {
-                try {
-                    client.auth.sessionStatus.firstOrNull { st ->
-                        st is io.github.jan.supabase.auth.status.SessionStatus.Authenticated
-                    }
-                } catch (_: CancellationException) {
-                    null
-                }
-            }
-            if (decided is io.github.jan.supabase.auth.status.SessionStatus.Authenticated) {
-                engine.signIn() // sessionRestoringV=false olur
-            } else {
-                engine.sessionRestoreDone() // loading qapanır → AuthScreen
-            }
+            az.qoshul.app.core.auth.AuthManager.start()
+        }
+    }
+    // D-188: VAHİD giriş tetikleyicisi — AuthManager SignedIn olduqda
+    // engine.signIn() (data refresh; profil gələndə applyServerData →
+    // AuthManager.onProfileLoaded → onboarded=true → ana menyu BİRBAŞA).
+    // Restart (disk sessiyası), Google, email/OTP — hamısı bu BİR yerdən.
+    // İkinci dəfə işləmir: engine onsuz da signedIn-dirsə şərt keçmir.
+    // (Test rejimində engineOverride != null → toplanır, amma istifadə
+    // edilmir — şərt onsuz da engineOverride yoxdursa tələb edir.)
+    val authPhaseTrigger: az.qoshul.app.core.auth.AuthManager.Phase? =
+        az.qoshul.app.core.auth.AuthManager.state.collectAsStateWithLifecycle().value.phase
+    androidx.compose.runtime.LaunchedEffect(authPhaseTrigger) {
+        if (engineOverride == null &&
+            authPhaseTrigger is az.qoshul.app.core.auth.AuthManager.Phase.SignedIn &&
+            !engine.state.value.signedIn
+        ) {
+            engine.signIn()
         }
     }
     val nav = rememberNavState()
@@ -211,47 +213,38 @@ fun QoshulApp(engineOverride: AppEngine? = null) {
         label = "rootBg",
     )
     Box(Modifier.fillMaxSize().background(rootBg)) {
-        when {
-            // D-187: restart-da sessiya diskdən gələnə qədər loading —
-            // AuthScreen flaşının (yalançı „çıxış“) qarşısı
-            st.sessionRestoring && !st.signedIn -> SessionRestoreLoader()
-            !st.signedIn -> AuthScreen(onSignedIn = { engine.signIn() }, engine = engine)
-            // D-181: profil serverdən oxunana qədər onboarding AÇILMIR.
-            // ƏVVƏLKİ BUG: onboarded qərarı profileLoaded gözləmirdi —
-            // köhnə APK-da təkrar girişdə onboardedV=false defaultu ilə
-            // OnboardingScreen DƏRHAL göstərilirdi; serverdən onboarded=true
-            // gəlsə belə istifadəçi sualları artıq GÖRMÜŞDÜR. İndi:
-            // profil gəlməmiş → ProfileLoadingScreen (spinner); gəldi →
-            // onboarded=true → app, onboarded=false → onboarding (yalnız
-            // yeni qeydiyyat).
-            !st.profileLoaded -> ProfileLoadingScreen(engine)
-            !st.onboarded -> OnboardingScreen(engine)
-            else -> GlassNavHost(
-                nav = nav,
-                home = {
-                    AppShell(
-                        engine = engine,
-                        nav = nav,
-                        onOpenCreate = openCreate,
-                        focus = focus,
-                        chatFocus = chatFocus,
-                        onFinishActivity = finishActivity,
-                        onOpenChat = openChat,
-                    )
-                },
-            ) { route ->
-                RouteScreen(
-                    route = route,
-                    engine = engine,
-                    nav = nav,
-                    focus = focus,
-                    chatFocus = chatFocus,
+        // D-188 (2026-11-28, direktiv: „giriş yoxlanılır / profil yüklənir
+        // hissələrini tam sil; Google ilə girişdə ana menyu birbaşa gəlsin“):
+        // loading ekranları TAM SİLİNDİ. Qərar məntiqi:
+        //   1) Test engine-i (engineOverride) — köhnə qayda: signedIn/onboarded.
+        //   2) İstehsal: AuthManager.phase — SignedOut → AuthScreen;
+        //      SignedIn(onboarded=true) → ANA MENYU; SignedIn(onboarded=false)
+        //      → onboarding (yalnız yeni hesab; profil gələndə phase yenilənir).
+        // Restart-da disk sessiyası AuthManager.start ilə sinxron oxunur —
+        // istifadəçi dərhal ana menyu görür, heç bir loader yoxdur.
+        val phase = engineOverride?.let {
+            // test engine-i: köhnə signedIn/onboarded qapıları
+            if (!st.signedIn) az.qoshul.app.core.auth.AuthManager.Phase.SignedOut
+            else az.qoshul.app.core.auth.AuthManager.Phase.SignedIn(st.onboarded)
+        } ?: authPhaseTrigger
+        when (phase) {
+            is az.qoshul.app.core.auth.AuthManager.Phase.SignedOut ->
+                AuthScreen(onSignedIn = { engine.signIn() }, engine = engine)
+            is az.qoshul.app.core.auth.AuthManager.Phase.SignedIn -> when (phase.onboarded) {
+                // null → profil qərarı gözlənilir: loader YOX (sahib
+                // direktivi), sadəcə tematik fon <1 s, sonra qərar
+                null -> Unit
+                true -> MainShell(
+                    engine = engine, nav = nav, focus = focus, chatFocus = chatFocus,
+                    openCreate = openCreate, finishActivity = finishActivity,
+                    openChat = openChat,
                     onOpenCreateAtVenue = { v -> createVenue = v; createOpen = true },
-                    onOpenAssistantCreate = { proposal ->
-                        assistantProposal = proposal; createOpen = true
-                    },
+                    onOpenAssistantCreate = { p -> assistantProposal = p; createOpen = true },
                 )
+                // false → yalnız YENİ hesab (serverdən onboarded=false)
+                false -> OnboardingScreen(engine)
             }
+            null -> Unit // app start anı (<1 kadr) — loader YOX
         }
         // D-176 (ikinci dalğa): sync xətaları Snackbar — BoxScope daxilində
         SyncErrorSnackbar(st.syncError)
@@ -278,6 +271,49 @@ fun QoshulApp(engineOverride: AppEngine? = null) {
     }
 
 
+}
+
+/**
+ * D-188: ANA MENYU qabı — AppShell (4 tab) + push-ekran路由. Loading
+ * ekranları silindi; AuthManager SignedIn(onboarded=true) verdikdə
+ * birbaşa buraya düşülür.
+ */
+@Composable
+private fun MainShell(
+    engine: AppEngine,
+    nav: NavState,
+    focus: MapFocusState,
+    chatFocus: ChatFocusState,
+    openCreate: () -> Unit,
+    finishActivity: (QoshulEvent) -> Unit,
+    openChat: (QoshulEvent) -> Unit,
+    onOpenCreateAtVenue: (Partner) -> Unit,
+    onOpenAssistantCreate: (EventProposal) -> Unit,
+) {
+    GlassNavHost(
+        nav = nav,
+        home = {
+            AppShell(
+                engine = engine,
+                nav = nav,
+                onOpenCreate = openCreate,
+                focus = focus,
+                chatFocus = chatFocus,
+                onFinishActivity = finishActivity,
+                onOpenChat = openChat,
+            )
+        },
+    ) { route ->
+        RouteScreen(
+            route = route,
+            engine = engine,
+            nav = nav,
+            focus = focus,
+            chatFocus = chatFocus,
+            onOpenCreateAtVenue = onOpenCreateAtVenue,
+            onOpenAssistantCreate = onOpenAssistantCreate,
+        )
+    }
 }
 
 /**
@@ -334,66 +370,3 @@ private fun lastProposal(engine: AppEngine): EventProposal? {
     return parseAssistantEvent(lastAi.body).proposal
 }
 
-/**
- * D-187 (çıxış bug-ı): restart-da SESSİYA BƏRPASI ekranı — sessionStatus
- * diskdən oxunana qədər (adətən <1s) sadə spinner. AuthScreen-in qəflən
- * görünüb itməsinin (yalançı „çıxış“) qarşısını alır.
- */
-@Composable
-private fun SessionRestoreLoader() {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Q.background),
-    ) {
-        CircularProgressIndicator(color = Q.primary, strokeWidth = 3.dp)
-        Spacer(Modifier.height(14.dp))
-        Text("Giriş yoxlanılır…", style = T.subtitle)
-    }
-}
-
-/**
- * C (D-170): giriş sonrası PROFİL YÜKLƏNMƏ ekranı. signIn() signedInV=true
- * edir, amma onboarded qərarı serverdən gələn profillə (profileLoaded)
- * verilir — bu müddətdə loading. Xəta → aydın mesaj + Yenidən cəhd
- * (səssiz udmа YOXDUR, C.2). Təkrar girişdə onboarding bir daha
- * GÖRÜNMÜR (onboarded=true serverdən gələnə qədər bu ekran qalır).
- */
-@Composable
-private fun ProfileLoadingScreen(engine: AppEngine) {
-    val st by engine.state.collectAsStateWithLifecycle()
-    val ctx = androidx.compose.ui.platform.LocalContext.current
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Q.background)
-            .padding(horizontal = 20.dp),
-    ) {
-        if (st.syncError.isEmpty()) {
-            CircularProgressIndicator(color = Q.primary, strokeWidth = 3.dp)
-            Spacer(Modifier.height(14.dp))
-            Text("Profil yüklənir…", style = T.subtitle)
-        } else {
-            Text("Yükləmə alınmadı", style = T.h1)
-            Spacer(Modifier.height(8.dp))
-            Text(st.syncError, style = T.subtitle)
-            Spacer(Modifier.height(18.dp))
-            Button(
-                onClick = { engine.refreshFromServer() },
-                shape = RoundedCornerShape(50),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Q.primary, contentColor = Q.primaryFg),
-            ) { Text("Yenidən cəhd et", style = T.button) }
-            Spacer(Modifier.height(10.dp))
-            // Şəbəkə yoxdursa istifadəçi ayarlara özü baxa bilsin
-            Text(
-                "İnternet bağlantını yoxla və yenidən cəhd et.",
-                style = T.chipXs.copy(color = Q.mutedFg),
-            )
-        }
-    }
-}
