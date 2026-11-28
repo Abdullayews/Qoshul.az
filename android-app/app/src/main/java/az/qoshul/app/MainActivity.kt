@@ -67,6 +67,7 @@ import az.qoshul.app.features.shell.AppShell
 import az.qoshul.app.features.venues.VenueDetailScreen
 import az.qoshul.app.features.xp.XpCardScreen
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -157,24 +158,25 @@ fun QoshulApp(engineOverride: AppEngine? = null) {
         androidx.compose.runtime.LaunchedEffect(Unit) {
             val client = az.qoshul.app.core.backend.SupabaseBackend.client
                 ?: return@LaunchedEffect
-            // D-187: sessionStatus ilk Authenticated dəyəri gözlənilir —
-            // restart-da storage asinxron yüklənir, dərhal yoxlama yalançı
-            // çıxış verirdi. 10s sonra timeout → AuthScreen (qərar yoxdur).
-            val decided = kotlinx.coroutines.withTimeoutOrNull(10_000L) {
-                var found: io.github.jan.supabase.auth.status.SessionStatus.Authenticated? = null
-                client.auth.sessionStatus.collect { st ->
-                    if (st is io.github.jan.supabase.auth.status.SessionStatus.Authenticated) {
-                        found = st
-                        throw kotlinx.coroutines.CancellationException("done")
+            // D-187: sessionStatus ilk QƏRAR dəyərinə qədər gözlənilir —
+            // restart-da SettingsSessionManager diskdən ASİNXRON yüklənir,
+            // dərhal yoxlama NotAuthenticated görüb yalançı „çıxış“ verirdi.
+            // Gözləmə boyu engine.sessionRestoring=true → UI loading
+            // göstərir (AuthScreen flaş YOX). 10s təhlükəsizlik həddi.
+            engine.sessionRestoreStart()
+            val decided = withTimeoutOrNull(10_000L) {
+                try {
+                    client.auth.sessionStatus.firstOrNull { st ->
+                        st is io.github.jan.supabase.auth.status.SessionStatus.Authenticated
                     }
-                    if (st is io.github.jan.supabase.auth.status.SessionStatus.NotAuthenticated) {
-                        throw kotlinx.coroutines.CancellationException("done")
-                    }
+                } catch (_: CancellationException) {
+                    null
                 }
-                found
             }
-            if (decided != null) {
-                engine.signIn()
+            if (decided is io.github.jan.supabase.auth.status.SessionStatus.Authenticated) {
+                engine.signIn() // sessionRestoringV=false olur
+            } else {
+                engine.sessionRestoreDone() // loading qapanır → AuthScreen
             }
         }
     }
@@ -210,6 +212,9 @@ fun QoshulApp(engineOverride: AppEngine? = null) {
     )
     Box(Modifier.fillMaxSize().background(rootBg)) {
         when {
+            // D-187: restart-da sessiya diskdən gələnə qədər loading —
+            // AuthScreen flaşının (yalançı „çıxış“) qarşısı
+            st.sessionRestoring && !st.signedIn -> SessionRestoreLoader()
             !st.signedIn -> AuthScreen(onSignedIn = { engine.signIn() }, engine = engine)
             // D-181: profil serverdən oxunana qədər onboarding AÇILMIR.
             // ƏVVƏLKİ BUG: onboarded qərarı profileLoaded gözləmirdi —
@@ -327,6 +332,26 @@ private fun RouteScreen(
 private fun lastProposal(engine: AppEngine): EventProposal? {
     val lastAi = engine.state.value.assistantMsgs.lastOrNull { !it.mine } ?: return null
     return parseAssistantEvent(lastAi.body).proposal
+}
+
+/**
+ * D-187 (çıxış bug-ı): restart-da SESSİYA BƏRPASI ekranı — sessionStatus
+ * diskdən oxunana qədər (adətən <1s) sadə spinner. AuthScreen-in qəflən
+ * görünüb itməsinin (yalançı „çıxış“) qarşısını alır.
+ */
+@Composable
+private fun SessionRestoreLoader() {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Q.background),
+    ) {
+        CircularProgressIndicator(color = Q.primary, strokeWidth = 3.dp)
+        Spacer(Modifier.height(14.dp))
+        Text("Giriş yoxlanılır…", style = T.subtitle)
+    }
 }
 
 /**

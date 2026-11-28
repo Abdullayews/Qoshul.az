@@ -150,6 +150,9 @@ comment on table public.ai_api_keys is
 alter table public.ai_api_keys enable row level security;
 -- heç bir policy YOX → anon/authenticated üçün tam bağlı.
 -- (grant usage onsuz da 0001-də verilib — təkrar lazım deyil)
+-- M4 (service_role) READ haqqı — PostgREST RLS bypass edir, amma GRANT
+-- lazımdır (canlı testdə 42501 „permission denied“ idi — 2026-11-28):
+grant select on public.ai_api_keys to service_role;
 
 -- ── 6. fn_save_profile-ə p_cover_image_key parametri ──────────────────────
 -- (cover redaktə ekranından birbaşa save axınına düşsün)
