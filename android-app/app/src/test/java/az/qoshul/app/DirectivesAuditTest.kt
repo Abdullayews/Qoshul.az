@@ -891,7 +891,7 @@ class DirectivesAuditTest {
     // Android only“): Rust ayrıca auth backend DEYİL; Supabase = tək həqiqət ═══════════
 
     @Test
-    fun `D-191 Rust-da müstəqil Google OAuth backend SİLİNMƏLİDİR`() {
+    fun `D-191 Rust-da müstəqil Google OAuth backend silinməlidir`() {
         // google_auth.rs → auth.rs (yalnız /config + get_user qalır)
         val f = java.io.File(repoDir(), "service/src/google_auth.rs")
         assertFalse(
@@ -915,7 +915,7 @@ class DirectivesAuditTest {
     }
 
     @Test
-    fun `D-191 Android — Supabase tək həqiqət: signInWith(IDToken) + Email`() {
+    fun `D-191 Android Supabase tək həqiqət — IDToken və Email`() {
         val backend = read("$main/core/backend/SupabaseBackend.kt")
         assertTrue(
             "Google girişi YALNIZ GoTrue IDToken grant ilə",
@@ -937,7 +937,7 @@ class DirectivesAuditTest {
     }
 
     @Test
-    fun `D-191 signUp e-poçt təsdiqi state-i + şifrə görünürlük keçidi`() {
+    fun `D-191 signUp e-poçt təsdiqi və şifrə görünürlük keçidi`() {
         val backend = read("$main/core/backend/SupabaseBackend.kt")
         assertTrue(
             "signUp Boolean qaytarır — autoconfirm OFF halı UI-a çatır",
