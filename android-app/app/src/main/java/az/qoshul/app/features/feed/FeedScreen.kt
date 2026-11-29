@@ -123,6 +123,13 @@ fun FeedScreen(
     // axtarış+şəhər sətri SABİT deyil — hər görünüşün LazyColumn-unun İLK
     // elementləridir, məzmunla birgə sürüşür (D-029 pinned-axtarış dili
     // ləğv; tab keçidi eyni fade-through qalır — D-113).
+    // D-193 (sahib direktivi: „ana menyu … üçün reload sistemi əlavə et“):
+    // pull-to-refresh — bütün görünüşlərin (tədbirlər/kəşf) üzərində.
+    val refreshing by engine.refreshing.collectAsStateWithLifecycle()
+    androidx.compose.material3.pulltorefresh.PullToRefreshBox(
+        isRefreshing = refreshing,
+        onRefresh = { engine.refreshFromServer() },
+    ) {
     AnimatedContent(
         targetState = view,
         modifier = Modifier.fillMaxSize(),
@@ -152,6 +159,7 @@ fun FeedScreen(
                 tabs = tabs)
         }
     }
+    } // D-193: PullToRefreshBox bağlanışı
 }
 
 /** Daxili tab zolağı — "Sənin üçün | Tədbirlər" (Instagram-vari üst tablar).

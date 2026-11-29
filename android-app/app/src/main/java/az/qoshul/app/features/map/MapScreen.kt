@@ -44,6 +44,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -135,9 +136,23 @@ fun MapScreen(engine: AppEngine, nav: NavState, focus: MapFocusState) {
     // locateRequest sayğacını artırır → aşağıdakı LaunchedEffect yenidən
     // işə düşür və fix dərhal alınır (əvvəl "Allow" basanda heç nə olmurdı).
     var locateRequest by remember { mutableStateOf(0) }
+    // D-193: icazə VERİLDİKDƏN dərhal sonra GPS söndürüülübsə ANDROID sistem
+    // paneli (Settings.Panel.ACTION_LOCATION) açılır — „sözlə yox, androiddən“
+    // (sahib direktivi). Sessiya başına bir dəfə.
+    var locationServicesAsked by rememberSaveable { mutableStateOf(false) }
     val locLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
-    ) { granted -> if (granted) locateRequest++ }
+    ) { granted ->
+        if (granted) {
+            locateRequest++
+            if (!locationServicesAsked &&
+                !QoshulLocation.isLocationEnabled(locCtx) &&
+                QoshulLocation.requestEnableLocationServices(locCtx)
+            ) {
+                locationServicesAsked = true
+            }
+        }
+    }
     if (!focus.locationPermissionAsked &&
         android.content.pm.PackageManager.PERMISSION_GRANTED !=
         androidx.core.content.ContextCompat.checkSelfPermission(
@@ -181,6 +196,12 @@ fun MapScreen(engine: AppEngine, nav: NavState, focus: MapFocusState) {
     LaunchedEffect(locateRequest) {
         if (myRealLat == null && QoshulLocation.hasPermission(locCtx)) {
             gpsOff = !QoshulLocation.isLocationEnabled(locCtx)
+            // D-193: icazə VAR, xidmət BAĞLI → sistem panelini BİR DƏFƏ istə
+            if (gpsOff && !locationServicesAsked &&
+                QoshulLocation.requestEnableLocationServices(locCtx)
+            ) {
+                locationServicesAsked = true
+            }
             if (!gpsOff) {
                 locating = true
                 when (val r = QoshulLocation.locateOnce(locCtx)) {
@@ -199,6 +220,10 @@ fun MapScreen(engine: AppEngine, nav: NavState, focus: MapFocusState) {
     // qəbul edilən fix: (1) xəritə dotu yenilənir + dəqiqlik/bearing
     // state-i; (2) LocationUpdateIntent → fn_update_location (serverdə
     // yaxınlıq sorğuları üçün). Mock fix-lər axında RƏDD olunur (G.4).
+    // D-193: İLK DƏQİQ fix gələn kimi kamera avtomatik istifadəçiyə uçur
+    // (followMe) — mərkəz düyməsi gözlənilmir (sahib direktivi). DB yazması
+    // (fn_update_location) MainActivity-də APP-WIDE aparılır.
+    var autoFlew by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         if (QoshulLocation.hasPermission(locCtx)) {
             QoshulLocation.locationStream(locCtx).collect { fix ->
@@ -207,7 +232,11 @@ fun MapScreen(engine: AppEngine, nav: NavState, focus: MapFocusState) {
                 myBearing = fix.bearing
                 myFixAtMs = fix.atMs
                 myFixStale = false
-                engine.reportLocation(fix.lat, fix.lng)
+                if (!autoFlew) {
+                    autoFlew = true
+                    pendingCamera = fix.lng to fix.lat
+                    followMe = true
+                }
             }
         }
     }

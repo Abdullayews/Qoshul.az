@@ -182,6 +182,22 @@ fun QoshulApp(engineOverride: AppEngine? = null) {
             engine.signIn()
         }
     }
+    // D-193 (sahib direktivi: „userin istifadə müddətində olan konumunu
+    // databasede yaz“): APP-WIDE konum axını — giriş olduqca (aktiv tabdan
+    // asılı olmayaraq) dəqiqlik/hərəkət filtrlənmiş fix-lər
+    // fn_update_location-a yazılır. MapScreen-in öz axını yalnız xəritə
+    // dotu/kamerası üçündür; DB yazması buradan — TƏK yol.
+    val appCtx = androidx.compose.ui.platform.LocalContext.current
+    val signedInNow = engineOverride == null &&
+        authPhaseTrigger is az.qoshul.app.core.auth.AuthManager.Phase.SignedIn
+    androidx.compose.runtime.LaunchedEffect(signedInNow) {
+        if (signedInNow &&
+            az.qoshul.app.core.location.QoshulLocation.hasPermission(appCtx)
+        ) {
+            az.qoshul.app.core.location.QoshulLocation.locationStream(appCtx)
+                .collect { fix -> engine.reportLocation(fix.lat, fix.lng) }
+        }
+    }
     val nav = rememberNavState()
     val focus = remember { MapFocusState() }
     val chatFocus = remember { ChatFocusState() }

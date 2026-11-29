@@ -1102,4 +1102,163 @@ class DirectivesAuditTest {
         )
     }
 
+
+    // ═══════════ D-193: fn_load_home + keş + reload + konum ═══════════
+
+    @Test
+    fun `D193 fn_load_home vahid RPC migration-da mövcuddur və oxunur`() {
+        val repoRoot = repoDir().parentFile!!
+        val m = File(repoRoot, "supabase/migrations/0021_load_home_speed.sql").readText()
+        assertTrue("fn_load_home SECURITY INVOKER olmalıdır (RLS pariteti)",
+            m.contains("security invoker"))
+        assertTrue("fn_load_home api sxemində yaradılmalıdır", m.contains("api.fn_load_home"))
+        val reader = read("app/src/main/java/az/qoshul/app/core/backend/SupabaseReader.kt")
+        assertTrue("reader fast-path işlədir (loadAllFast)", reader.contains("loadAllFast"))
+        assertTrue("fast-path uğursuz olanda legacy fallback qalır",
+            reader.contains("loadAllLegacy"))
+        assertTrue("fn_load_home RPC çağırılır", reader.contains("\"fn_load_home\""))
+    }
+
+    @Test
+    fun `D193 disk keşi — açılışda cache-dən, çıxışda silinir`() {
+        assertTrue("HomeCache faylı mövcuddur",
+            File(repoDir(), "app/src/main/java/az/qoshul/app/core/backend/HomeCache.kt").exists())
+        val cache = read("app/src/main/java/az/qoshul/app/core/backend/HomeCache.kt")
+        assertTrue("keş istifadəçi ID-sinə görə ayrılır (başqa hesab görməz)",
+            cache.contains("user"))
+        val engine = read("app/src/main/java/az/qoshul/app/core/engine/AppEngine.kt")
+        assertTrue("refreshFromServer keşdən başlayır (HomeCache.load)",
+            engine.contains("HomeCache.load"))
+        assertTrue("signOut keşi silir (HomeCache.clear)", engine.contains("HomeCache.clear()"))
+    }
+
+    @Test
+    fun `D193 reload sistemi — ana menyu, profil, söhbətlər pull-to-refresh`() {
+        for (screen in listOf("feed/FeedScreen", "profile/ProfileScreen", "chats/ChatsScreen")) {
+            val src = read("app/src/main/java/az/qoshul/app/features/$screen.kt")
+            assertTrue(
+                "$screen PullToRefreshBox istifadə etməlidir (reload sistemi)",
+                src.contains("PullToRefreshBox"),
+            )
+            assertTrue(
+                "$screen engine.refreshFromServer çağırmalıdır",
+                src.contains("engine.refreshFromServer()"),
+            )
+        }
+        val engine = read("app/src/main/java/az/qoshul/app/core/engine/AppEngine.kt")
+        assertTrue("engine refreshing StateFlow keçirməlidir",
+            engine.contains("refreshingV"))
+    }
+
+    @Test
+    fun `D194 konum — sistem paneli, avto-kamera, app-wide DB yazma`() {
+        val loc = read("app/src/main/java/az/qoshul/app/core/location/QoshulLocation.kt")
+        assertTrue("icazə sonrası Android SİSTEM paneli (ACTION_LOCATION)",
+            loc.contains("Settings.Panel.ACTION_LOCATION"))
+        val map = read("app/src/main/java/az/qoshul/app/features/map/MapScreen.kt")
+        assertTrue("ilk fix-də kamera avtomatik uçur (avtoFlew)",
+            map.contains("autoFlew"))
+        val mainAct = read("app/src/main/java/az/qoshul/app/MainActivity.kt")
+        assertTrue("MainActivity app-wide konum axını toplayır (reportLocation)",
+            mainAct.contains("reportLocation(fix.lat, fix.lng)"))
+        // xəritə tabı artıq DB yazmır — yalnız dot/kamera
+        assertFalse(
+            "MapScreen-in axını DB yazmamalıdır (app-wide tək yol MainActivity-də)",
+            map.contains("engine.reportLocation"),
+        )
+    }
+
+    // ═══════════ D-195: qruplar + D-196: username ═══════════
+
+    @Test
+    fun `D195 qrup cədvəlləri və RPC-ləri migration-da mövcuddur`() {
+        val repoRoot = repoDir().parentFile!!
+        val m = File(repoRoot, "supabase/migrations/0020_groups_usernames.sql").readText()
+        assertTrue("groups cədvəli", m.contains("create table if not exists public.groups"))
+        assertTrue("group_members cədvəli", m.contains("public.group_members"))
+        assertTrue("messages GROUP kind", m.contains("kind = 'GROUP'"))
+        assertTrue("fn_create_group", m.contains("api.fn_create_group"))
+        assertTrue("fn_join_group", m.contains("api.fn_join_group"))
+        assertTrue("fn_leave_group", m.contains("api.fn_leave_group"))
+        assertTrue("RLS aktivdir (groups)", m.contains("alter table public.groups enable row level security"))
+    }
+
+    @Test
+    fun `D195 söhbətlərdə axtarış + qrup yaratma UI mövcuddur`() {
+        val chats = read("app/src/main/java/az/qoshul/app/features/chats/ChatsScreen.kt")
+        assertTrue("axtarış sahəsi (SearchBarField)", chats.contains("SearchBarField"))
+        assertTrue("istifadəçi axtarışı nəticəsi", chats.contains("fn: searchUsers") || chats.contains("engine.searchUsers"))
+        assertTrue("qrup axtarışı nəticəsi", chats.contains("engine.searchGroups"))
+        assertTrue("qrup yaratma dialoqu (CreateGroupSheet)", chats.contains("CreateGroupSheet"))
+        assertTrue("qrup söhbəti (sendGroupMessage)", chats.contains("sendGroupMessage"))
+        assertTrue("ChatFocus.Target.Group", read("app/src/main/java/az/qoshul/app/core/ui/ChatFocus.kt")
+            .contains("data class Group"))
+    }
+
+    @Test
+    fun `D196 username formatları TAM AYRIDIR (user=nöqtə, qrup=alt xətt)`() {
+        val repoRoot = repoDir().parentFile!!
+        val m = File(repoRoot, "supabase/migrations/0020_groups_usernames.sql").readText()
+        // user: [a-z0-9] + NÖQTƏ ilə
+        assertTrue("istifadəçi username formatı nöqtəlidir",
+            m.contains("~ '^[a-z0-9]([a-z0-9.]{0,28}[a-z0-9])?$'"))
+        // qrup: alt xətt — nöqtə QADAĞAN
+        assertTrue("qrup username formatı alt xəttdir (nöqtə yox)",
+            m.contains("~ '^[a-z0-9][a-z0-9_]{2,29}$'"))
+        assertTrue("unikal index (profiles.username)",
+            m.contains("profiles_username_key"))
+        assertTrue("fn_search_users RPC", m.contains("fn_search_users"))
+        assertTrue("fn_search_groups RPC", m.contains("fn_search_groups"))
+        assertTrue("avto-generasiya (translitterasiya)",
+            m.contains("translate"))
+    }
+
+    @Test
+    fun `D196 profildə username sahəsi var`() {
+        val edit = read("app/src/main/java/az/qoshul/app/features/profile/ProfileEditScreen.kt")
+        assertTrue("ProfileEdit-də username sahəsi", edit.contains("Username"))
+        assertTrue("engine.setUsername çağırılır", edit.contains("engine.setUsername"))
+        val engine = read("app/src/main/java/az/qoshul/app/core/engine/AppEngine.kt")
+        assertTrue("SaveProfileIntent username daşıyır",
+            read("app/src/main/java/az/qoshul/app/core/backend/Sync.kt")
+                .contains("val username: String? = null"))
+    }
+
+    // ═══════════ D-197: xəritə mətnləri ═══════════
+
+    @Test
+    fun `D197 xəritədə bizim olmadığımız mətnlər gizlədilir`() {
+        val ml = read("app/src/main/java/az/qoshul/app/features/map/MaplibreCanvas.kt")
+        assertTrue("symbol layer-lar stildən SİLİNİR (fetchNoLabelStyle)",
+            ml.contains("fetchNoLabelStyle"))
+        assertTrue("no-label stil keşlənir", ml.contains("noLabelStyleCache"))
+        assertTrue("app açılışında əvvəlcədən istila (warmNoLabelStyle)",
+            read("app/src/main/java/az/qoshul/app/QoshulApplication.kt")
+                .contains("warmNoLabelStyle"))
+        val g = read("app/src/main/java/az/qoshul/app/features/map/GoogleMapCanvas.kt")
+        // administrative labels YALNIZ D-197 blokunda var (köhnə stildə yox idi)
+        assertTrue("Google: POI/yol/inzibati mətnlər söndürülüb (D-197)",
+            g.contains("D-197") && g.contains("administrative"))
+    }
+
+    // ═══════════ D-198: linter 0 planı ═══════════
+
+    @Test
+    fun `D198 security lint 0 migration-ları mövcuddur`() {
+        val repoRoot = repoDir().parentFile!!
+        val m19 = File(repoRoot, "supabase/migrations/0019_security_lint_zero.sql").readText()
+        assertTrue("postgis extensions sxeminə köçürülür",
+            m19.contains("alter extension postgis set schema extensions"))
+        assertTrue("_qoshul_migrations RLS",
+            m19.contains("alter table public._qoshul_migrations enable row level security"))
+        assertTrue("anon EXECUTE revoke",
+            m19.contains("revoke execute on all functions in schema api from anon"))
+        assertTrue("search_path pin",
+            m19.contains("set search_path"))
+        assertTrue("WITH CHECK həlli (reports_update)",
+            m19.contains("with check (public.is_staff())"))
+        val m22 = File(repoRoot, "supabase/migrations/0022_api_first_schema.sql").readText()
+        assertTrue("api birinci sxem — RPC həlli üçün view-lar",
+            m22.contains("security_invoker"))
+    }
 }

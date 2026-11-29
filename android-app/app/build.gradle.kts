@@ -34,10 +34,11 @@ android {
         applicationId = "az.qoshul.app"
         minSdk = 24
         targetSdk = 36
-        // D-192 (Loop 11): v0.69.0 = 78 (D-191). Bu release v0.70.0 = 79 —
-        // demo hesablar kökdən silindi + sessiya keşi düzəlişi.
-        versionCode = 79
-        versionName = "0.70.0"
+        // D-193..D-198 (Loop 12): v0.70.0 = 79 (D-192). Bu release v0.71.0 = 80 —
+        // fn_load_home (1 RTT) + disk keşi + pull-to-refresh + konum sistemi +
+        // qruplar/username/axtarış + xəritə mətnləri gizli + linter 0.
+        versionCode = 80
+        versionName = "0.71.0"
         vectorDrawables { useSupportLibrary = true }
         // — M1: Supabase konfiqi (D-078/D-079; server inteqrasiyası 2026-11-24) —
         // Mənbə öncəliyi: local.properties → env (CI secret) → PLACEHOLDER (MOCK).

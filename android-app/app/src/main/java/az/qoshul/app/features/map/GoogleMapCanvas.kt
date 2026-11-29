@@ -150,6 +150,15 @@ internal fun GoogleMapCanvas(
                     append("{\"featureType\":\"landscape.man_made\",\"elementType\":\"geometry\",\"stylers\":[{\"color\":\"").append(hex(MapPalette.BUILDING)).append("\"}]},")
                     append("{\"featureType\":\"poi.business\",\"elementType\":\"geometry\",\"stylers\":[{\"color\":\"").append(hex(MapPalette.POI)).append("\"}]},")
                     append("{\"featureType\":\"transit\",\"stylers\":[{\"visibility\":\"off\"}]}")
+                    // D-197 (sahib direktivi: „biz tərəfindən yerləşdirilməyən
+                    // mətnləri gizlət — görünməsin“): BÜTÜN base-map mətnləri
+                    // (POI, yol adları, məkan adları) söndürülür — xəritədə
+                    // görünən yeganə mətnlər bizim pinlərimizdir.
+                    append("{\"featureType\":\"poi\",\"elementType\":\"all\",\"stylers\":[{\"visibility\":\"off\"}]}")
+                    append("{\"featureType\":\"road\",\"elementType\":\"labels\",\"stylers\":[{\"visibility\":\"off\"}]}")
+                    append("{\"featureType\":\"landscape\",\"elementType\":\"labels\",\"stylers\":[{\"visibility\":\"off\"}]}")
+                    append("{\"featureType\":\"water\",\"elementType\":\"labels\",\"stylers\":[{\"visibility\":\"off\"}]}")
+                    append("{\"featureType\":\"administrative\",\"elementType\":\"labels\",\"stylers\":[{\"visibility\":\"off\"}]}")
                     append("]")
                 }
             ),

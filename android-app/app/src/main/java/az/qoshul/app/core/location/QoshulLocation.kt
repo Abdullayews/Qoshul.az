@@ -259,6 +259,37 @@ object QoshulLocation {
     }
 
     /**
+     * D-193 (sahib direktivi: „user konum icazəsi verdikdən sonra konumu
+     * açmağını istə cihhaz daxilində (sözlə yox, androiddən)“): lokasiya
+     * XİDMƏTLƏRİ söndürüülübsə ANDROID SİSTEM panelini birbaşa açır —
+     * mətn izahatı YOX, istifadəçi panelin özündən yandırır:
+     *   * API 29+ → [Settings.Panel.ACTION_LOCATION] — tətbiqdən ÇIXMADAN
+     *     bir toxunuşlu sistem paneli (Location toggle);
+     *   * API 24-28 → ACTION_LOCATION_SOURCE_SETTINGS (aynı məqsəd,
+     *     köhnə cihazlarda panel API yoxdur).
+     *
+     * @return panel AÇILDI (xidmətlər bağlı idi). Xidmətlər artıq açıqdırsa
+     *         false — panel açılmır ( Lazımsız yönləndirmə yox).
+     */
+    fun requestEnableLocationServices(context: Context): Boolean {
+        if (isLocationEnabled(context)) return false
+        return try {
+            val intent = android.content.Intent(
+                if (android.os.Build.VERSION.SDK_INT >= 29) {
+                    android.provider.Settings.Panel.ACTION_LOCATION
+                } else {
+                    android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS
+                }
+            )
+            intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(intent)
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    /**
      * Provayderlərdən ilk (mock olmayan) fix — [callbackFlow] üzərində
      * [kotlinx.coroutines.withTimeoutOrNull]: ya real fix, ya vaxtaşımı
      * (null). awaitClose listener-i qeydiyyatdan çıxarır (lek yoxdur).

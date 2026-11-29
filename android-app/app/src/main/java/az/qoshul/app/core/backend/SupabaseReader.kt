@@ -15,6 +15,7 @@ import az.qoshul.app.core.model.VenueXpAccount
 import az.qoshul.app.core.model.VenueXpConfig
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.postgrest
+import kotlinx.serialization.json.Json
 import io.github.jan.supabase.postgrest.query.Columns
 import io.github.jan.supabase.postgrest.query.Order
 import io.github.jan.supabase.postgrest.rpc
@@ -87,6 +88,39 @@ object SupabaseReader {
          * NULL = RPC yoxdur/bos → „AI seçimi“ zolağı GİZLƏDİLİR.
          */
         val aiRecommendations: Map<String, Int>? = null,
+        /** D-195: mənim qruplarım (eventlərdən AYRI qrup sistemi). */
+        val groups: List<GroupInfo> = emptyList(),
+        /** D-195: qrup söhbəti mesajları — groupId → mesajlar. */
+        val groupMessages: Map<String, List<ChatMessage>> = emptyMap(),
+    )
+
+    /**
+     * D-195: qrup (eventlərdən ayrı) — ad, username (alt-xətt formatı),
+     * üzv sayı. Söhbət siyahısında və qrup söhbətində istifadə olunur.
+     */
+    data class GroupInfo(
+        val id: String,
+        val username: String,
+        val name: String,
+        val bio: String,
+        val memberCount: Int,
+    )
+
+    /** D-196: axtarış nəticəsi — istifadəçi (username nöqtə formatı). */
+    data class SearchUserResult(
+        val personId: String,
+        val username: String,
+        val displayName: String,
+        val city: String,
+    )
+
+    /** D-196: axtarış nəticəsi — qrup (username alt-xətt formatı). */
+    data class SearchGroupResult(
+        val groupId: String,
+        val username: String,
+        val name: String,
+        val memberCount: Int,
+        val isMember: Boolean,
     )
 
     /** Mənim profilim (profiles cədvəlim) — D-152: onboarding sahələri + maraqlar. */
@@ -109,6 +143,8 @@ object SupabaseReader {
         val budget: String = "",
         val availability: List<String> = emptyList(),
         val interests: List<String> = emptyList(),
+        /** D-196: username (ad.soyad nöqtə formatı; boş = təyin edilməyib). */
+        val username: String = "",
         /** D-176: avatar açarı (photo_urls[0] — brend şəkil seçimi). */
         val avatar: String = "",
         /** D-187: cover (uzun şəkil) açarı — profil başlığı fonu. */
@@ -130,6 +166,423 @@ object SupabaseReader {
      * (loadAll + readVenueXp) — indi BİR dəfə oxunur və nəticə paylaşılır.
      */
     suspend fun loadAll(now: LocalDateTime = LocalDateTime.now()): ServerData {
+        // D-193 (sahib direktivi: „supabase çox gec cavab gəlir … kəskin
+        // şəkildə azaldılmalıdır“): VAHİD RPC fn_load_home (0021) — bütün
+        // ana ekran datası BİR HTTP round-trip-də (əvvəl ~22 paralel
+        // sorğu + asılılıq zəncirləri). Uğursuzsa (RPC yoxdur / şəbəkə
+        // xətası) köhnə çoxsorğulu yol FALLBACK qalır — davranış sabitdir.
+        runCatching { loadAllFast(now) }.onSuccess { return it }
+        return loadAllLegacy(now)
+    }
+
+    /**
+     * D-193: fn_load_home cavabını birbaşa oxuyur, xam JSON-u disk keşinə
+     * yazır (HomeCache — açılışda 0 RTT) və ServerData qaytarır.
+     */
+    private suspend fun loadAllFast(now: LocalDateTime): ServerData {
+        val c = SupabaseBackend.client ?: error("client hazır deyil")
+        val root: JsonObject = c.postgrest.rpc(function = "fn_load_home").decodeAs()
+        val data = parseHome(root, now)
+        // D-193: uğurlu cavab → disk keşi (istifadəçi ID-si ilə)
+        HomeCache.save(
+            Json.encodeToString(JsonObject.serializer(), root),
+            data.myProfile?.id,
+        )
+        return data
+    }
+
+    /**
+     * D-193: keşlənmiş xam fn_load_home JSON-u → ServerData (app açılışında
+     * dərhal UI üçün; HomeCache.load buradan çağırılır).
+     */
+    fun fromHomeJson(raw: String, now: LocalDateTime = LocalDateTime.now()): ServerData? =
+        runCatching {
+            parseHome(Json.parseToJsonElement(raw).jsonObject, now)
+        }.getOrNull()
+
+    /**
+     * D-193: fn_load_home JSON köklərini ServerData-a çevirir — hər bölmə
+     * legacy oxuyucularla EYNİ sütun adları/formalar üzrə (toEvent/toPartner
+     * və s. birbaşa yenidən istifadə olunur — parser fərqi YOXDUR).
+     */
+    private fun parseHome(root: JsonObject, now: LocalDateTime): ServerData {
+        // sender/host adları xəritəsi
+        val names = HashMap<String, String>()
+        root["names"]?.jsonArray?.forEach { el ->
+            val o = el.jsonObject
+            val id = o["id"]?.jsonPrimitive?.contentOrNull ?: return@forEach
+            val fn = o["first_name"]?.jsonPrimitive?.contentOrNull ?: ""
+            val ln = o["last_name"]?.jsonPrimitive?.contentOrNull ?: ""
+            names[id] = "$fn $ln".trim()
+        }
+
+        // mənim profilim + maraqlar
+        val myProfile = (root["my_profile"] as? JsonObject)?.let { p ->
+            runCatching {
+                MyProfile(
+                    id = p["id"]!!.jsonPrimitive.content,
+                    firstName = p["first_name"]?.jsonPrimitive?.content ?: "",
+                    lastName = p["last_name"]?.jsonPrimitive?.content ?: "",
+                    username = p["username"]?.jsonPrimitive?.contentOrNull ?: "",
+                    city = p["city"]?.jsonPrimitive?.content ?: "",
+                    bio = p["bio"]?.jsonPrimitive?.content ?: "",
+                    xp = p["xp"]?.jsonPrimitive?.intOrNull ?: 0,
+                    onboarded = p["onboarded"]?.jsonPrimitive?.booleanOrNull ?: false,
+                    photoCount = p["photo_count"]?.jsonPrimitive?.intOrNull ?: 0,
+                    gender = p["gender"]?.jsonPrimitive?.contentOrNull ?: "",
+                    status = p["status"]?.jsonPrimitive?.contentOrNull ?: "",
+                    university = p["university"]?.jsonPrimitive?.contentOrNull ?: "",
+                    workField = p["work_field"]?.jsonPrimitive?.contentOrNull ?: "",
+                    languages = p["languages"]?.jsonArray
+                        ?.mapNotNull { it.jsonPrimitive.contentOrNull } ?: emptyList(),
+                    goals = p["goals"]?.jsonArray
+                        ?.mapNotNull { it.jsonPrimitive.contentOrNull } ?: emptyList(),
+                    groupSize = p["group_size"]?.jsonPrimitive?.contentOrNull ?: "",
+                    budget = p["budget"]?.jsonPrimitive?.contentOrNull ?: "",
+                    availability = p["availability"]?.jsonArray
+                        ?.mapNotNull { it.jsonPrimitive?.contentOrNull } ?: emptyList(),
+                    interests = root["my_interests"]?.jsonArray
+                        ?.mapNotNull { it.jsonObject["category_slug"]?.jsonPrimitive?.contentOrNull }
+                        ?: emptyList(),
+                    avatar = p["photo_urls"]?.jsonArray
+                        ?.firstOrNull()?.jsonPrimitive?.contentOrNull ?: "",
+                    coverImageKey = p["cover_image_key"]?.jsonPrimitive?.contentOrNull ?: "",
+                )
+            }.getOrNull()
+        }
+
+        val events = root["events"]?.jsonArray?.mapNotNull { el ->
+            val o = el.jsonObject
+            o.toEvent(now, names[o["host_profile_id"]?.jsonPrimitive?.contentOrNull])
+        } ?: emptyList()
+        val partners = root["partners"]?.jsonArray
+            ?.mapNotNull { it.jsonObject.toPartner() } ?: emptyList()
+        val offers = root["offers"]?.jsonArray?.mapNotNull { o ->
+            runCatching {
+                CouponOffer(
+                    id = o["id"]!!.jsonPrimitive.content,
+                    venueId = o["venue_id"]?.jsonPrimitive?.content ?: "",
+                    venueName = "",
+                    label = o["label"]?.jsonPrimitive?.content ?: "",
+                    percent = o["percent"]?.jsonPrimitive?.intOrNull ?: 0,
+                    fixedAzn = o["fixed_azn"]?.jsonPrimitive?.intOrNull ?: 0,
+                    minRankIndex = o["min_rank_index"]?.jsonPrimitive?.intOrNull ?: 0,
+                    xpPrice = o["xp_price"]?.jsonPrimitive?.intOrNull ?: 0,
+                    validityDays = o["validity_days"]?.jsonPrimitive?.intOrNull ?: 14,
+                    autoByLevel = o["auto_by_level"]?.jsonPrimitive?.booleanOrNull ?: false,
+                )
+            }.getOrNull()
+        } ?: emptyList()
+        val people = root["people"]?.jsonArray?.mapNotNull { p ->
+            runCatching {
+                Person(
+                    id = p["id"]!!.jsonPrimitive.content,
+                    mapLat = p["map_lat"]?.jsonPrimitive?.doubleOrNull ?: 0.0,
+                    mapLng = p["map_lng"]?.jsonPrimitive?.doubleOrNull ?: 0.0,
+                    firstName = p["first_name"]?.jsonPrimitive?.content ?: "",
+                    lastName = p["last_name"]?.jsonPrimitive?.content ?: "",
+                    image = p["cover_image_key"]?.jsonPrimitive?.contentOrNull ?: "",
+                    city = p["city"]?.jsonPrimitive?.content ?: "",
+                    status = p["status"]?.jsonPrimitive?.content ?: "other",
+                    org = p["university"]?.jsonPrimitive?.contentOrNull
+                        ?: p["work_field"]?.jsonPrimitive?.contentOrNull ?: "",
+                    interest = p["goals"]?.jsonArray?.joinToString(" · ") { it.jsonPrimitive.content } ?: "",
+                    match = 50, reason = "",
+                )
+            }.getOrNull()
+        } ?: emptyList()
+
+        // iştiraklar
+        val joined = mutableSetOf<String>()
+        val pending = mutableSetOf<String>()
+        val checkedIn = mutableSetOf<String>()
+        root["participations"]?.jsonArray?.forEach { el ->
+            val r = el.jsonObject
+            val ev = r["event_id"]?.jsonPrimitive?.contentOrNull ?: return@forEach
+            when (r["status"]?.jsonPrimitive?.contentOrNull) {
+                "JOINED" -> joined.add(ev)
+                "PENDING" -> pending.add(ev)
+            }
+            if (r["checked_in_at"]?.jsonPrimitive?.contentOrNull != null) checkedIn.add(ev)
+        }
+        val saved = root["saved"]?.jsonArray
+            ?.mapNotNull { it.jsonObject["event_id"]?.jsonPrimitive?.contentOrNull }?.toSet()
+            ?: emptySet()
+        val hosted = root["hosted"]?.jsonArray
+            ?.mapNotNull { it.jsonObject["id"]?.jsonPrimitive?.contentOrNull }?.toSet()
+            ?: emptySet()
+
+        val me = myProfile?.id
+        val matchIds = root["matches"]?.jsonArray?.mapNotNull { m ->
+            val a = m.jsonObject["a_id"]?.jsonPrimitive?.contentOrNull
+            val b = m.jsonObject["b_id"]?.jsonPrimitive?.contentOrNull
+            when (me) { a -> b; b -> a; else -> null }
+        }?.toSet() ?: emptySet()
+        val blockedIds = root["blocks"]?.jsonArray
+            ?.mapNotNull { it.jsonObject["blocked_id"]?.jsonPrimitive?.contentOrNull }?.toSet()
+            ?: emptySet()
+
+        // mesajlar (EVENT/PERSONAL + D-195 GROUP)
+        val eventMsgs = mutableMapOf<String, MutableList<ChatMessage>>()
+        val friendMsgs = mutableMapOf<String, MutableList<ChatMessage>>()
+        val groupMsgs = mutableMapOf<String, MutableList<ChatMessage>>()
+        root["messages"]?.jsonArray?.forEach { el ->
+            val r = el.jsonObject
+            val body = r["body"]?.jsonPrimitive?.contentOrNull ?: return@forEach
+            val senderId = r["sender_id"]?.jsonPrimitive?.contentOrNull
+            val senderName = names[senderId] ?: "İstifadəçi"
+            val mine = senderId == me
+            when (r["kind"]?.jsonPrimitive?.contentOrNull ?: return@forEach) {
+                "EVENT" -> {
+                    val ev = r["event_id"]?.jsonPrimitive?.contentOrNull ?: return@forEach
+                    eventMsgs.getOrPut(ev) { mutableListOf() }.add(ChatMessage(senderName, body, mine))
+                }
+                "GROUP" -> {
+                    val gid = r["group_id"]?.jsonPrimitive?.contentOrNull ?: return@forEach
+                    groupMsgs.getOrPut(gid) { mutableListOf() }.add(ChatMessage(senderName, body, mine))
+                }
+                else -> {
+                    val other = if (mine) r["recipient_id"]?.jsonPrimitive?.contentOrNull ?: return@forEach
+                    else senderId ?: return@forEach
+                    friendMsgs.getOrPut(other) { mutableListOf() }.add(ChatMessage(senderName, body, mine))
+                }
+            }
+        }
+
+        // D-195: mənim qruplarım
+        val groups = root["my_groups"]?.jsonArray?.mapNotNull { el ->
+            val g = el.jsonObject
+            runCatching {
+                GroupInfo(
+                    id = g["id"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null,
+                    username = g["username"]?.jsonPrimitive?.contentOrNull ?: "",
+                    name = g["name"]?.jsonPrimitive?.contentOrNull ?: "",
+                    bio = g["bio"]?.jsonPrimitive?.contentOrNull ?: "",
+                    memberCount = g["member_count"]?.jsonPrimitive?.intOrNull ?: 0,
+                )
+            }.getOrNull()
+        } ?: emptyList()
+        // qrup mesajları ayrıca bölmədən (messages-də GROUP artıq yoxdur —
+        // 0021-də ayrıca 'group_messages' bölməsi var; hər ikisi birləşir)
+        root["group_messages"]?.jsonArray?.forEach { el ->
+            val r = el.jsonObject
+            val gid = r["group_id"]?.jsonPrimitive?.contentOrNull ?: return@forEach
+            val senderId = r["sender_id"]?.jsonPrimitive?.contentOrNull
+            val body = r["body"]?.jsonPrimitive?.contentOrNull ?: return@forEach
+            groupMsgs.getOrPut(gid) { mutableListOf() }
+                .add(ChatMessage(names[senderId] ?: "İstifadəçi", body, senderId == me))
+        }
+
+        // dostluqlar
+        val friendships = mutableMapOf<String, String>()
+        root["friendships"]?.jsonArray?.forEach { el ->
+            val f = el.jsonObject
+            val requester = f["requester_id"]?.jsonPrimitive?.contentOrNull ?: return@forEach
+            val addressee = f["addressee_id"]?.jsonPrimitive?.contentOrNull ?: return@forEach
+            val status = f["status"]?.jsonPrimitive?.contentOrNull
+            when {
+                requester == me && status == "PENDING" -> friendships[addressee] = "sent"
+                requester == me && status == "ACCEPTED" -> friendships[addressee] = "accepted"
+                addressee == me && status == "ACCEPTED" -> friendships[requester] = "accepted"
+                addressee == me && status == "PENDING" -> friendships[requester] = "incoming"
+            }
+        }
+
+        // bildirişlər
+        val notifications = root["notifications"]?.jsonArray?.mapNotNull { n ->
+            runCatching {
+                AppNotification(
+                    id = n["id"]!!.jsonPrimitive.content,
+                    type = runCatching {
+                        NotifType.valueOf(n["notif_type"]?.jsonPrimitive?.content ?: "MARKETING")
+                    }.getOrElse { NotifType.MARKETING },
+                    title = n["title"]?.jsonPrimitive?.content ?: "",
+                    body = n["body"]?.jsonPrimitive?.content ?: "",
+                    at = LocalDateTime.parse(n["created_at"]?.jsonPrimitive?.content?.substringBefore("+") ?: "", DATE_FMT),
+                    read = n["read"]?.jsonPrimitive?.booleanOrNull ?: false,
+                )
+            }.getOrNull()
+        } ?: emptyList()
+
+        // venue XP (partner adları ilə)
+        val venueXp = HashMap<String, VenueXpAccount>()
+        root["venue_xp"]?.jsonArray?.forEach { el ->
+            val r = el.jsonObject
+            val vid = r["venue_id"]?.jsonPrimitive?.contentOrNull ?: return@forEach
+            val v = partners.firstOrNull { it.id == vid }
+            venueXp[vid] = VenueXpAccount(
+                venueId = vid,
+                venueName = v?.name ?: vid,
+                balance = r["balance"]?.jsonPrimitive?.intOrNull ?: 0,
+                config = VenueXpConfig(xpPerAzn = 20, maxDiscountPercent = 20, minBillAzn = 0),
+            )
+        }
+
+        // kuponlar
+        val coupons = root["coupons"]?.jsonArray?.mapNotNull { u ->
+            runCatching {
+                UserCoupon(
+                    id = u["id"]!!.jsonPrimitive.content,
+                    offerId = u["offer_id"]?.jsonPrimitive?.content ?: "",
+                    code = u["code"]?.jsonPrimitive?.content ?: "",
+                    venueId = u["venue_id"]?.jsonPrimitive?.content ?: "",
+                    venueName = u["venue_name"]?.jsonPrimitive?.content ?: "",
+                    label = u["label"]?.jsonPrimitive?.content ?: "",
+                    expiresAt = LocalDateTime.parse(
+                        u["expires_at"]?.jsonPrimitive?.content?.substringBefore("+") ?: "", DATE_FMT),
+                    purchasedAt = now,
+                    used = u["status"]?.jsonPrimitive?.content == "USED",
+                )
+            }.getOrNull()
+        } ?: emptyList()
+
+        // rezervlər
+        val reservations = root["reservations"]?.jsonArray?.mapNotNull { r ->
+            runCatching {
+                Reservation(
+                    id = r["id"]!!.jsonPrimitive.content,
+                    venueId = r["venue_id"]?.jsonPrimitive?.content ?: "",
+                    venueName = r["venue_name"]?.jsonPrimitive?.content ?: "",
+                    venueImage = r["venue_image"]?.jsonPrimitive?.content ?: "",
+                    date = r["resv_date"]?.jsonPrimitive?.content ?: "",
+                    time = r["resv_time"]?.jsonPrimitive?.content ?: "",
+                    party = r["party"]?.jsonPrimitive?.intOrNull ?: 1,
+                    note = r["note"]?.jsonPrimitive?.content ?: "",
+                    couponCode = null,
+                    qrCode = r["qr_code"]?.jsonPrimitive?.content ?: "",
+                    createdAt = now,
+                    status = runCatching {
+                        ResvStatus.valueOf(r["status"]?.jsonPrimitive?.content ?: "PENDING")
+                    }.getOrElse { ResvStatus.PENDING },
+                )
+            }.getOrNull()
+        } ?: emptyList()
+
+        // məkan rəyləri (view — APPROVED filtri klientdə, legacy ilə eyni)
+        val venueReviews = mutableMapOf<String, MutableList<VenueReview>>()
+        root["venue_reviews"]?.jsonArray?.forEach { el ->
+            val r = el.jsonObject
+            if (r["status"]?.jsonPrimitive?.contentOrNull != "APPROVED") return@forEach
+            val vid = r["venue_id"]?.jsonPrimitive?.contentOrNull ?: return@forEach
+            venueReviews.getOrPut(vid) { mutableListOf() }.add(
+                VenueReview(
+                    author = r["author_name"]?.jsonPrimitive?.contentOrNull ?: "",
+                    stars = r["stars"]?.jsonPrimitive?.intOrNull ?: 5,
+                    text = r["body"]?.jsonPrimitive?.contentOrNull ?: "",
+                )
+            )
+        }
+
+        // slotlar
+        val venueSlots = mutableMapOf<String, MutableList<String>>()
+        root["venue_slots"]?.jsonArray?.forEach { el ->
+            val r = el.jsonObject
+            val vid = r["venue_id"]?.jsonPrimitive?.contentOrNull ?: return@forEach
+            r["slot_time"]?.jsonPrimitive?.contentOrNull?.let {
+                venueSlots.getOrPut(vid) { mutableListOf() }.add(it)
+            }
+        }
+        venueSlots.values.forEach { it.sort() }
+
+        // öz rəylərim
+        val myVenueReviews = root["my_venue_reviews"]?.jsonArray
+            ?.mapNotNull { it.jsonObject["venue_id"]?.jsonPrimitive?.contentOrNull }
+            ?.associateWith { true } ?: emptyMap()
+
+        // XP kartı
+        val xpCard = (root["xp_card"] as? JsonObject)?.let {
+            XpCard(
+                nonce = it["nonce"]?.jsonPrimitive?.contentOrNull ?: return@let null,
+                fallbackCode = it["fallback_code"]?.jsonPrimitive?.contentOrNull ?: "",
+                venueId = it["venue_id"]?.jsonPrimitive?.contentOrNull ?: "",
+                expiresAtIso = it["expires_at"]?.jsonPrimitive?.contentOrNull ?: "",
+            )
+        }
+
+        // keçirilmiş kartlar + AI tövsiyələri
+        val swipedPeople = root["swipes"]?.jsonArray?.mapNotNull { r ->
+            r.jsonObject["person_id"]?.jsonPrimitive?.contentOrNull?.let { id ->
+                id to (r.jsonObject["interested"]?.jsonPrimitive?.booleanOrNull ?: false)
+            }
+        }?.toMap() ?: emptyMap()
+        val aiRecommendations = root["ai_recommendations"]?.jsonArray?.mapNotNull { r ->
+            r.jsonObject["event_id"]?.jsonPrimitive?.contentOrNull?.let { id ->
+                id to (r.jsonObject["score"]?.jsonPrimitive?.intOrNull ?: 0)
+            }
+        }?.toMap()
+
+        return ServerData(
+            events = events, people = people, partners = partners, offers = offers,
+            myProfile = myProfile,
+            joinedEventIds = joined, pendingEventIds = pending,
+            savedEventIds = saved, checkedInEventIds = checkedIn, hostedEventIds = hosted,
+            matchIds = matchIds, blockedIds = blockedIds,
+            eventMessages = eventMsgs, friendMessagePeople = friendMsgs,
+            groupMessages = groupMsgs,
+            notifications = notifications, venueXp = venueXp,
+            xpCard = xpCard,
+            coupons = coupons, reservations = reservations,
+            venueReviews = venueReviews, venueSlots = venueSlots,
+            swipedPeople = swipedPeople, friendships = friendships,
+            myVenueReviews = myVenueReviews,
+            aiRecommendations = aiRecommendations,
+            groups = groups,
+        )
+    }
+
+    // ═══ D-196: axtarış RPC-ləri (söhbətlər axtarışı) ═══
+
+    /** fn_search_users — username prefiks + ad/soyad üzrə. */
+    suspend fun searchUsers(query: String): List<SearchUserResult> {
+        val call = RpcCall(
+            "fn_search_users",
+            kotlinx.serialization.json.buildJsonObject {
+                put("p_query", query.trim())
+            },
+        )
+        return SupabaseBackend.rpcNow(call).getOrNull()
+            ?.let { el ->
+                (el as? kotlinx.serialization.json.JsonArray)?.mapNotNull { row ->
+                    val r = row as? JsonObject ?: return@mapNotNull null
+                    runCatching {
+                        SearchUserResult(
+                            personId = r["person_id"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null,
+                            username = r["username"]?.jsonPrimitive?.contentOrNull ?: "",
+                            displayName = r["display_name"]?.jsonPrimitive?.contentOrNull ?: "",
+                            city = r["city"]?.jsonPrimitive?.contentOrNull ?: "",
+                        )
+                    }.getOrNull()
+                }
+            } ?: emptyList()
+    }
+
+    /** fn_search_groups — username prefiks + ad üzrə; üzvlük statusu birlikdə. */
+    suspend fun searchGroups(query: String): List<SearchGroupResult> {
+        val call = RpcCall(
+            "fn_search_groups",
+            kotlinx.serialization.json.buildJsonObject {
+                put("p_query", query.trim())
+            },
+        )
+        return SupabaseBackend.rpcNow(call).getOrNull()
+            ?.let { el ->
+                (el as? kotlinx.serialization.json.JsonArray)?.mapNotNull { row ->
+                    val r = row as? JsonObject ?: return@mapNotNull null
+                    runCatching {
+                        SearchGroupResult(
+                            groupId = r["group_id"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null,
+                            username = r["username"]?.jsonPrimitive?.contentOrNull ?: "",
+                            name = r["name"]?.jsonPrimitive?.contentOrNull ?: "",
+                            memberCount = r["member_count"]?.jsonPrimitive?.intOrNull ?: 0,
+                            isMember = r["is_member"]?.jsonPrimitive?.booleanOrNull ?: false,
+                        )
+                    }.getOrNull()
+                }
+            } ?: emptyList()
+    }
+
+    /** D-193: köhnə çoxsorğulu yol — fallback (fast-path uğursuz olanda). */
+    private suspend fun loadAllLegacy(now: LocalDateTime): ServerData {
         val d = ServerData()
 
         // ön-yüklənən paylaşılan sorğular (tək dəfə, paralel)

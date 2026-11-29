@@ -26,6 +26,12 @@ class QoshulApplication : Application() {
         // D-061: Safety fallback-ləri loglayır (JVM testlərdə sink null-dur,
         // səssiz — deterministik testlər).
         Safety.onCaught = { tag, t -> Log.e("QoshulSafety", "$tag: ${t.message}", t) }
+        // D-197: xəritə stilini ƏVVƏLCƏDƏN çək (symbol/label layerları
+        // silinmiş no-label versiya) — xəritə tabı ilk açılanda stil
+        // hazırdır, yükləmə gözləməsi/label flaşı olmur.
+        runCatching {
+            az.qoshul.app.features.map.warmNoLabelStyle()
+        }
     }
 
     companion object {

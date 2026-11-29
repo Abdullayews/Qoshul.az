@@ -263,6 +263,32 @@ fun ProfileEditScreen(engine: AppEngine, nav: NavState) {
             QoshulTextField(value = last, onValueChange = { if (it.length <= 30) last = it },
                 hint = "Soyadın")
 
+            // ═══ D-196: USERNAME (ad.soyad nöqtə formatı — asan axtarış) ═══
+            // Qrup formatından TAM AYRIDIR (qruplarda alt xətt var, burada
+            // nöqtə ayırıcı MƏCBURİDİR deyil — amma a-z0-9+noxta). Boş
+            // buraxılsa server avto-generasiya edir (Şəbnəm→sebnem.quliyeva).
+            val st by engine.state.collectAsStateWithLifecycle()
+            var username by androidx.compose.runtime.saveable.rememberSaveable(st.username) {
+                androidx.compose.runtime.mutableStateOf(st.username)
+            }
+            Text("Username (@ad.soyad — axtarış üçün)", style = T.label)
+            Spacer(Modifier.height(7.dp))
+            QoshulTextField(
+                value = username,
+                onValueChange = { u ->
+                    username = u.lowercase().replace(Regex("[^a-z0-9.]"), "").take(30)
+                },
+                hint = "məs: aysel.memmedli",
+            )
+            val usernameValid = username.isBlank() ||
+                username.matches(Regex("^[a-z0-9]([a-z0-9.]{0,28}[a-z0-9])?$"))
+            if (!usernameValid) {
+                Text(
+                    "Yalnız kiçik hərf, rəqəm və nöqtə — 3-30 simvol",
+                    style = T.bodySm.copy(color = androidx.compose.ui.graphics.Color(0xFFE5484D)),
+                )
+            }
+
             // ═══ D-184 (6.4): PROFİL TƏFƏRRÜATLARI ═══
 
             // — QRUP ÖLÇÜSÜ („Heç nə“ = DB NULL) —
@@ -393,6 +419,11 @@ fun ProfileEditScreen(engine: AppEngine, nav: NavState) {
             Button(
                 onClick = {
                     engine.setProfileFullName(first.trim(), last.trim())
+                    // D-196: username serverə yazılır (fn_save_profile
+                    // p_username; unikal yoxlaması serverdə — USERNAME_MESGUL)
+                    if (username.isNotBlank() && usernameValid) {
+                        engine.setUsername(username.trim())
+                    }
                     engine.setAvatar(avatar)
                     // D-187: cover seçimi serverə yazılır (fn_set_cover)
                     engine.setCover(cover)

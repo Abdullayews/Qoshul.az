@@ -114,6 +114,8 @@ internal fun mapEventImpl(e: SyncEvent): BackendCall? = when (e) {
             "p_event_id" to e.eventId,
             "p_recipient_id" to e.personId, // UUID string; null EVENT mesajlarında JsonNull gedir
             "p_body" to e.body,
+            // D-195: GROUP söhbətləri (0020 yeni qol)
+            "p_group_id" to e.groupId,
         )
     is SyncEvent.InviteIntent -> rpcCall("fn_create_invite")
     is SyncEvent.LocationUpdateIntent ->
@@ -143,6 +145,8 @@ internal fun mapEventImpl(e: SyncEvent): BackendCall? = when (e) {
         "p_onboarded" to e.onboarded,
         "p_profile_completed" to e.profileCompleted,
         "p_interests" to e.interests,
+        // D-196: username (nöqtə formatı: ad.soyad)
+        "p_username" to e.username,
     )
     is SyncEvent.SetAvatarIntent -> rpcCall("fn_set_avatar", "p_image_key" to e.imageKey)
     // D-187: cover (uzun şəkil) açarı — 0016 fn_set_cover
@@ -163,6 +167,17 @@ internal fun mapEventImpl(e: SyncEvent): BackendCall? = when (e) {
             "fn_add_venue_review", "p_venue_id" to e.venueId,
             "p_stars" to e.stars, "p_body" to e.body,
         )
+    // ═══ D-195: qrup RPC-ləri ═══
+    is SyncEvent.CreateGroupIntent ->
+        rpcCall(
+            "fn_create_group",
+            "p_username" to e.username, "p_name" to e.name,
+            "p_bio" to e.bio, "p_city" to e.city,
+        )
+    is SyncEvent.JoinGroupIntent ->
+        rpcCall("fn_join_group", "p_group_username" to e.groupUsername)
+    is SyncEvent.LeaveGroupIntent ->
+        rpcCall("fn_leave_group", "p_group_id" to e.groupId)
 }
 
 internal data class RpcCall(
