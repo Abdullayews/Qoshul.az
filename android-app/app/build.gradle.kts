@@ -34,8 +34,11 @@ android {
         applicationId = "az.qoshul.app"
         minSdk = 24
         targetSdk = 36
-        versionCode = 75
-        versionName = "0.65.0"
+        // D-189 (Loop 8): versionCode 75 v0.65.0-da işlədildi; v0.66.0 tag-i
+        // bump ATMADAN release olundu (APK versionName 0.65.0 qaldı — LOOP_LOG).
+        // Növbəti release v0.67.0 = versionCode 76 / versionName 0.67.0.
+        versionCode = 76
+        versionName = "0.67.0"
         vectorDrawables { useSupportLibrary = true }
         // — M1: Supabase konfiqi (D-078/D-079; server inteqrasiyası 2026-11-24) —
         // Mənbə öncəliyi: local.properties → env (CI secret) → PLACEHOLDER (MOCK).

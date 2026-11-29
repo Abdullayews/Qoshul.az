@@ -884,7 +884,7 @@ class AppEngine(
 
     /**
      * G.1 (D-170): davamlı lokasiya axınından gələn real fix → server.
-     * Throttle/dəqiqlik filtri QoshulLocation-da (≤50m, ≥15m hərəkət,
+     * Throttle/dəqiqlik filtri QoshulLocation-da (≤20m D-189, ≥15m hərəkət,
      * 4s interval) — bura yalnız TƏMİZ fix-lər çatır.
      */
     fun reportLocation(lat: Double, lng: Double) {
