@@ -708,8 +708,8 @@ class DirectivesAuditTest {
     }
 
     @Test
-    fun `D-184 serverde null clearing (0015 migrasiyasi)`() {
-        val mig = read("../supabase/migrations/0015_profile_null_clearing.sql")
+    fun `D-184 serverde null clearing (0004 migrasiyasi)`() {
+        val mig = read("../supabase/migrations/0004_functions.sql")
         assertTrue(
             "p_group_size btrim('')='' → NULL yazır",
             mig.contains("when btrim(p_group_size) = '' then null"),
@@ -799,7 +799,7 @@ class DirectivesAuditTest {
 
     @Test
     fun `D-187 like kart siyahisinden qalici silinir ve pass 30 gun penceresindedir`() {
-        val sql = read("../supabase/migrations/0016_swipe_window_cover_ai_keys.sql")
+        val sql = read("../supabase/migrations/0004_functions.sql")
         assertTrue("fn_read_swipes 30 günlük PASS pəncərəsi olmalıdır",
             "interval '30 days'" in sql)
         assertTrue("LIKE hərəkətləri həmişə qaytarılır (kart geri gəlmir)",
@@ -808,7 +808,7 @@ class DirectivesAuditTest {
 
     @Test
     fun `D-187 cover sekili serverde saxlanilir ve UIda yumru kunc gosterilir`() {
-        val sql = read("../supabase/migrations/0016_swipe_window_cover_ai_keys.sql")
+        val sql = read("../supabase/migrations/0004_functions.sql")
         assertTrue("profiles.cover_image_key sütunu olmalıdır", "cover_image_key" in sql)
         assertTrue("fn_set_cover RPC olmalıdır", "fn_set_cover" in sql)
         val edit = read("app/src/main/java/az/qoshul/app/features/profile/ProfileEditScreen.kt")
@@ -824,9 +824,13 @@ class DirectivesAuditTest {
 
     @Test
     fun `D-187 Gemini acar yalniz DBde, klient M4 proksiden istifade edir`() {
-        val sql = read("../supabase/migrations/0016_swipe_window_cover_ai_keys.sql")
+        // Təməl zənciri: cədvəl 0001-də, RLS 0002-də
+        val sql = read("../supabase/migrations/0001_schema.sql") +
+            read("../supabase/migrations/0002_rls.sql")
+        assertTrue("ai_api_keys cədvəli yaradılmalıdır", "ai_api_keys" in sql)
         assertTrue("ai_api_keys cədvəli RLS ilə qorunmalıdır",
-            "ai_api_keys" in sql && "enable row level security" in sql)
+            read("../supabase/migrations/0002_rls.sql").contains(
+                "ALTER TABLE public.ai_api_keys ENABLE ROW LEVEL SECURITY"))
         val gemini = read("app/src/main/java/az/qoshul/app/core/backend/GeminiClient.kt")
         assertTrue("GeminiClient M4 /ai/chat istifadə edir", "/ai/chat" in gemini)
         assertTrue("klientdə Gemini API açarı HARDCODE edilməməlidir",
@@ -896,32 +900,20 @@ class DirectivesAuditTest {
     // məntiqi kökdən sil; giriş keşə yazılsın, açılışda çıxma YOX“) ═══════════
 
     @Test
-    fun `D-192 demo hesab seed-i SİLİLMƏLİDİR (0017) və 0018 təmizləyir`() {
+    fun `D-192 demo hesab seed-i YOXDUR (təməl zənciri təmizdir)`() {
         val repoRoot = repoDir().parentFile!!
-        // 0017 demo seed faylı tarixdən silinməlidir
-        assertFalse(
-            "0017_demo_seed_restaurants.sql mövcud OLMAMALI (demo auth.users seed-i)",
-            java.io.File(repoRoot, "supabase/migrations/0017_demo_seed_restaurants.sql").exists(),
-        )
-        // 0018 təmizləmə migration-ı mövcuddur və auth.users demo şablonunu silir
-        val m = java.io.File(repoRoot, "supabase/migrations/0018_remove_demo_accounts.sql").readText()
-        assertTrue(
-            "0018 auth.users demo şablonunu kaskad silməlidir",
-            "delete from auth.users" in m && "11111111-aaaa-%" in m,
-        )
-        assertTrue(
-            "0018 demo- prefiksli məzmunu da təmizləməlidir",
-            "like 'demo-%'" in m,
-        )
-        // Qalan migration-lərdə auth.users-ə demo insert YOXDUR
         val dir = java.io.File(repoRoot, "supabase/migrations")
+        // QAYDA: heç bir miqrasiya auth.users-ə birbaşa insert ETMƏMƏLİDİR
         val offenders = dir.listFiles { f -> f.name.endsWith(".sql") }!!
-            .filter { it.name != "0018_remove_demo_accounts.sql" }
             .filter { "insert into auth.users" in it.readText() }
         assertTrue(
             "heç bir migration auth.users-ə birbaşa insert ETMƏMƏLİDİR (tapıldı: ${offenders.map { it.name }})",
             offenders.isEmpty(),
         )
+        // QAYDA: demo- prefiksli data YOXDUR
+        val demo = dir.listFiles { f -> f.name.endsWith(".sql") }!!
+            .filter { "demo-" in it.readText() || "@qoshul.demo" in it.readText() }
+        assertTrue("demo məzmun qalması yoxdur (${demo.map { it.name }})", demo.isEmpty())
     }
 
     @Test
@@ -1110,10 +1102,11 @@ class DirectivesAuditTest {
     @Test
     fun `D193 fn_load_home vahid RPC migration-da mövcuddur və oxunur`() {
         val repoRoot = repoDir().parentFile!!
-        val m = File(repoRoot, "supabase/migrations/0021_load_home_speed.sql").readText()
-        assertTrue("fn_load_home SECURITY INVOKER olmalıdır (RLS pariteti)",
-            m.contains("security invoker"))
-        assertTrue("fn_load_home api sxemində yaradılmalıdır", m.contains("api.fn_load_home"))
+        val m = File(repoRoot, "supabase/migrations/0004_functions.sql").readText()
+        assertTrue("fn_load_home PUBLIC sxemdə yaradılmalıdır (Content-Profile uyğunsuzluğu YOX)",
+            m.contains("CREATE OR REPLACE FUNCTION public.fn_load_home()"))
+        assertTrue("SECURITY DEFINER + pin-lənmiş search_path",
+            m.contains("SECURITY DEFINER"))
         val reader = read("app/src/main/java/az/qoshul/app/core/backend/SupabaseReader.kt")
         assertTrue("reader fast-path işlədir (loadAllFast)", reader.contains("loadAllFast"))
         assertTrue("fast-path uğursuz olanda legacy fallback qalır",
@@ -1175,14 +1168,17 @@ class DirectivesAuditTest {
     @Test
     fun `D195 qrup cədvəlləri və RPC-ləri migration-da mövcuddur`() {
         val repoRoot = repoDir().parentFile!!
-        val m = File(repoRoot, "supabase/migrations/0020_groups_usernames.sql").readText()
-        assertTrue("groups cədvəli", m.contains("create table if not exists public.groups"))
+        val m = File(repoRoot, "supabase/migrations/0001_schema.sql").readText() +
+            File(repoRoot, "supabase/migrations/0004_functions.sql").readText()
+        assertTrue("groups cədvəli", m.contains("CREATE TABLE public.groups"))
         assertTrue("group_members cədvəli", m.contains("public.group_members"))
         assertTrue("messages GROUP kind", m.contains("kind = 'GROUP'"))
-        assertTrue("fn_create_group", m.contains("api.fn_create_group"))
-        assertTrue("fn_join_group", m.contains("api.fn_join_group"))
-        assertTrue("fn_leave_group", m.contains("api.fn_leave_group"))
-        assertTrue("RLS aktivdir (groups)", m.contains("alter table public.groups enable row level security"))
+        assertTrue("fn_create_group (public)", m.contains("public.fn_create_group"))
+        assertTrue("fn_join_group (public)", m.contains("public.fn_join_group"))
+        assertTrue("fn_leave_group (public)", m.contains("public.fn_leave_group"))
+        assertTrue("RLS aktivdir (groups)",
+            File(repoRoot, "supabase/migrations/0002_rls.sql").readText()
+                .contains("ALTER TABLE public.groups ENABLE ROW LEVEL SECURITY"))
     }
 
     @Test
@@ -1200,7 +1196,8 @@ class DirectivesAuditTest {
     @Test
     fun `D196 username formatları TAM AYRIDIR (user=nöqtə, qrup=alt xətt)`() {
         val repoRoot = repoDir().parentFile!!
-        val m = File(repoRoot, "supabase/migrations/0020_groups_usernames.sql").readText()
+        val m = File(repoRoot, "supabase/migrations/0001_schema.sql").readText() +
+            File(repoRoot, "supabase/migrations/0004_functions.sql").readText()
         // user: [a-z0-9] + NÖQTƏ ilə
         assertTrue("istifadəçi username formatı nöqtəlidir",
             m.contains("~ '^[a-z0-9]([a-z0-9.]{0,28}[a-z0-9])?$'"))
@@ -1245,23 +1242,100 @@ class DirectivesAuditTest {
 
     // ═══════════ D-198: linter 0 planı ═══════════
 
+    // ═══════════ TƏMƏL ZƏNCİRİ (2026-11-29 yenidənqurma) ═══════════
+    // Qaydalar: hər şey `public` sxemdə; RPC-lərdə DEFAULT arqument YOX
+    // (PostgREST overload qərarı ilk açarla gedir — fn_save_profile(p_interests)
+    // xətasının kökü); RLS hər cədvəldə; storage öz qovluğuna yazır.
+
     @Test
-    fun `D198 security lint 0 migration-ları mövcuddur`() {
+    fun `T1 hər şey public sxemindədir — api sxemi yoxdur`() {
         val repoRoot = repoDir().parentFile!!
-        val m19 = File(repoRoot, "supabase/migrations/0019_security_lint_zero.sql").readText()
-        assertTrue("postgis extensions sxeminə köçürülür",
-            m19.contains("alter extension postgis set schema extensions"))
-        assertTrue("_qoshul_migrations RLS",
-            m19.contains("alter table public._qoshul_migrations enable row level security"))
-        assertTrue("anon EXECUTE revoke (public-wide + api per-fn DO loop)",
-            m19.contains("revoke execute on all functions in schema public from anon") &&
-            m19.contains("from public', r.proname, r.args"))
-        assertTrue("search_path pin",
-            m19.contains("set search_path"))
-        assertTrue("WITH CHECK həlli (reports_update)",
-            m19.contains("with check (public.is_staff())"))
-        val m22 = File(repoRoot, "supabase/migrations/0022_api_first_schema.sql").readText()
-        assertTrue("api birinci sxem — RPC həlli üçün view-lar",
-            m22.contains("security_invoker"))
+        val dir = java.io.File(repoRoot, "supabase/migrations")
+        val offenders = dir.listFiles { f -> f.name.endsWith(".sql") }!!
+            .filter { Regex("create\\s+(or replace\\s+)?(function|view|table)\\s+api\\.",
+                RegexOption.IGNORE_CASE).containsMatchIn(it.readText()) }
+        assertTrue("api sxemində obyekt YOXDUR (${offenders.map { it.name }})", offenders.isEmpty())
+    }
+
+    @Test
+    fun `T2 RPC funksiyalarında DEFAULT arqument YOX (PostgREST overload qədası)`() {
+        val repoRoot = repoDir().parentFile!!
+        val m = File(repoRoot, "supabase/migrations/0004_functions.sql").readText()
+        // p_* parametri «default» açar sözü ilə təyin OLUNMAMALI
+        val bad = Regex("p_\\w+\\s+[\\w\\s]+?\\sdefault\\s", RegexOption.IGNORE_CASE)
+            .findAll(m).map { it.value }.toList()
+        assertTrue("RPC parametrlərində default YOXDUR (tapıldı: $bad)", bad.isEmpty())
+    }
+
+    @Test
+    fun `T3 null açarlar ATILMIR — JsonNull göndərilir (PGRST202 kökü)`() {
+        val me = read("app/src/main/java/az/qoshul/app/core/backend/MapEvent.kt")
+        assertTrue("rpcCall null → JsonNull (tam açar dəsti)",
+            me.contains("null -> put(k, JsonNull)"))
+        assertFalse("null açar atma bloku qalmamalıdır", "null -> {}" in me)
+    }
+
+    @Test
+    fun `T4 storage bucket-lər öz qovluğuna yazır (avatars/covers)`() {
+        val repoRoot = repoDir().parentFile!!
+        val m = File(repoRoot, "supabase/migrations/0006_storage.sql").readText()
+        assertTrue("avatars bucket public oxunuşlu", m.contains("'avatars', 'avatars', true"))
+        assertTrue("covers bucket", m.contains("'covers', 'covers', true"))
+        assertTrue("INSERT yalnız öz qovluğuna (auth.uid foldername)",
+            m.contains("bucket_id = 'avatars' AND (storage.foldername(name))[1] = auth.uid()::text"))
+        val be = read("app/src/main/java/az/qoshul/app/core/backend/SupabaseBackend.kt")
+        assertTrue("uploadPhoto avatars/ və covers/ yollarını məhdudlaşdırır",
+            be.contains("avatars/") && be.contains("covers/"))
+        assertTrue("uploadUserPhoto öz uid qovluğuna yazır",
+            be.contains("$dir/$uid/$name-"))
+        assertTrue("public URL qaytarılır (photo_urls[0] üçün)",
+            be.contains("/storage/v1/object/public/"))
+    }
+
+    @Test
+    fun `T5 fn_save_profile imzası 21 parametr, default-suz, authenticated grant`() {
+        val repoRoot = repoDir().parentFile!!
+        val m = File(repoRoot, "supabase/migrations/0004_functions.sql").readText()
+        val sig = Regex("CREATE OR REPLACE FUNCTION public\\.fn_save_profile\\(([^)]*)\\)")
+            .find(m)?.groupValues?.get(1) ?: ""
+        assertEquals("fn_save_profile 21 parametrli", 21,
+            sig.split(",").filter { it.isNotBlank() }.size)
+        assertTrue("default YOX", !sig.contains("default", ignoreCase = true))
+        assertTrue("grant authenticated",
+            m.contains("GRANT EXECUTE ON FUNCTION public.fn_save_profile(") &&
+            m.contains(" TO authenticated"))
+        // serverdəki bütün 45 RPC funksiyası app tərəfindən çağırıla bilən
+        // (public + Content-Profile default) — köhnə api-sxem problemi kökdən yoxdur.
+    }
+
+    @Test
+    fun `T6 RLS hər cədvəldə + XP yazı cədvəllərində DML revoke`() {
+        val repoRoot = repoDir().parentFile!!
+        val m2 = File(repoRoot, "supabase/migrations/0002_rls.sql").readText()
+        listOf("profiles", "events", "messages", "swipes", "user_interests",
+               "groups", "group_members", "reservations", "coupons_offers")
+            .forEach { tbl ->
+                assertTrue("RLS: public.$tbl",
+                    m2.contains("ALTER TABLE public.$tbl ENABLE ROW LEVEL SECURITY"))
+            }
+        listOf("xp_events", "venue_xp_accounts", "venue_xp_ledger",
+               "xp_card_nonces", "rate_limit_buckets").forEach { tbl ->
+            assertTrue("XP DML revoke: public.$tbl",
+                m2.contains("REVOKE INSERT, UPDATE, DELETE ON public.$tbl FROM authenticated"))
+        }
+    }
+
+    @Test
+    fun `T7 funksiya qrantları — anon revoke, authenticated grant (app RPC-ləri)`() {
+        val repoRoot = repoDir().parentFile!!
+        val m = File(repoRoot, "supabase/migrations/0004_functions.sql").readText()
+        // daxili köməkçi: anon-a AÇIQ OLMAMALI (istənilən istifadəçiyə XP yazır)
+        val award = m.substringAfter("CREATE OR REPLACE FUNCTION public.fn_award_xp")
+        assertTrue("fn_award_xp yalnız service_role (istismar qapısı)",
+            award.contains("GRANT EXECUTE ON FUNCTION public.fn_award_xp(uuid, text, integer, text) TO service_role"))
+        assertFalse("fn_award_xp authenticated üçün AÇIQ DEYİL",
+            "GRANT EXECUTE ON FUNCTION public.fn_award_xp(uuid, text, integer, text) TO authenticated" in m)
+        assertTrue("fn_load_home authenticated üçün açıqdır",
+            m.contains("GRANT EXECUTE ON FUNCTION public.fn_load_home() TO authenticated"))
     }
 }

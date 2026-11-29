@@ -1,5 +1,6 @@
 package az.qoshul.app
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -101,19 +102,21 @@ class AuthFlowAuditTest {
     }
 
     @Test
-    fun `pgrst203_koku_0017_overload_drop_edilib()`() {
-        val m = src("../supabase/migrations/0017_drop_overloaded_functions.sql")
-        assertTrue(
-            "0017 fn_save_profile köhnə overload-unu DROP etməlidir (PGRST203 kökü)",
-            m.contains("drop function if exists public.fn_save_profile"),
+    fun `pgrst_koku_tezden_yaradilib_default_yoxdur`() {
+        // Təməl zənciri (2026-11-29): PGRST203/PGRST202 kökü TAM aradan
+        // qaldırılıb — DEFAULT arqument YOXDUR (tək imza, ilk-açar
+        // overload axtarışı mövcud deyil), funksiyalar PUBLIC sxemdə.
+        val m = src("../supabase/migrations/0004_functions.sql")
+        assertEquals(
+            "fn_save_profile YALNIZ bir dəfə tərif olunur",
+            1, Regex("CREATE OR REPLACE FUNCTION public\\.fn_save_profile\\(").findAll(m).count(),
         )
-        assertTrue(
-            "0017 PostgREST keşini reload etməlidir (reload schema)",
-            m.contains("notify pgrst, 'reload schema'"),
-        )
-        assertTrue(
-            "0017 overload qoruyucu assert olmalıdır (regression qarşısı)",
-            m.contains("hələ də overload var"),
+        val sig = Regex("CREATE OR REPLACE FUNCTION public\\.fn_save_profile\\(([^)]*)\\)")
+            .find(m)?.groupValues?.get(1) ?: ""
+        assertFalse("imzada default YOXDUR", sig.contains("default", ignoreCase = true))
+        assertFalse(
+            "api sxemində funksiya qalmayıb",
+            Regex("function\\s+api\\.", RegexOption.IGNORE_CASE).containsMatchIn(m),
         )
     }
 }

@@ -92,7 +92,7 @@ android {
         buildConfigField(
             "boolean", "PHOTO_UPLOAD_ENABLED",
             (localProps.getProperty("PHOTO_UPLOAD_ENABLED")
-                ?: System.getenv("PHOTO_UPLOAD_ENABLED") ?: "false"),
+                ?: System.getenv("PHOTO_UPLOAD_ENABLED") ?: "true"),
         )
         val mapsApiKey = localProps.getProperty("MAPS_API_KEY")
             ?: System.getenv("MAPS_API_KEY") ?: ""

@@ -1,5 +1,6 @@
 package az.qoshul.app.core.backend
 
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -186,14 +187,15 @@ internal data class RpcCall(
 ) : BackendCall
 
 private fun rpcCall(fn: String, vararg pairs: Pair<String, Any?>): RpcCall {
+    // TƏMƏL QAYDA (2026-11-29 yenidənqurma): serverdəki RPC-lərdə DEFAULT
+    // arqument YOXDUR — PostgREST overload qərarını göndərilən İLK açarla
+    // verir; az-açarlı çağırış tanınmayan overload axtarır və PGRST202
+    // ("fn_save_profile(p_interests)") verirdi. Buna görə null açarlar
+    // ATMIR — JsonNull kimi göndərilir; body HƏMİŞƏ tam açar dəstidir.
     val obj = buildJsonObject {
         for ((k, v) in pairs) {
             when (v) {
-                // D-152 qərarı: null açarlar ÇIXARILIR (PostgREST default
-                // parametr dəyərləri tətbiq olunur; köhnə testlərin
-                // kontraktı da bundır). PGRST202 yalnız imza uyğunsuzluğunda
-                // baş verirdi — 0007-də bütün p_* default null-dır.
-                null -> {}
+                null -> put(k, JsonNull)
                 is Number -> put(k, v)
                 is Boolean -> put(k, v)
                 is String -> put(k, v)
