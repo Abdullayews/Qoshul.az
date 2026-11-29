@@ -164,10 +164,10 @@ fun ProfileScreen(
                         .size(84.dp)
                         .androidxAvatarRing(),
                 ) {
-                    Image(
-                        // D-112: profil şəkli state-dən (redaktə ekranında seçilir)
-                        painter = imagePaint(st.avatar), contentDescription = st.profileName,
-                        contentScale = ContentScale.Crop,
+                    // D-112 + 2026-11-29 yenidənqurma: http URL → istifadəçi
+                    // şəkli (Storage avatars/{uid}); brend açarı → res
+                    az.qoshul.app.core.ui.AvatarImage(
+                        avatarKey = st.avatar, contentDescription = st.profileName,
                         modifier = Modifier.size(84.dp).androidxAvatarClip(),
                     )
                 }

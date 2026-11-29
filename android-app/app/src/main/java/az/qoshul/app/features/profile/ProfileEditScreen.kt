@@ -29,6 +29,9 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.material.icons.filled.AddPhotoAlternate
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -113,6 +116,27 @@ fun ProfileEditScreen(engine: AppEngine, nav: NavState) {
     var addLangLevelOpen by remember { mutableStateOf(false) }
     var pendingLang by remember { mutableStateOf<String?>(null) }
 
+    // ── Təməl qayda (2026-11-29): İSTİFADƏÇİ ŞƏKLİ — Supabase Storage
+    // `avatars/{uid}/avatar-{ts}.jpg` (public oxunuş, yazma yalnız öz
+    // qovluğuna). Photo Picker (icazə YOXDUR — sistem seçici).
+    var photoUploading by remember { mutableStateOf(false) }
+    var photoError by remember { mutableStateOf<String?>(null) }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val uiScope = rememberCoroutineScope()
+    val photoPicker = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia(),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        photoUploading = true; photoError = null
+        uiScope.launch {
+            az.qoshul.app.core.backend.SupabaseBackend
+                .uploadUserPhoto("avatar", uri, ctx.contentResolver)
+                .onSuccess { url -> engine.setAvatar(url); photoError = null }
+                .onFailure { t -> photoError = t.message ?: "yükləmə alınmadı" }
+            photoUploading = false
+        }
+    }
+
     PushScreenScaffold(
         title = "Profili redaktə et",
         onBack = { nav.pop() },
@@ -124,7 +148,8 @@ fun ProfileEditScreen(engine: AppEngine, nav: NavState) {
                 .padding(horizontal = 20.dp),
         ) {
             Spacer(Modifier.height(18.dp))
-            // — cari profil şəkli (böyük önizləmə) —
+            // — cari profil şəkli (böyük önizləmə + dəyişmə düyməsi) —
+            // http URL → AvatarImage asinxron yükləyir; brend açarı → res.
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier.fillMaxWidth(),
@@ -136,21 +161,48 @@ fun ProfileEditScreen(engine: AppEngine, nav: NavState) {
                         .border(4.dp, Q.card, CircleShape)
                         .border(2.dp, Q.primaryText, CircleShape),
                 ) {
-                    Image(
-                        painter = imagePaint(avatar),
+                    az.qoshul.app.core.ui.AvatarImage(
+                        avatarKey = avatar,
                         contentDescription = "Profil şəkli",
-                        contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize().clip(CircleShape),
+                    )
+                }
+                Spacer(Modifier.height(9.dp))
+                androidx.compose.material3.OutlinedButton(
+                    onClick = {
+                        photoPicker.launch(
+                            androidx.activity.result.PickVisualMediaRequest(
+                                androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly,
+                            ),
+                        )
+                    },
+                    enabled = !photoUploading,
+                ) {
+                    if (photoUploading) {
+                        androidx.compose.material.CircularProgressIndicator(
+                            modifier = Modifier.size(15.dp),
+                            strokeWidth = 2.dp,
+                        )
+                        Spacer(Modifier.width(7.dp))
+                        Text("Yüklənir…")
+                    } else {
+                        Icon(Icons.Filled.AddPhotoAlternate, null, modifier = Modifier.size(17.dp))
+                        Spacer(Modifier.width(7.dp))
+                        Text("Şəkil yüklə")
+                    }
+                }
+                photoError?.let {
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        it, style = T.chipXs.copy(color = Q.danger),
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                     )
                 }
             }
             Spacer(Modifier.height(18.dp))
-            // — profil şəkli seçimi —
-            // D-177 (ikinci dalğa): şəkil yükləmə backendi hələ aktiv
-            // olmadığından (PHOTO_UPLOAD_ENABLED=false) avatar dəyişmə UI
-            // GİZLİDİR — brend avatar seçimi real yükləmə gələndə açılır.
+            // — profil şəkli: alternativ brend avatarları (yükləmə üstündə) —
             if (az.qoshul.app.core.backend.BackendConfig.photoUploadEnabled) {
-                Text("Profil şəkli", style = T.label)
+                Text("Və ya brend avatar seç", style = T.label)
                 Spacer(Modifier.height(9.dp))
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),

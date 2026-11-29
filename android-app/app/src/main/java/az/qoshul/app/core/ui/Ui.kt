@@ -113,6 +113,54 @@ fun imagePaint(key: String): Painter = when (key) {
 }
 
 /**
+ * Təməl qayda (2026-11-29 yenidənqurma): İSTİFADƏÇİ ŞƏKLİ — http(s) URL
+ * (Supabase Storage `avatars/{uid}/…` public URL-i) ASİNXRON yüklənir;
+ * yüklənənə qədər və xətada brend açarı (imagePaint) placeholder qalır.
+ *
+ * Yükləmə: produceState + Dispatchers.IO (VenueImage ilə eyni pattern;
+ * Coil/Glide asılılığı YOXDUR — D-023 sıfır-əlavə-asılılıq qaydası).
+ */
+@Composable
+fun AvatarImage(
+    avatarKey: String,
+    contentDescription: String?,
+    modifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifier,
+) {
+    val url = avatarKey.takeIf { it.startsWith("http") }
+    val bmp by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(
+        initialValue = null, url,
+    ) {
+        if (url == null) return@produceState
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching {
+                val conn = java.net.URL(url).openConnection()
+                conn.connectTimeout = 4000
+                conn.readTimeout = 4000
+                conn.getInputStream().use { it.readBytes() }
+            }.getOrNull()?.let { bytes ->
+                android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                    ?.asImageBitmap()
+            }
+        }
+    }
+    if (bmp != null) {
+        Image(
+            painter = androidx.compose.ui.graphics.painter.BitmapPainter(bmp!!),
+            contentDescription = contentDescription,
+            contentScale = ContentScale.Crop,
+            modifier = modifier,
+        )
+    } else {
+        Image(
+            painter = imagePaint(avatarKey),
+            contentDescription = contentDescription,
+            contentScale = ContentScale.Crop,
+            modifier = modifier,
+        )
+    }
+}
+
+/**
  * D-177: məkan şəkli — paket açarından AYRI server URL-i (venues.image_url).
  *  • imageUrl DOLUDUR → URL şəkli ASİNXRON yüklənir (IO dispatcher; yüklənə
  *    vaxt kateqoriya placeholder görünür; xətada placeholder qalır).

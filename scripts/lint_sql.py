@@ -61,16 +61,17 @@ def main(argv: list[str]) -> int:
             if t not in tables:
                 problems.append(f"{fname}: cədvəl public.{t} heç bir faylda yaradılmır")
 
-    # PK yoxlaması
+    # PK yoxlaması — create table blokunda VƏ YA ayrıca
+    # `alter table ... add constraint ... primary key` bəyanatında
     for t in tables:
-        # create table blokunu tap
         m = re.search(
             rf"create\s+table\s+(?:if\s+not\s+exists\s+)?public\.{t}\s*\((.*?)\n\);",
             all_sql, re.I | re.S)
-        if not m:
-            continue
-        block = m.group(1)
-        if not re.search(r"primary\s+key", block, re.I):
+        inline_pk = bool(m and re.search(r"primary\s+key", m.group(1), re.I))
+        alter_pk = re.search(
+            rf"alter\s+table\s+(?:only\s+)?public\.{t}\s+add\s+constraint\s+\w+\s+primary\s+key",
+            all_sql, re.I)
+        if not (inline_pk or alter_pk):
             problems.append(f"public.{t}: PRIMARY KEY yoxdur")
 
     # FK hədəfləri
@@ -81,7 +82,7 @@ def main(argv: list[str]) -> int:
                 problems.append(f"FK naməlum cədvələ: public.{ref}")
 
     # auth.users istinadları (Supabase konvensiyası) ayrıca yoxlanır
-    if not re.search(r"references\s+auth\.users", all_sql):
+    if not re.search(r"references\s+auth\.users", all_sql, re.I):
         problems.append("profiles → auth.users FK yoxdur (Supabase konvensiyası)")
 
     # RLS

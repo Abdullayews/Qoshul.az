@@ -16,8 +16,10 @@ import io.ktor.client.HttpClient
 import io.ktor.client.engine.cio.CIO
 import io.ktor.client.request.get
 import io.ktor.client.request.post
+import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.client.request.header
+import io.ktor.client.request.contentType
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.isSuccess
 import kotlinx.serialization.Serializable
@@ -508,6 +510,83 @@ object SupabaseBackend {
     suspend fun rpcNow(call: BackendCall): Result<JsonElement?> {
         val c = requireClient()
         return runCatching { c.postgrest.rpc(function = call.fn, parameters = call.params) as JsonElement? }
+    }
+
+    // ── Storage (şəkil yükləmə — bucket-ə ÖZ qovluğuna) ──
+
+    /**
+     * Təməl qayda (2026-11-29 yenidənqurma): istifadəçi şəkli Supabase
+     * Storage-də, `avatars/{uid}/...` (bucket `avatars`, public oxunuş;
+     * yazma yalnız öz qovluğuna — RLS storage.objects siyasətləri).
+     *
+     * Yükləmə Storage REST API (PUT /storage/v1/object/{bucket}/{path}) —
+     * yeni asılılıq YOXDUR (supabase-kt storage modulu əvəzinə mövcud ktor;
+     * D-023 sıfır-əlavə-asılılıq qaydası). Sessiya JWT-si Bearer kimi gedir;
+     * `x-upsert: true` — eyni adlı obyekt üstünə yazma (avatar yeniləmə).
+     *
+     * @param path bucket daxili yol: `avatars/{uid}/avatar-{ts}.jpg`
+     * @return public URL (`/storage/v1/object/public/...`) — photo_urls[0]-a yazılır
+     */
+    suspend fun uploadPhoto(path: String, bytes: ByteArray): Result<String> {
+        val c = requireClient()
+        if (!path.startsWith("avatars/") && !path.startsWith("covers/")) {
+            return Result.failure(IllegalArgumentException("yalnız avatars/ və covers/ qovluqları"))
+        }
+        return runCatching {
+            val token = c.auth.currentAccessTokenOrNull()
+                ?: error("sessiya yoxdur — şəkil yükləmək üçün giriş lazımdır")
+            val base = BackendConfig.supabaseUrl.trimEnd('/')
+            HttpClient(CIO) {
+                // D-190: uzun yükləmələr üçün 60 saniyə (mobil şəbəkə)
+                install(io.ktor.client.plugins.HttpTimeout) { requestTimeoutMillis = 60_000 }
+            }.use { http ->
+                val resp = http.put("$base/storage/v1/object/$path") {
+                    header("Authorization", "Bearer $token")
+                    header("apikey", BackendConfig.supabaseAnonKey)
+                    header("x-upsert", "true")
+                    contentType(io.ktor.http.ContentType.parse("image/jpeg"))
+                    setBody(bytes)
+                }
+                check(resp.status.isSuccess()) {
+                    "storage upload HTTP ${resp.status.value}: ${runCatching { resp.bodyAsText().take(200) }.getOrDefault("")}"
+                }
+            }
+            "$base/storage/v1/object/public/$path"
+        }
+    }
+
+    /**
+     * Şəkli sıxıb yüklə — 1024 px qədər (en/uzun tərəf), JPEG ~85 keyfiyyət.
+     * Nəticə: public URL (photo_urls[0] üçün).
+     */
+    suspend fun uploadUserPhoto(
+        kind: String, // "avatar" | "cover"
+        source: android.net.Uri,
+        resolver: android.content.ContentResolver,
+    ): Result<String> {
+        val uid = currentUserId()
+            ?: return Result.failure(IllegalStateException("sessiya yoxdur"))
+        return runCatching {
+            val bmp = android.graphics.BitmapFactory.decodeStream(
+                resolver.openInputStream(source)
+            ) ?: error("şəkil oxuna bilmədi")
+            val maxSide = 1024
+            val scale = if (maxOf(bmp.width, bmp.height) > maxSide)
+                maxSide.toFloat() / maxOf(bmp.width, bmp.height) else 1f
+            val scaled = if (scale < 1f)
+                android.graphics.Bitmap.createScaledBitmap(
+                    bmp, (bmp.width * scale).toInt(), (bmp.height * scale).toInt(), true)
+            else bmp
+            val out = java.io.ByteArrayOutputStream()
+            scaled.compress(android.graphics.Bitmap.CompressFormat.JPEG, 85, out)
+            val dir = if (kind == "cover") "covers" else "avatars"
+            // cache-buster: yeni ad — client keşləri köhnə şəkli göstərməz
+            val name = if (kind == "cover") "cover" else "avatar"
+            uploadPhoto(
+                "$dir/$uid/$name-${System.currentTimeMillis()}.jpg",
+                out.toByteArray(),
+            ).getOrThrow()
+        }
     }
 
     /** SHA-256 → hex (Google nonce formatı; rəsmi sənəd nümunəsi ilə eyni). */

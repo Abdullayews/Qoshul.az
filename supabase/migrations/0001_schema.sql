@@ -1,698 +1,796 @@
--- ═══════════════════════════════════════════════════════════════════════════
--- Qoshul.az M1 — Supabase sxemi (0001): cədvəllər + FK + indekslər + RLS
--- D-076 (2026-11-07): M1 miqrasiya qatının sxem hissəsi.
---
--- Dizayn qaydaları:
---  * ID-lər: profiles.id = auth.users (Supabase konvensiyası); bütün digər
---    cədvəllərdə ULID (DEFAULT ulid()) — N1 həlli: "size+1" üslublu kolliziya-
---    yaradan klient ID-ləri aradan qalxdı; ULID vaxt-sıralı, 26 simvol Crockford.
---  * XP həssas cədvəllərə (xp_events, venue_xp_accounts, venue_xp_ledger,
---    xp_card_nonces, rate_limit_buckets) birbaşa INSERT/UPDATE/DELETE YOXDUR —
---    yalnız SECURITY DEFINER funksiyalar (0002) yazır (qayda 8/9).
---  * RLS: hər cədvəldə aktiv; istifadəçi öz sətirlerini, partnyor öz obyektini,
---    moderator/admin report növbəsini oxuyur.
---  * PostGIS (D-070): geography(Point,4326) + GiST; məsafə sorğuları ST_DWithin.
---  * Xəritə görünüşü (B7): profiles.select siyasəti map_visibility-i SERVER
---    tərəfindən zorlanır (FRIENDS = yalnız matches cütü, OFF = yalnız özü).
---  * Məxfilik (ROL I): last_location yalnız sahibinə qaytarılır (I: "dəqiq
---    koordinat heç vaxt API cavabında başqa istifadəçiyə qaytarılmır") —
---    profile_cards görünüşü (security_invoker) o sütunu açmir.
--- ═══════════════════════════════════════════════════════════════════════════
-
-create extension if not exists postgis;
-create extension if not exists pgcrypto;
-
--- ── ULID generatoru (N1 həlli) ─────────────────────────────────────────────
-create or replace function public.ulid() returns text
-language plpgsql stable as $$
+-- ══════════════════════════════════════════════════════════════════
+-- Qoshul.az — TƏMİZ TƏMƏL (2026-11-29, sıfırdan yenidənqurma)
+-- Qaydalar: hər şey `public` sxemində; hər cədvəldə PK + RLS;
+-- FK-lar auth.users (Supabase) + daxili cədvəllərə.
+-- ══════════════════════════════════════════════════════════════════
+-- Miqrasiya ledqeri (idempotent kitabça)
+CREATE TABLE public._qoshul_migrations (
+    filename text PRIMARY KEY,
+    applied_at timestamptz NOT NULL DEFAULT now()
+);
+-- Daxili köməkçi funksiyalar (cədvəllər/trigerlər üçün)
+CREATE OR REPLACE FUNCTION public.fn_ensure_profile() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public', 'api', 'extensions'
+    AS $$
 declare
-  ts_ms bigint;
-  enc text;
+  v_meta        jsonb := coalesce(new.raw_user_meta_data, '{}'::jsonb);
+  v_full_name   text  := coalesce(
+                           v_meta ->> 'full_name',
+                           v_meta ->> 'name'
+                         );
+  v_first       text;
+  v_last        text;
+  v_meta_full   text;
+begin
+  -- adın hissələri: "Ad Soyad" → first/last (tək söz → yalnız ad)
+  if v_full_name is not null and btrim(v_full_name) <> '' then
+    v_first := split_part(btrim(v_full_name), ' ', 1);
+    v_last  := nullif(
+                 btrim(substr(btrim(v_full_name), length(v_first) + 1)), '');
+  end if;
+  v_meta_full := coalesce(v_first, '') || ' ' || coalesce(v_last, '');
+
+  -- (a) profil sətri yoxdursa YARAT (login-time hesab bərpası)
+  insert into public.profiles (id, first_name, last_name)
+  values (
+    new.id,
+    coalesce(v_first, ''),
+    coalesce(v_last, '')
+  )
+  on conflict (id) do nothing;
+
+  -- (b) profil VARDIRSA və ad hələ istifadəçi tərəfindən doldurulmayıbsa
+  --     (first/last boşdur / default qalığıdır) → metadata adını yaz.
+  --     Doldurulmuş ada TOXUNMUR (klient win).
+  if v_first is not null or v_last is not null then
+    update public.profiles
+      set first_name = case when btrim(first_name) = '' then coalesce(v_first, first_name) else first_name end,
+          last_name  = case when btrim(last_name)  = '' then coalesce(v_last,  last_name)  else last_name  end,
+          updated_at = now()
+      where id = new.id
+        and (btrim(first_name) = '' or btrim(last_name) = '');
+  end if;
+
+  -- (c) bildiriş tercihləri — idempotent seed (hər login-də tamamlanır)
+  insert into public.notification_settings (profile_id, notif_type)
+  select new.id, t from unnest(array[
+    'MATCH','MESSAGE','EVENT_JOIN','EVENT_APPROVAL','EVENT_REMINDER',
+    'RESV_UPDATE','RESV_REMINDER','LEVEL_UP','COUPON_EXPIRING',
+    'NEARBY_EVENT','MARKETING']) as t
+  on conflict do nothing;
+  return new;
+end;
+$$;
+REVOKE ALL ON FUNCTION public.fn_ensure_profile() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.fn_ensure_profile() TO service_role;
+CREATE OR REPLACE FUNCTION public.ulid() RETURNS text
+    LANGUAGE plpgsql STABLE
+    SET search_path TO 'public', 'extensions'
+    AS $$
+declare
+  ts_ms bigint; enc text; rnd text; g bytea;
   alphabet text := '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
-  rnd text;
   i int;
 begin
   ts_ms := (extract(epoch from clock_timestamp()) * 1000)::bigint;
   enc := '';
   for i in reverse 47..0 by 5 loop
     enc := substr(alphabet, ((ts_ms >> i) & 31)::int + 1, 1) || enc;
-  end loop;
+  end loop;                            -- 10 simvol / 48 bit
+  g := gen_random_bytes(16);           -- tək çağırış: 90 → 16 bayt istehsal
   rnd := '';
-  for i in 1..10 loop
-    rnd := rnd || substr(alphabet, (get_byte(gen_random_bytes(10), i - 1) & 31)::int + 1, 1);
+  for i in 1..16 loop                  -- 16 simvol / 80 bit (əvvəl 10 idi)
+    rnd := rnd || substr(alphabet, (get_byte(g, i - 1) & 31)::int + 1, 1);
   end loop;
-  return enc || rnd;
+  return enc || rnd;                   -- 26 simvol (github.com/ulid/spec)
 end;
 $$;
-comment on function public.ulid() is
-  'ULID (Crockford base32, 26 simvol): 48-bit ms timestamp + 80-bit CSPRNG. N1: klient "size+1" ID kolliziyalarının server həlli.';
-
--- ── updated_at tetikleyicisi ──────────────────────────────────────────────
-create or replace function public.fn_touch_updated_at() returns trigger
-language plpgsql as $$
+REVOKE ALL ON FUNCTION public.ulid() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.ulid() TO service_role;
+CREATE OR REPLACE FUNCTION public.fn_guard_profile_columns() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'public', 'extensions'
+    AS $$
+begin
+  if current_user = 'authenticated' then
+    if new.xp is distinct from old.xp
+       or new.restricted_until is distinct from old.restricted_until
+       or new.restriction_reason is distinct from old.restriction_reason
+       or new.no_show_count is distinct from old.no_show_count
+       or new.phone_verified is distinct from old.phone_verified
+       or new.login_streak is distinct from old.login_streak
+       or new.last_login_day is distinct from old.last_login_day
+       or new.role is distinct from old.role then
+      raise exception 'QORUNAN_SUTUN: bu sahələr yalnız server funksiyaları ilə dəyişir';
+    end if;
+  end if;
+  return new;
+end;
+$$;
+REVOKE ALL ON FUNCTION public.fn_guard_profile_columns() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.fn_guard_profile_columns() TO service_role;
+CREATE OR REPLACE FUNCTION public.fn_touch_updated_at() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'public', 'extensions'
+    AS $$
 begin
   new.updated_at := now();
   return new;
 end;
 $$;
+REVOKE ALL ON FUNCTION public.fn_touch_updated_at() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.fn_touch_updated_at() TO service_role;
+CREATE OR REPLACE FUNCTION public.gen_random_bytes(n integer) RETURNS bytea
+    LANGUAGE sql STRICT
+    SET search_path TO 'extensions'
+    AS $$ select extensions.gen_random_bytes(n) $$;
+REVOKE ALL ON FUNCTION public.gen_random_bytes(integer) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.gen_random_bytes(integer) TO service_role;
 
--- ═══════════════════════════ 1. Profil ════════════════════════════════════
-
-create table public.profiles (
-  id uuid primary key references auth.users(id) on delete cascade,
-  role text not null default 'USER'
-    check (role in ('USER','PARTNER','MODERATOR','ADMIN')),
-  first_name text not null default 'Dost',
-  last_name text not null default '',
-  birth_date date,
-  gender text not null default '',
-  bio text not null default '' check (char_length(bio) <= 150),
-  photo_count int not null default 1 check (photo_count between 0 and 6),
-  photo_urls jsonb not null default '[]',
-  phone_verified boolean not null default false,
-  city text not null default 'Bakı',
-  status text not null default 'student',
-  university text not null default '',
-  work_field text not null default '',
-  languages jsonb not null default '["Azərbaycan dili"]',
-  goals jsonb not null default '[]',
-  personality jsonb,
-  availability jsonb not null default '[]',
-  group_size text not null default 'Kiçik qrup (3–6)',
-  budget text not null default '10 AZN-ə qədər',
-  -- məxfilik (D-027 / ROL TAB 5)
-  map_visibility text not null default 'EVERYONE'
-    check (map_visibility in ('EVERYONE','FRIENDS','OFF')),
-  show_distance boolean not null default true,
-  -- XP 1 (peşəkarlıq — xərclənmir)
-  xp int not null default 0 check (xp >= 0),
-  login_streak int not null default 0,
-  last_login_day bigint,              -- epochDay (D-073 gap semantikası)
-  -- moderasiya
-  restricted_until timestamptz,
-  restriction_reason text not null default '',
-  no_show_count int not null default 0 check (no_show_count >= 0),
-  -- coğrafiya (yalnız sahib oxuyur — profile_cards açmir)
-  last_location geography(Point, 4326),
-  location_updated_at timestamptz,
-  onboarded boolean not null default false,
-  profile_completed boolean not null default false,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+-- Cədvəllər (asılılıq sırası ilə — pg_dump qaydası)
+CREATE TABLE public.reports (
+    id text DEFAULT public.ulid() NOT NULL,
+    reporter_id uuid NOT NULL,
+    target_type text NOT NULL,
+    target_profile_id uuid,
+    target_event_id text,
+    target_venue_id text,
+    target_review_id text,
+    reason text NOT NULL,
+    note text DEFAULT ''::text NOT NULL,
+    status text DEFAULT 'OPEN'::text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT reports_status_check CHECK ((status = ANY (ARRAY['OPEN'::text, 'RESOLVED'::text, 'DISMISSED'::text]))),
+    CONSTRAINT reports_target_type_check CHECK ((target_type = ANY (ARRAY['USER'::text, 'EVENT'::text, 'VENUE'::text, 'REVIEW'::text])))
 );
-comment on table public.profiles is
-  'auth.users uzantısı. XP/rezerv/kupon qaydaları yalnız funksiyalarla dəyişir (0002).';
-
-create trigger profiles_touch_updated_at
-  before update on public.profiles
-  for each row execute function public.fn_touch_updated_at();
-
-create index profiles_location_gist on public.profiles using gist (last_location);
-create index profiles_city_idx on public.profiles (city);
-create index profiles_xp_idx on public.profiles (xp desc);
-
--- Başqalarına görünən kart — dəqiq koordinat/restriction daxil deyil (ROL I).
-create view public.profile_cards
-  with (security_invoker = true) as
-select
-  p.id, p.first_name, p.last_name, p.city, p.status, p.university,
-  p.work_field, p.languages, p.goals, p.personality, p.availability,
-  p.group_size, p.budget, p.bio, p.photo_count, p.map_visibility,
-  p.show_distance, p.xp, p.role, p.onboarded, p.created_at
-from public.profiles p;
-
--- ── Bildiriş tercihleri (ROL H: hər tip ayrıca) ──────────────────────────
-create table public.notification_settings (
-  profile_id uuid not null references public.profiles(id) on delete cascade,
-  notif_type text not null check (notif_type in (
-    'MATCH','MESSAGE','EVENT_JOIN','EVENT_APPROVAL','EVENT_REMINDER',
-    'RESV_UPDATE','RESV_REMINDER','LEVEL_UP','COUPON_EXPIRING',
-    'NEARBY_EVENT','MARKETING')),
-  enabled boolean not null default true,
-  primary key (profile_id, notif_type)
+CREATE TABLE public.blocks (
+    blocker_id uuid NOT NULL,
+    blocked_id uuid NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT blocks_check CHECK ((blocker_id <> blocked_id))
 );
-
--- ── Kateqoriyalar (taksonomiya — seed 0003) ───────────────────────────────
-create table public.categories (
-  slug text primary key,
-  title text not null,
-  group_title text not null,
-  sort int not null default 0
+CREATE TABLE public.coupons_offers (
+    id text NOT NULL,
+    venue_id text NOT NULL,
+    label text NOT NULL,
+    percent integer DEFAULT 0 NOT NULL,
+    fixed_azn integer DEFAULT 0 NOT NULL,
+    min_rank_index integer DEFAULT 0 NOT NULL,
+    xp_price integer DEFAULT 0 NOT NULL,
+    validity_days integer DEFAULT 14 NOT NULL,
+    auto_by_level boolean DEFAULT false NOT NULL,
+    active boolean DEFAULT true NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT coupons_offers_fixed_azn_check CHECK ((fixed_azn >= 0)),
+    CONSTRAINT coupons_offers_min_rank_index_check CHECK (((min_rank_index >= 0) AND (min_rank_index <= 5))),
+    CONSTRAINT coupons_offers_percent_check CHECK (((percent >= 0) AND (percent <= 100))),
+    CONSTRAINT coupons_offers_validity_days_check CHECK ((validity_days > 0))
 );
-create index categories_group_idx on public.categories (group_title, sort);
-
-create table public.user_interests (
-  profile_id uuid not null references public.profiles(id) on delete cascade,
-  category_slug text not null references public.categories(slug) on delete cascade,
-  primary key (profile_id, category_slug)
+CREATE TABLE public.event_participants (
+    event_id text NOT NULL,
+    profile_id uuid NOT NULL,
+    status text DEFAULT 'JOINED'::text NOT NULL,
+    joined_at timestamp with time zone DEFAULT now() NOT NULL,
+    checked_in_at timestamp with time zone,
+    checkin_xp_awarded boolean DEFAULT false NOT NULL,
+    CONSTRAINT event_participants_status_check CHECK ((status = ANY (ARRAY['PENDING'::text, 'JOINED'::text, 'DECLINED'::text, 'LEFT'::text])))
 );
-comment on table public.user_interests is
-  'D-074: maraq seçimi LIMITSİZ — heç bir say həddi yoxdur (CHECK yoxdur).';
-
--- ═══════════════════════════ 2. Obyektlər ════════════════════════════════
-
-create table public.venues (
-  id text primary key,                       -- sabit kod (v1..v6) və ya ULID
-  name text not null,
-  category text not null,
-  address text not null default '',
-  city text not null default 'Bakı',
-  deal text,
-  hours text not null default '',
-  image text not null default 'friends',
-  price_range text not null default '₼₼',
-  auto_accept boolean not null default true,
-  rating numeric(2,1) not null default 4.6,
-  reviews_count int not null default 12,
-  open_from int not null default 9 check (open_from between 0 and 23),
-  open_to int not null default 22 check (open_to between 1 and 24),
-  discount_percent int not null default 0 check (discount_percent between 0 and 100),
-  location geography(Point, 4326) not null,
-  -- L.3: xp_config (obyekt başına)
-  xp_per_azn int not null default 20 check (xp_per_azn > 0),
-  max_discount_percent int not null default 25 check (max_discount_percent between 1 and 100),
-  min_bill_azn int not null default 0 check (min_bill_azn >= 0),
-  -- partnyor sahibi (biznes rejimi — ROL A)
-  managed_by uuid references public.profiles(id) on delete set null,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+CREATE TABLE public.events (
+    id text DEFAULT public.ulid() NOT NULL,
+    title text NOT NULL,
+    category text NOT NULL,
+    city text NOT NULL,
+    location text DEFAULT ''::text NOT NULL,
+    location_geo extensions.geography(Point,4326),
+    epoch_day bigint NOT NULL,
+    event_time text NOT NULL,
+    event_date date NOT NULL,
+    capacity integer DEFAULT 10 NOT NULL,
+    description text DEFAULT ''::text NOT NULL,
+    price_azn integer,
+    age_limit text DEFAULT 'Hamı üçün'::text NOT NULL,
+    language text DEFAULT 'Azərbaycan dili'::text NOT NULL,
+    level text DEFAULT 'Hamı üçün'::text NOT NULL,
+    format text DEFAULT 'Oflayn'::text NOT NULL,
+    approval boolean DEFAULT false NOT NULL,
+    recurring text DEFAULT 'Bir dəfəlik'::text NOT NULL,
+    tags jsonb DEFAULT '[]'::jsonb NOT NULL,
+    image text DEFAULT 'friends'::text NOT NULL,
+    host_profile_id uuid NOT NULL,
+    venue_id text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT events_capacity_check CHECK ((capacity > 0)),
+    CONSTRAINT events_format_check CHECK ((format = ANY (ARRAY['Oflayn'::text, 'Onlayn'::text])))
 );
-comment on table public.venues is
-  'Obyektlər (Partnyor modeli). xp_per_azn/max_discount_percent/min_bill_azn = L.3 xp_config (D-061: 0 bölmə qadağan — CHECK > 0).';
-create index venues_location_gist on public.venues using gist (location);
-create index venues_city_idx on public.venues (city);
-create index venues_managed_by_idx on public.venues (managed_by);
-
-create trigger venues_touch_updated_at
-  before update on public.venues
-  for each row execute function public.fn_touch_updated_at();
-
--- Rezerv saat slotları (ROL E)
-create table public.venue_slots (
-  id text primary key default public.ulid(),
-  venue_id text not null references public.venues(id) on delete cascade,
-  slot_date date not null,
-  slot_time text not null,
-  capacity int not null default 8 check (capacity > 0),
-  unique (venue_id, slot_date, slot_time)
+CREATE TABLE public.friendships (
+    requester_id uuid NOT NULL,
+    addressee_id uuid NOT NULL,
+    status text DEFAULT 'PENDING'::text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT friendships_status_check CHECK ((status = ANY (ARRAY['PENDING'::text, 'ACCEPTED'::text, 'DECLINED'::text])))
 );
-
--- Obyekt rəyləri (ictimai — moderasiyalı)
-create table public.venue_reviews (
-  id text primary key default public.ulid(),
-  venue_id text not null references public.venues(id) on delete cascade,
-  author_id uuid not null references public.profiles(id) on delete cascade,
-  stars int not null check (stars between 1 and 5),
-  text text not null default '',
-  status text not null default 'PENDING' check (status in ('PENDING','APPROVED','REJECTED')),
-  created_at timestamptz not null default now()
+CREATE TABLE public.group_members (
+    group_id text NOT NULL,
+    profile_id uuid NOT NULL,
+    role text DEFAULT 'member'::text NOT NULL,
+    joined_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT group_members_role_check CHECK ((role = ANY (ARRAY['owner'::text, 'member'::text])))
 );
-create index venue_reviews_venue_idx on public.venue_reviews (venue_id, status);
-
--- ═══════════════════════════ 3. XP (ikitərəfli — D-026) ══════════════════
-
--- XP 1: peşəkarlıq — immutable jurnal + idempotensiya açarı
-create table public.xp_events (
-  id text primary key default public.ulid(),
-  profile_id uuid not null references public.profiles(id) on delete cascade,
-  key text not null,                    -- 'join-e1', 'login-2026-11-07'...
-  amount int not null check (amount > 0),
-  note text not null default '',
-  at timestamptz not null default now(),
-  unique (profile_id, key)              -- award(key) idempotensiyası
+CREATE TABLE public.groups (
+    id text DEFAULT public.ulid() NOT NULL,
+    username text NOT NULL,
+    name text NOT NULL,
+    bio text DEFAULT ''::text NOT NULL,
+    city text DEFAULT ''::text NOT NULL,
+    created_by uuid NOT NULL,
+    member_count integer DEFAULT 1 NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT groups_bio_check CHECK ((char_length(bio) <= 500)),
+    CONSTRAINT groups_name_check CHECK (((char_length(btrim(name)) >= 3) AND (char_length(btrim(name)) <= 60))),
+    CONSTRAINT groups_username_format CHECK ((username ~ '^[a-z0-9][a-z0-9_]{2,29}$'::text))
 );
-comment on table public.xp_events is
-  'Immutable jurnal. Yazmaq yalnız fn_award_xp (0002) — birbaşa DML revok olunub.';
-
--- Səviyyələr (seed 0003; ROL F)
-create table public.levels (
-  rank_index int primary key check (rank_index between 0 and 5),
-  name text not null,
-  rank_max int not null,                -- 99/299/699/1499/2999 (5. = terminal)
-  badge text not null default ''
+CREATE TABLE public.matches (
+    id text DEFAULT public.ulid() NOT NULL,
+    a_id uuid NOT NULL,
+    b_id uuid NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT matches_check CHECK ((a_id < b_id))
 );
-
--- XP 2: obyektə-məxsus endirim bazası (L.2 — TTL yoxdur)
-create table public.venue_xp_accounts (
-  id text primary key default public.ulid(),
-  profile_id uuid not null references public.profiles(id) on delete cascade,
-  venue_id text not null references public.venues(id) on delete cascade,
-  balance int not null default 0 check (balance >= 0),   -- B6: mənfi qadağan
-  unique (profile_id, venue_id)
+CREATE TABLE public.messages (
+    id text DEFAULT public.ulid() NOT NULL,
+    kind text NOT NULL,
+    event_id text,
+    sender_id uuid NOT NULL,
+    recipient_id uuid,
+    body text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    group_id text,
+    CONSTRAINT messages_body_check CHECK (((char_length(body) >= 1) AND (char_length(body) <= 2000))),
+    CONSTRAINT messages_check CHECK ((((kind = 'EVENT'::text) AND (event_id IS NOT NULL)) OR ((kind = 'PERSONAL'::text) AND (recipient_id IS NOT NULL)) OR ((kind = 'GROUP'::text) AND (group_id IS NOT NULL))))
 );
-comment on table public.venue_xp_accounts is
-  'B6: balance >= 0 CHECK — DB səviyyəsində mənfi balans mümkün deyil.';
-
--- L.4: mübahisə sübutu — immutable ledger
-create table public.venue_xp_ledger (
-  id text primary key default public.ulid(),
-  account_id text not null references public.venue_xp_accounts(id) on delete cascade,
-  is_grant boolean not null,
-  amount int not null check (amount > 0),
-  balance_after int not null check (balance_after >= 0),
-  note text not null default '',
-  idempotency_key text not null unique,
-  at timestamptz not null default now()
+CREATE TABLE public.notifications (
+    id text DEFAULT public.ulid() NOT NULL,
+    profile_id uuid NOT NULL,
+    notif_type text NOT NULL,
+    title text NOT NULL,
+    body text NOT NULL,
+    read boolean DEFAULT false NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT notifications_notif_type_check CHECK ((notif_type = ANY (ARRAY['MATCH'::text, 'MESSAGE'::text, 'EVENT_JOIN'::text, 'EVENT_APPROVAL'::text, 'EVENT_REMINDER'::text, 'RESV_UPDATE'::text, 'RESV_REMINDER'::text, 'LEVEL_UP'::text, 'COUPON_EXPIRING'::text, 'NEARBY_EVENT'::text, 'MARKETING'::text])))
 );
-create index venue_xp_ledger_account_idx on public.venue_xp_ledger (account_id, at desc);
-
--- L.4-1: dinamik XP kartı — server CSPRNG nonce (B5 həlli)
-create table public.xp_card_nonces (
-  nonce text primary key,                       -- 'QSHUL-XP-<6 rəqəm>-<chk>'
-  profile_id uuid not null references public.profiles(id) on delete cascade,
-  venue_id text not null references public.venues(id) on delete cascade,
-  fallback_code text not null,                  -- 6 rəqəm (L.5)
-  issued_at timestamptz not null default now(),
-  expires_at timestamptz not null,              -- TTL 60 s (XP_CARD_TTL_SECONDS)
-  used_at timestamptz,
-  check (expires_at > issued_at)
+CREATE TABLE public.profiles (
+    id uuid NOT NULL,
+    role text DEFAULT 'USER'::text NOT NULL,
+    first_name text,
+    last_name text DEFAULT ''::text NOT NULL,
+    birth_date date,
+    gender text DEFAULT ''::text NOT NULL,
+    bio text DEFAULT ''::text NOT NULL,
+    photo_count integer DEFAULT 1 NOT NULL,
+    photo_urls jsonb DEFAULT '[]'::jsonb NOT NULL,
+    phone_verified boolean DEFAULT false NOT NULL,
+    city text,
+    status text,
+    university text DEFAULT ''::text NOT NULL,
+    work_field text DEFAULT ''::text NOT NULL,
+    languages jsonb DEFAULT '["Azərbaycan dili"]'::jsonb NOT NULL,
+    goals jsonb DEFAULT '[]'::jsonb NOT NULL,
+    personality jsonb,
+    availability jsonb DEFAULT '[]'::jsonb NOT NULL,
+    group_size text DEFAULT 'Kiçik qrup (3–6)'::text NOT NULL,
+    budget text DEFAULT '10 AZN-ə qədər'::text NOT NULL,
+    map_visibility text DEFAULT 'EVERYONE'::text NOT NULL,
+    show_distance boolean DEFAULT true NOT NULL,
+    xp integer DEFAULT 0 NOT NULL,
+    login_streak integer DEFAULT 0 NOT NULL,
+    last_login_day bigint,
+    restricted_until timestamp with time zone,
+    restriction_reason text DEFAULT ''::text NOT NULL,
+    no_show_count integer DEFAULT 0 NOT NULL,
+    last_location extensions.geography(Point,4326),
+    location_updated_at timestamp with time zone,
+    onboarded boolean DEFAULT false NOT NULL,
+    profile_completed boolean DEFAULT false NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    cover_image_key text,
+    username text,
+    CONSTRAINT profiles_bio_check CHECK ((char_length(bio) <= 150)),
+    CONSTRAINT profiles_map_visibility_check CHECK ((map_visibility = ANY (ARRAY['EVERYONE'::text, 'FRIENDS'::text, 'OFF'::text]))),
+    CONSTRAINT profiles_no_show_count_check CHECK ((no_show_count >= 0)),
+    CONSTRAINT profiles_photo_count_check CHECK (((photo_count >= 0) AND (photo_count <= 6))),
+    CONSTRAINT profiles_role_check CHECK ((role = ANY (ARRAY['USER'::text, 'PARTNER'::text, 'MODERATOR'::text, 'ADMIN'::text]))),
+    CONSTRAINT profiles_username_format CHECK (((username IS NULL) OR (username ~ '^[a-z0-9]([a-z0-9.]{0,28}[a-z0-9])?$'::text))),
+    CONSTRAINT profiles_xp_check CHECK ((xp >= 0))
 );
-create index xp_card_nonces_profile_idx on public.xp_card_nonces (profile_id, issued_at desc);
-
--- ═══════════════════════════ 4. Kuponlar (ROL G) ═════════════════════════
-
-create table public.coupons_offers (
-  id text primary key,                       -- 'o1'.. və ya ULID
-  venue_id text not null references public.venues(id) on delete cascade,
-  label text not null,
-  percent int not null default 0 check (percent between 0 and 100),
-  fixed_azn int not null default 0 check (fixed_azn >= 0),
-  min_rank_index int not null default 0 check (min_rank_index between 0 and 5),
-  xp_price int not null default 0,           -- 0 = yalnız səviyyə ilə avtomatik
-  validity_days int not null default 14 check (validity_days > 0),
-  auto_by_level boolean not null default false,
-  active boolean not null default true,
-  created_at timestamptz not null default now()
+CREATE TABLE public.reservations (
+    id text DEFAULT public.ulid() NOT NULL,
+    profile_id uuid NOT NULL,
+    venue_id text NOT NULL,
+    event_id text,
+    resv_date date NOT NULL,
+    resv_time text NOT NULL,
+    party integer NOT NULL,
+    note text DEFAULT ''::text NOT NULL,
+    coupon_id text,
+    status text DEFAULT 'PENDING'::text NOT NULL,
+    qr_code text NOT NULL,
+    share_token text,
+    reminder_24h_sent_at timestamp with time zone,
+    reminder_2h_sent_at timestamp with time zone,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    venue_name text DEFAULT ''::text,
+    venue_image text DEFAULT 'friends'::text,
+    CONSTRAINT reservations_party_check CHECK ((party > 0)),
+    CONSTRAINT reservations_status_check CHECK ((status = ANY (ARRAY['PENDING'::text, 'CONFIRMED'::text, 'USED'::text, 'CANCELLED'::text, 'NO_SHOW'::text, 'REJECTED'::text])))
 );
-create index coupons_offers_venue_idx on public.coupons_offers (venue_id, active);
-
-create table public.user_coupons (
-  id text primary key default public.ulid(),
-  profile_id uuid not null references public.profiles(id) on delete cascade,
-  offer_id text not null references public.coupons_offers(id) on delete cascade,
-  venue_id text not null references public.venues(id) on delete cascade,
-  code text not null unique,                 -- 'QSHUL-<ulid12>'
-  status text not null default 'ACTIVE' check (status in ('ACTIVE','USED','EXPIRED')),
-  purchased_at timestamptz not null default now(),
-  expires_at timestamptz not null,
-  used_at timestamptz,
-  check (expires_at > purchased_at)
+CREATE TABLE public.saved_events (
+    profile_id uuid NOT NULL,
+    event_id text NOT NULL,
+    saved_at timestamp with time zone DEFAULT now() NOT NULL
 );
-create index user_coupons_profile_idx on public.user_coupons (profile_id, status);
-comment on table public.user_coupons is
-  'L.4/G: 14 gün, təkistifadə, XP qayıtmır (kupon kodu serverdə yaranır — fn_buy_coupon).';
-
--- ═══════════════════════════ 5. Tədbirlər (ROL TAB 3) ════════════════════
-
-create table public.events (
-  id text primary key default public.ulid(),
-  title text not null,
-  category text not null,
-  city text not null default 'Bakı',
-  location text not null default '',
-  location_geo geography(Point, 4326),
-  epoch_day bigint not null,                 -- keçmiş filtri (A6)
-  event_time text not null,                  -- '18:00'
-  event_date date not null,
-  capacity int not null default 10 check (capacity > 0),
-  description text not null default '',
-  price_azn int,                            -- null = pulsuz
-  age_limit text not null default 'Hamı üçün',
-  language text not null default 'Azərbaycan dili',
-  level text not null default 'Hamı üçün',
-  format text not null default 'Oflayn' check (format in ('Oflayn','Onlayn')),
-  approval boolean not null default false,
-  recurring text not null default 'Bir dəfəlik',
-  tags jsonb not null default '[]',
-  image text not null default 'friends',     -- ImageKey
-  host_profile_id uuid not null references public.profiles(id) on delete cascade,
-  venue_id text references public.venues(id) on delete set null,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+CREATE TABLE public.user_coupons (
+    id text DEFAULT public.ulid() NOT NULL,
+    profile_id uuid NOT NULL,
+    offer_id text NOT NULL,
+    venue_id text NOT NULL,
+    code text NOT NULL,
+    status text DEFAULT 'ACTIVE'::text NOT NULL,
+    purchased_at timestamp with time zone DEFAULT now() NOT NULL,
+    expires_at timestamp with time zone NOT NULL,
+    used_at timestamp with time zone,
+    venue_name text DEFAULT ''::text,
+    label text DEFAULT ''::text,
+    CONSTRAINT user_coupons_check CHECK ((expires_at > purchased_at)),
+    CONSTRAINT user_coupons_status_check CHECK ((status = ANY (ARRAY['ACTIVE'::text, 'USED'::text, 'EXPIRED'::text])))
 );
-create index events_location_gist on public.events using gist (location_geo);
-create index events_epoch_day_idx on public.events (epoch_day);
-create index events_city_idx on public.events (city, epoch_day);
-create index events_host_idx on public.events (host_profile_id);
-
-create trigger events_touch_updated_at
-  before update on public.events
-  for each row execute function public.fn_touch_updated_at();
-
-create table public.event_participants (
-  event_id text not null references public.events(id) on delete cascade,
-  profile_id uuid not null references public.profiles(id) on delete cascade,
-  status text not null default 'JOINED' check (status in ('PENDING','JOINED','DECLINED')),
-  joined_at timestamptz not null default now(),
-  checked_in_at timestamptz,
-  checkin_xp_awarded boolean not null default false,
-  primary key (event_id, profile_id)
+CREATE TABLE public.user_interests (
+    profile_id uuid NOT NULL,
+    category_slug text NOT NULL
 );
-create index event_participants_profile_idx on public.event_participants (profile_id);
-
--- ═══════════════════════════ 6. Rezervlər (ROL E) ════════════════════════
-
-create table public.reservations (
-  id text primary key default public.ulid(),
-  profile_id uuid not null references public.profiles(id) on delete cascade,
-  venue_id text not null references public.venues(id) on delete cascade,
-  event_id text references public.events(id) on delete set null,
-  resv_date date not null,
-  resv_time text not null,
-  party int not null check (party > 0),
-  note text not null default '',
-  coupon_id text references public.user_coupons(id) on delete set null,
-  status text not null default 'PENDING' check (status in (
-    'PENDING','CONFIRMED','USED','CANCELLED','NO_SHOW','REJECTED')),
-  qr_code text not null unique,             -- 'QSH-r-<ulid>' — server-generated (N1)
-  share_token text unique,                  -- N8: qrupla paylaşma
-  reminder_24h_sent_at timestamptz,         -- M4 idempotent job
-  reminder_2h_sent_at timestamptz,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+CREATE TABLE public.venue_reviews (
+    id text DEFAULT public.ulid() NOT NULL,
+    venue_id text NOT NULL,
+    author_id uuid NOT NULL,
+    stars integer NOT NULL,
+    text text DEFAULT ''::text NOT NULL,
+    status text DEFAULT 'PENDING'::text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT venue_reviews_stars_check CHECK (((stars >= 1) AND (stars <= 5))),
+    CONSTRAINT venue_reviews_status_check CHECK ((status = ANY (ARRAY['PENDING'::text, 'APPROVED'::text, 'REJECTED'::text])))
 );
-create index reservations_profile_idx on public.reservations (profile_id, status);
-create index reservations_venue_idx on public.reservations (venue_id, resv_date);
-create index reminders_idx on public.reservations (resv_date, resv_time)
-  where status in ('PENDING','CONFIRMED');
-
-create trigger reservations_touch_updated_at
-  before update on public.reservations
-  for each row execute function public.fn_touch_updated_at();
-
--- N8: paylaşma linki ilə "Qoşul" iddiaları
-create table public.share_claims (
-  id text primary key default public.ulid(),
-  reservation_id text not null references public.reservations(id) on delete cascade,
-  claimed_by uuid not null references public.profiles(id) on delete cascade,
-  claimed_at timestamptz not null default now(),
-  unique (reservation_id, claimed_by)
+CREATE TABLE public.venue_slots (
+    id text DEFAULT public.ulid() NOT NULL,
+    venue_id text NOT NULL,
+    slot_date date NOT NULL,
+    slot_time text NOT NULL,
+    capacity integer DEFAULT 8 NOT NULL,
+    CONSTRAINT venue_slots_capacity_check CHECK ((capacity > 0))
 );
-
--- ═══════════════════════════ 7. Sosial (ROL D) ═══════════════════════════
-
--- Match cütləri — a_id < b_id kanonik (unikallıq)
-create table public.matches (
-  id text primary key default public.ulid(),
-  a_id uuid not null references public.profiles(id) on delete cascade,
-  b_id uuid not null references public.profiles(id) on delete cascade,
-  created_at timestamptz not null default now(),
-  check (a_id < b_id),
-  unique (a_id, b_id)
+CREATE TABLE public.venue_xp_accounts (
+    id text DEFAULT public.ulid() NOT NULL,
+    profile_id uuid NOT NULL,
+    venue_id text NOT NULL,
+    balance integer DEFAULT 0 NOT NULL,
+    CONSTRAINT venue_xp_accounts_balance_check CHECK ((balance >= 0))
 );
-create index matches_a_idx on public.matches (a_id);
-create index matches_b_idx on public.matches (b_id);
-
-create table public.swipes (
-  id text primary key default public.ulid(),
-  swiper_id uuid not null references public.profiles(id) on delete cascade,
-  target_id uuid not null references public.profiles(id) on delete cascade,
-  action text not null check (action in ('LIKE','PASS')),
-  day date not null default current_date,
-  xp_awarded boolean not null default false,   -- D-074: hərəkət limitsiz, XP gündə max 3
-  created_at timestamptz not null default now(),
-  unique (swiper_id, target_id, day)
+CREATE TABLE public.venues (
+    id text NOT NULL,
+    name text NOT NULL,
+    category text NOT NULL,
+    address text DEFAULT ''::text NOT NULL,
+    city text NOT NULL,
+    deal text,
+    hours text DEFAULT ''::text NOT NULL,
+    image text DEFAULT 'friends'::text NOT NULL,
+    price_range text DEFAULT '₼₼'::text NOT NULL,
+    auto_accept boolean DEFAULT true NOT NULL,
+    rating numeric(2,1) DEFAULT 4.6 NOT NULL,
+    reviews_count integer DEFAULT 12 NOT NULL,
+    open_from integer DEFAULT 9 NOT NULL,
+    open_to integer DEFAULT 22 NOT NULL,
+    discount_percent integer DEFAULT 0 NOT NULL,
+    location extensions.geography(Point,4326) NOT NULL,
+    xp_per_azn integer DEFAULT 20 NOT NULL,
+    max_discount_percent integer DEFAULT 25 NOT NULL,
+    min_bill_azn integer DEFAULT 0 NOT NULL,
+    managed_by uuid,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    image_url text,
+    CONSTRAINT venues_discount_percent_check CHECK (((discount_percent >= 0) AND (discount_percent <= 100))),
+    CONSTRAINT venues_max_discount_percent_check CHECK (((max_discount_percent >= 1) AND (max_discount_percent <= 100))),
+    CONSTRAINT venues_min_bill_azn_check CHECK ((min_bill_azn >= 0)),
+    CONSTRAINT venues_open_from_check CHECK (((open_from >= 0) AND (open_from <= 23))),
+    CONSTRAINT venues_open_to_check CHECK (((open_to >= 1) AND (open_to <= 24))),
+    CONSTRAINT venues_xp_per_azn_check CHECK ((xp_per_azn > 0))
 );
-create index swipes_swiper_idx on public.swipes (swiper_id, day);
-
-create table public.blocks (
-  blocker_id uuid not null references public.profiles(id) on delete cascade,
-  blocked_id uuid not null references public.profiles(id) on delete cascade,
-  created_at timestamptz not null default now(),
-  primary key (blocker_id, blocked_id),
-  check (blocker_id <> blocked_id)
+CREATE TABLE public.xp_card_nonces (
+    nonce text NOT NULL,
+    profile_id uuid NOT NULL,
+    venue_id text NOT NULL,
+    fallback_code text NOT NULL,
+    issued_at timestamp with time zone DEFAULT now() NOT NULL,
+    expires_at timestamp with time zone NOT NULL,
+    used_at timestamp with time zone,
+    CONSTRAINT xp_card_nonces_check CHECK ((expires_at > issued_at))
 );
-
--- Tədbir rəyləri (B4: moderasiyalı — PENDING → APPROVED → XP)
-create table public.reviews (
-  id text primary key default public.ulid(),
-  event_id text not null references public.events(id) on delete cascade,
-  author_id uuid not null references public.profiles(id) on delete cascade,
-  rating int not null check (rating between 1 and 5),
-  body text not null default '',
-  status text not null default 'PENDING' check (status in ('PENDING','APPROVED','REJECTED')),
-  xp_awarded boolean not null default false,
-  created_at timestamptz not null default now(),
-  moderated_at timestamptz
+CREATE TABLE public.admin_actions (
+    id text DEFAULT public.ulid() NOT NULL,
+    actor_id uuid NOT NULL,
+    action text NOT NULL,
+    target_type text NOT NULL,
+    target_id text NOT NULL,
+    note text DEFAULT ''::text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
 );
-create index reviews_event_idx on public.reviews (event_id, status);
-
--- ═══════════════════════════ 8. Söhbət (N6 rate limit) ══════════════════
-
-create table public.messages (
-  id text primary key default public.ulid(),
-  kind text not null check (kind in ('EVENT','PERSONAL')),
-  event_id text references public.events(id) on delete cascade,
-  sender_id uuid not null references public.profiles(id) on delete cascade,
-  recipient_id uuid references public.profiles(id) on delete cascade,
-  body text not null check (char_length(body) between 1 and 2000),
-  created_at timestamptz not null default now(),
-  check ((kind = 'EVENT' and event_id is not null) or
-         (kind = 'PERSONAL' and recipient_id is not null))
+CREATE TABLE public.ai_api_keys (
+    id text DEFAULT public.ulid() NOT NULL,
+    provider text NOT NULL,
+    key_encrypted text NOT NULL,
+    is_active boolean DEFAULT true NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT ai_api_keys_provider_check CHECK ((provider = ANY (ARRAY['GEMINI'::text, 'OPENAI'::text, 'ANTHROPIC'::text])))
 );
-create index messages_event_idx on public.messages (event_id, created_at);
-create index messages_personal_idx on public.messages (sender_id, recipient_id, created_at);
-create index messages_created_idx on public.messages (created_at);
-
--- ═══════════════════════════ 9. Moderasiya (ROL I) ═══════════════════════
-
-create table public.reports (
-  id text primary key default public.ulid(),
-  reporter_id uuid not null references public.profiles(id) on delete cascade,
-  target_type text not null check (target_type in ('USER','EVENT','VENUE','REVIEW')),
-  target_profile_id uuid references public.profiles(id) on delete cascade,
-  target_event_id text references public.events(id) on delete cascade,
-  target_venue_id text references public.venues(id) on delete set null,
-  target_review_id text references public.reviews(id) on delete set null,
-  reason text not null,
-  note text not null default '',
-  status text not null default 'OPEN' check (status in ('OPEN','RESOLVED','DISMISSED')),
-  created_at timestamptz not null default now()
+CREATE TABLE public.categories (
+    slug text NOT NULL,
+    title text NOT NULL,
+    group_title text NOT NULL,
+    sort integer DEFAULT 0 NOT NULL
 );
-create index reports_target_idx on public.reports (target_type, status);
-create index reports_reporter_idx on public.reports (reporter_id);
-
-create table public.admin_actions (
-  id text primary key default public.ulid(),
-  actor_id uuid not null references public.profiles(id) on delete cascade,
-  action text not null,
-  target_type text not null,
-  target_id text not null,
-  note text not null default '',
-  created_at timestamptz not null default now()
+CREATE TABLE public.invites (
+    code text NOT NULL,
+    inviter_id uuid NOT NULL,
+    invitee_id uuid,
+    registered_at timestamp with time zone,
+    first_checkin_at timestamp with time zone,
+    xp_awarded boolean DEFAULT false NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
 );
-comment on table public.admin_actions is 'N9: moderator/admin audit jurnalı (M4 panel API oxuyur).';
-
--- Dəvət zənciri (B3: XP birinci check-in-dən SONRA)
-create table public.invites (
-  code text primary key,                      -- 'QSH-INV-<ulid12>'
-  inviter_id uuid not null references public.profiles(id) on delete cascade,
-  invitee_id uuid references public.profiles(id) on delete set null,
-  registered_at timestamptz,
-  first_checkin_at timestamptz,
-  xp_awarded boolean not null default false,
-  created_at timestamptz not null default now()
+CREATE TABLE public.levels (
+    rank_index integer NOT NULL,
+    name text NOT NULL,
+    rank_max integer NOT NULL,
+    badge text DEFAULT ''::text NOT NULL,
+    CONSTRAINT levels_rank_index_check CHECK (((rank_index >= 0) AND (rank_index <= 5)))
 );
-create index invites_invitee_idx on public.invites (invitee_id);
-
--- ═════════════════════════ 10. Infra (N6 / ROL H / M4) ═══════════════════
-
-create table public.rate_limit_buckets (
-  bucket_key text primary key,               -- 'msg:<profile>:<saat-pəncərəsi>'
-  window_start timestamptz not null,
-  window_end timestamptz not null,
-  hit_count int not null default 0,
-  updated_at timestamptz not null default now()
+CREATE TABLE public.notification_settings (
+    profile_id uuid NOT NULL,
+    notif_type text NOT NULL,
+    enabled boolean DEFAULT true NOT NULL,
+    CONSTRAINT notification_settings_notif_type_check CHECK ((notif_type = ANY (ARRAY['MATCH'::text, 'MESSAGE'::text, 'EVENT_JOIN'::text, 'EVENT_APPROVAL'::text, 'EVENT_REMINDER'::text, 'RESV_UPDATE'::text, 'RESV_REMINDER'::text, 'LEVEL_UP'::text, 'COUPON_EXPIRING'::text, 'NEARBY_EVENT'::text, 'MARKETING'::text])))
 );
-comment on table public.rate_limit_buckets is
-  'N6: mesaj/spam rate limit — yalnız fn_send_message (0002) toxunur.';
-
-create table public.notifications (
-  id text primary key default public.ulid(),
-  profile_id uuid not null references public.profiles(id) on delete cascade,
-  notif_type text not null check (notif_type in (
-    'MATCH','MESSAGE','EVENT_JOIN','EVENT_APPROVAL','EVENT_REMINDER',
-    'RESV_UPDATE','RESV_REMINDER','LEVEL_UP','COUPON_EXPIRING',
-    'NEARBY_EVENT','MARKETING')),
-  title text not null,
-  body text not null,
-  read boolean not null default false,
-  created_at timestamptz not null default now()
+CREATE TABLE public.push_tokens (
+    id text DEFAULT public.ulid() NOT NULL,
+    profile_id uuid NOT NULL,
+    token text NOT NULL,
+    platform text DEFAULT 'android'::text NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT push_tokens_platform_check CHECK ((platform = ANY (ARRAY['android'::text, 'ios'::text, 'web'::text])))
 );
-create index notifications_profile_idx on public.notifications (profile_id, created_at desc);
-
--- FCM cihaz tokenləri (M4 push üçün; M1-də cədvəl hazır)
-create table public.push_tokens (
-  id text primary key default public.ulid(),
-  profile_id uuid not null references public.profiles(id) on delete cascade,
-  token text not null,
-  platform text not null default 'android' check (platform in ('android','ios','web')),
-  updated_at timestamptz not null default now(),
-  unique (profile_id, token)
+CREATE TABLE public.rate_limit_buckets (
+    bucket_key text NOT NULL,
+    window_start timestamp with time zone NOT NULL,
+    window_end timestamp with time zone NOT NULL,
+    hit_count integer DEFAULT 0 NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
+);
+CREATE TABLE public.reviews (
+    id text DEFAULT public.ulid() NOT NULL,
+    event_id text NOT NULL,
+    author_id uuid NOT NULL,
+    rating integer NOT NULL,
+    body text DEFAULT ''::text NOT NULL,
+    status text DEFAULT 'PENDING'::text NOT NULL,
+    xp_awarded boolean DEFAULT false NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    moderated_at timestamp with time zone,
+    CONSTRAINT reviews_rating_check CHECK (((rating >= 1) AND (rating <= 5))),
+    CONSTRAINT reviews_status_check CHECK ((status = ANY (ARRAY['PENDING'::text, 'APPROVED'::text, 'REJECTED'::text])))
+);
+CREATE TABLE public.share_claims (
+    id text DEFAULT public.ulid() NOT NULL,
+    reservation_id text NOT NULL,
+    claimed_by uuid NOT NULL,
+    claimed_at timestamp with time zone DEFAULT now() NOT NULL
+);
+CREATE TABLE public.swipes (
+    id text DEFAULT public.ulid() NOT NULL,
+    swiper_id uuid NOT NULL,
+    target_id uuid NOT NULL,
+    action text NOT NULL,
+    day date DEFAULT CURRENT_DATE NOT NULL,
+    xp_awarded boolean DEFAULT false NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT swipes_action_check CHECK ((action = ANY (ARRAY['LIKE'::text, 'PASS'::text])))
+);
+CREATE TABLE public.venue_xp_ledger (
+    id text DEFAULT public.ulid() NOT NULL,
+    account_id text NOT NULL,
+    is_grant boolean NOT NULL,
+    amount integer NOT NULL,
+    balance_after integer NOT NULL,
+    note text DEFAULT ''::text NOT NULL,
+    idempotency_key text NOT NULL,
+    at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT venue_xp_ledger_amount_check CHECK ((amount > 0)),
+    CONSTRAINT venue_xp_ledger_balance_after_check CHECK ((balance_after >= 0))
+);
+CREATE TABLE public.xp_events (
+    id text DEFAULT public.ulid() NOT NULL,
+    profile_id uuid NOT NULL,
+    key text NOT NULL,
+    amount integer NOT NULL,
+    note text DEFAULT ''::text NOT NULL,
+    at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT xp_events_amount_check CHECK ((amount > 0))
 );
 
--- ═════════════════════════════════════════════════════════════════════════
--- RLS siyasətləri
--- ═════════════════════════════════════════════════════════════════════════
+-- Məhdudiyyətlər (FK / CHECK / UNIQUE)
+ALTER TABLE public.admin_actions
+    ADD CONSTRAINT admin_actions_pkey PRIMARY KEY (id);
+ALTER TABLE public.ai_api_keys
+    ADD CONSTRAINT ai_api_keys_pkey PRIMARY KEY (id);
+ALTER TABLE public.ai_api_keys
+    ADD CONSTRAINT ai_api_keys_provider_key UNIQUE (provider);
+ALTER TABLE public.blocks
+    ADD CONSTRAINT blocks_pkey PRIMARY KEY (blocker_id, blocked_id);
+ALTER TABLE public.categories
+    ADD CONSTRAINT categories_pkey PRIMARY KEY (slug);
+ALTER TABLE public.coupons_offers
+    ADD CONSTRAINT coupons_offers_pkey PRIMARY KEY (id);
+ALTER TABLE public.event_participants
+    ADD CONSTRAINT event_participants_pkey PRIMARY KEY (event_id, profile_id);
+ALTER TABLE public.events
+    ADD CONSTRAINT events_pkey PRIMARY KEY (id);
+ALTER TABLE public.friendships
+    ADD CONSTRAINT friendships_pkey PRIMARY KEY (requester_id, addressee_id);
+ALTER TABLE public.group_members
+    ADD CONSTRAINT group_members_pkey PRIMARY KEY (group_id, profile_id);
+ALTER TABLE public.groups
+    ADD CONSTRAINT groups_pkey PRIMARY KEY (id);
+ALTER TABLE public.groups
+    ADD CONSTRAINT groups_username_unique UNIQUE (username);
+ALTER TABLE public.invites
+    ADD CONSTRAINT invites_pkey PRIMARY KEY (code);
+ALTER TABLE public.levels
+    ADD CONSTRAINT levels_pkey PRIMARY KEY (rank_index);
+ALTER TABLE public.matches
+    ADD CONSTRAINT matches_a_id_b_id_key UNIQUE (a_id, b_id);
+ALTER TABLE public.matches
+    ADD CONSTRAINT matches_pkey PRIMARY KEY (id);
+ALTER TABLE public.messages
+    ADD CONSTRAINT messages_pkey PRIMARY KEY (id);
+ALTER TABLE public.notification_settings
+    ADD CONSTRAINT notification_settings_pkey PRIMARY KEY (profile_id, notif_type);
+ALTER TABLE public.notifications
+    ADD CONSTRAINT notifications_pkey PRIMARY KEY (id);
+ALTER TABLE public.profiles
+    ADD CONSTRAINT profiles_pkey PRIMARY KEY (id);
+ALTER TABLE public.push_tokens
+    ADD CONSTRAINT push_tokens_pkey PRIMARY KEY (id);
+ALTER TABLE public.push_tokens
+    ADD CONSTRAINT push_tokens_profile_id_token_key UNIQUE (profile_id, token);
+ALTER TABLE public.rate_limit_buckets
+    ADD CONSTRAINT rate_limit_buckets_pkey PRIMARY KEY (bucket_key);
+ALTER TABLE public.reports
+    ADD CONSTRAINT reports_pkey PRIMARY KEY (id);
+ALTER TABLE public.reservations
+    ADD CONSTRAINT reservations_pkey PRIMARY KEY (id);
+ALTER TABLE public.reservations
+    ADD CONSTRAINT reservations_qr_code_key UNIQUE (qr_code);
+ALTER TABLE public.reservations
+    ADD CONSTRAINT reservations_share_token_key UNIQUE (share_token);
+ALTER TABLE public.reviews
+    ADD CONSTRAINT reviews_pkey PRIMARY KEY (id);
+ALTER TABLE public.saved_events
+    ADD CONSTRAINT saved_events_pkey PRIMARY KEY (profile_id, event_id);
+ALTER TABLE public.share_claims
+    ADD CONSTRAINT share_claims_pkey PRIMARY KEY (id);
+ALTER TABLE public.share_claims
+    ADD CONSTRAINT share_claims_reservation_id_claimed_by_key UNIQUE (reservation_id, claimed_by);
+ALTER TABLE public.swipes
+    ADD CONSTRAINT swipes_pkey PRIMARY KEY (id);
+ALTER TABLE public.swipes
+    ADD CONSTRAINT swipes_swiper_id_target_id_day_key UNIQUE (swiper_id, target_id, day);
+ALTER TABLE public.user_coupons
+    ADD CONSTRAINT user_coupons_code_key UNIQUE (code);
+ALTER TABLE public.user_coupons
+    ADD CONSTRAINT user_coupons_pkey PRIMARY KEY (id);
+ALTER TABLE public.user_interests
+    ADD CONSTRAINT user_interests_pkey PRIMARY KEY (profile_id, category_slug);
+ALTER TABLE public.venue_reviews
+    ADD CONSTRAINT venue_reviews_pkey PRIMARY KEY (id);
+ALTER TABLE public.venue_slots
+    ADD CONSTRAINT venue_slots_pkey PRIMARY KEY (id);
+ALTER TABLE public.venue_slots
+    ADD CONSTRAINT venue_slots_venue_id_slot_date_slot_time_key UNIQUE (venue_id, slot_date, slot_time);
+ALTER TABLE public.venue_xp_accounts
+    ADD CONSTRAINT venue_xp_accounts_pkey PRIMARY KEY (id);
+ALTER TABLE public.venue_xp_accounts
+    ADD CONSTRAINT venue_xp_accounts_profile_id_venue_id_key UNIQUE (profile_id, venue_id);
+ALTER TABLE public.venue_xp_ledger
+    ADD CONSTRAINT venue_xp_ledger_idempotency_key_key UNIQUE (idempotency_key);
+ALTER TABLE public.venue_xp_ledger
+    ADD CONSTRAINT venue_xp_ledger_pkey PRIMARY KEY (id);
+ALTER TABLE public.venues
+    ADD CONSTRAINT venues_pkey PRIMARY KEY (id);
+ALTER TABLE public.xp_card_nonces
+    ADD CONSTRAINT xp_card_nonces_pkey PRIMARY KEY (nonce);
+ALTER TABLE public.xp_events
+    ADD CONSTRAINT xp_events_pkey PRIMARY KEY (id);
+ALTER TABLE public.xp_events
+    ADD CONSTRAINT xp_events_profile_id_key_key UNIQUE (profile_id, key);
+ALTER TABLE public.admin_actions
+    ADD CONSTRAINT admin_actions_actor_id_fkey FOREIGN KEY (actor_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
+ALTER TABLE public.blocks
+    ADD CONSTRAINT blocks_blocked_id_fkey FOREIGN KEY (blocked_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
+ALTER TABLE public.blocks
+    ADD CONSTRAINT blocks_blocker_id_fkey FOREIGN KEY (blocker_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
+ALTER TABLE public.coupons_offers
+    ADD CONSTRAINT coupons_offers_venue_id_fkey FOREIGN KEY (venue_id) REFERENCES public.venues(id) ON DELETE CASCADE;
+ALTER TABLE public.event_participants
+    ADD CONSTRAINT event_participants_event_id_fkey FOREIGN KEY (event_id) REFERENCES public.events(id) ON DELETE CASCADE;
+ALTER TABLE public.event_participants
+    ADD CONSTRAINT event_participants_profile_id_fkey FOREIGN KEY (profile_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
+ALTER TABLE public.events
+    ADD CONSTRAINT events_host_profile_id_fkey FOREIGN KEY (host_profile_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
+ALTER TABLE public.events
+    ADD CONSTRAINT events_venue_id_fkey FOREIGN KEY (venue_id) REFERENCES public.venues(id) ON DELETE SET NULL;
+ALTER TABLE public.friendships
+    ADD CONSTRAINT friendships_addressee_id_fkey FOREIGN KEY (addressee_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
+ALTER TABLE public.friendships
+    ADD CONSTRAINT friendships_requester_id_fkey FOREIGN KEY (requester_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
+ALTER TABLE public.group_members
+    ADD CONSTRAINT group_members_group_id_fkey FOREIGN KEY (group_id) REFERENCES public.groups(id) ON DELETE CASCADE;
+ALTER TABLE public.group_members
+    ADD CONSTRAINT group_members_profile_id_fkey FOREIGN KEY (profile_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
+ALTER TABLE public.groups
+    ADD CONSTRAINT groups_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.profiles(id) ON DELETE CASCADE;
+ALTER TABLE public.invites
+    ADD CONSTRAINT invites_invitee_id_fkey FOREIGN KEY (invitee_id) REFERENCES public.profiles(id) ON DELETE SET NULL;
+ALTER TABLE public.invites
+    ADD CONSTRAINT invites_inviter_id_fkey FOREIGN KEY (inviter_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
+ALTER TABLE public.matches
+    ADD CONSTRAINT matches_a_id_fkey FOREIGN KEY (a_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
+ALTER TABLE public.matches
+    ADD CONSTRAINT matches_b_id_fkey FOREIGN KEY (b_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
+ALTER TABLE public.messages
+    ADD CONSTRAINT messages_event_id_fkey FOREIGN KEY (event_id) REFERENCES public.events(id) ON DELETE CASCADE;
+ALTER TABLE public.messages
+    ADD CONSTRAINT messages_group_id_fkey FOREIGN KEY (group_id) REFERENCES public.groups(id) ON DELETE CASCADE;
+ALTER TABLE public.messages
+    ADD CONSTRAINT messages_recipient_id_fkey FOREIGN KEY (recipient_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
+ALTER TABLE public.messages
+    ADD CONSTRAINT messages_sender_id_fkey FOREIGN KEY (sender_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
+ALTER TABLE public.notification_settings
+    ADD CONSTRAINT notification_settings_profile_id_fkey FOREIGN KEY (profile_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
+ALTER TABLE public.notifications
+    ADD CONSTRAINT notifications_profile_id_fkey FOREIGN KEY (profile_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
+ALTER TABLE public.profiles
+    ADD CONSTRAINT profiles_id_fkey FOREIGN KEY (id) REFERENCES auth.users(id) ON DELETE CASCADE;
+ALTER TABLE public.push_tokens
+    ADD CONSTRAINT push_tokens_profile_id_fkey FOREIGN KEY (profile_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
+ALTER TABLE public.reports
+    ADD CONSTRAINT reports_reporter_id_fkey FOREIGN KEY (reporter_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
+ALTER TABLE public.reports
+    ADD CONSTRAINT reports_target_event_id_fkey FOREIGN KEY (target_event_id) REFERENCES public.events(id) ON DELETE CASCADE;
+ALTER TABLE public.reports
+    ADD CONSTRAINT reports_target_profile_id_fkey FOREIGN KEY (target_profile_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
+ALTER TABLE public.reports
+    ADD CONSTRAINT reports_target_review_id_fkey FOREIGN KEY (target_review_id) REFERENCES public.reviews(id) ON DELETE SET NULL;
+ALTER TABLE public.reports
+    ADD CONSTRAINT reports_target_venue_id_fkey FOREIGN KEY (target_venue_id) REFERENCES public.venues(id) ON DELETE SET NULL;
+ALTER TABLE public.reservations
+    ADD CONSTRAINT reservations_coupon_id_fkey FOREIGN KEY (coupon_id) REFERENCES public.user_coupons(id) ON DELETE SET NULL;
+ALTER TABLE public.reservations
+    ADD CONSTRAINT reservations_event_id_fkey FOREIGN KEY (event_id) REFERENCES public.events(id) ON DELETE SET NULL;
+ALTER TABLE public.reservations
+    ADD CONSTRAINT reservations_profile_id_fkey FOREIGN KEY (profile_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
+ALTER TABLE public.reservations
+    ADD CONSTRAINT reservations_venue_id_fkey FOREIGN KEY (venue_id) REFERENCES public.venues(id) ON DELETE CASCADE;
+ALTER TABLE public.reviews
+    ADD CONSTRAINT reviews_author_id_fkey FOREIGN KEY (author_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
+ALTER TABLE public.reviews
+    ADD CONSTRAINT reviews_event_id_fkey FOREIGN KEY (event_id) REFERENCES public.events(id) ON DELETE CASCADE;
+ALTER TABLE public.saved_events
+    ADD CONSTRAINT saved_events_event_id_fkey FOREIGN KEY (event_id) REFERENCES public.events(id) ON DELETE CASCADE;
+ALTER TABLE public.saved_events
+    ADD CONSTRAINT saved_events_profile_id_fkey FOREIGN KEY (profile_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
+ALTER TABLE public.share_claims
+    ADD CONSTRAINT share_claims_claimed_by_fkey FOREIGN KEY (claimed_by) REFERENCES public.profiles(id) ON DELETE CASCADE;
+ALTER TABLE public.share_claims
+    ADD CONSTRAINT share_claims_reservation_id_fkey FOREIGN KEY (reservation_id) REFERENCES public.reservations(id) ON DELETE CASCADE;
+ALTER TABLE public.swipes
+    ADD CONSTRAINT swipes_swiper_id_fkey FOREIGN KEY (swiper_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
+ALTER TABLE public.swipes
+    ADD CONSTRAINT swipes_target_id_fkey FOREIGN KEY (target_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
+ALTER TABLE public.user_coupons
+    ADD CONSTRAINT user_coupons_offer_id_fkey FOREIGN KEY (offer_id) REFERENCES public.coupons_offers(id) ON DELETE CASCADE;
+ALTER TABLE public.user_coupons
+    ADD CONSTRAINT user_coupons_profile_id_fkey FOREIGN KEY (profile_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
+ALTER TABLE public.user_coupons
+    ADD CONSTRAINT user_coupons_venue_id_fkey FOREIGN KEY (venue_id) REFERENCES public.venues(id) ON DELETE CASCADE;
+ALTER TABLE public.user_interests
+    ADD CONSTRAINT user_interests_category_slug_fkey FOREIGN KEY (category_slug) REFERENCES public.categories(slug) ON DELETE CASCADE;
+ALTER TABLE public.user_interests
+    ADD CONSTRAINT user_interests_profile_id_fkey FOREIGN KEY (profile_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
+ALTER TABLE public.venue_reviews
+    ADD CONSTRAINT venue_reviews_author_id_fkey FOREIGN KEY (author_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
+ALTER TABLE public.venue_reviews
+    ADD CONSTRAINT venue_reviews_venue_id_fkey FOREIGN KEY (venue_id) REFERENCES public.venues(id) ON DELETE CASCADE;
+ALTER TABLE public.venue_slots
+    ADD CONSTRAINT venue_slots_venue_id_fkey FOREIGN KEY (venue_id) REFERENCES public.venues(id) ON DELETE CASCADE;
+ALTER TABLE public.venue_xp_accounts
+    ADD CONSTRAINT venue_xp_accounts_profile_id_fkey FOREIGN KEY (profile_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
+ALTER TABLE public.venue_xp_accounts
+    ADD CONSTRAINT venue_xp_accounts_venue_id_fkey FOREIGN KEY (venue_id) REFERENCES public.venues(id) ON DELETE CASCADE;
+ALTER TABLE public.venue_xp_ledger
+    ADD CONSTRAINT venue_xp_ledger_account_id_fkey FOREIGN KEY (account_id) REFERENCES public.venue_xp_accounts(id) ON DELETE CASCADE;
+ALTER TABLE public.venues
+    ADD CONSTRAINT venues_managed_by_fkey FOREIGN KEY (managed_by) REFERENCES public.profiles(id) ON DELETE SET NULL;
+ALTER TABLE public.xp_card_nonces
+    ADD CONSTRAINT xp_card_nonces_profile_id_fkey FOREIGN KEY (profile_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
+ALTER TABLE public.xp_card_nonces
+    ADD CONSTRAINT xp_card_nonces_venue_id_fkey FOREIGN KEY (venue_id) REFERENCES public.venues(id) ON DELETE CASCADE;
+ALTER TABLE public.xp_events
+    ADD CONSTRAINT xp_events_profile_id_fkey FOREIGN KEY (profile_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
 
-alter table public.profiles enable row level security;
-alter table public.notification_settings enable row level security;
-alter table public.categories enable row level security;
-alter table public.user_interests enable row level security;
-alter table public.venues enable row level security;
-alter table public.venue_slots enable row level security;
-alter table public.venue_reviews enable row level security;
-alter table public.xp_events enable row level security;
-alter table public.levels enable row level security;
-alter table public.venue_xp_accounts enable row level security;
-alter table public.venue_xp_ledger enable row level security;
-alter table public.xp_card_nonces enable row level security;
-alter table public.coupons_offers enable row level security;
-alter table public.user_coupons enable row level security;
-alter table public.events enable row level security;
-alter table public.event_participants enable row level security;
-alter table public.reservations enable row level security;
-alter table public.share_claims enable row level security;
-alter table public.matches enable row level security;
-alter table public.swipes enable row level security;
-alter table public.blocks enable row level security;
-alter table public.reviews enable row level security;
-alter table public.messages enable row level security;
-alter table public.reports enable row level security;
-alter table public.admin_actions enable row level security;
-alter table public.invites enable row level security;
-alter table public.rate_limit_buckets enable row level security;
-alter table public.notifications enable row level security;
-alter table public.push_tokens enable row level security;
+-- İndekslər
+CREATE INDEX categories_group_idx ON public.categories USING btree (group_title, sort);
+CREATE INDEX coupons_offers_venue_idx ON public.coupons_offers USING btree (venue_id, active);
+CREATE INDEX event_participants_profile_idx ON public.event_participants USING btree (profile_id);
+CREATE INDEX events_city_idx ON public.events USING btree (city, epoch_day);
+CREATE INDEX events_epoch_day_idx ON public.events USING btree (epoch_day);
+CREATE INDEX events_host_idx ON public.events USING btree (host_profile_id);
+CREATE INDEX events_location_gist ON public.events USING gist (location_geo);
+CREATE INDEX friendships_addressee_idx ON public.friendships USING btree (addressee_id, status);
+CREATE INDEX group_members_profile_idx ON public.group_members USING btree (profile_id);
+CREATE INDEX groups_username_idx ON public.groups USING btree (username);
+CREATE INDEX invites_invitee_idx ON public.invites USING btree (invitee_id);
+CREATE INDEX matches_a_idx ON public.matches USING btree (a_id);
+CREATE INDEX matches_b_idx ON public.matches USING btree (b_id);
+CREATE INDEX messages_created_idx ON public.messages USING btree (created_at);
+CREATE INDEX messages_event_idx ON public.messages USING btree (event_id, created_at);
+CREATE INDEX messages_group_idx ON public.messages USING btree (group_id, created_at);
+CREATE INDEX messages_personal_idx ON public.messages USING btree (sender_id, recipient_id, created_at);
+CREATE INDEX notifications_created_idx ON public.notifications USING btree (created_at DESC);
+CREATE INDEX notifications_profile_idx ON public.notifications USING btree (profile_id, created_at DESC);
+CREATE INDEX profiles_city_idx ON public.profiles USING btree (city);
+CREATE INDEX profiles_location_gist ON public.profiles USING gist (last_location);
+CREATE UNIQUE INDEX profiles_username_key ON public.profiles USING btree (username) WHERE (username IS NOT NULL);
+CREATE INDEX profiles_xp_idx ON public.profiles USING btree (xp DESC);
+CREATE INDEX reminders_idx ON public.reservations USING btree (resv_date, resv_time) WHERE (status = ANY (ARRAY['PENDING'::text, 'CONFIRMED'::text]));
+CREATE INDEX reports_reporter_idx ON public.reports USING btree (reporter_id);
+CREATE INDEX reports_target_idx ON public.reports USING btree (target_type, status);
+CREATE INDEX reservations_profile_idx ON public.reservations USING btree (profile_id, status);
+CREATE INDEX reservations_venue_idx ON public.reservations USING btree (venue_id, resv_date);
+CREATE INDEX reviews_event_idx ON public.reviews USING btree (event_id, status);
+CREATE UNIQUE INDEX reviews_one_per_event_author ON public.reviews USING btree (event_id, author_id);
+CREATE INDEX saved_events_profile_idx ON public.saved_events USING btree (profile_id);
+CREATE INDEX swipes_swiper_idx ON public.swipes USING btree (swiper_id, day);
+CREATE INDEX user_coupons_profile_idx ON public.user_coupons USING btree (profile_id, status);
+CREATE INDEX venue_reviews_venue_idx ON public.venue_reviews USING btree (venue_id, status);
+CREATE INDEX venue_xp_ledger_account_idx ON public.venue_xp_ledger USING btree (account_id, at DESC);
+CREATE INDEX venues_city_idx ON public.venues USING btree (city);
+CREATE INDEX venues_location_gist ON public.venues USING gist (location);
+CREATE INDEX venues_managed_by_idx ON public.venues USING btree (managed_by);
+CREATE INDEX xp_card_nonces_profile_idx ON public.xp_card_nonces USING btree (profile_id, issued_at DESC);
 
--- Köməkçi: idarəçi rolu
-create or replace function public.is_staff() returns boolean
-language sql stable security definer set search_path = public as $$
-  select coalesce(
-    (select p.role in ('MODERATOR','ADMIN') from public.profiles p where p.id = auth.uid()),
-    false);
-$$;
-
--- ── profiles: B7 xəritə görünüşü SERVER-də zorlanır ───────────────────────
-create policy profiles_select on public.profiles for select to authenticated
-using (
-  id = auth.uid()
-  or (
-    (restricted_until is null or restricted_until <= now())
-    and map_visibility <> 'OFF'
-    and (map_visibility = 'EVERYONE' or exists (
-      select 1 from public.matches m
-      where (m.a_id = profiles.id and m.b_id = auth.uid())
-         or (m.b_id = profiles.id and m.a_id = auth.uid())))
-    and not exists (
-      select 1 from public.blocks b
-      where (b.blocker_id = profiles.id and b.blocked_id = auth.uid())
-         or (b.blocked_id = profiles.id and b.blocker_id = auth.uid()))
-  )
-);
-create policy profiles_update_self on public.profiles for update to authenticated
-  using (id = auth.uid())
-  with check (id = auth.uid() and role = (select role from public.profiles where id = auth.uid()));
--- insert: signup trigger yaradır (0002 fn_ensure_profile); istifadəçi birbaşa insert edə bilmir.
-
-create policy notif_settings_rw on public.notification_settings for all to authenticated
-  using (profile_id = auth.uid()) with check (profile_id = auth.uid());
-
--- Taksonomiya: hamı oxuyur
-create policy categories_select on public.categories for select to authenticated using (true);
-create policy levels_select on public.levels for select to authenticated using (true);
-create policy user_interests_rw on public.user_interests for all to authenticated
-  using (profile_id = auth.uid()) with check (profile_id = auth.uid());
-
--- Obyektlər: oxu hamı (anon daxil), yazı partnyor/staff
-create policy venues_select on public.venues for select using (true);
-create policy venues_write on public.venues for all to authenticated
-  using (managed_by = auth.uid() or public.is_staff())
-  with check (managed_by = auth.uid() or public.is_staff());
-create policy venue_slots_select on public.venue_slots for select using (true);
-create policy venue_slots_write on public.venue_slots for all to authenticated
-  using (exists (select 1 from public.venues v where v.id = venue_id and (v.managed_by = auth.uid() or public.is_staff())))
-  with check (exists (select 1 from public.venues v where v.id = venue_id and (v.managed_by = auth.uid() or public.is_staff())));
-create policy venue_reviews_select on public.venue_reviews for select using (true);
-create policy venue_reviews_insert on public.venue_reviews for insert to authenticated with check (author_id = auth.uid());
-create policy venue_reviews_moderate on public.venue_reviews for update to authenticated
-  using (author_id = auth.uid() or public.is_staff()) with check (true);
-
--- XP cədvəlləri: oxu sahib; yazı YOXDUR (yalnız funksiyalar — aşağıda revoke)
-create policy xp_events_select on public.xp_events for select to authenticated using (profile_id = auth.uid());
-create policy venue_xp_accounts_select on public.venue_xp_accounts for select to authenticated using (profile_id = auth.uid());
-create policy venue_xp_ledger_select on public.venue_xp_ledger for select to authenticated
-  using (exists (select 1 from public.venue_xp_accounts a where a.id = account_id and a.profile_id = auth.uid()));
-create policy xp_card_nonces_select on public.xp_card_nonces for select to authenticated using (profile_id = auth.uid());
-
--- Kuponlar
-create policy offers_select on public.coupons_offers for select using (true);
-create policy offers_write on public.coupons_offers for all to authenticated
-  using (exists (select 1 from public.venues v where v.id = venue_id and (v.managed_by = auth.uid() or public.is_staff())))
-  with check (exists (select 1 from public.venues v where v.id = venue_id and (v.managed_by = auth.uid() or public.is_staff())));
-create policy user_coupons_select on public.user_coupons for select to authenticated using (profile_id = auth.uid());
-
--- Tədbirlər
-create policy events_select on public.events for select to authenticated using (true);
-create policy events_insert on public.events for insert to authenticated with check (host_profile_id = auth.uid());
-create policy events_write on public.events for all to authenticated
-  using (host_profile_id = auth.uid() or public.is_staff()) with check (host_profile_id = auth.uid() or public.is_staff());
-create policy event_participants_select on public.event_participants for select to authenticated
-  using (profile_id = auth.uid()
-    or exists (select 1 from public.events e where e.id = event_id and e.host_profile_id = auth.uid()));
-create policy event_participants_insert on public.event_participants for insert to authenticated
-  with check (profile_id = auth.uid());
-
--- Rezervlər: sahib + obyekt meneceri
-create policy reservations_select on public.reservations for select to authenticated
-  using (profile_id = auth.uid()
-    or exists (select 1 from public.venues v where v.id = venue_id and (v.managed_by = auth.uid() or public.is_staff())));
-create policy share_claims_select on public.share_claims for select to authenticated
-  using (claimed_by = auth.uid()
-    or exists (select 1 from public.reservations r join public.venues v on v.id = r.venue_id
-               where r.id = reservation_id and (v.managed_by = auth.uid() or public.is_staff())));
-
--- Sosial
-create policy matches_select on public.matches for select to authenticated using (a_id = auth.uid() or b_id = auth.uid());
-create policy swipes_select on public.swipes for select to authenticated using (swiper_id = auth.uid());
-create policy blocks_select on public.blocks for select to authenticated using (blocker_id = auth.uid() or blocked_id = auth.uid());
-create policy blocks_insert on public.blocks for insert to authenticated with check (blocker_id = auth.uid());
-create policy blocks_delete on public.blocks for delete to authenticated using (blocker_id = auth.uid());
-create policy reviews_select on public.reviews for select to authenticated
-  using (author_id = auth.uid() or public.is_staff()
-    or exists (select 1 from public.event_participants ep where ep.event_id = reviews.event_id and ep.profile_id = auth.uid() and ep.status = 'JOINED' and ep.checked_in_at is not null));
-create policy reviews_insert on public.reviews for insert to authenticated with check (author_id = auth.uid());
-
--- Söhbət
-create policy messages_select on public.messages for select to authenticated
-  using (
-    sender_id = auth.uid() or recipient_id = auth.uid()
-    or exists (select 1 from public.event_participants ep where ep.event_id = messages.event_id and ep.profile_id = auth.uid() and ep.status = 'JOINED'));
-
--- Moderasiya
-create policy reports_insert on public.reports for insert to authenticated with check (reporter_id = auth.uid());
-create policy reports_select on public.reports for select to authenticated using (public.is_staff());
-create policy reports_update on public.reports for update to authenticated using (public.is_staff()) with check (true);
-create policy admin_actions_select on public.admin_actions for select to authenticated using (public.is_staff());
-
--- Dəvətlər
-create policy invites_select on public.invites for select to authenticated using (inviter_id = auth.uid() or invitee_id = auth.uid());
-
--- rate_limit_buckets: istifadəçiyə birbaşa giriş YOXDUR (policy yoxdur = deny)
-
--- Bildirişlər + push
-create policy notifications_select on public.notifications for select to authenticated using (profile_id = auth.uid());
-create policy notifications_update on public.notifications for update to authenticated using (profile_id = auth.uid()) with check (profile_id = auth.uid());
-create policy push_tokens_all on public.push_tokens for all to authenticated
-  using (profile_id = auth.uid()) with check (profile_id = auth.uid());
-
--- XP-həssas cədvəllərdə birbaşa DML-i tam bağla (qayda 8: yalnız server hesablayır)
-revoke insert, update, delete on public.xp_events from authenticated;
-revoke insert, update, delete on public.venue_xp_accounts from authenticated;
-revoke insert, update, delete on public.venue_xp_ledger from authenticated;
-revoke insert, update, delete on public.xp_card_nonces from authenticated;
-revoke insert, update, delete on public.rate_limit_buckets from authenticated;
-revoke insert, update, delete on public.venue_xp_accounts from anon;
-revoke insert, update, delete on public.xp_events from anon;
-revoke insert, update, delete on public.venue_xp_ledger from anon;
-revoke insert, update, delete on public.xp_card_nonces from anon;
+-- Trigerlər
+CREATE TRIGGER events_touch_updated_at BEFORE UPDATE ON public.events FOR EACH ROW EXECUTE FUNCTION public.fn_touch_updated_at();
+CREATE TRIGGER profiles_guard_columns BEFORE UPDATE ON public.profiles FOR EACH ROW EXECUTE FUNCTION public.fn_guard_profile_columns();
+CREATE TRIGGER profiles_touch_updated_at BEFORE UPDATE ON public.profiles FOR EACH ROW EXECUTE FUNCTION public.fn_touch_updated_at();
+CREATE TRIGGER reservations_touch_updated_at BEFORE UPDATE ON public.reservations FOR EACH ROW EXECUTE FUNCTION public.fn_touch_updated_at();
+CREATE TRIGGER venues_touch_updated_at BEFORE UPDATE ON public.venues FOR EACH ROW EXECUTE FUNCTION public.fn_touch_updated_at();
+-- auth.users → profil bərpası (qeydiyyatda AVTOMATİK + login-də metadata
+-- bərpası — D-180: ad boşdursa raw_user_meta_data-dan doldurulur;
+-- UPDATE qolu: Google hesabına ad əlavə olunanda profil də yenilənir)
+DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
+CREATE TRIGGER on_auth_user_created
+    AFTER INSERT OR UPDATE OF raw_user_meta_data, email ON auth.users
+    FOR EACH ROW EXECUTE FUNCTION public.fn_ensure_profile();
