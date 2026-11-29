@@ -887,6 +887,77 @@ class DirectivesAuditTest {
     // forum/open-source araşdırması: supabase-kt #861/#659, android
     // identity-samples #94/#113, rəsmi troubleshooting guide) ═══════════
 
+    // ═══════════ D-191 (sahib direktivi: „Tam auth sistemi Supabase ilə —
+    // Android only“): Rust ayrıca auth backend DEYİL; Supabase = tək həqiqət ═══════════
+
+    @Test
+    fun `D-191 Rust-da müstəqil Google OAuth backend SİLİNMƏLİDİR`() {
+        // google_auth.rs → auth.rs (yalnız /config + get_user qalır)
+        val f = java.io.File(repoDir(), "service/src/google_auth.rs")
+        assertFalse(
+            "service/src/google_auth.rs mövcud OLMAMALI (D-191: auth.rs ilə əvəz olundu)",
+            f.exists(),
+        )
+        val auth = java.io.File(repoDir(), "service/src/auth.rs").readText()
+        assertTrue(
+            "auth.rs yalnız konfiq + token doğrulama saxlamalıdır",
+            "public_config" in auth && "get_user" in auth,
+        )
+        assertFalse(
+            "auth.rs-də JWKS doğrulama QADAĞANDIR (Google token validasiyası Supabase GoTrue-dadır)",
+            "jwks" in auth.lowercase() || "googleapis.com/oauth2/v3/certs" in auth,
+        )
+        val lib = java.io.File(repoDir(), "service/src/lib.rs").readText()
+        assertFalse(
+            "/auth/google/verify route-u SİLİNMƏLİDİR (app → GoTrue signInWith(IDToken) birbaşa)",
+            "/auth/google/verify" in lib,
+        )
+    }
+
+    @Test
+    fun `D-191 Android — Supabase tək həqiqət: signInWith(IDToken) + Email`() {
+        val backend = read("$main/core/backend/SupabaseBackend.kt")
+        assertTrue(
+            "Google girişi YALNIZ GoTrue IDToken grant ilə",
+            backend.contains("signInWith(IDToken)") && backend.contains("provider = Google"),
+        )
+        assertTrue(
+            "Email qeydiyyat/giriş rəsmi SDK çağırışları",
+            backend.contains("signUpWith(Email)") && backend.contains("signInWith(Email)"),
+        )
+        assertTrue(
+            "Nonce qaydası: raw UUID → SHA-256 hex → Google-a hashed, GoTrue-a raw",
+            backend.contains("UUID.randomUUID") && backend.contains("setNonce(hashedNonce)") &&
+                backend.contains("nonce = rawNonce"),
+        )
+        assertFalse(
+            "service_role açarı APK-da OLMAMALI",
+            backend.contains("SERVICE_ROLE") || backend.contains("service_role"),
+        )
+    }
+
+    @Test
+    fun `D-191 signUp e-poçt təsdiqi state-i + şifrə görünürlük keçidi`() {
+        val backend = read("$main/core/backend/SupabaseBackend.kt")
+        assertTrue(
+            "signUp Boolean qaytarır — autoconfirm OFF halı UI-a çatır",
+            backend.contains("fun signUp(email: String, password: String, fullName: String?): Boolean"),
+        )
+        val scr = read("$main/features/auth/AuthScreen.kt")
+        assertTrue(
+            "„təsdiq linkinə kliklə“ mesajı (email verification state)",
+            scr.contains("təsdiq linkinə kliklə"),
+        )
+        assertTrue(
+            "Şifrə görünürlük keçidi (göz ikonu)",
+            scr.contains("passwordToggle") && scr.contains("Visibility"),
+        )
+        assertTrue(
+            "GoTrue xətaları aydın tərcümə olunur (raw exception YOX)",
+            scr.contains("Invalid login credentials") && scr.contains("already registered"),
+        )
+    }
+
     @Test
     fun `D-190 Google login — NoCredential fallback + retry + WEB ID keşi`() {
         val backend = read("$main/core/backend/SupabaseBackend.kt")

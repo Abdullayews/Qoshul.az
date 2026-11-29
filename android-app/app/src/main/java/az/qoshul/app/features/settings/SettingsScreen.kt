@@ -693,7 +693,7 @@ fun SettingsScreen(engine: AppEngine, nav: NavState) {
                         onValueChange = { if (it.length <= 64) newPass = it },
                         hint = if (hasEmailIdentity == true) "Yeni şifrə (ən azı 8)"
                         else "Şifrə qoy (ən azı 8) — e-poçt girişi üçün",
-                        visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                        passwordToggle = true, // D-191: görünürlük keçidi
                         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
                             keyboardType = androidx.compose.ui.text.input.KeyboardType.Password,
                         ),
