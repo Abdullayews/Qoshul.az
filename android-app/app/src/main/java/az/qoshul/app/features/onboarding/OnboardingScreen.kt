@@ -43,6 +43,7 @@ import androidx.compose.material.icons.filled.Male
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Nightlife
 import androidx.compose.material.icons.filled.LocalCafe
@@ -90,6 +91,10 @@ import az.qoshul.app.core.ui.FormFieldX
 import az.qoshul.app.core.ui.LogoMark
 import az.qoshul.app.core.ui.Wordmark
 import az.qoshul.app.features.auth.QoshulTextField
+import az.qoshul.app.core.model.PersonalityResult
+import az.qoshul.app.features.profile.computeResult
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.runtime.mutableStateListOf
 import kotlinx.coroutines.launch
 
 /**
@@ -123,6 +128,16 @@ fun OnboardingScreen(engine: AppEngine) {
             0 -> WelcomeStep(onNext = { step = 1 })
             1 -> ProfileStep(engine, onNext = { step = 2 })
             2 -> InterestsStep(engine, onNext = { step = 3 })
+            // 0009 (sahib direktivi: „databasedə olan hər field proqramda
+            // istifadə olunmalıdır, qeydiyyat hissəsini genişləndir“):
+            // qeydiyyat artıq BÜTÜN profil sahələrini işləyir — şəhər/status/
+            // təhsil-iş, dillər (səviyyə ilə), hədəflər, şəxsiyyət testi
+            // (sürətli 12 sual), üstünlüklər (müsaitlik, qrup ölçüsü, büdcə).
+            3 -> AboutStep(engine, onNext = { step = 4 })
+            4 -> LanguagesStep(engine, onNext = { step = 5 })
+            5 -> GoalsStep(engine, onNext = { step = 6 })
+            6 -> PersonalityStep(engine, onNext = { step = 7 })
+            7 -> PreferencesStep(engine, onNext = { step = 8 })
             else -> PermissionsStep(engine)
         }
     }
@@ -668,5 +683,435 @@ fun BirthDatePicker(
         dismissButton = { TextButton(onClick = onDismiss) { Text("Ləğv et", style = T.button) } },
     ) {
         DatePicker(state = state)
+    }
+}
+
+// ═══════════════════ Addım 3: şəhər / status / təhsil-iş (0009) ═══════════════════
+
+/** Seçim çipi — şəhər/status/qrup kimi qısa seçimlər üçün (InterestsStep kartı kiçik variantı). */
+@Composable
+private fun PickChip(label: String, selected: Boolean, onClick: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .padding(end = 8.dp, bottom = 8.dp)
+            .background(
+                if (selected) Q.secondary else Q.card,
+                RoundedCornerShape(Q.rPill),
+            )
+            .border(1.dp, if (selected) Q.primaryText else Q.border, RoundedCornerShape(Q.rPill))
+            .clickable { onClick() }
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+    ) {
+        if (selected) {
+            Icon(Icons.Filled.Check, null, tint = Q.primaryText, modifier = Modifier.size(14.dp))
+            Spacer(Modifier.width(4.dp))
+        }
+        Text(label, style = T.chipXs.copy(fontWeight = FontWeight.W600))
+    }
+}
+
+@Composable
+private fun OnbStepScaffold(title: String, subtitle: String, content: @Composable () -> Unit) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(Q.background)
+            .androidxStatusPadding()
+            .navigationBarsPadding()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 24.dp)
+            .imePadding()
+    ) {
+        Spacer(Modifier.height(18.dp))
+        Wordmark(fontSize = 22)
+        Spacer(Modifier.height(14.dp))
+        Text(title, style = T.h1)
+        Spacer(Modifier.height(4.dp))
+        Text(subtitle, style = T.subtitle)
+        Spacer(Modifier.height(18.dp))
+        content()
+        Spacer(Modifier.height(24.dp))
+    }
+}
+
+@Composable
+private fun AboutStep(engine: AppEngine, onNext: () -> Unit) {
+    val st by engine.state.collectAsStateWithLifecycle()
+    var city by rememberSaveable(st.city) { mutableStateOf(st.city) }
+    var status by rememberSaveable(st.status) { mutableStateOf(st.status) }
+    var university by rememberSaveable(st.university) { mutableStateOf(st.university) }
+    var workField by rememberSaveable(st.workField) { mutableStateOf(st.workField) }
+    val ok = city.isNotBlank() && status.isNotBlank()
+    val studyStatus = status in listOf("school", "student")
+    val workStatus = status in listOf("working", "job_seeking", "entrepreneur", "freelancer")
+
+    OnbStepScaffold(
+        "Səni harada tapaq?",
+        "Şəhərin və məşğuliyyətin — doğru insanları və tədbirləri göstərməyimiz üçün lazımdır.",
+    ) {
+        FormFieldX("Şəhər") {
+            Column {
+                engine.dataSource.cities.forEach { c ->
+                    PickChip(c.name, city == c.name) { city = if (city == c.name) "" else c.name }
+                }
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        FormFieldX("Status") {
+            Column {
+                engine.dataSource.statuses.forEach { s ->
+                    PickChip(engine.statusLabel(s), status == s) { status = if (status == s) "" else s }
+                }
+            }
+        }
+        if (studyStatus) {
+            Spacer(Modifier.height(10.dp))
+            FormFieldX("Universitet") {
+                Column {
+                    engine.dataSource.universities.forEach { u ->
+                        PickChip(u, university == u) { university = if (university == u) "" else u }
+                    }
+                }
+            }
+        }
+        if (workStatus) {
+            Spacer(Modifier.height(10.dp))
+            FormFieldX("İş sahəsi") {
+                QoshulTextField(
+                    value = workField,
+                    onValueChange = { if (it.length <= 60) workField = it },
+                    hint = "Məs: marketinq, mühasibatlıq, IT…",
+                )
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        Button(
+            onClick = {
+                engine.setCity(city)
+                engine.setStatus(status)
+                engine.setUniversity(if (studyStatus) university else "")
+                engine.setWorkField(if (workStatus) workField else "")
+                onNext()
+            },
+            enabled = ok,
+            modifier = Modifier.fillMaxWidth().height(52.dp),
+            shape = RoundedCornerShape(Q.rPill),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = Q.primary, contentColor = Q.primaryFg,
+                disabledContainerColor = Q.muted, disabledContentColor = Q.mutedFg,
+            ),
+        ) {
+            Text(if (ok) "Davam et" else "Şəhər və status seç", style = T.button)
+        }
+    }
+}
+
+// ═══════════════════ Addım 4: dillər (0009) ═══════════════════
+
+@Composable
+private fun LanguagesStep(engine: AppEngine, onNext: () -> Unit) {
+    val st by engine.state.collectAsStateWithLifecycle()
+    // DB „Dil (Səviyyə)“ formatı — ProfileEditScreen ilə eyni; saveable
+    // dəst (Bundle-uyğun — LinkedHashMap yox)
+    val selected = rememberSaveable(st.languages) {
+        mutableStateOf(
+            st.languages.filter { it.isNotBlank() }.toSet()
+        )
+    }
+    fun langOf(entry: String) = entry.substringBefore(" (")
+    fun lvlOf(entry: String) = entry.substringAfter(" (", "Ana dili").removeSuffix(")")
+    val levels = listOf("Başlanğıc", "Orta", "Yaxşı", "Ana dili")
+    val ok = selected.value.isNotEmpty()
+
+    OnbStepScaffold(
+        "Hansı dillərdə danışırsan?",
+        "Dil ortaqları ən yaxşı tanışlıq səbəbidir — səviyyəni də seç (DB „Dil (Səviyyə)“ formatında saxlanılır).",
+    ) {
+        FormFieldX("Dillər") {
+            Column {
+                engine.dataSource.languageOptions.forEach { lang ->
+                    val isSel = selected.value.any { langOf(it) == lang }
+                    val entry = selected.value.firstOrNull { langOf(it) == lang }
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 8.dp)
+                            .background(
+                                if (isSel) Q.secondary else Q.card,
+                                RoundedCornerShape(Q.rLg.dp),
+                            )
+                            .border(1.dp, if (isSel) Q.primaryText else Q.border, RoundedCornerShape(Q.rLg.dp))
+                            .clickable {
+                                selected.value = if (isSel) selected.value.filterNot { langOf(it) == lang }.toSet()
+                                else selected.value + "$lang (Ana dili)"
+                            }
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(lang, style = T.bodyBold, modifier = Modifier.weight(1f))
+                            if (isSel) Icon(Icons.Filled.CheckCircle, null, tint = Q.primaryText, modifier = Modifier.size(18.dp))
+                        }
+                        if (isSel && entry != null) {
+                            Spacer(Modifier.height(6.dp))
+                            Row {
+                                levels.forEach { lvl ->
+                                    PickChip(lvl, lvlOf(entry) == lvl) {
+                                        selected.value = selected.value.filterNot { langOf(it) == lang }.toSet() +
+                                            setOf("$lang ($lvl)")
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        Button(
+            onClick = {
+                engine.setLanguages(selected.value.toList())
+                onNext()
+            },
+            enabled = ok,
+            modifier = Modifier.fillMaxWidth().height(52.dp),
+            shape = RoundedCornerShape(Q.rPill),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = Q.primary, contentColor = Q.primaryFg,
+                disabledContainerColor = Q.muted, disabledContentColor = Q.mutedFg,
+            ),
+        ) {
+            Text(if (ok) "Davam et (${selected.value.size} dil)" else "Ən azı bir dil seç", style = T.button)
+        }
+    }
+}
+
+// ═══════════════════ Addım 5: hədəflər (0009) ═══════════════════
+
+@Composable
+private fun GoalsStep(engine: AppEngine, onNext: () -> Unit) {
+    val st by engine.state.collectAsStateWithLifecycle()
+    var selected by rememberSaveable(st.goals) { mutableStateOf(st.goals.toSet()) }
+    val ok = selected.isNotEmpty()
+
+    OnbStepScaffold(
+        "Qoşul-dan nə gözləyirsən?",
+        "Hədəflərin axtarış sırasını və tövsiyələri müəyyən edir — bir neçəsini seçə bilərsən.",
+    ) {
+        FormFieldX("Hədəflər") {
+            Column {
+                engine.dataSource.goals.forEach { g ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 8.dp)
+                            .background(
+                                if (g in selected) Q.secondary else Q.card,
+                                RoundedCornerShape(Q.rLg.dp),
+                            )
+                            .border(1.dp, if (g in selected) Q.primaryText else Q.border, RoundedCornerShape(Q.rLg.dp))
+                            .clickable { selected = if (g in selected) selected - g else selected + g }
+                            .padding(horizontal = 14.dp, vertical = 13.dp),
+                    ) {
+                        Icon(Icons.Filled.EmojiEvents, null,
+                            tint = if (g in selected) Q.primaryText else Q.mutedFg, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(12.dp))
+                        Text(g, style = T.body, modifier = Modifier.weight(1f))
+                        if (g in selected) Icon(Icons.Filled.CheckCircle, null, tint = Q.primaryText, modifier = Modifier.size(18.dp))
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        Button(
+            onClick = { engine.setGoals(selected.toList()); onNext() },
+            enabled = ok,
+            modifier = Modifier.fillMaxWidth().height(52.dp),
+            shape = RoundedCornerShape(Q.rPill),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = Q.primary, contentColor = Q.primaryFg,
+                disabledContainerColor = Q.muted, disabledContentColor = Q.mutedFg,
+            ),
+        ) {
+            Text(if (ok) "Davam et (${selected.size} hədəf)" else "Ən azı bir hədəf seç", style = T.button)
+        }
+    }
+}
+
+// ═══════════════════ Addım 6: şəxsiyyət testi — sürətli (0009) ═══════════════════
+
+/**
+ * Sürətli 12 suallıq versiya (hər 5-ci sual — 5 ölcü bərabər örtülür; tam
+ * 60 suallıq test profildə qalır — D-155). Nəticə serverdə personality
+ * jsonb-ə yazılır (computeResult — PersonalityQuizScreen ilə eyni funksiya).
+ */
+@Composable
+private fun PersonalityStep(engine: AppEngine, onNext: () -> Unit) {
+    val questions = engine.dataSource.personalityQuestions
+        .filterIndexed { i, _ -> i % 5 == 0 }
+        .take(12)
+    val traitLabels = engine.dataSource.traitLabels
+    var q by rememberSaveable { mutableStateOf(-1) }
+    val answers = rememberSaveable { mutableStateListOf<Int>() }
+
+    fun next() {
+        if (q < questions.size) q += 1
+    }
+
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(Q.background)
+            .androidxStatusPadding()
+            .navigationBarsPadding()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 24.dp)
+    ) {
+        Spacer(Modifier.height(18.dp))
+        Wordmark(fontSize = 22)
+        Spacer(Modifier.height(14.dp))
+        if (q < 0) {
+            Text("Şəxsiyyət testi", style = T.h1)
+            Spacer(Modifier.height(4.dp))
+            Text(
+                "12 sual — təxminən 1 dəqiqə. 5 ölçü: " +
+                    traitLabels.values.joinToString(", ") + ". Nəticən uyğun insanları tapmağımıza kömək edir.",
+                style = T.subtitle,
+            )
+            Spacer(Modifier.height(18.dp))
+            traitLabels.values.forEach { tr ->
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
+                        .background(Q.card, RoundedCornerShape(Q.rLg.dp))
+                        .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                ) {
+                    Icon(Icons.Filled.Psychology, null, tint = Q.primaryText, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(12.dp))
+                    Text(tr, style = T.body)
+                }
+            }
+            Spacer(Modifier.height(14.dp))
+            Button(
+                onClick = { q = 0; answers.clear() },
+                modifier = Modifier.fillMaxWidth().height(52.dp),
+                shape = RoundedCornerShape(Q.rPill),
+                colors = ButtonDefaults.buttonColors(containerColor = Q.primary, contentColor = Q.primaryFg),
+            ) { Text("Testə başla", style = T.button) }
+            Spacer(Modifier.height(8.dp))
+            Button(
+                onClick = { onNext() },
+                modifier = Modifier.fillMaxWidth().height(44.dp),
+                shape = RoundedCornerShape(Q.rPill),
+                colors = ButtonDefaults.buttonColors(containerColor = Q.card, contentColor = Q.foreground),
+            ) { Text("Sonra keç", style = T.button) }
+        } else if (q < questions.size) {
+            val (text, _) = questions[q]
+            Text("${q + 1}/${questions.size}", style = T.button.copy(color = Q.primaryText, fontWeight = FontWeight.W800))
+            Spacer(Modifier.height(10.dp))
+            Text(text, style = T.statSm.copy(fontWeight = FontWeight.W800))
+            Spacer(Modifier.height(22.dp))
+            listOf("Razıyam" to 2, "Qismən" to 1, "Razı deyiləm" to 0).forEach { (label, score) ->
+                OutlinedButton(
+                    onClick = { answers.add(score); next() },
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.outlinedButtonColors(containerColor = Q.card, contentColor = Q.foreground),
+                    border = androidx.compose.foundation.BorderStroke(1.5.dp, Q.border),
+                ) { Text(label, style = T.button.copy(fontWeight = FontWeight.W600)) }
+                Spacer(Modifier.height(12.dp))
+            }
+        } else {
+            // nəticə bir dəfə hesablanır; saxlama LaunchedEffect-də (yan
+            // təsirsiz kompozisiya — setPersonality RPC + XP mükafatı)
+            val result = remember { computeResult(questions, answers.toList(), traitLabels) }
+            androidx.compose.runtime.LaunchedEffect(result) { engine.setPersonality(result) }
+            Text("Test tamamlandı!", style = T.h1)
+            Spacer(Modifier.height(4.dp))
+            Text("Nəticən profildə saxlanıldı — istədiyin vaxt tam 60 suallıq versiyanı profildən keçə bilərsən.", style = T.subtitle)
+            Spacer(Modifier.height(18.dp))
+            result.traits.forEach { (tr, pct) ->
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp)
+                        .background(Q.card, RoundedCornerShape(Q.rLg.dp))
+                        .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                ) {
+                    Text(traitLabels[tr] ?: tr, style = T.body, modifier = Modifier.weight(1f))
+                    Text("%$pct", style = T.bodyBold.copy(color = Q.primaryText))
+                }
+            }
+            Spacer(Modifier.height(14.dp))
+            Button(
+                onClick = onNext(),
+                modifier = Modifier.fillMaxWidth().height(52.dp),
+                shape = RoundedCornerShape(Q.rPill),
+                colors = ButtonDefaults.buttonColors(containerColor = Q.primary, contentColor = Q.primaryFg),
+            ) { Text("Davam et", style = T.button) }
+        }
+        Spacer(Modifier.height(24.dp))
+    }
+}
+
+// ═══════════════════ Addım 7: üstünlüklər (0009) ═══════════════════
+
+@Composable
+private fun PreferencesStep(engine: AppEngine, onNext: () -> Unit) {
+    val st by engine.state.collectAsStateWithLifecycle()
+    var availability by rememberSaveable(st.availability) { mutableStateOf(st.availability.toSet()) }
+    var groupSize by rememberSaveable(st.groupSize) { mutableStateOf(st.groupSize) }
+    var budget by rememberSaveable(st.budget) { mutableStateOf(st.budget) }
+    val ok = availability.isNotEmpty()
+
+    OnbStepScaffold(
+        "Nə vaxt, necə?",
+        "Müsaitliyin və üstünlüklərin — tədbir tövsiyələri və qrup tapmaq üçün.",
+    ) {
+        FormFieldX("Nə vaxt müsait olursan?") {
+            Column {
+                engine.dataSource.availabilityOptions.forEach { a ->
+                    PickChip(a, a in availability) {
+                        availability = if (a in availability) availability - a else availability + a
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        FormFieldX("Qrup ölçüsü") {
+            Column {
+                engine.dataSource.groupSizes.forEach { g ->
+                    PickChip(g, groupSize == g) { groupSize = if (groupSize == g) "" else g }
+                }
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        FormFieldX("Büdcə") {
+            Column {
+                engine.dataSource.budgets.forEach { b ->
+                    PickChip(b, budget == b) { budget = if (budget == b) "" else b }
+                }
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        Button(
+            onClick = {
+                engine.setAvailability(availability.toList())
+                engine.setGroupSize(groupSize)
+                engine.setBudget(budget)
+                onNext()
+            },
+            enabled = ok,
+            modifier = Modifier.fillMaxWidth().height(52.dp),
+            shape = RoundedCornerShape(Q.rPill),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = Q.primary, contentColor = Q.primaryFg,
+                disabledContainerColor = Q.muted, disabledContentColor = Q.mutedFg,
+            ),
+        ) {
+            Text(if (ok) "Davam et" else "Müsaitliyini seç", style = T.button)
+        }
     }
 }

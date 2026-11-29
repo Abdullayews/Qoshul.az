@@ -810,6 +810,9 @@ class AppEngine(
         // D-152: onboarded=true serverdə qeyd alınır — restart-dan sonra
         // istifadəçi bir daha onboarding görmür; şəhər/status və s. də
         // bu son paketdə göndərilir (boş olmayanlar).
+        // 0009: SON paket BÜTÜN şəxsi sahələri daşıyır — hansısa addımın
+        // RPC-si uğursuz olsa belə final yazış tam profili qurur
+        // (DB-dəki hər sahə qeydiyyatda istifadə olunur).
         report(
             SyncEvent.SaveProfileIntent(
                 firstName = firstNameV.takeIf { it.isNotBlank() },
@@ -818,6 +821,14 @@ class AppEngine(
                 status = statusV.takeIf { it.isNotBlank() },
                 gender = genderV.takeIf { it.isNotBlank() },
                 bio = bioV.takeIf { it.isNotBlank() },
+                university = universityV.takeIf { it.isNotBlank() },
+                workField = workFieldV.takeIf { it.isNotBlank() },
+                languages = languagesV.takeIf { it.isNotEmpty() },
+                goals = goalsV.takeIf { it.isNotEmpty() },
+                personality = personalityV,
+                availability = availabilityV.takeIf { it.isNotEmpty() },
+                groupSize = groupSizeV.takeIf { it.isNotBlank() },
+                budget = budgetV.takeIf { it.isNotBlank() },
                 onboarded = true,
             ),
         )
@@ -919,6 +930,36 @@ class AppEngine(
         emit()
         // D-152: şəhər dəyişimi serverə yazılır
         report(SyncEvent.SaveProfileIntent(city = name.takeIf { it.isNotBlank() }))
+    }
+
+    // ── 0009 (sahib direktivi: „databasedə olan hər field proqramda
+    // istifadə olunmalıdır, qeydiyyat hissəsini genişləndir“): əvvəl
+    // university/work_field/goals/availability HEÇ BİR UI-da istifadə
+    // olunmurdu (yalnız serverdən oxunurdu). Onboarding + profil
+    // redaktəsi artıq bu sahələri də yazır.
+
+    fun setUniversity(u: String) {
+        universityV = u
+        emit()
+        report(SyncEvent.SaveProfileIntent(university = u.takeIf { it.isNotBlank() }))
+    }
+
+    fun setWorkField(w: String) {
+        workFieldV = w
+        emit()
+        report(SyncEvent.SaveProfileIntent(workField = w.takeIf { it.isNotBlank() }))
+    }
+
+    fun setGoals(goals: List<String>) {
+        goalsV = goals
+        emit()
+        report(SyncEvent.SaveProfileIntent(goals = goals.ifEmpty { null }))
+    }
+
+    fun setAvailability(avail: List<String>) {
+        availabilityV = avail
+        emit()
+        report(SyncEvent.SaveProfileIntent(availability = avail.ifEmpty { null }))
     }
 
     fun setMapVisibility(v: MapVisibility) {
