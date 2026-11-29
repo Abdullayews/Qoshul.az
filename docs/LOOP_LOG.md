@@ -249,3 +249,68 @@ external şəbəkə — M4 yenidən qalxanda da auth DNS işləyir).
 
 **Nəticə**: main 57168b2 CI success → tag v0.65.0 → release
 (Qoshul.az-v0.65.0.apk, 30.6 MB, 368 unit test yaşıl).
+
+## Loop 7 — 2026-11-29 (D-188, v0.66.0)
+
+**Məqsəd**: Sahib direktivi — „giriş yoxlanılır / profil yüklənir“
+hissələrini TAM sil; Google girişində ana menyu DİREKT gəlsin; giriş
+sistemi tam sıfırdan; mövcud istifadəçi onboarding suallarını yenidən
+GÖRMƏSİN. Xəta: „Sinxronizasiya xətası — dəyişikliklər geri alındı
+(Could not choose the best candidate function between:
+public.fn_save_profile(p_f…)“.
+
+**Araşdırma (web, rəsmi mənbələr)**:
+- PGRST203 „Could not choose the best candidate“: PostgREST overload-lı
+  funksiyaları adla çağırışda seçə bilmir. `create or replace` fərqli
+  signature olanda KÖHNƏNİ ƏVƏZ ETMİR — yeni overload yaradır
+  (guardlayer.io PGRST203, supabase discussion #4172). Həll: DROP +
+  `notify pgrst, 'reload schema'` + grant bərpası.
+- Google login pariteti təsdiqləndi (supabase.com/docs auth-google,
+  Kotlin bölməsi + docs/reference/kotlin auth-signinwithidtoken):
+  Credential Manager + `signInWith(IDToken)`, raw nonce UUID → SHA-256
+  hex → Google-a hashed, Supabase-a raw, WEB client ID. Mövcud kod bu
+  paritetdə idi — bug klientdə deyil, DB-də idi.
+
+**Kök səbəb (canlı DB-də sübut)**:
+- fn_save_profile: 19-param (0015) + 20-param p_cover_image_key (0016)
+  İKİ overload — 0016 „create or replace“ etdi, amma fərqli signature
+  olduğundan köhnə qaldı → Google girişi sonrası ilk SaveProfileIntent
+  PGRST203 → rollback → „Sinxronizasiya xətası“.
+- Əlavə 2 gizli overload: fn_create_reservation (0002+0004),
+  fn_send_message (0002+0007) — rezerv/mesaj da partlayacaqdı.
+
+**Server (0017 miqrasiyası — canlı DB-yə TƏTBİQ OLUNDU)**:
+- 3 köhnə overload DROP (19-param fn_save_profile, 7-param
+  fn_create_reservation, 0002-sıra fn_send_message)
+- GRANT/REVOKE bərpası (DROP permission-ları atır — guardlayer.io təlimatı)
+- `notify pgrst, 'reload schema'` + DO assert: public-da fn_* overload
+  QALMAMALIDIR (regression qoruyucusu)
+- Canlı test: anon RPC → 42501 permission denied (PGRST203 YOX — funksiya
+  TAPILIR, anon-a icazə yoxdur = gözlənilən) ✓
+
+**Klient (Android) — giriş sistemi SIFIRDAN**:
+- YENİ az.qoshul.app.core.auth.AuthManager — vahid qərar mərkəzi:
+  Phase.SignedOut / SignedIn(onboarded: Boolean?); onboarded keşi
+  (SharedPreferences, restart-da ana menyu ANİ); LAZY init (JVM test
+  təmizliyi). Google/email/OTP/restart — hamısı bu bir axından keçir.
+- MainActivity: SessionRestoreLoader + ProfileLoadingScreen TAM SİLİNDİ;
+  qərar: SignedOut→AuthScreen, SignedIn(true)→MainShell (AppShell+
+  GlassNavHost birləşdi), SignedIn(false)→onboarding (yalnız yeni hesab),
+  null→tematik fon (<1 s, loader YOX).
+- AppEngine: sessionRestoringV/profileLoaded keçidləri silindi;
+  applyServerData→AuthManager.onProfileLoaded(server onboarded);
+  finishOnboarding→onProfileLoaded(true) (ana menyu ANİ);
+  signOut→resetToSignedOut; refresh onFailure→onProfileLoadFailed
+  (keş varsa ana menyu qalır — xəta Snackbar-da görünür).
+- AuthScreen: Google düyməsi → AuthManager.signInWithGoogle (vahid axın);
+  email/OTP/signup → onEmailSignedIn.
+
+**Testlər**: GoogleAuthAuditTest D-188 arxitekturasına uyğunlaşdırıldı;
+YENİ AuthFlowAuditTest (loading silinməsi, AuthManager qərarı, keş,
+0017 overload DROP, PGRST203 kökü). 3 CI iterasiyası: Settings() no-arg
+JVM partlayışı → LAZY+runCatching; Dispatchers.Main statik init → LAZY
+scope; Kotlin regex escape → sadə contains.
+
+**Nəticə**: main 65f0d09 CI success (368+ test yaşıl) → tag v0.66.0 →
+release (Qoshul.az-v0.66.0.apk, 30 MB). Sandbox recycle oldu, repo
+yenidən klonlandı — kod GitHub-da idi, itən yoxdur.
