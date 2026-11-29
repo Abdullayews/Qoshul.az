@@ -1287,7 +1287,7 @@ class DirectivesAuditTest {
         assertTrue("uploadPhoto avatars/ və covers/ yollarını məhdudlaşdırır",
             be.contains("avatars/") && be.contains("covers/"))
         assertTrue("uploadUserPhoto öz uid qovluğuna yazır",
-            be.contains("$dir/$uid/$name-"))
+            be.contains("\$dir/\$uid/\$name-"))
         assertTrue("public URL qaytarılır (photo_urls[0] üçün)",
             be.contains("/storage/v1/object/public/"))
     }
