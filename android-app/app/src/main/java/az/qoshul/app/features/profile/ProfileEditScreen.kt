@@ -179,7 +179,7 @@ fun ProfileEditScreen(engine: AppEngine, nav: NavState) {
                     enabled = !photoUploading,
                 ) {
                     if (photoUploading) {
-                        androidx.compose.material.CircularProgressIndicator(
+                        androidx.compose.material3.CircularProgressIndicator(
                             modifier = Modifier.size(15.dp),
                             strokeWidth = 2.dp,
                         )
@@ -194,7 +194,7 @@ fun ProfileEditScreen(engine: AppEngine, nav: NavState) {
                 photoError?.let {
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        it, style = T.chipXs.copy(color = Q.danger),
+                        it, style = T.chipXs.copy(color = Q.mutedFg),
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                     )
                 }
