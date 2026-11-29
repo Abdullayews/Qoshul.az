@@ -890,6 +890,82 @@ class DirectivesAuditTest {
     // ═══════════ D-191 (sahib direktivi: „Tam auth sistemi Supabase ilə —
     // Android only“): Rust ayrıca auth backend DEYİL; Supabase = tək həqiqət ═══════════
 
+    // ═══════════ D-192 (sahib direktivi 2026-11-29: „Default/demo hesab
+    // məntiqi kökdən sil; giriş keşə yazılsın, açılışda çıxma YOX“) ═══════════
+
+    @Test
+    fun `D-192 demo hesab seed-i SİLİLMƏLİDİR (0017) və 0018 təmizləyir`() {
+        val repoRoot = repoDir().parentFile!!
+        // 0017 demo seed faylı tarixdən silinməlidir
+        assertFalse(
+            "0017_demo_seed_restaurants.sql mövcud OLMAMALI (demo auth.users seed-i)",
+            java.io.File(repoRoot, "supabase/migrations/0017_demo_seed_restaurants.sql").exists(),
+        )
+        // 0018 təmizləmə migration-ı mövcuddur və auth.users demo şablonunu silir
+        val m = java.io.File(repoRoot, "supabase/migrations/0018_remove_demo_accounts.sql").readText()
+        assertTrue(
+            "0018 auth.users demo şablonunu kaskad silməlidir",
+            "delete from auth.users" in m && "11111111-aaaa-%" in m,
+        )
+        assertTrue(
+            "0018 demo- prefiksli məzmunu da təmizləməlidir",
+            "like 'demo-%'" in m,
+        )
+        // Qalan migration-lərdə auth.users-ə demo insert YOXDUR
+        val dir = java.io.File(repoRoot, "supabase/migrations")
+        val offenders = dir.listFiles { f -> f.name.endsWith(".sql") }!!
+            .filter { it.name != "0018_remove_demo_accounts.sql" }
+            .filter { "insert into auth.users" in it.readText() }
+        assertTrue(
+            "heç bir migration auth.users-ə birbaşa insert ETMƏMƏLİDİR (tapıldı: ${offenders.map { it.name }})",
+            offenders.isEmpty(),
+        )
+    }
+
+    @Test
+    fun `D-192 Google girişindən əvvəl könüllü signOut QADAĞANDIR`() {
+        val backend = read("$main/core/backend/SupabaseBackend.kt")
+        // Yalnız getCredential-dən ƏVVƏLKİ hissə yoxlanılır — dialoq ləğv
+        // olunarsa köhnə sessiya toxunulmaz qalmalıdır (D-192). Uyğunsuz
+        // YENİ sessiyanın təmizlənməsi (e-poçt müqayisəsi) legitimdir.
+        val i = backend.indexOf("suspend fun signInWithGoogle")
+        val pre = backend.substring(i, backend.indexOf("cm.getCredential", i))
+        assertFalse(
+            "signInWithGoogle getCredential-dən əvvəl signOut çağırmamalıdır — " +
+                "dialoq ləğvi köhnə sessiyanı öldürür, istifadəçi növbəti " +
+                "açılışda çıxışda qalır (D-192)",
+            "signOut(" in pre,
+        )
+        // signOut yalnız iki legitim yerdə: ayarlar (istifadəçi niyyəti) + AuthManager.signOut
+        val settings = read("$main/features/settings/SettingsScreen.kt")
+        assertTrue(
+            "Ayarlar ekranında çıxış (istifadəçi niyyəti) qalmalıdır",
+            "SupabaseBackend.signOut(" in settings,
+        )
+    }
+
+    @Test
+    fun `D-192 start awaitInitialization istifadə edir — Initializing ilişməsi YOX`() {
+        val am = read("$main/core/auth/AuthManager.kt")
+        assertTrue(
+            "AuthManager.start SDK awaitInitialization gözləməlidir (boş storage-də " +
+                "status Initializing-də qalır — supabase-kt 3.9.0)",
+            am.contains("awaitInitialization()"),
+        )
+        assertTrue(
+            "5 s müdafiə timeout-u (zəif şəbəkədə sonsuz gözləmə YOX)",
+            am.contains("withTimeoutOrNull(5_000L)"),
+        )
+        assertTrue(
+            "Initializing-də diskdən sessiya gəlibsə istifadəçi ÇIXARILMAMALI (currentSessionOrNull yoxlaması)",
+            am.contains("currentSessionOrNull()"),
+        )
+        assertTrue(
+            "SettingsSessionManager — sessiya diskə yazılır (SDK autoSaveToStorage)",
+            read("$main/core/backend/SupabaseBackend.kt").contains("sessionManager = SettingsSessionManager(Settings())"),
+        )
+    }
+
     @Test
     fun `D-191 Rust-da müstəqil Google OAuth backend silinməlidir`() {
         // google_auth.rs → auth.rs (yalnız /config + get_user qalır).

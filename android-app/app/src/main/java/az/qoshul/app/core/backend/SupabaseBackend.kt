@@ -189,15 +189,17 @@ object SupabaseBackend {
             .addCredentialOption(googleIdOption)
             .build()
 
-        // P0.2 (D-182): KÖHNƏ SESSİYA TƏMİZLİYİ — yeni girişdən əvvəl
-        // köhnə Supabase session ləğv olunur. Əks halda: istifadəçi A
-        // hesabdan çıxmadan B hesab seçəndə GoTrue köhnə refresh tokeni
-        // saxlaya bilir → seçilmiş Google hesabı ≠ açılan profil
-        // („səhv hesaba daxil olur“ kök səbəbi). Sessiya yoxdursa
-        // signOut səssiz keçilir.
-        try {
-            client?.auth?.signOut()
-        } catch (_: Exception) { /* köhnə sessiya bağlıdır/bitməyib — davam */ }
+        // D-192 (sahib direktivi: „girişdən sonra kəsdə yazılması, sonrakı
+        // açılışda hesabdan çıxmaması“): girişdən ƏVVƏL könüllü signOut
+        // SİLİNDİ. Köhnə D-182 yanaşması zərərli idi — istifadəçi Google
+        // dialoqunu LƏĞV ETSƏ (GetCredentialCancellationException) yeni
+        // sessiya AÇILMIR, amma köhnə sessiya ARTIQ SİLİNMİŞDİ → növbəti
+        // açılışda istifadəçi hesabdan çıxmış görünürdü. Artıq:
+        //   * dialoq ləğvi → köhnə sessiya toxunulmaz qalır;
+        //   * uğurlu yeni giriş → SDK `signInWith(IDToken)` yeni sessiyanı
+        //     SettingsSessionManager-ə AVTOMATİK yazır (autoSaveToStorage),
+        //     köhnə session eyni açarla overwrite olur — e-poçt müqayisəsi
+        //     (aşağıda) yanlış hesabı yoxlayır və uyğunsuzluqda xəta atır.
 
         // D-190: FƏRQLƏNDİRİLMİŞ xəta emalı + fallback. Rəsmi sənəd
         // (developer.android.com/identity/sign-in/credential-manager-
