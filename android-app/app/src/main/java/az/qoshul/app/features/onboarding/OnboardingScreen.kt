@@ -1046,7 +1046,7 @@ private fun PersonalityStep(engine: AppEngine, onNext: () -> Unit) {
             }
             Spacer(Modifier.height(14.dp))
             Button(
-                onClick = onNext(),
+                onClick = { onNext() },
                 modifier = Modifier.fillMaxWidth().height(52.dp),
                 shape = RoundedCornerShape(Q.rPill),
                 colors = ButtonDefaults.buttonColors(containerColor = Q.primary, contentColor = Q.primaryFg),

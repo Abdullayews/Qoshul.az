@@ -479,6 +479,10 @@ class AppEngine(
      */
     fun setPersonality(result: PersonalityResult) {
         personalityV = result
+        // 0009: nəticə SERVERƏ YAZILIR — əvvəl YALNIZ lokal idi, personality
+        // sahəsi DB-də heç vaxt dolmurdu (ölü sahə). traits Map'i jsonb-ə
+        // obyekt kimi düşür (0008: typeof 'object' qoruması).
+        report(SyncEvent.SaveProfileIntent(personality = result.traits))
         // D-155 TaskCenter: 16P testi tapşırığı (Novice tier)
         award("personality-set", XpRules.PHONE_VERIFY_XP)
         completeProfileFull()
@@ -825,7 +829,7 @@ class AppEngine(
                 workField = workFieldV.takeIf { it.isNotBlank() },
                 languages = languagesV.takeIf { it.isNotEmpty() },
                 goals = goalsV.takeIf { it.isNotEmpty() },
-                personality = personalityV,
+                personality = personalityV?.traits,
                 availability = availabilityV.takeIf { it.isNotEmpty() },
                 groupSize = groupSizeV.takeIf { it.isNotBlank() },
                 budget = budgetV.takeIf { it.isNotBlank() },
