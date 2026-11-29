@@ -1333,6 +1333,65 @@ fun `T5 fn_save_profile TƏK jsonb parametr (0007) — hər APK işləyər`() {
     }
 
     @Test
+    fun `T9 DB-dəki HƏR şəxsi sahə qeydiyyatda istifadə olunur (0009)`() {
+        // sahib direktivi: „databasedə olan hər field proqramda istifadə
+        // olunmalıdır, qeydiyyat hissəsini genişləndir“
+        val eng = read("app/src/main/java/az/qoshul/app/core/engine/AppEngine.kt")
+        // engine-də HƏR profil sahəsi üçün setter var (0009 əvvəl
+        // university/workField/goals/availability setter-i ÜMUMİYYƏTLƏ yox idi)
+        listOf(
+            "fun setCity(", "fun setStatus(", "fun setUniversity(", "fun setWorkField(",
+            "fun setLanguages(", "fun setGoals(", "fun setPersonality(", "fun setAvailability(",
+            "fun setGroupSize(", "fun setBudget(", "fun setInterests(",
+        ).forEach { s ->
+            assertTrue("engine-də $s setter-i olmalıdır", eng.contains(s))
+        }
+        // son paket (finishOnboarding) BÜTÜN sahələri daşıyır
+        listOf(
+            "university = universityV", "workField = workFieldV", "languages = languagesV",
+            "goals = goalsV", "personality = personalityV", "availability = availabilityV",
+            "groupSize = groupSizeV", "budget = budgetV",
+        ).forEach { s ->
+            assertTrue("final paketdə $s olmalıdır", eng.contains(s))
+        }
+        val onb = read("app/src/main/java/az/qoshul/app/features/onboarding/OnboardingScreen.kt")
+        // onboarding addımları BÜTÜN setter-ləri çağırır
+        listOf(
+            "engine.setCity(", "engine.setStatus(", "engine.setUniversity(", "engine.setWorkField(",
+            "engine.setLanguages(", "engine.setGoals(", "engine.setPersonality(", "engine.setAvailability(",
+            "engine.setGroupSize(", "engine.setBudget(",
+        ).forEach { s ->
+            assertTrue("onboarding-də $s çağırılmalıdır", onb.contains(s))
+        }
+    }
+
+    @Test
+    fun `T10 onboarded keşi istifadəçiyə aiddir — ana ekran flash yox (0009)`() {
+        // sahib direktivi: „hesab yaradılarkən səvhən ana ekranın görünməsi
+        // ehtimalını aradan qaldır“ — köhnə qlobal keş əvvəlki hesabdan
+        // qalaraq YENİ qeydiyyatda SignedIn(true) verirdi (ana menyu flash).
+        val am = read("app/src/main/java/az/qoshul/app/core/auth/AuthManager.kt")
+        assertTrue("keş user-id ilə yazılır", am.contains("onboarded_user"))
+        assertTrue("keş oxunuşuda user yoxlanılır",
+            Regex("if \(cachedUser == uid\) true else null").containsMatchIn(am))
+        assertTrue("başqa istifadəçinin keşi etibarsızdır",
+            Regex("if \(mem\.first == uid\) mem\.second else null").containsMatchIn(am))
+    }
+
+    @Test
+    fun `T11 0008 — jsonb typeof qoruması (22023 kökü)`() {
+        val m = File(repoDir().parentFile!!, "supabase/migrations/0008_jsonb_null_guards.sql").readText()
+        // JSON-null → SQL NULL (yeni APK-nın JsonNull tam dəsti işləyir)
+        assertTrue("languages typeof qoruması",
+            m.contains("case when jsonb_typeof(p_payload -> 'p_languages') = 'array'"))
+        assertTrue("interests typeof qoruması (22023: jsonb_array_elements_text jsonb-null üzrə partlayırdı)",
+            m.contains("case when jsonb_typeof(p_payload -> 'p_interests') = 'array'"))
+        assertTrue("personality yalnız object", m.contains("= 'object'"))
+        // data təmiri: jsonb-'null' yazılmış dəyərlər normal hala qayıdır
+        assertTrue("languages təmiri", m.contains("UPDATE public.profiles SET languages    = '[]'::jsonb WHERE jsonb_typeof(languages) = 'null'"))
+    }
+
+    @Test
     fun `T6 RLS hər cədvəldə + XP yazı cədvəllərində DML revoke`() {
         val repoRoot = repoDir().parentFile!!
         val m2 = File(repoRoot, "supabase/migrations/0002_rls.sql").readText()

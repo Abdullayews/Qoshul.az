@@ -66,18 +66,44 @@ object AuthManager {
      * yalnız in-memory keş qalır (funksional davranış, restart keşi yox).
      */
     private val cache: Settings? by lazy { runCatching { Settings() }.getOrNull() }
-    @Volatile private var memOnboarded: Boolean? = null
+    // 0009 (sahib direktivi: „hesab yaradılarkən səhvən ana ekranın
+    // görünməsi ehtimalını aradan qaldır“): keş ARTIQ İSTİFADƏÇİYƏ AİDDİR.
+    // Əvvəl „onboarded=true“ keşi qlobal idi — əvvəlki hesabdan qalan keş
+    // YENİ qeydiyyatda SignedIn(true) verirdi → ana menyu GÖRÜNÜRDÜ, sonra
+    // profil gələndə onboarding-ə düşürdü (flash). İndi keş user-id ilə
+    // yazılır; başqa hesabın sessiyası açılanda keş ETİBARSIZDIR (null →
+    // profil qərarı gözlənilir, ana ekran YOX).
+    @Volatile private var memOnboarded: Pair<String, Boolean>? = null // (userId, true)
+
+    private fun currentUserId(): String? = runCatching {
+        SupabaseBackend.client?.auth?.currentUserOrNull()?.id
+    }.getOrNull()
+
     private var cachedOnboarded: Boolean?
-        get() = memOnboarded ?: cache?.let {
-            runCatching {
-                if (it.hasKey("onboarded")) it.getBoolean("onboarded", false) else null
-            }.getOrNull()
+        get() {
+            val uid = currentUserId() ?: return null
+            val mem = memOnboarded
+            if (mem != null) return if (mem.first == uid) mem.second else null
+            return cache?.let {
+                runCatching {
+                    if (!it.hasKey("onboarded")) return null
+                    val cachedUser = if (it.hasKey("onboarded_user")) it.getString("onboarded_user", "") else ""
+                    // başqa istifadəçinin keşi → etibarsız
+                    if (cachedUser == uid) true else null
+                }.getOrNull()
+            }
         }
         set(v) {
-            memOnboarded = v
+            val uid = currentUserId()
+            memOnboarded = if (v == true && uid != null) uid to true else null
             runCatching {
-                if (v == true) cache?.putBoolean("onboarded", true)
-                else cache?.remove("onboarded")
+                if (v == true && uid != null) {
+                    cache?.putBoolean("onboarded", true)
+                    cache?.putString("onboarded_user", uid)
+                } else {
+                    cache?.remove("onboarded")
+                    cache?.remove("onboarded_user")
+                }
             }
         }
 
