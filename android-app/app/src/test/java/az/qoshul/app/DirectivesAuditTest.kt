@@ -1321,18 +1321,17 @@ fun `T5 fn_save_profile TƏK jsonb parametr (0007) — hər APK işləyər`() {
         val m = File(repoRoot, "supabase/migrations/0007_jsonb_rpc_and_username.sql").readText()
         assertTrue("profile_cards görünüşünə username düşür",
             m.contains("coalesce(username, '') as username"))
-        assertTrue("fn_load_home names → username",
-            m.contains("coalesce(username, '') as username"))
+        assertTrue("fn_load_home names/people → username sahəsi",
+            Regex("coalesce\\(username, ''\\) as username").containsMatchIn(m))
         val eng = read("app/src/main/java/az/qoshul/app/core/model/Models.kt")
         assertTrue("Person.handle: @username (fallback ad.soyad)",
-            eng.contains("val handle: String get() = if (username.isBlank()) fullName else "@\$username""))
+            eng.contains("val handle: String get() = if (username.isBlank()) fullName else \"@\$username\""))
         val chats = read("app/src/main/java/az/qoshul/app/features/chats/ChatsScreen.kt")
         assertTrue("axtarış nəticəsi @username başlıq",
-            chats.contains("title = if (u.username.isNotBlank()) "@\${u.username}" else u.displayName"))
+            chats.contains("title = if (u.username.isNotBlank()) \"@\${u.username}\" else u.displayName"))
         assertTrue("söhbət sətirləri p.handle", chats.contains("title = p.handle"))
     }
 
-    @Test
     @Test
     fun `T6 RLS hər cədvəldə + XP yazı cədvəllərində DML revoke`() {
         val repoRoot = repoDir().parentFile!!
