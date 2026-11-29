@@ -15,9 +15,9 @@
 
 pub mod admin;
 pub mod ai_chat;
+pub mod auth;
 pub mod config;
 pub mod fcm;
-pub mod google_auth;
 pub mod jobs;
 pub mod supabase;
 
@@ -35,14 +35,13 @@ pub struct AppState {
     pub fcm: Arc<fcm::FcmSender>,
     pub admin_token: String,
     pub cfg: Config,
-    /// D-155: Google id_token doğrulayıcı (JWKS) — GOOGLE_CLIENT_IDS
-    /// PLACEHOLDER-dırsa None → endpoint 503 qaytarır (degrade, crash YOX).
-    pub google: Option<Arc<google_auth::GoogleVerifier>>,
     /// D-156: WEB tipli klient ID — /config ilə APK-ya dinamik ötürülür
     /// (istifadəçi Console-da ID yaratdıqda yeni APK tələb olunmur).
     pub google_web_client_id: Option<String>,
-    /// D-155: GoTrue admin API (supabase-auth daxili ünvanı).
-    pub gotrue_admin: Option<Arc<google_auth::GoTrueAdmin>>,
+    /// D-187/D-191: GoTrue admin API — YALNIZ access token doğrulama
+    /// (`GET /user`). İstifadəxi yaratma/sessiya açma D-191-də silindi:
+    /// auth mərkəzi Supabase-dir, Rust ayrıca auth backend DEYİL.
+    pub gotrue_admin: Option<Arc<auth::GoTrueAdmin>>,
 }
 
 impl AppState {
@@ -92,12 +91,12 @@ pub fn build_router(state: Arc<AppState>) -> Router {
     // İki ayrı sub-router birləşdirilir — route_layer yalnız qorunana düşür.
     let public_routes = Router::new()
         .route("/health", get(health))
-        // D-155: Google Sign-In dogrulama — app'den id_token gelir, JWKS ile
-        // yoxlanilir; auth mehsutunun kendisi token oldugu ucun anonimdir.
-        .route("/auth/google/verify", post(google_auth::verify_google))
+        // D-191: /auth/google/verify SİLİNDİ — Google id_token doğrulaması
+        // artıq YALNIZ Supabase GoTrue-da (app → signInWith(IDToken));
+        // Rust ayrıca Google OAuth backend OLMAMALI (sahib direktivi).
         // D-156: dinamik klient konfiqi — google_web_client_id APK-ya
         // build-time deyil, run-time ötürülür (28444 xətası çözümü).
-        .route("/config", get(google_auth::public_config))
+        .route("/config", get(auth::public_config))
         // D-187 (sahib direktivi: Gemini API məntiqi): „Qoşa“ proksi —
         // açar ai_api_keys cədvəlində (yalnız M4 oxuyur), JWT qorumalı.
         .route("/ai/chat", post(ai_chat::ai_chat))

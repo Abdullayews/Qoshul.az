@@ -107,8 +107,14 @@ object SupabaseBackend {
      * Qeydiyyat — email+şifrə. Autoconfirm on olduğu üçün sessiya dərhal
      * açılır; profil adı raw_user_meta_data-ya düşür (profiles cədvəli
      * auth.users triggeri ilə yaradılır — 0002 sxemi).
+     *
+     * D-191 (spec §2A „email verification, if enabled“): return dəyəri
+     * göstərir ki, sessiya AÇILDI, yoxsa e-poçt təsdiqi GÖZLƏNİLİR.
+     * autoconfirm OFF olanda GoTrue sessiya qaytarmır (`null` session) —
+     * UI bu halda „e-poçtunu təsdiqlə“ state-inə keçir, səssiz SignedOut
+     * YOX (istifadəçi nə baş verdiyini bilməli idi).
      */
-    suspend fun signUp(email: String, password: String, fullName: String?) {
+    suspend fun signUp(email: String, password: String, fullName: String?): Boolean {
         requireClient().auth.signUpWith(Email) {
             this.email = email
             this.password = password
@@ -116,6 +122,9 @@ object SupabaseBackend {
                 data = buildJsonObject { put("full_name", fullName) }
             }
         }
+        // SessionStatusAuthenticated → dərhal sessiya; NotAuthenticated →
+        // e-poçt təsdiqi gözlənilir (autoconfirm off) və ya signup rədd edildi
+        return client?.auth?.sessionStatus?.value is SessionStatus.Authenticated
     }
 
     /** Giriş — email + şifrə. */

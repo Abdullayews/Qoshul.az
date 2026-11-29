@@ -19,29 +19,21 @@ async fn main() {
         .filter(|v| !v.is_empty())
         .unwrap_or_else(|| "PLACEHOLDER".into());
 
-    // D-156: Google Sign-In (master-spec §4.1). GOOGLE_CLIENT_IDS vergüllü
-    // aud siyahısıdır (web_id,android_id — hər ikisi optional, istənilən biri
-    // tək başına da işləyir). 28444 diaqnozu: setServerClientId yalnız WEB
-    // tipli ID qəbul edir → WEB ID /config ilə APK-ya dinamik ötürülür.
-    let google_client_ids = std::env::var("GOOGLE_CLIENT_IDS")
-        .or_else(|_| std::env::var("GOOGLE_ANDROID_CLIENT_ID"))
-        .unwrap_or_default();
+    // D-191: Google OAuth doğrulama (GOOGLE_CLIENT_IDS + GoogleVerifier)
+    // SİLİNDİ — auth mərkəzi Supabase-dir; app Google id_token-ı birbaşa
+    // GoTrue signInWith(IDToken) ilə təsdiqləyir. Rust-da ayrıca Google
+    // OAuth backend qadağandır (sahib direktivi, 2026-11-29).
+    // GoTrue admin: YALNIZ token doğrulama (/ai/chat auth) — istifadəçi
+    // yaratma/sessiya açma metodu yoxdur (D-191).
+    // SUPABASE_URL=http://api-gw:8000 oldugundan auth servisine birbasa
+    // (http://supabase-auth:9999) gedirik — Envoy'e ehtiyac yoxdur.
     let google_web_client_id = std::env::var("GOOGLE_WEB_CLIENT_ID")
         .ok()
         .filter(|v| !v.is_empty() && v != "PLACEHOLDER");
-    let google = if google_client_ids.is_empty() || google_client_ids == "PLACEHOLDER" {
-        None
-    } else {
-        Some(Arc::new(qoshul_service::google_auth::GoogleVerifier::new(
-            &google_client_ids,
-        )))
-    };
-    // GoTrue admin: SUPABASE_URL=http://api-gw:8000 oldugundan auth servisine
-    // birbasa (http://supabase-auth:9999) gedirik — Envoy'e ehtiyac yoxdur.
     let gotrue_admin = if cfg.supabase_ready() {
         let auth_base = std::env::var("GOTRUE_ADMIN_URL")
             .unwrap_or_else(|_| "http://supabase-auth:9999".into());
-        Some(Arc::new(qoshul_service::google_auth::GoTrueAdmin::new(
+        Some(Arc::new(qoshul_service::auth::GoTrueAdmin::new(
             &auth_base,
             &cfg.service_role_key,
         )))
@@ -54,7 +46,6 @@ async fn main() {
         fcm,
         admin_token,
         cfg: cfg.clone(),
-        google,
         google_web_client_id,
         gotrue_admin,
     });

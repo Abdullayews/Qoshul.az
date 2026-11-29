@@ -20,6 +20,8 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -42,7 +44,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import az.qoshul.app.core.backend.BackendConfig
 import az.qoshul.app.core.backend.SupabaseBackend
@@ -218,10 +219,18 @@ fun AuthScreen(onSignedIn: () -> Unit, engine: AppEngine? = null) {
                 kotlinx.coroutines.withTimeout(AUTH_TIMEOUT_MS) {
                 when (mode) {
                     AuthMode.UP -> {
-                        SupabaseBackend.signUp(email, pass, name.ifBlank { null })
-                        // autoconfirm on → sessiya dərhal açılır (D-188: AuthManager)
-                        az.qoshul.app.core.auth.AuthManager.onEmailSignedIn()
-                        engine?.signIn()
+                        // D-191 (spec §2A): autoconfirm OFF olanda GoTrue
+                        // sessiya qaytarmır → „e-poçtunu təsdiqlə“ mesajı;
+                        // sessiya AÇILANDA (autoconfirm on) dərhal daxil.
+                        val sessionOpened = SupabaseBackend.signUp(email, pass, name.ifBlank { null })
+                        if (sessionOpened) {
+                            az.qoshul.app.core.auth.AuthManager.onEmailSignedIn()
+                            engine?.signIn()
+                        } else {
+                            msg = "Hesab yaradıldı! Daxil olmaq üçün $email " +
+                                "ünvanına göndərilən təsdiq linkinə kliklə, " +
+                                "sonra e-poçt və şifrə ilə daxil ol."
+                        }
                     }
                     AuthMode.ENTER -> {
                         SupabaseBackend.signIn(email, pass)
@@ -244,9 +253,29 @@ fun AuthScreen(onSignedIn: () -> Unit, engine: AppEngine? = null) {
                 }
                 }
             } catch (t: Throwable) {
-                error = if (t is kotlinx.coroutines.TimeoutCancellationException)
-                    "Şəbəkə yavaşdır — vaxtaşımı (15 s). Yenidən cəhd et."
-                else t.message?.take(160) ?: "Əməliyyat alınmadı. Bir az sonra yenidən cəhd et."
+                val m = t.message ?: ""
+                error = when {
+                    t is kotlinx.coroutines.TimeoutCancellationException ->
+                        "Şəbəkə yavaşdır — vaxtaşımı (15 s). Yenidən cəhd et."
+                    // D-191 (spec §9): GoTrue xətalarının aydın tərcüməsi —
+                    // raw exception mesajı istifadəçiyə GÖSTƏRİLMİR.
+                    m.contains("already registered") || m.contains("already exists", true) ->
+                        "Bu e-poçt ilə hesab artıq mövcuddur. Daxil ol " +
+                            "düyməsindən istifadə et və ya şifrəni yenilə."
+                    m.contains("Password should be at least") ->
+                        "Şifrə çox qısadır — ən azı 8 simvol yaz " +
+                            "(hərf + rəqəm qarışığı daha etibarlıdır)."
+                    m.contains("Invalid login credentials") ->
+                        "E-poçt və ya şifrə yanlışdır. Yenidən yoxla " +
+                            "və ya „Şifrəni unutmusan?“ ilə sıfırla."
+                    m.contains("Email not confirmed") ->
+                        "E-poçt ünvanın hələ təsdiqlənməyib. " +
+                            "Göndərilən təsdiq linkinə kliklə, sonra daxil ol."
+                    m.contains("rate limit", true) || m.contains("Too many", true) ->
+                        "Çoxlu cəhd — bir az gözlə və yenidən yoxla."
+                    else -> "Əməliyyat alınmadı. İnternet bağlantını yoxla " +
+                        "və yenidən cəhd et."
+                }
             } finally {
                 busy = false
             }
@@ -392,23 +421,23 @@ fun AuthScreen(onSignedIn: () -> Unit, engine: AppEngine? = null) {
                 )
             }
             if (mode != AuthMode.FORGOT) {
-                FormFieldX("Şifrə") {
-                    QoshulTextField(
-                        value = pass, onValueChange = { pass = it },
-                        visualTransformation = PasswordVisualTransformation(),
-                        keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Password,
-                            imeAction = if (mode == AuthMode.UP) ImeAction.Next else ImeAction.Done,
-                        ),
-                        onImeAction = if (mode != AuthMode.UP) { { if (!busy) submit() } } else null,
-                    )
-                }
+            FormFieldX("Şifrə") {
+                QoshulTextField(
+                    value = pass, onValueChange = { pass = it },
+                    passwordToggle = true, // D-191: görünürlük keçidi
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Password,
+                        imeAction = if (mode == AuthMode.UP) ImeAction.Next else ImeAction.Done,
+                    ),
+                    onImeAction = if (mode != AuthMode.UP) { { if (!busy) submit() } } else null,
+                )
+            }
             }
             if (mode == AuthMode.UP) {
                 FormFieldX("Şifrəni təkrarla") {
                     QoshulTextField(
                         value = repeat, onValueChange = { repeat = it },
-                        visualTransformation = PasswordVisualTransformation(),
+                        passwordToggle = true, // D-191: görünürlük keçidi
                         keyboardOptions = KeyboardOptions(
                             keyboardType = KeyboardType.Password,
                             imeAction = ImeAction.Done,
@@ -542,13 +571,24 @@ fun QoshulTextField(
     maxLines: Int = 1,
     hint: String? = null,
     onImeAction: (() -> Unit)? = null,
+    // D-191 (spec §8): parol görünürlük keçidi — göz ikonu ilə
+    // göstər/gizlət (istifadəçi səhv yazdığını yoxlaya bilsin).
+    passwordToggle: Boolean = false,
 ) {
+    // D-191: toggle yalnız aktivdirsə gözlənilən state saxlanılır
+    var visible by androidx.compose.runtime.remember(passwordToggle) {
+        androidx.compose.runtime.mutableStateOf(!passwordToggle)
+    }
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
         singleLine = maxLines == 1,
         maxLines = maxLines,
-        visualTransformation = visualTransformation,
+        visualTransformation = if (passwordToggle && !visible) {
+            androidx.compose.ui.text.input.PasswordVisualTransformation()
+        } else {
+            visualTransformation
+        },
         keyboardOptions = keyboardOptions,
         keyboardActions = onImeAction?.let { KeyboardActions(onDone = { it() }) }
             ?: KeyboardActions.Default,
@@ -559,6 +599,20 @@ fun QoshulTextField(
         textStyle = T.input,
         shape = RoundedCornerShape(Q.rPill),
         colors = qoshulTextFieldColors(),
+        // D-191: göz ikonu — basanda şifrə görünür/gizlənir
+        trailingIcon = if (passwordToggle) {
+            {
+                androidx.compose.material3.IconButton(onClick = { visible = !visible }) {
+                    Icon(
+                        if (visible) Icons.Filled.VisibilityOff
+                        else Icons.Filled.Visibility,
+                        contentDescription = if (visible) "Şifrəni gizlət" else "Şifrəni göstər",
+                        tint = Q.mutedFg,
+                        modifier = Modifier.height(18.dp),
+                    )
+                }
+            }
+        } else null,
     )
 }
 

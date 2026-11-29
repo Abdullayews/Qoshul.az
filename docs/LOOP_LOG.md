@@ -428,3 +428,53 @@ bundle — perf_baseline F2, tək real APK ölçüsü hədəfi).
 klientində release SHA-1 (və Play App Signing SHA-1) qeydə alınmalı; Web klient
 ID-nin Supabase Google provider-ə yazılması təsdiqlənməlidir — bunlar kod tərəfindən
 həll olunmur, konfiqurasiya tələbidir.
+
+---
+
+## Loop 10 — 2026-11-29 (D-191: Tam auth sistemi — Supabase tək həqiqət, Android)
+
+**Sahib direktivi**: Tam autentifikasiya sistemi Supabase ilə (yalnız Android);
+Rust ayrıca auth backend OLMAMALI; Google OAuth Supabase üzərindən; Rust
+yalnız Supabase access token-lərini qorunan endpoint-lərdə yoxlamalıdır.
+
+**Təhlil nəticəsi** (spec-in 10 bölməsi üzrə): mövcud sistem ~90% spec-ə
+uyğun idi — Email signUp/signIn/resetPassword/updatePassword/OTP, Google
+Credential Manager + signInWith(IDToken) + nonce (raw/hashed paritet),
+profiles cədvəli auth.users FK + RLS (öz-özünü oxuma/yazma), session
+persistence (SettingsSessionManager + SDK auto-refresh), anon key only,
+onboarding sualları Google sonrası (onboarded=false → onboarding), 15s
+timeout + D-190 fallback/retry. Pozuntular:
+
+1. **Rust-da müstəqil Google auth backend** (D-155-dən qalan ölü kod):
+   `/m4/auth/google/verify` + GoogleVerifier (JWKS) + GoTrueAdmin istifadəçi
+   yaratma — D-162-də client bu yolu tərk etmişdi, server kodu qalmışdı.
+   → D-191: google_auth.rs → auth.rs (yalnız `GET /config` WEB ID yayımı +
+   `get_user` token doğrulama); GoogleVerifier, verify_google, admin
+   user-create, JWKS cache SİLİNDİ; sha2/base64/urlencoding asılılıqları
+   Cargo.toml-dan çıxarıldı; `/auth/google/verify` route-u lib.rs-dən silindi.
+2. **Email verification state** (spec §2A): signUp autoconfirm OFF olanda
+   sessiya qaytarmır → əvvəl səssiz SignedOut. → signUp Boolean qaytarır,
+   UI „təsdiq linkinə kliklə“ mesajı göstərir.
+3. **Şifrə görünürlük keçidi** (spec §8): QoshulTextField-ə passwordToggle
+   (göz ikonu) — AuthScreen (şifrə + təkrar) və Ayarlar (yeni şifrə).
+4. **GoTrue xətalarının tərcüməsi** (spec §9): raw exception YOX —
+   „already registered“, „Password should be at least“, „Invalid login
+   credentials“, „Email not confirmed“, rate limit → aydın Azərbaycan
+   mesajları.
+
+**Saxlanılan davranış** (spec: mövcud funksionallıq məhv edilməməli):
+qeydiyyat sualları (Profil: ad məcburi + 18+ doğum məcburi + cins/bio
+ixtiyari; Maraqlar: min seçim; İcazələr) dəyişməz; login-qeydiyyatdan
+qısadır (yalnız email+şifrə+Google+forgot); fully-registered → ana menyu,
+incomplete → onboarding.
+
+**RLS/profiles** (spec §5): hazır idi — profiles.id = auth.users FK (on
+delete cascade), profiles_select (özü + görünüş qaydaları),
+profiles_update_self (id = auth.uid()), insert yalnız signup triggeri.
+Yeni migration lazım olmadı.
+
+**Testlər**: D-191 × 3 audit testi (61 ümumi DirectivesAuditTest-də) +
+Rust auth.rs testləri (base trim, /config-də service_key yoxdur).
+
+**Verification**: CI (build + 370+ test + APK) — nəticə aşağıda; real cihaz
+Google/e-poçt axınları sahib tərəfindən yoxlanılmalı.
