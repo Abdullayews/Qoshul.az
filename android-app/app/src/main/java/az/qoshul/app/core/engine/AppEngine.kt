@@ -1687,10 +1687,10 @@ class AppEngine(
             val call = az.qoshul.app.core.backend.RpcCall(
                 "fn_create_group",
                 kotlinx.serialization.json.buildJsonObject {
-                    put("p_username", username.trim().lowercase())
-                    put("p_name", name.trim())
-                    put("p_bio", bio.trim())
-                    put("p_city", city.trim())
+                    put("p_username", kotlinx.serialization.json.JsonPrimitive(username.trim().lowercase()))
+                    put("p_name", kotlinx.serialization.json.JsonPrimitive(name.trim()))
+                    put("p_bio", kotlinx.serialization.json.JsonPrimitive(bio.trim()))
+                    put("p_city", kotlinx.serialization.json.JsonPrimitive(city.trim()))
                 },
             )
             val res = az.qoshul.app.core.backend.SupabaseBackend.rpcNow(call)
@@ -1698,9 +1698,9 @@ class AppEngine(
                 val o = (el as? kotlinx.serialization.json.JsonArray)
                     ?.firstOrNull() as? kotlinx.serialization.json.JsonObject
                 if (o != null) {
-                    val ok = o["ok"]?.jsonPrimitive?.booleanOrNull ?: false
-                    val err = o["error"]?.jsonPrimitive?.contentOrNull ?: ""
-                    val gid = o["group_id"]?.jsonPrimitive?.contentOrNull
+                    val ok = (o["ok"] as? kotlinx.serialization.json.JsonPrimitive)?.content == "true"
+                    val err = (o["error"] as? kotlinx.serialization.json.JsonPrimitive)?.content ?: ""
+                    val gid = (o["group_id"] as? kotlinx.serialization.json.JsonPrimitive)?.content
                     if (ok) refreshFromServer()
                     onResult(ok, err, gid)
                     return@launch
@@ -1720,7 +1720,7 @@ class AppEngine(
             val call = az.qoshul.app.core.backend.RpcCall(
                 "fn_join_group",
                 kotlinx.serialization.json.buildJsonObject {
-                    put("p_group_username", groupUsername.trim().lowercase())
+                    put("p_group_username", kotlinx.serialization.json.JsonPrimitive(groupUsername.trim().lowercase()))
                 },
             )
             val res = az.qoshul.app.core.backend.SupabaseBackend.rpcNow(call)
@@ -1728,8 +1728,8 @@ class AppEngine(
                 val o = (el as? kotlinx.serialization.json.JsonArray)
                     ?.firstOrNull() as? kotlinx.serialization.json.JsonObject
                 if (o != null) {
-                    val ok = o["ok"]?.jsonPrimitive?.booleanOrNull ?: false
-                    val err = o["error"]?.jsonPrimitive?.contentOrNull ?: ""
+                    val ok = (o["ok"] as? kotlinx.serialization.json.JsonPrimitive)?.content == "true"
+                    val err = (o["error"] as? kotlinx.serialization.json.JsonPrimitive)?.content ?: ""
                     if (ok) refreshFromServer()
                     onResult(ok, err)
                     return@launch
