@@ -171,7 +171,7 @@ fun ChatsScreen(engine: AppEngine, chatFocus: ChatFocusState? = null) {
         )
     } else if (activeFriend != null) {
         ChatView(
-            title = activeFriend.fullName,
+            title = activeFriend.handle,
             subtitle = "Şəxsi söhbət",
             imageKey = activeFriend.image,
             messages = st.friendMessages[activeFriend.id] ?: emptyList(),
@@ -352,8 +352,9 @@ private fun ChatList(
                 items(userResults, key = { "u-" + it.personId }) { u ->
                     ChatRow(
                         imageKey = "",
-                        title = u.displayName,
-                        subtitle = (if (u.username.isNotBlank()) "@${u.username}" else u.city) + " · Şəxsi",
+                        // 0007: username birinci dərəcəli ad (ad.soyad fallback)
+                        title = if (u.username.isNotBlank()) "@${u.username}" else u.displayName,
+                        subtitle = (if (u.username.isNotBlank()) u.displayName else u.city) + " · Şəxsi",
                         onClick = { onOpenFriend(u.personId) },
                     )
                 }
@@ -494,7 +495,7 @@ private fun ChatList(
                 items(friends, key = { it.id }) { p ->
                     StaggerIn(0) {
                         ChatRow(
-                            imageKey = p.image, title = p.fullName,
+                            imageKey = p.image, title = p.handle,
                             subtitle = "${p.city} · " +
                                 (if (p.id in st.matches) "Match" else "Dost") + " · Şəxsi",
                             onClick = { onOpenFriend(p.id) },
@@ -512,7 +513,7 @@ private fun ChatList(
                 items(likedOnly, key = { "liked-" + it.id }) { p ->
                     StaggerIn(0) {
                         ChatRow(
-                            imageKey = p.image, title = p.fullName,
+                            imageKey = p.image, title = p.handle,
                             subtitle = "${p.city} · " +
                                 (if (p.id in st.matches) "Match" else "Maraqlı") + " · Şəxsi",
                             onClick = { onOpenFriend(p.id) },
