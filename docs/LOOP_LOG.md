@@ -529,3 +529,11 @@ awaitInitialization + timeout + currentSessionOrNull + SettingsSessionManager.
 **Verification**: CI build+test+APK; real cihazda: giriş → proqramı bağla →
 yenidən aç → hesabda qalmalı (restart keşi); Google dialoqunu ləğv et →
 əvvəlki hesab toxunulmaz.
+
+**Loop 11 nəticəsi**: main CI yaşıl (cdcd91d + a851371 cast fix),
+tag v0.70.0 → release APK (32,079,726 bayt; versionName 0.70.0 ✓).
+0018 CANLI SERVERDƏ tətbiq olundu və birbaşa SQL ilə doğrulandı:
+demo auth.users=0, profiles=0, venues=0, events=0, coupons=0, reviews=0,
+slots=0; 3 REAL istifadəçi qorundu. İlkin tətbiqdə uuid~~unknown xətası
+tutuldu → id::text cast → yenidən tətbiq uğurlu (server_qa test dövrü
+özünü doğrultdu). APK: releases/tag/v0.70.0
