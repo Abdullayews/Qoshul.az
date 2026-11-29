@@ -24,7 +24,7 @@
 -- ── 1. Demo auth.users (8 hesab) — FK kaskadı profiles + asılı cədvəlləri
 --       birlikdə aparır (0001: bütün FK-lar on delete cascade) ─────────────
 delete from auth.users
- where id like '11111111-aaaa-%';
+ where id::text like '11111111-aaaa-%';
 
 -- ── 2. `demo-` prefiksli məzmun (venues, events, slots, coupons, rəylər) ──
 delete from public.venue_slots   where venue_id like 'demo-%';
