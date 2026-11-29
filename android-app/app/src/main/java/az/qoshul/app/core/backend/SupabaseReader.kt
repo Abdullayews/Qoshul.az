@@ -226,7 +226,6 @@ object SupabaseReader {
                     firstName = p["first_name"]?.jsonPrimitive?.content ?: "",
                     lastName = p["last_name"]?.jsonPrimitive?.content ?: "",
                     username = p["username"]?.jsonPrimitive?.contentOrNull ?: "",
-                    username = p["username"]?.jsonPrimitive?.contentOrNull ?: "",
                     city = p["city"]?.jsonPrimitive?.content ?: "",
                     bio = p["bio"]?.jsonPrimitive?.content ?: "",
                     xp = p["xp"]?.jsonPrimitive?.intOrNull ?: 0,
