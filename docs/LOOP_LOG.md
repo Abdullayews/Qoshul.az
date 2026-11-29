@@ -484,3 +484,48 @@ qırmızı test adı/şərh-strip düzəlişlərlə), tag v0.69.0 → release AP
 (32,079,726 bayt; versionName 0.69.0 ✓; DEX-də D-191 sübutları:
 „təsdiq linkinə kliklə“, „Şifrəni gizlət“, GoTrue xəta tərcümələri).
 APK: github.com/Abdullayews/Qoshul.az/releases/tag/v0.69.0
+
+---
+
+## Loop 11 — 2026-11-29 (D-192: demo hesablar kökdən SİL + sessiya keşi düzəlişi)
+
+**Sahib direktivi**: „Default, demo yada o tipli hesab məntiqini kökdən
+sil. User girişindən sonra cachedə yazılması və sonrakı proqram açılışında
+hesabdan çıxmamasını düzəlt“.
+
+### Kök səbəblər (SDK mənbəyindən təsdiqləndi — supabase-kt 3.9.0 AuthImpl)
+
+1. **`AuthManager.start()` ilişməsi**: SDK `init()` storage-dən asinxron
+   yükləyir; BOŞ storage-də status `Initializing`-də QALIR (`NotAuthenticated`
+   YALNIZ `clearSession`-də qoyulur — `loadFromStorage` uğursuz olanda status
+   dəyişmir!). Köhnə collect `NotAuthenticated` gözləyib heç nə etmirdi.
+   → `awaitInitialization()` (SDK API) + 5 s müdafiə timeout + Initializing
+   halında `currentSessionOrNull()` disk-sessiya yoxlaması + daimi
+   `NotAuthenticated` gözətçisi (real session_missing → dərhal SignedOut).
+2. **D-182 „könüllü signOut“ zərərli idi**: `signInWithGoogle` girişdən ƏVVƏL
+   disk sessiyasını silirdi — istifadəçi Google dialoqunu LƏĞV etsəydi, yeni
+   sessiya açılmır, köhnə isə ARTIQ SİLİNMİŞDİ → növbəti açılışda çıxış.
+   → Silindi. Dialoq ləğvi = köhnə sessiya toxunulmaz; yeni giriş = SDK
+   autoSaveToStorage diskə yazır; yanlış hesab qorunması e-poçt müqayisəsi
+   ilə qalır (uyğunsuz YENİ sessiya təmizlənir — legitim).
+3. **Sessiya keşi**: `SettingsSessionManager(Settings())` — no-arg AAR
+   manifest-merge ilə `InitializationProvider` qeydiyyatı gəlir; Android-də
+   `packageName_preferences` SharedPreferences — diskə yazılır, OK.
+
+### Demo hesabların kökü (0017, D-187)
+
+8 demo auth.users (encrypted_password ilə!) + profiles + tədbirlər + rəylər
+— hamısı `11111111-aaaa-%` / `demo-%` şablonlarında. Hərəkətlər:
+- `0017_demo_seed_restaurants.sql` **git rm** (tarixdən silindi);
+- yeni **0018_remove_demo_accounts.sql**: auth.users kaskad silmə (FK
+  cascade: profiles → event_participants/venue_reviews/...), `demo-%`
+  məzmunu, barmaq-izi NOTICE yoxlaması; lint OK (19 fayl).
+- Real istifadəçi məlumatları toxunulmaz (şablon ID-lər real UUID ola bilməz).
+
+**Audit testləri**: D-192 ×3 (64 ümumi) — demo seed yoxdur, heç bir
+migration auth.users-ə insert etmir, pre-getCredential signOut qadağan,
+awaitInitialization + timeout + currentSessionOrNull + SettingsSessionManager.
+
+**Verification**: CI build+test+APK; real cihazda: giriş → proqramı bağla →
+yenidən aç → hesabda qalmalı (restart keşi); Google dialoqunu ləğv et →
+əvvəlki hesab toxunulmaz.

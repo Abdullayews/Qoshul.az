@@ -104,22 +104,49 @@ object AuthManager {
             stateV.value = AuthUiState(phase = Phase.SignedIn(cachedOnboarded))
             return
         }
-        // (b) Sessiya hələ diskdən yüklənirsə — axını izlə, ilk qərarlı
-        // dəyərdə phase yaz və dayan. Bu pəncərədə (<1 s) UI-da loader YOX:
-        // tematik fon qalır, sonra birbaşa ana menyu / AuthScreen.
+        // (b) D-192 (sahib direktivi: „girişdən sonra kəsdə yazılması,
+        //     sonrakı açılışda hesabdan ÇIXMAMASI“): SDK `init()`-i
+        //     storage-dən asinxron yükləyir; boş storage-də status
+        //     `Initializing`-də QALIR (supabase-kt 3.9.0 AuthImpl:
+        //     `NotAuthenticated` yalnız `clearSession`-də qoyulur —
+        //     `loadFromStorage` uğursuz olanda status DƏYİŞMİR!).
+        //     Köhnə collect bunu gözləyib relationship-də ilişirdi.
+        //     Həll: awaitInitialization() (SDK-nin öz API-si — status
+        //     `Initializing`-dən çıxana qədər gözləyir), SONRA:
+        //       Authenticated → SignedIn (keşlə) — restart davamı;
+        //       digər hal     → SignedOut (həqiqətən sessiya yoxdur).
+        //     `Initializing` pəncərəsində UI-da loader YOX (tematik fon).
         if (decideJob?.isActive == true) return
         decideJob = scope.launch {
+            try {
+                // storage yükləməsi bitənə qədər (adətən <200 ms).
+                // 5 s müdafiə timeout-u: zəif şəbəkədə SDK-ın init-time
+                // refresh retry loop-u statusu `Initializing`-də saxlaya
+                // bilər — sonsuz gözləmə YOX, aşağıdakı yoxlama qərar verir.
+                kotlinx.coroutines.withTimeoutOrNull(5_000L) {
+                    client.auth.awaitInitialization()
+                }
+            } catch (_: Exception) { /* SDK init xətası — aşağıdakı yoxlama öz qərarını verir */ }
+            val final = client.auth.sessionStatus.value
+            stateV.value = if (final is SessionStatus.Authenticated) {
+                AuthUiState(phase = Phase.SignedIn(cachedOnboarded))
+            } else if (final is SessionStatus.Initializing &&
+                client.auth.currentSessionOrNull() != null
+            ) {
+                // D-192: status hələ `Initializing`-dir, amma diskdən sessiya
+                // GƏLİB (refresh loop-da) — istifadəçini ÇIXARMA (sessiya
+                // var!); engine RPC-ləri SDK auto-refresh-inə güvənir.
+                AuthUiState(phase = Phase.SignedIn(cachedOnboarded))
+            } else {
+                AuthUiState(phase = Phase.SignedOut)
+            }
+            // D-192: daimi gözətçi — İLK qərardan SONRA gələn real
+            // `NotAuthenticated` (server session_missing → clearSession,
+            // və ya ayarlardan çıxış) UI-a DƏRHAL çatır; `Initializing`
+            // qarışıklığı yoxdur (yalnız qərarlı statuslara baxır).
             client.auth.sessionStatus.collect { s ->
-                when (s) {
-                    is SessionStatus.Authenticated -> {
-                        stateV.value = AuthUiState(phase = Phase.SignedIn(cachedOnboarded))
-                        decideJob?.cancel()
-                    }
-                    is SessionStatus.NotAuthenticated -> {
-                        stateV.value = AuthUiState(phase = Phase.SignedOut)
-                        decideJob?.cancel()
-                    }
-                    else -> Unit // yükləmə gedişir — gözlə
+                if (s is SessionStatus.NotAuthenticated) {
+                    resetToSignedOut()
                 }
             }
         }
