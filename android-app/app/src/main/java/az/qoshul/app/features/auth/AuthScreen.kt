@@ -162,6 +162,20 @@ fun AuthScreen(onSignedIn: () -> Unit, engine: AppEngine? = null) {
                     msg.contains("DEVELOPER_ERROR", ignoreCase = true) || msg.contains("10") && msg.contains("ApiException") ->
                         "Google konsolunda Web klient ID düzgün qurulmayıb " +
                             "(DEVELOPER_ERROR). Paket adı və SHA-1 imzasını yoxla."
+                    // D-190: 422 identity_already_exists — bu e-poçt artıq
+                    // BAŞQA üsulla (e-poçt/şifrə) qeydiyyatdan keçib; GoTrue
+                    // identitetləri avtomatik birləşdirmir (supabase.com/docs
+                    // /guides/auth/auth-identity-linking). Aydın yol göstər.
+                    msg.contains("identity_already_exists") || msg.contains("Identity already exists") ->
+                        "Bu e-poçtla hesab artıq mövcuddur (e-poçt və ya şifrə ilə " +
+                            "qeydiyyatdan keçibsən). Əvvəlcə e-poçtla daxil ol — " +
+                            "sonra Ayarlar → Hesab bölməsindən Google-ı bağlaya bilərsən."
+                    // D-190: NoCredential fallback-u da nəticə vermədikdə —
+                    // cihazda Google hesabı yoxdursa Google öz UI-ı xəta verir
+                    msg.contains("NoCredential") ->
+                        "Cihazda Google hesabı tapılmadı. Telefonun ayarlarından " +
+                            "(Hesablar → Hesab əlavə et → Google) hesab əlavə et və " +
+                            "yenidən cəhd et, ya da e-poçtla davam et."
                     else -> msg.take(160).ifBlank {
                         "Google girişi alınmadı. Bir az sonra yenidən cəhd et."
                     }

@@ -4,9 +4,12 @@ import android.content.Context
 import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.CredentialManager
 import androidx.credentials.GetCredentialRequest
+import androidx.credentials.exceptions.GetCredentialInterruptedException
+import androidx.credentials.exceptions.NoCredentialException
 import az.qoshul.app.BuildConfig
 import az.qoshul.app.core.safety.Safety
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.russhwolf.settings.Settings
 import io.ktor.client.HttpClient
@@ -43,6 +46,7 @@ import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.add
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.seconds
 import java.security.MessageDigest
 import java.util.UUID
 
@@ -79,6 +83,7 @@ object SupabaseBackend {
         createSupabaseClient(
             supabaseUrl = BackendConfig.supabaseUrl,
             supabaseKey = BackendConfig.supabaseAnonKey,
+            requestTimeout = 20.seconds, // D-190: supabase-kt #861 — httpConfig HttpTimeout iqnor edilir
         ) {
             install(Auth) {
                 sessionManager = SettingsSessionManager(Settings())
@@ -185,24 +190,63 @@ object SupabaseBackend {
             client?.auth?.signOut()
         } catch (_: Exception) { /* köhnə sessiya bağlıdır/bitməyib — davam */ }
 
-        val result = CredentialManager.create(context).getCredential(
-            context = context, request = request,
-        )
+        // D-190: FƏRQLƏNDİRİLMİŞ xəta emalı + fallback. Rəsmi sənəd
+        // (developer.android.com/identity/sign-in/credential-manager-
+        // troubleshooting-guide) və supabase-kt #659 üzrə:
+        //   NoCredentialException → cihazda istifadə oluna bilən Google
+        //     hesabı/sessiyası yoxdur → GetSignInWithGoogleOption (button
+        //     flow) ilə TƏKRAR — həmişə Google öz UI-ni göstərir;
+        //   GetCredentialInterruptedException → istifadəçi ayarlara keçib
+        //     qayıdıb → təhlükəsiz retry (eyni opsiya);
+        //   GetCredentialCancellationException → istifadəçi ÖZÜ bağladı →
+        //     retry YOX (səssiz qayıt), auto-retry təkrar dialoqu doğur.
+        val cm = CredentialManager.create(context)
+        val result = try {
+            cm.getCredential(context = context, request = request)
+        } catch (e: NoCredentialException) {
+            val buttonRequest = GetCredentialRequest.Builder()
+                .addCredentialOption(
+                    GetSignInWithGoogleOption.Builder(serverClientId)
+                        .setNonce(hashedNonce)
+                        .build(),
+                )
+                .build()
+            cm.getCredential(context = context, request = buttonRequest)
+        } catch (e: GetCredentialInterruptedException) {
+            // yalnız 1 dəfə — istifadəçi ayarlar səhifəsindən qayıdıb
+            cm.getCredential(context = context, request = request)
+        }
         val googleIdTokenCredential = GoogleIdTokenCredential
             .createFrom(result.credential.data)
         val googleIdToken = googleIdTokenCredential.idToken
 
-        // D-162: YEGƏNƏ yol — GoTrue IDToken grant (Supabase rəsmi axını),
-        // app → GoTrue birbaşa (m4 aralıq qatı girişdən tam çıxarılıb).
-        // Səbəb: m4 axını 3 dəfə fərqli bug verdi (Bearer 401 → 502;
-        // admin email filtri işləmir → yanlış user; yeni user üçün
-        // type=signup tokeni type=magiclink ilə verify → 403 → 502).
-        // Xəta artıq yox, istifadəçiyə aydın göstərilir (502 sirri bitir).
-        requireClient().auth.signInWith(IDToken) {
-            idToken = googleIdToken
-            provider = Google
-            nonce = rawNonce
+        // D-190: IDToken grant RETRY (supabase-kt #861 — flaky şəbəkədə
+        // HttpRequestTimeoutException). Grant idempotentdir (GoTrue-da
+        // nonce yoxlaması stateless claim müqayisəsidir) → eyni
+        // idToken+nonce cütlüyü ilə təkrar təhlükəsizdir. Yalnız şəbəkə
+        // xətalarında (timeout/connect) retry; 4xx biznes xətaları YOX.
+        var lastNetErr: Exception? = null
+        for (attempt in 1..3) {
+            try {
+                requireClient().auth.signInWith(IDToken) {
+                    idToken = googleIdToken
+                    provider = Google
+                    nonce = rawNonce
+                }
+                lastNetErr = null
+                break
+            } catch (e: Exception) {
+                // Biznes xətaları (400/422/401 RestException və s.) —
+                // retry-ilə düzəlməz, yuxarıya buraxılır.
+                if (!isRetryableNetError(e)) throw e
+                lastNetErr = e
+                if (attempt < 3) kotlinx.coroutines.delay(500L * attempt)
+            }
         }
+        if (lastNetErr != null) throw IllegalStateException(
+            "Şəbəkə xətası — Google girişi təsdiqlənə bilmədi (3 cəhd). " +
+                "İnternet bağlantısını yoxla və yenidən cəhd et.",
+        )
 
         // P0.2 (D-182): E-POÇT MÜQAYİSƏSİ — seçilmiş Google hesabının
         // e-poçtu ilə GoTrue sessiyasının e-poçtu UYĞUN OLMALIDIR.
@@ -223,6 +267,22 @@ object SupabaseBackend {
                     "açılan sessiya ($sessionEmail) uyğunsuzdur. Təkrar cəhd et."
             )
         }
+    }
+
+    /**
+     * D-190: retry YALNIZ şəbəkə tipli xətalar üçün (supabase-kt #861):
+     * HttpRequestTimeoutException (Ktor), connect/resolve xətaları.
+     * RestException (400/401/422...) və ləğvlər retry-ə DAXİL DEYİL —
+     * idempotent deyillər və ya istifadəçi niyyətidir.
+     */
+    private fun isRetryableNetError(t: Throwable): Boolean {
+        val name = t::class.qualifiedName ?: ""
+        if (t is kotlinx.coroutines.CancellationException) return false
+        if (name.contains("HttpRequestTimeout")) return true
+        if (name.contains("ConnectTimeout") || name.contains("SocketTimeout")) return true
+        if (name.contains("UnknownHost") || name.contains("ConnectException")) return true
+        if (name.contains("IOException") && name.contains("EOF")) return true
+        return false
     }
 
     /**
@@ -247,7 +307,30 @@ object SupabaseBackend {
     @Volatile private var googleConfigCachedAtMs = 0L
     private val GOOGLE_CONFIG_TTL_MS = 5 * 60 * 1000L
 
+    // D-190: WEB ID disk keşi — m4 /config alınmayanda (zəif şəbəkə)
+    // əvvəlki DÜZGÜN dəyər istifadə olunur; fetch-in bloklanması
+    // girişi dayandırmır (sahib direktivi: „Google login tam düzgün
+    // işləməlidir“ — forum təcrübəsi: runtime ID fetch single-point-of-
+    // failure-dır, azelle-android build-time sabit istifadə edir).
+    private val cfgStore: Settings? by lazy { runCatching { Settings() }.getOrNull() }
+    private const val CFG_KEY = "google_web_client_id"
+
+    private fun cachedWebId(): String? = cfgStore?.let {
+        runCatching {
+            if (it.hasKey(CFG_KEY)) it.getString(CFG_KEY, "").ifBlank { null } else null
+        }.getOrNull()
+    }
+
+    private fun storeWebId(id: String) {
+        runCatching { cfgStore?.putString(CFG_KEY, id) }
+    }
+
     suspend fun fetchGoogleConfig(): Boolean {
+        // D-190: startupda disk keşindən qaldır — m4 zəif olanda belə
+        // keçmiş düzgün ID ilə giriş mümkündür.
+        if (BackendConfig.googleWebClientId == null) {
+            cachedWebId()?.let { BackendConfig.adoptGoogleWebClientId(it) }
+        }
         // P0.3: cache hələ isti olanda şəbəkəyə GETMƏ
         if (googleConfigCachedAtMs > 0 &&
             System.currentTimeMillis() - googleConfigCachedAtMs < GOOGLE_CONFIG_TTL_MS &&
@@ -260,11 +343,14 @@ object SupabaseBackend {
             }
             if (resp.status.isSuccess()) {
                 val el = Json.parseToJsonElement(resp.bodyAsText()).jsonObject
-                BackendConfig.adoptGoogleWebClientId(
-                    (el["google_web_client_id"] as? JsonPrimitive)?.content
-                )
+                val webId = (el["google_web_client_id"] as? JsonPrimitive)?.content
+                BackendConfig.adoptGoogleWebClientId(webId)
                 val ok = BackendConfig.googleWebClientId != null
-                if (ok) googleConfigCachedAtMs = System.currentTimeMillis()
+                if (ok) {
+                    googleConfigCachedAtMs = System.currentTimeMillis()
+                    // D-190: disk keşinə yaz (offline fallback)
+                    BackendConfig.googleWebClientId?.let { storeWebId(it) }
+                }
                 ok
             } else {
                 if (BackendConfig.isConfigured) {
