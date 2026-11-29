@@ -428,7 +428,7 @@ private fun ChatList(
                         // müstəqil qruplar (sahib direktivi)
                         trailing = {
                             Row(
-                                verticalAlignment = Alignment.CenterVertical,
+                                verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier
                                     .pressable { showCreateGroup = true }
                                     .background(Q.secondary, RoundedCornerShape(Q.rPill))

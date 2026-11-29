@@ -257,7 +257,8 @@ object SupabaseReader {
         } ?: emptyList()
         val partners = root["partners"]?.jsonArray
             ?.mapNotNull { it.jsonObject.toPartner() } ?: emptyList()
-        val offers = root["offers"]?.jsonArray?.mapNotNull { o ->
+        val offers = root["offers"]?.jsonArray?.mapNotNull { el ->
+            val o = el.jsonObject
             runCatching {
                 CouponOffer(
                     id = o["id"]!!.jsonPrimitive.content,
@@ -273,7 +274,8 @@ object SupabaseReader {
                 )
             }.getOrNull()
         } ?: emptyList()
-        val people = root["people"]?.jsonArray?.mapNotNull { p ->
+        val people = root["people"]?.jsonArray?.mapNotNull { el ->
+            val p = el.jsonObject
             runCatching {
                 Person(
                     id = p["id"]!!.jsonPrimitive.content,
@@ -389,7 +391,8 @@ object SupabaseReader {
         }
 
         // bildirişlər
-        val notifications = root["notifications"]?.jsonArray?.mapNotNull { n ->
+        val notifications = root["notifications"]?.jsonArray?.mapNotNull { el ->
+            val n = el.jsonObject
             runCatching {
                 AppNotification(
                     id = n["id"]!!.jsonPrimitive.content,
@@ -419,7 +422,8 @@ object SupabaseReader {
         }
 
         // kuponlar
-        val coupons = root["coupons"]?.jsonArray?.mapNotNull { u ->
+        val coupons = root["coupons"]?.jsonArray?.mapNotNull { el ->
+            val u = el.jsonObject
             runCatching {
                 UserCoupon(
                     id = u["id"]!!.jsonPrimitive.content,
@@ -437,7 +441,8 @@ object SupabaseReader {
         } ?: emptyList()
 
         // rezervlər
-        val reservations = root["reservations"]?.jsonArray?.mapNotNull { r ->
+        val reservations = root["reservations"]?.jsonArray?.mapNotNull { el ->
+            val r = el.jsonObject
             runCatching {
                 Reservation(
                     id = r["id"]!!.jsonPrimitive.content,
@@ -537,7 +542,7 @@ object SupabaseReader {
         val call = RpcCall(
             "fn_search_users",
             kotlinx.serialization.json.buildJsonObject {
-                put("p_query", query.trim())
+                put("p_query", kotlinx.serialization.json.JsonPrimitive(query.trim()))
             },
         )
         return SupabaseBackend.rpcNow(call).getOrNull()
@@ -561,7 +566,7 @@ object SupabaseReader {
         val call = RpcCall(
             "fn_search_groups",
             kotlinx.serialization.json.buildJsonObject {
-                put("p_query", query.trim())
+                put("p_query", kotlinx.serialization.json.JsonPrimitive(query.trim()))
             },
         )
         return SupabaseBackend.rpcNow(call).getOrNull()

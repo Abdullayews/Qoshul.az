@@ -274,9 +274,14 @@ object QoshulLocation {
     fun requestEnableLocationServices(context: Context): Boolean {
         if (isLocationEnabled(context)) return false
         return try {
+            // Settings.Panel.ACTION_LOCATION (API 29+) — dəyəri "android.settings.panel.LOCATION"
+            // Sabit SDK-da mövcuddur; yoxdansa dəyəri birbaşa istifadə et.
+            val panelAction = runCatching {
+                android.provider.Settings.Panel.ACTION_LOCATION
+            }.getOrNull() ?: "android.settings.panel.LOCATION"
             val intent = android.content.Intent(
                 if (android.os.Build.VERSION.SDK_INT >= 29) {
-                    android.provider.Settings.Panel.ACTION_LOCATION
+                    panelAction
                 } else {
                     android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS
                 }
