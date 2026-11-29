@@ -478,3 +478,9 @@ Rust auth.rs testləri (base trim, /config-də service_key yoxdur).
 
 **Verification**: CI (build + 370+ test + APK) — nəticə aşağıda; real cihaz
 Google/e-poçt axınları sahib tərəfindən yoxlanılmalı.
+
+**Loop 10 nəticəsi**: main CI yaşıl (b7e9a2c: build + 377 test — 2 ilkin
+qırmızı test adı/şərh-strip düzəlişlərlə), tag v0.69.0 → release APK
+(32,079,726 bayt; versionName 0.69.0 ✓; DEX-də D-191 sübutları:
+„təsdiq linkinə kliklə“, „Şifrəni gizlət“, GoTrue xəta tərcümələri).
+APK: github.com/Abdullayews/Qoshul.az/releases/tag/v0.69.0
