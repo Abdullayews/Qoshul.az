@@ -112,6 +112,12 @@ fun ProfileScreen(
     val saved = st.events.filter { it.id in st.saved }
     val tabList = if (tab == 1) saved else mine
 
+    // D-193 (sahib direktivi: „profil … üçün reload sistemi əlavə et“)
+    val refreshing by engine.refreshing.collectAsStateWithLifecycle()
+    androidx.compose.material3.pulltorefresh.PullToRefreshBox(
+        isRefreshing = refreshing,
+        onRefresh = { engine.refreshFromServer() },
+    ) {
     LazyColumn(
         contentPadding = androidx.compose.foundation.layout.PaddingValues(
             // D-063: alt 128→132dp — bütün tab ekranlarında vahid (Feed/Events 132)
@@ -389,6 +395,7 @@ fun ProfileScreen(
             onFinishActivity = onFinishActivity,
             onOpenChat = onOpenChat,
         )
+    }
     }
 }
 

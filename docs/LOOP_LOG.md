@@ -537,3 +537,62 @@ demo auth.users=0, profiles=0, venues=0, events=0, coupons=0, reviews=0,
 slots=0; 3 REAL istifadəçi qorundu. İlkin tətbiqdə uuid~~unknown xətası
 tutuldu → id::text cast → yenidən tətbiq uğurlu (server_qa test dövrü
 özünü doğrultdu). APK: releases/tag/v0.70.0
+
+---
+
+## Loop 12 — 2026-11-29 (D-193..D-198: sürət + keş + reload + konum + qruplar + username + linter 0)
+
+**Sahib direktivi**: reload sistemi (ana menyu/profil/söhbətlər); local cache ilə
+açılış; supabase sürəti kəskin azalsın (rust yazılıb!); security error/warn/info
+həll — **problem sayı 0**; icazə sonrası konum Android-dən açılsın; xəritədə
+düyməyə basmadan konum axtarılsın; istifadə müddətində konum DB-yə yazılsın;
+söhbətlərdə user/qrup axtarışı; eventlərdən ayrı qrup sistemi; user/qrup üçün
+TAM AYRI formatda username; xəritədə bizim olmayan mətnlər gizlənsin.
+
+### SERVER (0019-0024, canlıda tətbiq + doğrulanıb)
+
+- **LINTER 106 → 0** (7 qayda canlı SQL ilə ölçüldü): RLS ×2 ERROR, policy ×2
+  INFO, search_path ×5, always_true ×2, extension_in_public (postgis →
+  extensions sxemi — extrelocatable hack, OID-lər qorunur), anon EXECUTE revoke.
+- **`api` sxemi** (PostgREST-in RƏSMİ tövsiyəsi: exposed dedicated schema):
+  bütün 49+ SECURITY DEFINER RPC api-ya köçdü; public = daxili (cədvəllər,
+  trigger-lər). PGRST_DB_SCHEMAS = api,public,graphql_public (api BİRİNCİ —
+  PostgREST RPC həlli default olaraq birinci sxemdə axtarır!).
+  0022: app-in oxuduğu cədvəllər üçün api-da security_invoker VIEW-lar
+  (RLS pariteti qorunur, klient dəyişmir).
+- **fn_load_home** (0021): 22 HTTP round-trip → 1 RTT. SECURITY INVOKER — hər
+  daxili sorğu eyni RLS ilə (səlahiyyət artımı mümkün deyil). ~45ms, 8.7KB.
+- **Qruplar** (0020): groups + group_members + messages.kind='GROUP' + RLS +
+  fn_create_group/join/leave + fn_search_users/fn_search_groups.
+- **Username** (0020+0024): user = `ad.soyad` (nöqtə), qrup = `qrup_adi` (alt
+  xətt) — TAM AYRI formatlar; unikal indexlər; Azərbaycan transliterasiyası ilə
+  avto-generasiya (Şəbnəm Quliyeva → sebnem.quliyeva ✓ canlıda test edildi).
+- 0023: köçürmədən sonra qırılan `public.fn_*` qualified body istinadlarının
+  avtomatik düzəlişi (pg_get_functiondef → replace → recreate).
+
+### APP (v0.71.0 / 80)
+
+- **D-193 sürət**: loadAllFast (fn_load_home 1 RTT) + legacy fallback;
+  **HomeCache** — uğurlu cavabın xam JSON-u diskə; açılışda keşdən DƏRHAL UI
+  (istifadəçi ID-si yoxlanılır, çıxışda silinir); pull-to-refresh (ana menyu +
+  profil + söhbətlər, material3 PullToRefreshBox; engine.refreshing StateFlow).
+- **D-194 konum**: icazə verildikdə/xəritə açılanda GPS bağlıdırsa
+  Settings.Panel.ACTION_LOCATION (Android sistem paneli — "sözlə yox,
+  androiddən"); İLK dəqiq fix-də kamera avtomatik uçur (mərkəz düyməsi
+  gözlənilmir); konum axını MainActivity-də APP-WIDE (istifadə müddətində
+  fn_update_location-a yazılır — aktiv tabdan asılı deyil).
+- **D-195 qruplar**: söhbətlərdə axtarış sahəsi (debounce 350ms, user+qrup
+  nəticələri); "Qruplarım" bölməsi + "Yeni qrup" yaratma dialoqu; qrup
+  söhbəti (ChatFocus.Target.Group); qoşul/çıx.
+- **D-196 username**: ProfileEdit-də username sahəsi (validasiya + təklif);
+  avto-generasiya serverdə hamı üçün.
+- **D-197 xəritə**: base stilin bütün symbol (mətn+POI) layer-ları SİLİNİR
+  (fetchNoLabelStyle + sessiya keşi + app açılışında warm-up); Google
+  kanvasında POI/yol/inzibati mətnlər söndürülür — görünən yeganə mətnlər
+  bizim pinlərimizdir.
+- **D-198**: linter 0 planı (yuxarıda).
+
+**Verification**: canlı serverdə 7 linter SQL 0 problem; 20+ RPC HTTP 200
+(real GoTrue JWT ilə); qrup axını (yarat→mesaj→oxu→join→leave) tam test;
+pg_stat_statements: RPC-lərin özü 0.3-0.4ms (gecikmə round-trip-lərdən idi —
+fn_load_home 22→1). CI: D-193..D-198 audit testləri (74 ümumi).

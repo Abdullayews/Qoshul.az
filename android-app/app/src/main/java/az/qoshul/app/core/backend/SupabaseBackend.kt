@@ -497,6 +497,14 @@ object SupabaseBackend {
     }
 
     /** Sinxron RPC (oxu yolu / test). */
+    /**
+     * D-193: hazırkı sessiyanın istifadəçi ID-si (HomeCache keş etiketi üçün)
+     * — disk keşi yalnız EYNİ istifadəçi üçün oxunur.
+     */
+    fun currentUserId(): String? = runCatching {
+        client?.auth?.currentUserOrNull()?.id
+    }.getOrNull()
+
     suspend fun rpcNow(call: BackendCall): Result<JsonElement?> {
         val c = requireClient()
         return runCatching { c.postgrest.rpc(function = call.fn, parameters = call.params) as JsonElement? }

@@ -19,6 +19,8 @@ class ChatFocusState {
     sealed interface Target {
         data class Event(val eventId: String) : Target
         data class Friend(val personId: String) : Target
+        /** D-195: qrup söhbəti (eventlərdən ayrı qrup sistemi). */
+        data class Group(val groupId: String) : Target
     }
 
     var request: Target? by mutableStateOf(null)
@@ -30,6 +32,11 @@ class ChatFocusState {
 
     fun friend(personId: String) {
         request = Target.Friend(personId)
+    }
+
+    /** D-195: qrup söhbətini aç. */
+    fun group(groupId: String) {
+        request = Target.Group(groupId)
     }
 
     fun consume() {

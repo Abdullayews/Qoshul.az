@@ -1,5 +1,7 @@
 package az.qoshul.app.core.engine
 
+import kotlinx.serialization.json.jsonPrimitive
+
 import az.qoshul.app.core.data.QoshulDataSource
 import az.qoshul.app.core.data.Taxonomy
 import az.qoshul.app.core.data.ServerDataSource
@@ -44,6 +46,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * Tətbiq mühərriki — Flutter `core/state/app_state.dart` (1009 sətir) portu.
@@ -105,6 +108,8 @@ class AppEngine(
     private var profileNameV = ""
     private var firstNameV = ""
     private var lastNameV = ""
+    // D-196: profil username-i (serverdən; empty = təyin edilməyib)
+    private var profileUsernameV = ""
     // D-112: profil şəkli açarı (imagePaint açarları — coffee/padel/tech/
     // friends_baku); profil redaktə ekranından seçilir; boş → imagePaint
     // default avatar (friends_baku) göstərir
@@ -245,6 +250,19 @@ class AppEngine(
     private val friendMessagesV =
         dataSource.initialFriendMessages.mapValues { it.value.toMutableList() }.toMutableMap()
 
+    // — D-195: QRUPLAR (eventlərdən ayrı qrup sistemi) —
+    private val groupsV =
+        mutableListOf<az.qoshul.app.core.backend.SupabaseReader.GroupInfo>()
+    private val groupMessagesV =
+        mutableMapOf<String, MutableList<ChatMessage>>()
+
+    // — D-193: reload gedişatı (pull-to-refresh spinner) —
+    private val refreshingV =
+        kotlinx.coroutines.flow.MutableStateFlow(false)
+    /** Pull-to-refresh / reload vəziyyəti — UI spinner üçün. */
+    val refreshing: kotlinx.coroutines.flow.StateFlow<Boolean> =
+        refreshingV.asStateFlow()
+
     // — assistant —
     private val assistantMsgsV = mutableListOf<ChatMessage>()
     private var assistantBusyV = false
@@ -268,6 +286,7 @@ class AppEngine(
         signedIn = signedInV, onboarded = onboardedV,
         profileLoaded = profileLoadedV, syncError = syncErrorV,
         profileName = profileNameV, firstName = firstNameV, lastName = lastNameV,
+        username = profileUsernameV,
         avatar = avatarV,
         coverImageKey = coverImageKeyV,
         city = cityV, status = statusV, university = universityV, workField = workFieldV,
@@ -293,6 +312,8 @@ class AppEngine(
         blocked = blockedV.toSet(), restrictedUsers = restrictedUsersV.toSet(),
         eventMessages = eventMessagesV.mapValues { it.value.toList() },
         friendMessages = friendMessagesV.mapValues { it.value.toList() },
+        groups = groupsV.toList(),
+        groupMessages = groupMessagesV.mapValues { it.value.toList() },
         assistantMsgs = assistantMsgsV.toList(), assistantBusy = assistantBusyV,
         assistantError = assistantErrorV,
         aiRecommendationsAvailable = aiScoresV != null,
@@ -563,6 +584,8 @@ class AppEngine(
             // (onboarding tamamlanmayınca ad boş ola bilər)
             firstNameV = me.firstName
             lastNameV = me.lastName
+            // D-196: username (server avtoriteti — 0024 avto-generasiya)
+            profileUsernameV = me.username
             profileNameV = listOf(me.firstName, me.lastName)
                 .filter { it.isNotBlank() }.joinToString(" ")
             cityV = me.city.ifBlank { cityV }
@@ -643,6 +666,10 @@ class AppEngine(
         couponsV.clear(); couponsV.addAll(d.coupons)
         reservationsV.clear(); reservationsV.addAll(d.reservations)
         venueXpV.clear(); venueXpV.putAll(d.venueXp)
+        // D-195: qruplar + qrup söhbətləri (eventlərdən AYRI sistem)
+        groupsV.clear(); groupsV.addAll(d.groups)
+        groupMessagesV.clear()
+        d.groupMessages.forEach { (k, v) -> groupMessagesV[k] = v.toMutableList() }
         emit()
     }
 
@@ -659,22 +686,41 @@ class AppEngine(
         val s = scope ?: return
         if (!az.qoshul.app.core.backend.BackendConfig.isConfigured) return
         if (az.qoshul.app.core.backend.SupabaseBackend.client == null) return
+        if (refreshingV.value) return
+        refreshingV.value = true
         s.launch {
-            runCatching {
-                applyServerData(az.qoshul.app.core.backend.SupabaseReader.loadAll(now()))
-                // profil oxundu — onboarded qərarı artıq etibarlıdır
-                profileLoadedV = true
-                syncErrorV = ""
-                emit()
-            }.onFailure {
-                az.qoshul.app.core.safety.Safety.onCaught?.invoke("refresh", it)
-                // C: xəta İSTİFADƏÇİYƏ AYDIN görünür (səssiz udmа yoxdur)
-                profileLoadedV = false
-                syncErrorV = it.message?.take(160) ?: "Şəbəkə xətası — yenidən cəhd et"
-                emit()
-                // D-188: profil qərarı gəlmədi — AuthManager keşi qərar
-                // verir (keş varsa ana menyu qalır, yoxsa onboarding retry)
-                az.qoshul.app.core.auth.AuthManager.onProfileLoadFailed()
+            try {
+                // D-193 (sahib direktivi: „proqramdan çıxıb yenidən girdikdə
+                // cache ilə açılsın“): ƏVVƏLCƏ disk keşindən DƏRHAL UI —
+                // eyni istifadəçinin keşə yazılmış son uğurlu datası
+                // şəbəkə gözləmədən tətbiq olunur (0 RTT), SONRA arxa
+                // planda canlı refresh (fn_load_home) gəlir və üstün olur.
+                runCatching {
+                    val uid = az.qoshul.app.core.backend.SupabaseBackend
+                        .currentUserId()
+                    az.qoshul.app.core.backend.HomeCache.load(uid)?.let { raw ->
+                        az.qoshul.app.core.backend.SupabaseReader.fromHomeJson(raw, now())
+                            ?.let { applyServerData(it) }
+                    }
+                }
+                runCatching {
+                    applyServerData(az.qoshul.app.core.backend.SupabaseReader.loadAll(now()))
+                    // profil oxundu — onboarded qərarı artıq etibarlıdır
+                    profileLoadedV = true
+                    syncErrorV = ""
+                    emit()
+                }.onFailure {
+                    az.qoshul.app.core.safety.Safety.onCaught?.invoke("refresh", it)
+                    // C: xəta İSTİFADƏÇİYƏ AYDIN görünür (səssiz udmа yoxdur)
+                    profileLoadedV = false
+                    syncErrorV = it.message?.take(160) ?: "Şəbəkə xətası — yenidən cəhd et"
+                    emit()
+                    // D-188: profil qərarı gəlmədi — AuthManager keşi qərar
+                    // verir (keş varsa ana menyu qalır, yoxsa onboarding retry)
+                    az.qoshul.app.core.auth.AuthManager.onProfileLoadFailed()
+                }
+            } finally {
+                refreshingV.value = false
             }
         }
     }
@@ -701,6 +747,8 @@ class AppEngine(
         profileLoadedV = false
         syncErrorV = ""
         onboardedV = false
+        // D-193: disk keşi tam silinir (başqa hesabın datası göstərilməz)
+        az.qoshul.app.core.backend.HomeCache.clear()
         emit()
         // D-188: UI qərarı AuthManager-dədir — çıxışda SignedOut-a qaytar
         az.qoshul.app.core.auth.AuthManager.resetToSignedOut()
@@ -1619,6 +1667,110 @@ class AppEngine(
         emit()
     }
 
+    // ═════════════ D-195: QRUPLAR (eventlərdən ayrı) ═════════════
+
+    /** D-195: qrup söhbətinə mesaj (optimistic + fn_send_message GROUP). */
+    fun sendGroupMessage(groupId: String, text: String) {
+        report(SyncEvent.MessageIntent("GROUP", null, null, text, groupId))
+        val list = groupMessagesV.getOrPut(groupId) { mutableListOf() }
+        list.add(ChatMessage("Sən", text, mine = true))
+        emit()
+    }
+
+    /** D-195: qrup yarat — nəticə callback-də (uğurda refresh + açılış). */
+    fun createGroup(
+        username: String, name: String, bio: String, city: String,
+        onResult: (ok: Boolean, error: String, groupId: String?) -> Unit,
+    ) {
+        val s = scope ?: return
+        s.launch {
+            val call = az.qoshul.app.core.backend.RpcCall(
+                "fn_create_group",
+                kotlinx.serialization.json.buildJsonObject {
+                    put("p_username", username.trim().lowercase())
+                    put("p_name", name.trim())
+                    put("p_bio", bio.trim())
+                    put("p_city", city.trim())
+                },
+            )
+            val res = az.qoshul.app.core.backend.SupabaseBackend.rpcNow(call)
+            res.getOrNull()?.let { el ->
+                val o = (el as? kotlinx.serialization.json.JsonArray)
+                    ?.firstOrNull() as? kotlinx.serialization.json.JsonObject
+                if (o != null) {
+                    val ok = o["ok"]?.jsonPrimitive?.booleanOrNull ?: false
+                    val err = o["error"]?.jsonPrimitive?.contentOrNull ?: ""
+                    val gid = o["group_id"]?.jsonPrimitive?.contentOrNull
+                    if (ok) refreshFromServer()
+                    onResult(ok, err, gid)
+                    return@launch
+                }
+            }
+            onResult(false, "Qrup yaradıla bilmədi — yenidən cəhd et", null)
+        }
+    }
+
+    /** D-195: username ilə qrupa qoşul (uğurda refresh + açılış). */
+    fun joinGroup(
+        groupUsername: String,
+        onResult: (ok: Boolean, error: String) -> Unit,
+    ) {
+        val s = scope ?: return
+        s.launch {
+            val call = az.qoshul.app.core.backend.RpcCall(
+                "fn_join_group",
+                kotlinx.serialization.json.buildJsonObject {
+                    put("p_group_username", groupUsername.trim().lowercase())
+                },
+            )
+            val res = az.qoshul.app.core.backend.SupabaseBackend.rpcNow(call)
+            res.getOrNull()?.let { el ->
+                val o = (el as? kotlinx.serialization.json.JsonArray)
+                    ?.firstOrNull() as? kotlinx.serialization.json.JsonObject
+                if (o != null) {
+                    val ok = o["ok"]?.jsonPrimitive?.booleanOrNull ?: false
+                    val err = o["error"]?.jsonPrimitive?.contentOrNull ?: ""
+                    if (ok) refreshFromServer()
+                    onResult(ok, err)
+                    return@launch
+                }
+            }
+            onResult(false, "Qoşulma alınmadı — yenidən cəhd et")
+        }
+    }
+
+    /** D-195: qrupdan çıx (lokal + fn_leave_group + refresh). */
+    fun leaveGroup(groupId: String) {
+        report(SyncEvent.LeaveGroupIntent(groupId))
+        groupsV.removeAll { it.id == groupId }
+        groupMessagesV.remove(groupId)
+        emit()
+    }
+
+    /** D-195: qrup ID ilə tapma (söhbət başlığı üçün). */
+    fun groupById(groupId: String): az.qoshul.app.core.backend.SupabaseReader.GroupInfo? =
+        groupsV.firstOrNull { it.id == groupId }
+
+    // ═════════════ D-196: USERNAME + AXTARIŞ ═════════════
+
+    /** D-196: username dəyiş (profil redaktəsi; ad.soyad nöqtə formatı). */
+    fun setUsername(username: String) {
+        val u = username.trim().lowercase()
+        if (u.isBlank()) return
+        report(SyncEvent.SaveProfileIntent(username = u))
+        // optimistic: lokal profil dərhal yenilənir (refresh təsdiqləyəcək)
+        profileUsernameV = u
+        emit()
+    }
+
+    /** D-196: söhbətlər üçün istifadəçi axtarışı (fn_search_users). */
+    suspend fun searchUsers(query: String): List<az.qoshul.app.core.backend.SupabaseReader.SearchUserResult> =
+        az.qoshul.app.core.backend.SupabaseReader.searchUsers(query)
+
+    /** D-196: söhbətlər üçün qrup axtarışı (fn_search_groups). */
+    suspend fun searchGroups(query: String): List<az.qoshul.app.core.backend.SupabaseReader.SearchGroupResult> =
+        az.qoshul.app.core.backend.SupabaseReader.searchGroups(query)
+
     /** ROL TAB 4: "Söhbəti sil" — şəxsi söhbəti bağlayır (lokal UI state). */
     fun deleteChat(personId: String) {
         friendMessagesV.remove(personId)
@@ -1808,6 +1960,8 @@ data class AppUiState(
     val profileName: String,
     val firstName: String,
     val lastName: String,
+    /** D-196: username (ad.soyad; boş = avto-generasiya gözlənilir). */
+    val username: String = "",
     /** D-112: profil şəkli açarı (imagePaint). */
     val avatar: String,
     /** D-187: cover (uzun şəkil) açarı — profil başlığı / kəşf kartı üzü. */
@@ -1871,6 +2025,10 @@ data class AppUiState(
     // söhbətlər
     val eventMessages: Map<String, List<ChatMessage>>,
     val friendMessages: Map<String, List<ChatMessage>>,
+    /** D-195: mənim qruplarım (eventlərdən ayrı). */
+    val groups: List<az.qoshul.app.core.backend.SupabaseReader.GroupInfo> = emptyList(),
+    /** D-195: qrup söhbətləri — groupId → mesajlar. */
+    val groupMessages: Map<String, List<ChatMessage>> = emptyMap(),
     // assistant
     val assistantMsgs: List<ChatMessage>,
     val assistantBusy: Boolean,

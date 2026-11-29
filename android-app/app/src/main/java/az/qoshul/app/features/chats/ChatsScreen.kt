@@ -38,6 +38,8 @@ import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.Group
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ChatBubbleOutline
 import az.qoshul.app.core.ui.EmptyState
 import androidx.compose.material.icons.filled.Person
@@ -109,6 +111,8 @@ fun ChatsScreen(engine: AppEngine, chatFocus: ChatFocusState? = null) {
     // U2.2 (UI-02): proses ölümündə açıq söhbət bərpa olunur
     var activeEventId by rememberSaveable { mutableStateOf<String?>(null) }
     var activeFriendId by rememberSaveable { mutableStateOf<String?>(null) }
+    // D-195: qrup söhbəti (eventlərdən AYRI qrup sistemi)
+    var activeGroupId by rememberSaveable { mutableStateOf<String?>(null) }
     var reportFor by remember { mutableStateOf<Person?>(null) }
     val st by engine.state.collectAsStateWithLifecycle()
 
@@ -116,10 +120,13 @@ fun ChatsScreen(engine: AppEngine, chatFocus: ChatFocusState? = null) {
     LaunchedEffect(chatFocus?.request) {
         when (val r = chatFocus?.request) {
             is ChatFocusState.Target.Event -> {
-                activeEventId = r.eventId; activeFriendId = null; chatFocus.consume()
+                activeEventId = r.eventId; activeFriendId = null; activeGroupId = null; chatFocus.consume()
             }
             is ChatFocusState.Target.Friend -> {
-                activeFriendId = r.personId; activeEventId = null; chatFocus.consume()
+                activeFriendId = r.personId; activeEventId = null; activeGroupId = null; chatFocus.consume()
+            }
+            is ChatFocusState.Target.Group -> {
+                activeGroupId = r.groupId; activeEventId = null; activeFriendId = null; chatFocus.consume()
             }
             null -> Unit
         }
@@ -127,16 +134,33 @@ fun ChatsScreen(engine: AppEngine, chatFocus: ChatFocusState? = null) {
 
     val activeEvent = activeEventId?.let { engine.eventById(it) }
     val activeFriend = activeFriendId?.let { engine.personById(it) }
+    val activeGroup = activeGroupId?.let { engine.groupById(it) }
 
     // U1.1 (UI-03): açıq söhbətdə sistem GERİ app-i yox, söhbəti bağlayır
     // (əvvəl: tab rejimində back tətbiqi BAĞLAYIRDI). Mənbə: audit 2026-11-07,
     // ChatsScreen.kt:116-125; NIA pattern — daxili kontekst üçün BackHandler.
-    BackHandler(enabled = activeEventId != null || activeFriendId != null) {
+    BackHandler(enabled = activeEventId != null || activeFriendId != null || activeGroupId != null) {
         activeEventId = null
         activeFriendId = null
+        activeGroupId = null
     }
 
-    if (activeEvent != null) {
+    if (activeGroup != null) {
+        // D-195: QRUP söhbəti — eventlərdən asılı deyil, üzvlük RLS ilə qorunur
+        ChatView(
+            title = activeGroup.name,
+            subtitle = "@${activeGroup.username} · ${activeGroup.memberCount} üzv",
+            imageKey = "",
+            messages = st.groupMessages[activeGroup.id] ?: emptyList(),
+            onSend = { engine.sendGroupMessage(activeGroup.id, it) },
+            onBack = { activeGroupId = null },
+            groupActions = true,
+            onLeaveGroup = {
+                engine.leaveGroup(activeGroup.id)
+                activeGroupId = null
+            },
+        )
+    } else if (activeEvent != null) {
         ChatView(
             title = activeEvent.title,
             subtitle = "${activeEvent.participants} iştirakçı",
@@ -176,6 +200,7 @@ fun ChatsScreen(engine: AppEngine, chatFocus: ChatFocusState? = null) {
         ChatList(engine,
             onOpenEvent = { id -> activeEventId = id },
             onOpenFriend = { id -> activeFriendId = id },
+            onOpenGroup = { id -> activeGroupId = id },
         )
     }
 
@@ -222,6 +247,7 @@ private fun ChatList(
     engine: AppEngine,
     onOpenEvent: (String) -> Unit,
     onOpenFriend: (String) -> Unit,
+    onOpenGroup: (String) -> Unit,
 ) {
     val st by engine.state.collectAsStateWithLifecycle()
     val joinedEvents = st.events.filter { it.id in st.joined }
@@ -235,7 +261,54 @@ private fun ChatList(
         st.friendships[p.id] != "accepted" && p.id !in st.blocked
     }
 
+    // ═══ D-196: AXTARIŞ (user + qrup) ═══
+    // Bir axtarış sahəsi hər ikisini axtarır; nəticələr ayrıca
+    // bölmələrlə göstərilir (username formatlarına görə də ayırd etmək
+    // olur: nöqtə = user, alt xətt = qrup).
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    var userResults by remember { mutableStateOf<List<az.qoshul.app.core.backend.SupabaseReader.SearchUserResult>>(emptyList()) }
+    var groupResults by remember { mutableStateOf<List<az.qoshul.app.core.backend.SupabaseReader.SearchGroupResult>>(emptyList()) }
+    var searchBusy by remember { mutableStateOf(false) }
+    var joinError by remember { mutableStateOf("") }
+    LaunchedEffect(searchQuery) {
+        val q = searchQuery.trim()
+        if (q.length < 2) {
+            userResults = emptyList(); groupResults = emptyList()
+            return@LaunchedEffect
+        }
+        // debounce 350ms — hər klaviatura vuruşu sorğu YOX
+        kotlinx.coroutines.delay(350)
+        searchBusy = true
+        userResults = runCatching { engine.searchUsers(q) }.getOrDefault(emptyList())
+        groupResults = runCatching { engine.searchGroups(q) }.getOrDefault(emptyList())
+        searchBusy = false
+    }
+
+    // ═══ D-195: Qrup yaratma dialoqu ═══
+    var showCreateGroup by remember { mutableStateOf(false) }
+    if (showCreateGroup) {
+        CreateGroupSheet(
+            onDismiss = { showCreateGroup = false },
+            onCreate = { username, name, bio ->
+                engine.createGroup(username, name, bio, st.city) { ok, error, gid ->
+                    if (ok && gid != null) {
+                        showCreateGroup = false
+                        onOpenGroup(gid)
+                    } else {
+                        joinError = error
+                    }
+                }
+            },
+        )
+    }
+
     // matches: liked içində "Match" etiketi ilə görünür
+    // D-193 (sahib direktivi: „söhbətlər … üçün reload sistemi əlavə et“)
+    val refreshing by engine.refreshing.collectAsStateWithLifecycle()
+    androidx.compose.material3.pulltorefresh.PullToRefreshBox(
+        isRefreshing = refreshing,
+        onRefresh = { engine.refreshFromServer() },
+    ) {
     LazyColumn(
         contentPadding = androidx.compose.foundation.layout.PaddingValues(
             // UI-7 (D-098): 132→24dp — Söhbətlər tabında nav həmişə GİZLİDİR,
@@ -245,6 +318,70 @@ private fun ChatList(
         ),
     ) {
         item { ViewHeading(title = "Söhbətlər", subtitle = "Görüşdən əvvəl tanış olaq.") }
+        // D-196: axtarış sahəsi — istifadəçi və qrup tapılır
+        item {
+            az.qoshul.app.core.ui.SearchBarField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                hint = "İstifadəçi (@ad.soyad) və ya qrup (qrup_adi) axtar",
+            )
+            if (joinError.isNotBlank()) {
+                Text(
+                    joinError,
+                    style = T.bodySm.copy(color = Color(0xFFE5484D)),
+                    modifier = Modifier.padding(top = 6.dp),
+                )
+            }
+        }
+        // D-196: axtarış nəticələri (sorğu gedibsə)
+        if (searchQuery.trim().length >= 2) {
+            if (userResults.isEmpty() && groupResults.isEmpty() && !searchBusy) {
+                item {
+                    Text(
+                        "Heç nə tapılmadı",
+                        style = T.subtitle,
+                        modifier = Modifier.padding(top = 12.dp),
+                    )
+                }
+            }
+            if (userResults.isNotEmpty()) {
+                item {
+                    Spacer(Modifier.height(14.dp))
+                    SectionHeading(title = "İstifadəçilər", icon = Icons.Filled.Person)
+                }
+                items(userResults, key = { "u-" + it.personId }) { u ->
+                    ChatRow(
+                        imageKey = "",
+                        title = u.displayName,
+                        subtitle = (if (u.username.isNotBlank()) "@${u.username}" else u.city) + " · Şəxsi",
+                        onClick = { onOpenFriend(u.personId) },
+                    )
+                }
+            }
+            if (groupResults.isNotEmpty()) {
+                item {
+                    Spacer(Modifier.height(14.dp))
+                    SectionHeading(title = "Qruplar", icon = Icons.Filled.Groups)
+                }
+                items(groupResults, key = { "g-" + it.groupId }) { g ->
+                    ChatRow(
+                        imageKey = "",
+                        title = g.name,
+                        subtitle = "@${g.username} · ${g.memberCount} üzv" +
+                            if (g.isMember) " · üzvsən" else "",
+                        onClick = {
+                            if (g.isMember) {
+                                onOpenGroup(g.groupId)
+                            } else {
+                                engine.joinGroup(g.username) { ok, error ->
+                                    if (ok) onOpenGroup(g.groupId) else joinError = error
+                                }
+                            }
+                        },
+                    )
+                }
+            }
+        }
         // D-151 (master-spec bölmə 7): boş vəziyyət estetik EmptyState ilə
         // göstərilir — D-115 ləğvü spec əsasında geri alındı.
         // D-187: likedOnly də siyahı hesablanır (maraq = söhbət açılıb).
@@ -261,7 +398,7 @@ private fun ChatList(
             if (joinedEvents.isNotEmpty()) {
                 item {
                     SectionHeading(
-                        title = "Qruplar", icon = Icons.Filled.Groups,
+                        title = "Tədbir qrupları", icon = Icons.Filled.Groups,
                         // D-056: joinedUpcomingCount engine-də hesablanırdı, heç yerdə göstərilmirdi
                         trailing = {
                             if (engine.joinedUpcomingCount > 0) {
@@ -279,6 +416,74 @@ private fun ChatList(
                             onClick = { onOpenEvent(e.id) },
                         )
                     }
+                }
+            }
+            // ═══ D-195: MƏNİM QRUPLARIM (eventlərdən AYRI qrup sistemi) ═══
+            if (st.groups.isNotEmpty()) {
+                item {
+                    Spacer(Modifier.height(16.dp))
+                    SectionHeading(
+                        title = "Qruplarım", icon = Icons.Filled.Group,
+                        // D-195: yeni qrup yaratma düyməsi — eventlərdən asılı OLMAYAN
+                        // müstəqil qruplar (sahib direktivi)
+                        trailing = {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertical,
+                                modifier = Modifier
+                                    .pressable { showCreateGroup = true }
+                                    .background(Q.secondary, RoundedCornerShape(Q.rPill))
+                                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                            ) {
+                                Icon(
+                                    Icons.Filled.Add, null,
+                                    tint = Q.primaryText,
+                                    modifier = Modifier.size(14.dp),
+                                )
+                                Spacer(Modifier.width(4.dp))
+                                Text("Yeni qrup", style = T.chipXs.copy(fontWeight = FontWeight.W600))
+                            }
+                        },
+                    )
+                }
+                items(st.groups, key = { "grp-" + it.id }) { g ->
+                    StaggerIn(0) {
+                        ChatRow(
+                            imageKey = "",
+                            title = g.name,
+                            subtitle = "@${g.username} · ${g.memberCount} üzv · Qrup",
+                            onClick = { onOpenGroup(g.id) },
+                        )
+                    }
+                }
+            } else if (searchQuery.trim().length < 2) {
+                // boş halda da yaratma yolu görünür
+                item {
+                    Spacer(Modifier.height(16.dp))
+                    SectionHeading(
+                        title = "Qruplarım", icon = Icons.Filled.Group,
+                        trailing = {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .pressable { showCreateGroup = true }
+                                    .background(Q.secondary, RoundedCornerShape(Q.rPill))
+                                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                            ) {
+                                Icon(
+                                    Icons.Filled.Add, null,
+                                    tint = Q.primaryText,
+                                    modifier = Modifier.size(14.dp),
+                                )
+                                Spacer(Modifier.width(4.dp))
+                                Text("Yeni qrup", style = T.chipXs.copy(fontWeight = FontWeight.W600))
+                            }
+                        },
+                    )
+                    Text(
+                        "Öz qrupunu yarat — dostlarla birbaşa söhbət (tədbirsiz).",
+                        style = T.bodySm.copy(color = Q.mutedFg),
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
                 }
             }
             if (friends.isNotEmpty()) {
@@ -319,6 +524,7 @@ private fun ChatList(
             // burda açılır barını sil“): D-063 izahat banneri LƏĞV — siyahı
             // artıq yalnız real söhbətlərdən ibarətdir.
         }
+    }
     }
 }
 
@@ -366,6 +572,9 @@ private fun ChatView(
     onUnmatch: () -> Unit = {},
     onDelete: () -> Unit = {},
     onReport: () -> Unit = {},
+    // D-195: qrup söhbəti menyu (qrupdan çıx)
+    groupActions: Boolean = false,
+    onLeaveGroup: () -> Unit = {},
 ) {
     // U2.2 (UI-02): yazılmamış mesaj qaralaması proses ölümündən sağ qalır
     var text by rememberSaveable { mutableStateOf("") }
@@ -420,12 +629,19 @@ private fun ChatView(
                     }
                 }
             }
-            if (friendActions) {
+            if (friendActions || groupActions) {
                 Box {
                     IconButton(onClick = { menuOpen = true }) {
                         Icon(Icons.Filled.MoreVert, "Menyu", modifier = Modifier.size(20.dp))
                     }
                     DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                        // D-195: qrup söhbəti menyu — yalnız çıxış
+                        if (groupActions) {
+                            DropdownMenuItem(
+                                text = { Text("Qrupdan çıx") },
+                                onClick = { menuOpen = false; onLeaveGroup() },
+                            )
+                        }
                         DropdownMenuItem(
                             text = { Text("Report et") },
                             onClick = { menuOpen = false; onReport() },
@@ -654,3 +870,109 @@ private fun Modifier.androidxComposerBorder(): Modifier = this.then(
         RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
     )
 )
+
+
+// ═════════════════════ D-195: Qrup yaratma dialoqu ═════════════════════
+
+/**
+ * D-195 (sahib direktivi: „eventlərdən ayrı qrup yaradılma sistemi də
+ * olsun“): yeni qrup — username (alt-xətt formatı: qrup_adi) + ad + bio.
+ * Username formatı İSTİFADƏÇİ formatından TAM AYRIDIR (nöqtə = user,
+ * alt xətt = qrup) — asan axtarış üçün (D-196).
+ */
+@Composable
+private fun CreateGroupSheet(
+    onDismiss: () -> Unit,
+    onCreate: (username: String, name: String, bio: String) -> Unit,
+) {
+    var username by rememberSaveable { mutableStateOf("") }
+    var name by rememberSaveable { mutableStateOf("") }
+    var bio by rememberSaveable { mutableStateOf("") }
+    var error by rememberSaveable { mutableStateOf("") }
+
+    // D-196: qrup username formatı — [a-z0-9_] 3-30 (ALT XƏTT ayırıcı;
+    // istifadəçi formatı NÖQTƏ ayırıcıdır → tam ayrı formalar)
+    val usernameValid = username.matches(Regex("^[a-z0-9][a-z0-9_]{2,29}$"))
+    val nameValid = name.trim().length in 3..60
+    val canCreate = username.isNotBlank() && usernameValid && nameValid
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Yeni qrup") },
+        text = {
+            Column {
+                Text("Tədbirə bağlı OLMAYAN öz qrupun — dostlarla birbaşa söhbət.", style = T.subtitle)
+                Spacer(Modifier.height(10.dp))
+                GroupField(
+                    value = username,
+                    onValueChange = {
+                        username = it.lowercase().replace(Regex("[^a-z0-9_]"), "")
+                        error = ""
+                    },
+                    hint = "qrup adı (a-z, rəqəm, _ — məs: padel_baki)",
+                )
+                if (username.isNotBlank() && !usernameValid) {
+                    Text(
+                        "3-30 simvol, yalnız kiçik hərf/rəqəm/_ olmalıdır",
+                        style = T.bodySm.copy(color = Color(0xFFE5484D)),
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                }
+                Spacer(Modifier.height(10.dp))
+                GroupField(
+                    value = name,
+                    onValueChange = { name = it; error = "" },
+                    hint = "Görünən ad (məs: Padel Bakı)",
+                )
+                Spacer(Modifier.height(10.dp))
+                GroupField(
+                    value = bio,
+                    onValueChange = { bio = it },
+                    hint = "Haqqında (istəyə bağlı)",
+                )
+                if (error.isNotBlank()) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(error, style = T.bodySm.copy(color = Color(0xFFE5484D)))
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = canCreate,
+                onClick = { onCreate(username.trim(), name.trim(), bio.trim()) },
+            ) { Text("Yarat") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("İmtina") }
+        },
+    )
+}
+
+/** Dialoq sahəsi — ComposerField dilinin sadə variantı (multi-line yox). */
+@Composable
+private fun GroupField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    hint: String,
+) {
+    androidx.compose.foundation.text.BasicTextField(
+        value = value,
+        onValueChange = onValueChange,
+        singleLine = true,
+        textStyle = T.input.copy(color = Q.foreground),
+        cursorBrush = SolidColor(Q.primaryText),
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(Q.muted, RoundedCornerShape(12.dp))
+            .border(1.dp, Q.border, RoundedCornerShape(12.dp))
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        decorationBox = { inner ->
+            Box {
+                if (value.isEmpty()) {
+                    Text(hint, style = T.input.copy(color = Q.mutedFg))
+                }
+                inner()
+            }
+        },
+    )
+}

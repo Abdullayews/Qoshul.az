@@ -83,6 +83,55 @@ private const val MAP_STYLE_URL = "https://tiles.openfreemap.org/styles/liberty"
 internal const val MAP_ATTRIBUTION =
     "© OpenStreetMap contributors · OpenFreeMap"
 
+/**
+ * D-197 (sahib direktivi: „openstreetmap ilə əlaqəli ama biz tərəfindən
+ * yerləşdirilməyən mətnləri gizlət — görünməsin“): base stildəki BÜTÜN
+ * symbol (mətn + POI qlif) layer-ları stildən SİLİNİR — bizim pinlərimiz
+ * (qoshul-* prefiksli layerlar) sonradan ayrıca əlavə olunduğundan təsirlənmir.
+ * Nəticə: xəritədə görünən YEGANƏ mətnlər bizim yerləşdirdiklərimizdir.
+ *
+ * Stil JSON-u bir dəfə yüklənib sessiya keşində saxlanılır
+ * ([noLabelStyleCache]); [warmNoLabelStyle] app açılışında çağırılır —
+ * xəritə ilk açılanda stil artıq hazırdır (yükləmə gözləməsi yox).
+ */
+@Volatile
+private var noLabelStyleCache: String? = null
+
+/** D-197: no-label stili gecikməsiz hazırlamaq üçün app açılışında çağırılır. */
+private val warmScope = kotlinx.coroutines.MainScope()
+
+fun warmNoLabelStyle() {
+    if (noLabelStyleCache != null) return
+    warmScope.launch {
+        fetchNoLabelStyle()
+    }
+}
+
+/** D-197: base stil yüklə → symbol layer-ları sil → keşlə. Yalnız mətnləri
+ * deyil, POI ikon qliflərini də gizlədir (istiqamət: „görünməsin“). */
+private suspend fun fetchNoLabelStyle(): String? =
+    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        noLabelStyleCache?.let { return@withContext it }
+        runCatching {
+            val txt = java.net.URL(MAP_STYLE_URL).readText()
+            val obj = kotlinx.serialization.json.Json.parseToJsonElement(txt)
+                as kotlinx.serialization.json.JsonObject
+            val layers = (obj["layers"] as? kotlinx.serialization.json.JsonArray)
+                ?.filter { layer ->
+                    (layer as? kotlinx.serialization.json.JsonObject)
+                        ?.get("type")?.jsonPrimitive?.contentOrNull != "symbol"
+                } ?: return@runCatching null
+            if (layers.size == (obj["layers"] as kotlinx.serialization.json.JsonArray).size) {
+                return@runCatching null // symbol yoxdur — stil dəyişməz
+            }
+            val out = kotlinx.serialization.json.JsonObject(
+                obj.toMutableMap() +
+                    ("layers" to kotlinx.serialization.json.JsonArray(layers))
+            )
+            out.toString().also { noLabelStyleCache = it }
+        }.getOrNull()
+    }
+
 /** Pin siyahısından GeoJSON feature kolleksiyası. */
 private fun pinFeatures(pins: List<MapPin>): FeatureCollection<Point, JsonObject> = FeatureCollection(
     pins.map { pin ->
@@ -143,9 +192,20 @@ internal fun MaplibreCanvas(
     // D-061: key(mapRetry) — „Yenidən dənə“ bütün xəritə alt-ağacını
     // (rememberMapState daxil) söküb yenidən qurur: təzə stil yükləmə cəhdi.
     var mapRetry by remember { mutableStateOf(0) }
+    // D-197: no-label stil — keşdədirsə birbaşa Json (yükləməsiz); deyilsə
+    // URI ilə başlayır, fetch bitəndə təmiz stilə keçir (ilk açılış).
+    var styleJson by remember { mutableStateOf<String?>(noLabelStyleCache) }
+    LaunchedEffect(Unit) {
+        if (styleJson == null) {
+            styleJson = fetchNoLabelStyle()
+        }
+    }
+    val baseStyle: BaseStyle = remember(styleJson) {
+        styleJson?.let { BaseStyle.Json(it) } ?: BaseStyle.Uri(MAP_STYLE_URL)
+    }
     key(mapRetry) {
         val mapState = rememberMapState(
-            baseStyle = BaseStyle.Uri(MAP_STYLE_URL),
+            baseStyle = baseStyle,
             initialCameraPosition = CameraPosition(
                 center = Position(longitude = myLng, latitude = myLat),
                 zoom = 13.0,

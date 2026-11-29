@@ -99,9 +99,13 @@ sealed interface SyncEvent {
 
     data class BlockIntent(val targetId: String, val blocked: Boolean) : SyncEvent
 
-    /** fn_send_message — N6 rate limit + spam serverdə. */
+    /**
+     * fn_send_message — N6 rate limit + spam serverdə.
+     * D-195: groupId — GROUP söhbətləri üçün (0020-də yeni qol).
+     */
     data class MessageIntent(
         val kind: String, val eventId: String?, val personId: String?, val body: String,
+        val groupId: String? = null,
     ) : SyncEvent
 
     /** fn_create_invite — B3: XP birinci check-in-dən sonra (serverdə). */
@@ -140,6 +144,8 @@ sealed interface SyncEvent {
         val onboarded: Boolean? = null,
         val profileCompleted: Boolean? = null,
         val interests: List<String>? = null,
+        /** D-196: username (ad.soyad nöqtə formatı; null = dəyişməz). */
+        val username: String? = null,
     ) : SyncEvent
 
     /**
@@ -184,6 +190,19 @@ sealed interface SyncEvent {
     data class AddVenueReviewIntent(
         val venueId: String, val stars: Int, val body: String,
     ) : SyncEvent
+
+    // ═══ D-195: QRUPLAR (eventlərdən AYRI qrup sistemi) ═══
+
+    /** fn_create_group — yeni qrup yarat (username alt-xətt formatı). */
+    data class CreateGroupIntent(
+        val username: String, val name: String, val bio: String = "", val city: String = "",
+    ) : SyncEvent
+
+    /** fn_join_group — username ilə qrupa qoşul. */
+    data class JoinGroupIntent(val groupUsername: String) : SyncEvent
+
+    /** fn_leave_group — qrupdan çıx. */
+    data class LeaveGroupIntent(val groupId: String) : SyncEvent
 }
 
 /** Güzgü çıxışı — implementasiyalar bloklamamalı, heç vaxt atılmamalıdır. */
