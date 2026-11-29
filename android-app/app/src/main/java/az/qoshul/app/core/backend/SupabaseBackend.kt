@@ -83,8 +83,8 @@ object SupabaseBackend {
         createSupabaseClient(
             supabaseUrl = BackendConfig.supabaseUrl,
             supabaseKey = BackendConfig.supabaseAnonKey,
-            requestTimeout = 20.seconds, // D-190: supabase-kt #861 — httpConfig HttpTimeout iqnor edilir
         ) {
+            requestTimeout = 20.seconds // D-190: supabase-kt #861 — builder property-si (httpConfig HttpTimeout iqnor edilir)
             install(Auth) {
                 sessionManager = SettingsSessionManager(Settings())
             }

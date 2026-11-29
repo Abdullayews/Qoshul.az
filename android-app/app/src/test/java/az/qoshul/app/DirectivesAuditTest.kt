@@ -906,7 +906,7 @@ class DirectivesAuditTest {
             backend.contains("isRetryableNetError") && backend.contains("CancellationException"),
         )
         assertTrue(
-            "requestTimeout builder parametri (supabase-kt #861 — httpConfig " +
+            "requestTimeout builder property-si (supabase-kt #861 — httpConfig " +
                 "HttpTimeout iqnor edilir)",
             backend.contains("requestTimeout = 20.seconds"),
         )
