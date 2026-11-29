@@ -1293,21 +1293,46 @@ class DirectivesAuditTest {
     }
 
     @Test
-    fun `T5 fn_save_profile imzası 21 parametr, default-suz, authenticated grant`() {
+fun `T5 fn_save_profile TƏK jsonb parametr (0007) — hər APK işləyər`() {
         val repoRoot = repoDir().parentFile!!
-        val m = File(repoRoot, "supabase/migrations/0004_functions.sql").readText()
-        val sig = Regex("CREATE OR REPLACE FUNCTION public\\.fn_save_profile\\(([^)]*)\\)")
-            .find(m)?.groupValues?.get(1) ?: ""
-        assertEquals("fn_save_profile 21 parametrli", 21,
-            sig.split(",").filter { it.isNotBlank() }.size)
-        assertTrue("default YOX", !sig.contains("default", ignoreCase = true))
-        assertTrue("grant authenticated",
-            m.contains("GRANT EXECUTE ON FUNCTION public.fn_save_profile(") &&
-            m.contains(" TO authenticated"))
-        // serverdəki bütün 45 RPC funksiyası app tərəfindən çağırıla bilən
-        // (public + Content-Profile default) — köhnə api-sxem problemi kökdən yoxdur.
+        val m = File(repoRoot, "supabase/migrations/0007_jsonb_rpc_and_username.sql").readText()
+        // PostgREST „single UNNAMED json parameter“: parametr ADSIZ olmalıdır —
+        // adlı parametr named-arg axtarışına düşür və fallback işləmir.
+        // Body TAM jsonb parametrə düşür — qismən açar dəsti də işləyir.
+        assertTrue("tək ADSIZ jsonb parametr",
+            Regex("CREATE OR REPLACE FUNCTION public\\.fn_save_profile\\(jsonb\\) RETURNS boolean").containsMatchIn(m))
+        assertTrue("body-də $1 alias",
+            m.contains("p_payload jsonb := \$1;"))
+        // köhnə 21-parametrli imza DROP edilməlidir (arqumentlər p_payload->>'p_x' ilə oxunur)
+        assertTrue("köhnə imza drop", Regex("DROP FUNCTION IF EXISTS public\\.fn_save_profile\\(").containsMatchIn(m))
+        assertTrue("declare çıxarışı: p_first_name jsonb-dən",
+            m.contains("p_first_name text := nullif(p_payload ->> 'p_first_name', '')::text;"))
+        assertTrue("jsonb siyahı açarları: p_languages",
+            m.contains("p_languages jsonb := p_payload -> 'p_languages';"))
+        assertTrue("grant authenticated (jsonb imza)",
+            m.contains("GRANT EXECUTE ON FUNCTION public.fn_save_profile(jsonb) TO authenticated"))
+        // semantika qorunur: NULL = saxla (coalesce), boş string = təmizlə
+        assertTrue("coalesce saxlama semantikası", m.contains("coalesce(p_first_name, first_name)"))
     }
 
+    @Test
+    fun `T8 adlar username birinci dərəcəlidir (axtarış, söhbət, names)`() {
+        val repoRoot = repoDir().parentFile!!
+        val m = File(repoRoot, "supabase/migrations/0007_jsonb_rpc_and_username.sql").readText()
+        assertTrue("profile_cards görünüşünə username düşür",
+            m.contains("coalesce(username, '') as username"))
+        assertTrue("fn_load_home names → username",
+            m.contains("coalesce(username, '') as username"))
+        val eng = read("app/src/main/java/az/qoshul/app/core/model/Models.kt")
+        assertTrue("Person.handle: @username (fallback ad.soyad)",
+            eng.contains("val handle: String get() = if (username.isBlank()) fullName else "@\$username""))
+        val chats = read("app/src/main/java/az/qoshul/app/features/chats/ChatsScreen.kt")
+        assertTrue("axtarış nəticəsi @username başlıq",
+            chats.contains("title = if (u.username.isNotBlank()) "@\${u.username}" else u.displayName"))
+        assertTrue("söhbət sətirləri p.handle", chats.contains("title = p.handle"))
+    }
+
+    @Test
     @Test
     fun `T6 RLS hər cədvəldə + XP yazı cədvəllərində DML revoke`() {
         val repoRoot = repoDir().parentFile!!

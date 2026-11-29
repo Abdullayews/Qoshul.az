@@ -60,6 +60,8 @@ data class Person(
     val id: String,
     val firstName: String,
     val lastName: String,
+    /** 0007: username (ad.soyad əvəzinə birinci dərəcəli identifikator). */
+    val username: String = "",
     val image: String,
     val city: String,
     val status: String,          // student / working / ...
@@ -81,6 +83,12 @@ data class Person(
     val likedMe: Boolean = false,
 ) {
     val fullName: String get() = "$firstName $lastName"
+
+    /**
+     * 0007 (sahib direktivi: „ad.soyad əvəzinə username yaz“): göstərilən
+     * identifikator — @username; username yoxdursa ad.soyad fallback.
+     */
+    val handle: String get() = if (username.isBlank()) fullName else "@$username"
 
     /** ROL: yalnız təxmini məsafə göstərilir. */
     val distanceLabel: String

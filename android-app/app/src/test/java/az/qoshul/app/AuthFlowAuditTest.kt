@@ -102,18 +102,20 @@ class AuthFlowAuditTest {
     }
 
     @Test
-    fun `pgrst_koku_tezden_yaradilib_default_yoxdur`() {
-        // Təməl zənciri (2026-11-29): PGRST203/PGRST202 kökü TAM aradan
-        // qaldırılıb — DEFAULT arqument YOXDUR (tək imza, ilk-açar
-        // overload axtarışı mövcud deyil), funksiyalar PUBLIC sxemdə.
-        val m = src("../supabase/migrations/0004_functions.sql")
-        assertEquals(
-            "fn_save_profile YALNIZ bir dəfə tərif olunur",
-            1, Regex("CREATE OR REPLACE FUNCTION public\\.fn_save_profile\\(").findAll(m).count(),
+    fun `pgrst_koku_tezden_yaradilib_tek_jsonb_parametr`() {
+        // Təməl zənciri + 0007: PGRST202 kökü TAM aradan qaldırılıb.
+        // Funksiya TƏK jsonb parametr qəbul edir (PostgREST „single unnamed
+        // json parameter“) — istənilən açar alt dəsti işləyir; DEFAULT
+        // arqument yoxdur, adlı-imza axtarışı ümumiyyətlə yoxdur.
+        val m = src("../supabase/migrations/0007_jsonb_rpc_and_username.sql")
+        assertTrue(
+            "fn_save_profile tək jsonb parametrli olmalıdır",
+            m.contains("CREATE OR REPLACE FUNCTION public.fn_save_profile(jsonb) RETURNS boolean"),
         )
-        val sig = Regex("CREATE OR REPLACE FUNCTION public\\.fn_save_profile\\(([^)]*)\\)")
-            .find(m)?.groupValues?.get(1) ?: ""
-        assertFalse("imzada default YOXDUR", sig.contains("default", ignoreCase = true))
+        assertTrue(
+            "köhnə 21-parametrli imza DROP edilməlidir",
+            Regex("DROP FUNCTION IF EXISTS public\\.fn_save_profile\\(p_first_name").containsMatchIn(m),
+        )
         assertFalse(
             "api sxemində funksiya qalmayıb",
             Regex("function\\s+api\\.", RegexOption.IGNORE_CASE).containsMatchIn(m),

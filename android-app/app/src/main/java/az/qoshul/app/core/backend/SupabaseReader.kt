@@ -213,7 +213,9 @@ object SupabaseReader {
             val id = o["id"]?.jsonPrimitive?.contentOrNull ?: return@forEach
             val fn = o["first_name"]?.jsonPrimitive?.contentOrNull ?: ""
             val ln = o["last_name"]?.jsonPrimitive?.contentOrNull ?: ""
-            names[id] = "$fn $ln".trim()
+            // 0007: username BİRİNCİ (ad.soyad fallback — username təyin edilməyibsə)
+                val un = el.jsonObject["username"]?.jsonPrimitive?.contentOrNull ?: ""
+                names[id] = un.ifBlank { "$fn $ln".trim() }
         }
 
         // mənim profilim + maraqlar
@@ -223,6 +225,7 @@ object SupabaseReader {
                     id = p["id"]!!.jsonPrimitive.content,
                     firstName = p["first_name"]?.jsonPrimitive?.content ?: "",
                     lastName = p["last_name"]?.jsonPrimitive?.content ?: "",
+                    username = p["username"]?.jsonPrimitive?.contentOrNull ?: "",
                     username = p["username"]?.jsonPrimitive?.contentOrNull ?: "",
                     city = p["city"]?.jsonPrimitive?.content ?: "",
                     bio = p["bio"]?.jsonPrimitive?.content ?: "",
@@ -283,6 +286,7 @@ object SupabaseReader {
                     mapLng = p["map_lng"]?.jsonPrimitive?.doubleOrNull ?: 0.0,
                     firstName = p["first_name"]?.jsonPrimitive?.content ?: "",
                     lastName = p["last_name"]?.jsonPrimitive?.content ?: "",
+                    username = p["username"]?.jsonPrimitive?.contentOrNull ?: "",
                     image = p["cover_image_key"]?.jsonPrimitive?.contentOrNull ?: "",
                     city = p["city"]?.jsonPrimitive?.content ?: "",
                     status = p["status"]?.jsonPrimitive?.content ?: "other",
@@ -800,6 +804,7 @@ object SupabaseReader {
                     mapLng = mapLng,
                     firstName = p["first_name"]?.jsonPrimitive?.content ?: "",
                     lastName = p["last_name"]?.jsonPrimitive?.content ?: "",
+                    username = p["username"]?.jsonPrimitive?.contentOrNull ?: "",
                     // D-177 (ikinci dalğa): sabit "friends" fallback SİLİNDİ —
                     // profil şəkli yoxdursa boş açar default avatara düşür
                     // (imagePaint-in else qolu — brend şəkil, kateqoriya deyil)
@@ -835,6 +840,7 @@ object SupabaseReader {
                 id = p["id"]!!.jsonPrimitive.content,
                 firstName = p["first_name"]?.jsonPrimitive?.content ?: "",
                 lastName = p["last_name"]?.jsonPrimitive?.content ?: "",
+                    username = p["username"]?.jsonPrimitive?.contentOrNull ?: "",
                 city = p["city"]?.jsonPrimitive?.content ?: "",
                 bio = p["bio"]?.jsonPrimitive?.content ?: "",
                 xp = p["xp"]?.jsonPrimitive?.intOrNull ?: 0,
