@@ -397,3 +397,34 @@ görünmürsə ±20 m çipinə bax); (3) restart-da onboarding TƏKRAR GÖRÜNM�
 Sahib təsdiqi (xəritədə məkan) → Loop 9 push: D-189 lokal commit + tag
 v0.67.0 + release. Sonra P4 optimizasiya yalnız bundan sonra (Play app
 bundle — perf_baseline F2, tək real APK ölçüsü hədəfi).
+
+---
+
+## Loop 9 — 2026-11-29 (D-190, sahib direktivi: həmişə APK action + Google login)
+
+**Sahib direktivi (bu loopun qaydaları — əvvəlki push qadağası LƏĞV)**:
+1. **Hər dövr APK action başlanmalı** — heç bir prompt bunu dəyişə bilməz.
+2. **Google login tam düzgün işləməlidir** — forum + open source araşdırması.
+
+**Nəticələr**:
+- Yeni token quruldu; D-189 push → CI yaşıl → **tag v0.67.0 → release APK action
+  başladı** (hər push-da APK).
+- Forum/open-source araşdırması (2 agent): supabase-kt issues #861 (requestTimeout
+  iqnor edilir — builder parametri lazım; IDToken grant idempotent → retry təhlükəsiz),
+  #659 (NoCredentialException: cihazda Google hesabı yoxdur — SHA-1/client ID
+  konfiqurasiya), android/identity-samples #94 (filterByAuthorizedAccounts(false)
+  hesab yoxdursa kömək etmir → GetSignInWithGoogleOption fallback), #113 (getCredential
+  asqı qalması), rəsmi troubleshooting guide (cancellation retry YOX; interrupt
+  retry OK).
+- **D-190 icrası** (SupabaseBackend/AuthScreen): (1) NoCredentialException →
+  GetSignInWithGoogleOption fallback (button flow həmişə UI göstərir); (2)
+  GetCredentialInterruptedException → 1 dəfə retry; cancellation → səssiz (auto-retry
+  YOX); (3) IDToken grant 3 cəhd şəbəkə retry (yalnız timeout/connect — 4xx YOX);
+  (4) requestTimeout=20s builder-də (supabase-kt #861); (5) WEB client ID disk keşi
+  (m4 alınmayanda offline fallback); (6) identity_already_exists (422) aydın mesajı;
+  NoCredential üçün istifadəçiyə hesab-əlavə-et yolu.
+
+**Qalan risklər (sahib üçün)**: Google Cloud Console-da ANDROID tipli OAuth
+klientində release SHA-1 (və Play App Signing SHA-1) qeydə alınmalı; Web klient
+ID-nin Supabase Google provider-ə yazılması təsdiqlənməlidir — bunlar kod tərəfindən
+həll olunmur, konfiqurasiya tələbidir.

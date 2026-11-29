@@ -883,6 +883,48 @@ class DirectivesAuditTest {
 
     // ═══════════ D-189: P0 GPS dəqiqlik qapısı (PHASE0 H5) ═══════════
 
+    // ═══════════ D-190 (sahib: „Google login tam düzgün işləməlidir“ —
+    // forum/open-source araşdırması: supabase-kt #861/#659, android
+    // identity-samples #94/#113, rəsmi troubleshooting guide) ═══════════
+
+    @Test
+    fun `D-190 Google login — NoCredential fallback + retry + WEB ID keşi`() {
+        val backend = read("$main/core/backend/SupabaseBackend.kt")
+        assertTrue(
+            "NoCredentialException → GetSignInWithGoogleOption fallback olmalıdır " +
+                "(cihazda Google hesabı yoxdursa button flow həmişə UI göstərir)",
+            backend.contains("NoCredentialException") &&
+                backend.contains("GetSignInWithGoogleOption"),
+        )
+        assertTrue(
+            "GetCredentialInterruptedException təhlükəsiz retry olmalıdır",
+            backend.contains("GetCredentialInterruptedException"),
+        )
+        assertTrue(
+            "IDToken grant retry — yalnız şəbəkə xətaları (supabase-kt #861; " +
+                "grant idempotentdir, 4xx retry YOX)",
+            backend.contains("isRetryableNetError") && backend.contains("CancellationException"),
+        )
+        assertTrue(
+            "requestTimeout builder parametri (supabase-kt #861 — httpConfig " +
+                "HttpTimeout iqnor edilir)",
+            backend.contains("requestTimeout = 20.seconds"),
+        )
+        assertTrue(
+            "WEB client ID disk keşi — m4 alınmayanda offline fallback",
+            backend.contains("cachedWebId") && backend.contains("storeWebId"),
+        )
+        val scr = read("$main/features/auth/AuthScreen.kt")
+        assertTrue(
+            "identity_already_exists aydın istifadəçi mesajı (422)",
+            scr.contains("identity_already_exists"),
+        )
+        assertTrue(
+            "NoCredential istifadəçi mesajı (hesab əlavə et yolu)",
+            scr.contains("NoCredential"),
+        )
+    }
+
     @Test
     fun `D-189 GPS dəqiqlik qapısı 20m — PHASE0 H5 düzəlişi`() {
         val loc = read("$main/core/location/QoshulLocation.kt")
