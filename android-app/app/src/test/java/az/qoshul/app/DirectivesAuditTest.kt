@@ -1373,9 +1373,9 @@ fun `T5 fn_save_profile TƏK jsonb parametr (0007) — hər APK işləyər`() {
         val am = read("app/src/main/java/az/qoshul/app/core/auth/AuthManager.kt")
         assertTrue("keş user-id ilə yazılır", am.contains("onboarded_user"))
         assertTrue("keş oxunuşuda user yoxlanılır",
-            Regex("if \(cachedUser == uid\) true else null").containsMatchIn(am))
+            Regex("if \\(cachedUser == uid\\) true else null").containsMatchIn(am))
         assertTrue("başqa istifadəçinin keşi etibarsızdır",
-            Regex("if \(mem\.first == uid\) mem\.second else null").containsMatchIn(am))
+            Regex("if \\(mem\\.first == uid\\) mem\\.second else null").containsMatchIn(am))
     }
 
     @Test
