@@ -1276,7 +1276,7 @@ class DirectivesAuditTest {
     }
 
     @Test
-    fun `T4 storage bucket-lər öz qovluğuna yazır (avatars/covers)`() {
+    fun `T4 storage bucket-lər öz qovluğuna yazır (avatars və covers)`() {
         val repoRoot = repoDir().parentFile!!
         val m = File(repoRoot, "supabase/migrations/0006_storage.sql").readText()
         assertTrue("avatars bucket public oxunuşlu", m.contains("'avatars', 'avatars', true"))
