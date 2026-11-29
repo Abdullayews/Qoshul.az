@@ -132,7 +132,7 @@ class VenueImageTest {
         // D-181: insert yalnız categories-də MÖVCUD slüqlarla (join filtri)
         assertTrue(sql.contains("join public.categories c on c.slug = ui.category_slug"))
         // zərərli tarixi qalıqların təmizliyi
-        assertTrue(sql.contains("delete from public.user_interests ui"))
+        assertTrue(sql.contains("delete from public.user_interests where profile_id = me"))
         // zərərli slüq artıq əməliyyatı partlatmır — FK guard filtri buna görədir
     }
 }
