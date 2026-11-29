@@ -19,7 +19,6 @@ import io.ktor.client.request.post
 import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.client.request.header
-import io.ktor.client.request.contentType
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.isSuccess
 import kotlinx.serialization.Serializable
@@ -544,7 +543,7 @@ object SupabaseBackend {
                     header("Authorization", "Bearer $token")
                     header("apikey", BackendConfig.supabaseAnonKey)
                     header("x-upsert", "true")
-                    contentType(io.ktor.http.ContentType.parse("image/jpeg"))
+                    header("Content-Type", "image/jpeg")
                     setBody(bytes)
                 }
                 check(resp.status.isSuccess()) {
