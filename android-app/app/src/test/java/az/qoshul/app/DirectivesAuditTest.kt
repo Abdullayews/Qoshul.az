@@ -881,4 +881,26 @@ class DirectivesAuditTest {
             "venue_reviews_public" in reader)
     }
 
+    // ═══════════ D-189: P0 GPS dəqiqlik qapısı (PHASE0 H5) ═══════════
+
+    @Test
+    fun `D-189 GPS dəqiqlik qapısı 20m — PHASE0 H5 düzəlişi`() {
+        val loc = read("$main/core/location/QoshulLocation.kt")
+        assertTrue(
+            "MAX_ACCURACY_M = 20f olmalıdır (master prompt P0: ≤20m; 50m liberal idi)",
+            loc.contains("MAX_ACCURACY_M = 20f"),
+        )
+        // vahid qapı hər yerdə eyni sabitdən oxunur — kodda 50m qalığı qalmamalıdır
+        val mapScreen = read("$main/features/map/MapScreen.kt")
+        assertFalse(
+            "MapScreen-də ≤50m qalığı qalmamalıdır (vahid MAX_ACCURACY_M sabiti)",
+            "≤50m" in mapScreen,
+        )
+        // çip istifadçiyə qapını DİNAMİK göstərir (sabit dəyişsə UI da dəyişir)
+        assertTrue(
+            "GPS çipi MAX_ACCURACY_M-dən dinamik dəyər göstərməlidir",
+            "MAX_ACCURACY_M.toInt()" in mapScreen,
+        )
+    }
+
 }

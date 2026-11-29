@@ -153,8 +153,9 @@ object QoshulLocation {
         val atMs: Long,
     )
 
-    /** Dəqiqlik qapısı: bundan kobud fix-lər süzülür (Snapchat ~50m). */
-    const val MAX_ACCURACY_M = 50f
+    /** Dəqiqlik qapısı: bundan kobud fix-lər süzülür (master prompt P0: ≤20m;
+     *  PHASE0 H5 — 50m liberal idi, D-189-da 20m-ə daraldıldı). */
+    const val MAX_ACCURACY_M = 20f
 
     /** Minimum hərəkət (metr) — kiçik titrəmələr göndərilmir. */
     const val MIN_MOVE_M = 15f

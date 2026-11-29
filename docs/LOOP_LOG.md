@@ -314,3 +314,86 @@ scope; Kotlin regex escape → sadə contains.
 **Nəticə**: main 65f0d09 CI success (368+ test yaşıl) → tag v0.66.0 →
 release (Qoshul.az-v0.66.0.apk, 30 MB). Sandbox recycle oldu, repo
 yenidən klonlandı — kod GitHub-da idi, itən yoxdur.
+### Metrik qeydi — 2026-11-29 05:10 (avtomatik)
+
+- Release: v0.66.0 · APK 32079726 bayt (30.6 MB) · əvvəlki v0.65.0 (30.6 MB) → ± +0 KB
+- CI (main, 65f0d09): success
+- Testlər (CI artifact, real run): 359 keçən / 0 alınmayan / 13 ötürülməz — 372 ümumi (39 JUnit fayl; @Test grep sayı: 372)
+- Android lint: ölçülmədi (səbəb: CI-də Android lint job yoxdur; lokal Gradle keşi boşdur — assembleDebug/lintDebug bu mühitdə mümkün deyil) · SQL lint: OK — 0 xəbərdarlıq (18 fayl, 32 cədvəl, 69 funksiya) · Rust clippy: 0 xəbərdarlıq (CI-də -D warnings — 65f0d09 yaşılırsa təsdiq)
+- Soyuq başlanğıc / login vaxtı: ölçülmədi — real cihaz tələb olunur
+
+
+---
+
+## Loop 8 — 2026-11-29 (D-189, P4 metrik loopu — P0 statusu + P0 işi)
+
+**Məqsəd**: P4 optimizasiya metrikaları (APK, lint, testlər, başlanğıc).
+**Qayda**: P0 tamamlanmayıbsa optimizasiya APARMA — yalnız P0 statusu + P0 işi.
+**Nəticə**: P0.1-də dəqiqlik qapısı çatışmazlığı aşkarlandı → optimizasiya
+APARILMADI, P0 işi görüldü (aşağıda).
+
+### P0 statusu (Master Prompt bəndləri)
+
+| Bənd | Status |
+|---|---|
+| GPS dəqiqliyi ≤20m + stale/mock rəddi | mock RƏDD ✓ (isMock API 31+ / fallback), stale ✓ (30s gizlətmə + 10s köhnəlik rəddi); dəqiqlik qapısı 50f İDİ — tələb 20m (PHASE0 H5 "təsdiqləndi" idi, amma Loop 1-də düzəldilməmiş qalmışdı) → **BU LOOPDA DÜZƏLDİLDİ (20f)**. Real cihaz verifikasiyası sahibdən |
+| Google login düzgün hesaba düşməsi | D-188: kök səbəb (PGRST203 overload) canlı DB-də DROP edildi (0017) + canlı RPC testi ✓; klient AuthManager sıfırdan + CI yaşıl ✓; **real cihazda sahib yoxlaması gözlənir** (push qadağası bu şərtlə açıqdır) |
+| 15 saniyə auth timeout | ✓ koddadır — `AUTH_TIMEOUT_MS = 15_000L` (GoTrue çağırışları withTimeout; Google dialoq 60s) |
+| Crash düzəlişləri | CI yaşıl (kompilyasiya + 372 test, 0 alınmayan); runtime crash ölçümü real cihaz/emulator tələb edir → **ölçülmədi** |
+
+### P0 işi bu loopda (D-189)
+
+- `QoshulLocation.kt` — `MAX_ACCURACY_M = 50f → 20f` (PHASE0 H5 düzəlişi;
+  master prompt P0: "GPS dəqiqliyi ≤20m"). locateOnce + stream + UI çipi
+  (±N m dinamik) hamısı vahid sabitdən oxunur — avtomatik 20m-ə keçir.
+- `MapScreen.kt` ×2, `AppEngine.kt` ×1 — "≤50m" şərh istinadları "≤20m (D-189)".
+- `DirectivesAuditTest.kt` — **D-189 audit testi**: 20f sabiti, ≤50m qalığı
+  YOXLUĞU, çipin dinamik göstəricisi (57 audit test).
+- `build.gradle.kts` — **version bump 0.67.0 (76)**.
+
+### Bu loopda aşkarlanan 2 release sağlamlığı problemi
+
+1. **v0.66.0 tag-də version bump ATILMAMIŞDI**: release APK-nın
+   versionName-i "0.65.0" (75) qalıb — manifest təhlili (binary AXML,
+   UTF-16 string pool) ilə təsdiqləndi. v0.65.0 və v0.66.0 APK-ları EYNİ
+   versionCode 75 → sahibin cihazında v0.66.0 "yeni versiya" kimi
+   görünmirdi. Düzəliş: növbəti release v0.67.0 = 76 (bu loopda qoyuldu).
+2. **v0.66.0 vs v0.65.0 APK ölçüsü bayt-bayt EYNİ (32,079,726)** —
+   "eyni fayl yüklənib" şübhəsi yoxlandı: SHA256 FƏRQLİDİR (cec0b9d0… ≠
+   d4f5745f…) + v0.66.0-da "Giriş yoxlanılır" string-i YOXDUR (D-188 onu
+   sildi) + dex 1,232 bayt böyüdüy → **v0.66.0 düzgün D-188 build-dir**;
+   eyni ölçü təsadüfi (eyni böyük .so + kiçik dex delta eyni cəm sıxımı).
+
+### Metrikalar (avtomatik — loop_metrics.sh, aşağıda tam qeyd)
+
+- APK v0.66.0: 32,079,726 bayt (30.6 MB) — v0.65.0-la ± 0 KB
+- CI main 65f0d09: success
+- Testlər (CI artifact, real run): **359 keçən / 0 alınmayan / 13 ötürülməz — 372 ümumi**
+  (Qeyd: əvvəlki qeydlərdəki 360/368 @Test grep sayıdır — bəyan edilmiş
+  say; bu loopdan real RUN sayları artifact-dən oxunur, hər ikisi saxlanılır)
+- Android lint: ölçülmədi (CI-də lint job yoxdur; lokal Gradle keşi boşdur);
+  SQL lint: OK (0); Rust clippy: 0 (CI -D warnings)
+- Soyuq başlanğıc / login vaxtı: ölçülmədi — real cihaz tələb olunur
+
+### Qaydaların icrası (Master Prompt)
+
+- **Push YOX**: istifadəçinin məkanı xəritədə təsdiqlənməyib (real cihaz
+  testi sahibdən) → bu loopun dəyişiklikləri LOCAL commit-dir, push
+  qadağası qüvvədədir; patch `my-project/scripts/loop8_patch/`-də saxlanılır
+  (sandbox recycle-dən qorunma üçün).
+- **Optimizasiya aparılmadı** (P0 tam deyil — yuxarıdakı cədvəl).
+- **2 loop irəliləyişsizlik dayandırma qaydası**: Loop 6 (D-187) və Loop 7
+  (D-188) irəliləyişli idi; bu loop P0 işi ilə irəliləyişdir → dayandırma
+  şərti TƏTBİQ EDİLMİR.
+- **Uydurma rəqəm YOX**: bütün saylar real mənbədən (release asset API,
+  CI artifact JUnit XML, lint_sql.py çıxışı); ölçülə bilməyənlər "ölçülmədi
+  (səbəb)" yazıldı.
+
+### Loop 9 planı (növbəti)
+
+Sahib gözləməsi: real cihazda **v0.66.0** testi — (1) Google giriş → düzgün
+hesab + ana menyu direkt; (2) məkan dotu xəritədə görünür (≤20m qapı; dot
+görünmürsə ±20 m çipinə bax); (3) restart-da onboarding TƏKRAR GÖRÜNMƏMƏLİ.
+Sahib təsdiqi (xəritədə məkan) → Loop 9 push: D-189 lokal commit + tag
+v0.67.0 + release. Sonra P4 optimizasiya yalnız bundan sonra (Play app
+bundle — perf_baseline F2, tək real APK ölçüsü hədəfi).
