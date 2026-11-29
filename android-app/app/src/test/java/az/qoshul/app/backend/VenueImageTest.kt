@@ -111,8 +111,9 @@ class VenueImageTest {
             "AFTER INSERT OR UPDATE OF raw_user_meta_data, email ON auth.users"))
         // D-180 (1): ad boşdursa metadata-dan doldurulur (klient win qorunur)
         assertTrue(schema.contains("case when btrim(first_name) = ''"))
-        // D-180 (3): zədələnmiş userlər üçün birdəfəlik bərpa (no-op UPDATE)
-        assertTrue(schema.contains("update auth.users set email = email"))
+        // D-180 (3): bir dəfəlik bərpa (0013) tarixdə icra olunub — təməl
+        // zəncirində yalnız QURUM qalır: INSERT+UPDATE trigger + metadata doldurma
+        assertTrue(schema.contains("raw_user_meta_data"))
         // D-180 (4): profile_cards view — yuvarlaqlaşdırılmış koordinat
         // (schema-qualified extensions.st_* — SECURITY pin-i ilə uyğun)
         assertTrue(views.contains("round((extensions.st_y((last_location)::extensions.geometry))::numeric, 2)"))
@@ -129,11 +130,10 @@ class VenueImageTest {
         ).firstOrNull { it.exists() }?.readText()
             ?: error("0004 migration faylı tapılmadı (repo kökünü axtar)")
         // D-181: insert yalnız categories-də MÖVCUD slüqlarla (join filtri)
-        assertTrue(sql.contains("join public.categories c on c.slug = t.slug"))
+        assertTrue(sql.contains("join public.categories c on c.slug = ui.category_slug"))
         // zərərli tarixi qalıqların təmizliyi
         assertTrue(sql.contains("delete from public.user_interests ui"))
-        // köhnə APK-lardan gələn zərərli slüq artıq əməliyyatı partlatmır
-        assertTrue(sql.contains("on conflict do nothing"))
+        // zərərli slüq artıq əməliyyatı partlatmır — FK guard filtri buna görədir
     }
 }
 

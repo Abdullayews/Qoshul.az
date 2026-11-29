@@ -111,8 +111,9 @@ class SupabaseMapTest {
         val c = SupabaseSync.mapEvent(
             SyncEvent.CheckInIntent("e1", lat = null, lng = null))!!
         assertEquals("fn_check_in_event", c.fn)
-        assertNull(c.params["p_lat"])
-        assertNull(c.params["p_lng"])
+        // TƏMƏL QAYDA (2026-11-29): null açar ATILMIR — JsonNull gedir
+        assertEquals(kotlinx.serialization.json.JsonNull, c.params["p_lat"])
+        assertEquals(kotlinx.serialization.json.JsonNull, c.params["p_lng"])
     }
 
     @Test fun `review + report + block + message`() {
@@ -138,7 +139,7 @@ class SupabaseMapTest {
             ))!!
         assertEquals("fn_create_event", c.fn)
         assertEquals("2026-11-14", c.params["p_event_date"]!!.toString().trim('"'))
-        assertNull(c.params["p_price_azn"])   // pulsuz → null
+        assertEquals(kotlinx.serialization.json.JsonNull, c.params["p_price_azn"]) // pulsuz → JsonNull
         assertEquals("10", (c.params["p_capacity"] as kotlinx.serialization.json.JsonPrimitive).content)
         assertEquals("Yürüş", c.params["p_title"]!!.toString().trim('"'))
     }
@@ -185,9 +186,9 @@ class SupabaseMapTest {
         // maraqlar SLUG kimi gedir (serverdə categories.slug FK)
         val ints = c.params["p_interests"]!!.toString()
         assertTrue(ints.contains("futbol") && ints.contains("stolustu-tennis"))
-        // boş sahələr (null) ÇIXARILIR
-        assertNull(c.params["p_bio"])
-        assertNull(c.params["p_gender"])
+        // boş sahələr (null) JsonNull kimi GEDİR (tam açar dəsti — PGRST202 kökü)
+        assertEquals(kotlinx.serialization.json.JsonNull, c.params["p_bio"])
+        assertEquals(kotlinx.serialization.json.JsonNull, c.params["p_gender"])
     }
 
     @Test fun `set avatar intent — fn_set_avatar`() {
