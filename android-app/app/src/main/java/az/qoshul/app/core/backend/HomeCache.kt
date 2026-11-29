@@ -1,6 +1,5 @@
 package az.qoshul.app.core.backend
 
-import android.content.Context
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -33,11 +32,15 @@ object HomeCache {
 
     private const val FILE_NAME = "home_cache.json"
 
-    /** Test/proses-death müdafiəsi: fayl yoxdanda null (crash yox). */
+    /**
+     * Test/proses-death müdafiəsi: [QoshulApplication.instance] lateinit-dır —
+     * JVM testlərdə işlənməmişdir və ERİTMA (UninitializedPropertyAccess)
+     * verir; ona görə BÜTÜN girişlər runCatching DAXİLİNDƏDIR (səssiz no-op).
+     */
     fun save(json: String, userId: String?) {
-        val ctx: Context = az.qoshul.app.QoshulApplication.instance ?: return
         if (userId.isNullOrBlank()) return
         runCatching {
+            val ctx = az.qoshul.app.QoshulApplication.instance
             val wrapper = buildJsonObject {
                 put("user", userId)
                 put("payload", Json.parseToJsonElement(json))
@@ -49,9 +52,9 @@ object HomeCache {
 
     /** Keşlənmiş xam JSON — yalnız eyni istifadəçi üçün; yoxsa null. */
     fun load(userId: String?): String? {
-        val ctx: Context = az.qoshul.app.QoshulApplication.instance ?: return null
         if (userId.isNullOrBlank()) return null
         return runCatching {
+            val ctx = az.qoshul.app.QoshulApplication.instance
             val f = ctx.filesDir.resolve(FILE_NAME)
             if (!f.exists()) return@runCatching null
             val obj: JsonObject = Json.parseToJsonElement(f.readText()).jsonObject
@@ -62,8 +65,10 @@ object HomeCache {
 
     /** Çıxışda keş tam silinir (məxfilik: başqa hesab görməz). */
     fun clear() {
-        val ctx: Context = az.qoshul.app.QoshulApplication.instance ?: return
-        runCatching { ctx.filesDir.resolve(FILE_NAME).delete() }
+        runCatching {
+            val ctx = az.qoshul.app.QoshulApplication.instance
+            ctx.filesDir.resolve(FILE_NAME).delete()
+        }
     }
 
     /** Keşin yazılması IO thread-də (UI bloklanmır). */

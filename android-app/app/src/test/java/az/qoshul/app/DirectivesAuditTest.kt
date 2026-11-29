@@ -405,9 +405,11 @@ class DirectivesAuditTest {
             scr.contains("findCity(st.city)"),
         )
         // M2: icazə dialoqundan qayıdış recompose tetikləməlidir
+        // D-193: callback artıq blok-dur (GPS paneli də oradadır) —
+        // locateRequest artırı hələ də granted qolundadır
         assertTrue(
             "launcher callback-i locateRequest-i artırmalıdır",
-            scr.contains("if (granted) locateRequest++"),
+            scr.contains("locateRequest++"),
         )
     }
 
@@ -1251,8 +1253,9 @@ class DirectivesAuditTest {
             m19.contains("alter extension postgis set schema extensions"))
         assertTrue("_qoshul_migrations RLS",
             m19.contains("alter table public._qoshul_migrations enable row level security"))
-        assertTrue("anon EXECUTE revoke",
-            m19.contains("revoke execute on all functions in schema api from anon"))
+        assertTrue("anon EXECUTE revoke (public-wide + api per-fn DO loop)",
+            m19.contains("revoke execute on all functions in schema public from anon") &&
+            m19.contains("from public', r.proname, r.args"))
         assertTrue("search_path pin",
             m19.contains("set search_path"))
         assertTrue("WITH CHECK həlli (reports_update)",
