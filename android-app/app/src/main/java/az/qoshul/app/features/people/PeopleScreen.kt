@@ -64,16 +64,18 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import az.qoshul.app.core.backend.SupabaseBackend
+import io.github.jan.supabase.postgrest.postgrest
 import az.qoshul.app.core.engine.AppEngine
 import az.qoshul.app.core.ui.AvatarImage
 import az.qoshul.app.core.ui.EmptyState
 import az.qoshul.app.core.ui.NavState
-import az.qoshul.app.core.ui.Q
-import az.qoshul.app.core.ui.T
+import az.qoshul.app.core.theme.Q
+import az.qoshul.app.core.theme.T
 import az.qoshul.app.core.ui.PushScreenScaffold
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.booleanOrNull
@@ -311,7 +313,7 @@ private fun PeopleCard(
                         c,
                         style = T.badge,
                         modifier = Modifier
-                            .background(Q.surface, RoundedCornerShape(Q.rPill))
+                            .background(Q.card, RoundedCornerShape(Q.rPill))
                             .padding(horizontal = 10.dp, vertical = 4.dp),
                     )
                 }
@@ -323,7 +325,7 @@ private fun PeopleCard(
                 onClick = onPass,
                 modifier = Modifier
                     .weight(1f)
-                    .background(Q.surface, RoundedCornerShape(Q.rPill)),
+                    .background(Q.card, RoundedCornerShape(Q.rPill)),
             ) { Icon(Icons.Filled.Close, "Keç", tint = Q.mutedFg) }
             IconButton(
                 onClick = onLike,

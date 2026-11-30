@@ -164,7 +164,7 @@ fun ProfileScreen(
                                 .fillMaxWidth()
                                 .padding(horizontal = 20.dp)
                                 .height(150.dp)
-                                .background(Q.surface, RoundedCornerShape(Q.rLg.dp)),
+                                .background(Q.card, RoundedCornerShape(Q.rLg.dp)),
                         )
                     }
                     // D-204: avatar 1.5× (84 → 126dp) — cover-in alt
@@ -402,7 +402,7 @@ fun ProfileScreen(
     // — D-055: tədbir detal sheeti (profil kartlarından) —
     detailEvent?.let { ev ->
         EventDetailSheet(
-            engine = engine, event = ev,
+            engine = engine, nav = nav, event = ev,
             onDismiss = { detailEvent = null },
             onFinishActivity = onFinishActivity,
             onOpenChat = onOpenChat,

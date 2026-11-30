@@ -74,8 +74,6 @@ sealed interface Route {
     data object Assistant : Route
     data object Notifications : Route
     data object Match : Route
-    /** D-202: Sənə uyğun insanlar — server tərəfli (0010 people_for_you). */
-    data object People : Route
     /** D-203: şəkil editoru — seç → kəs → təsdiq → kayd et (DB). */
     data class ImageEditor(
         val kind: String, val uri: String, val eventId: String? = null,

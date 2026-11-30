@@ -388,7 +388,7 @@ fun EventsScreen(
         )
         detailEvent?.let { ev ->
             EventDetailSheet(
-                engine, ev,
+                engine, nav, ev,
                 onDismiss = { detailEvent = null },
                 onShowOnMap = { e -> detailEvent = null; focus.event(e.id) },
                 onFinishActivity = onFinishActivity,
