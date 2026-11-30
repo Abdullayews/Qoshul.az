@@ -5,6 +5,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -82,6 +83,7 @@ import az.qoshul.app.core.ui.SheetScaffold
 @Composable
 fun EventDetailSheet(
     engine: AppEngine,
+    nav: az.qoshul.app.core.ui.NavState,
     event: QoshulEvent,
     onDismiss: () -> Unit,
     onFinishActivity: (QoshulEvent) -> Unit = {},
@@ -100,9 +102,45 @@ fun EventDetailSheet(
         // D-051 fix: daxili verticalScroll silindi — SheetScaffold-ın öz scrollable
         // Column-u içində nested scroll = IllegalStateException (infinity constraints).
         Column(Modifier.padding(horizontal = 20.dp)) {
-            ShadedImage(assetKey = event.image, height = 180.dp,
-                modifier = Modifier.androidxDetailClip())
+            // D-202: istifadəçi şəkli (URL) varsa VenueImage (URL + paket
+            // fallback); yoxsa paket ikonu (ShadedImage kimi)
+            Box(Modifier.fillMaxWidth().height(180.dp).androidxDetailClip()) {
+                az.qoshul.app.core.ui.VenueImage(
+                    imageUrl = event.imageUrl.takeIf { it.isNotBlank() },
+                    assetKey = event.image,
+                    category = "",
+                    contentDescription = "Tədbir şəkli",
+                    modifier = Modifier.fillMaxHeight(),
+                )
+            }
             // D-063: şəkil→başlıq 14→16dp (vizual audit: "very little separation")
+            Spacer(Modifier.height(8.dp))
+            // D-203: tədbir şəkli yüklə (yalnız təşkilatçı — server yoxlayır,
+            // set_event_image RPC FORBIDDEN qaldırır; UI hamıya görünür)
+            val evPicker = androidx.activity.compose.rememberLauncherForActivityResult(
+                androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia(),
+            ) { uri ->
+                if (uri != null) {
+                    nav.push(az.qoshul.app.core.ui.Route.ImageEditor(
+                        "EVENT", uri.toString(), event.id))
+                }
+            }
+            androidx.compose.material3.OutlinedButton(
+                onClick = {
+                    evPicker.launch(
+                        androidx.activity.result.PickVisualMediaRequest(
+                            androidx.activity.result.contract.ActivityResultContracts
+                                .PickVisualMedia.ImageOnly,
+                        ))
+                },
+            ) {
+                androidx.compose.material3.Icon(
+                    androidx.compose.material.icons.Icons.Filled.AddPhotoAlternate,
+                    null, modifier = Modifier.size(17.dp),
+                )
+                Spacer(Modifier.width(7.dp))
+                androidx.compose.material3.Text("Tədbir şəkli yüklə")
+            }
             Spacer(Modifier.height(16.dp))
             Text(event.title, style = T.h2)
             Spacer(Modifier.height(6.dp))

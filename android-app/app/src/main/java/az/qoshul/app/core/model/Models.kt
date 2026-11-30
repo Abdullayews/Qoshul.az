@@ -14,7 +14,9 @@ data class QoshulEvent(
     val id: String,
     val title: String,
     val category: String,
-    val image: String,          // res açarı ("coffee" və s.) — ImageKey bax
+    val image: String,          // res açarı ("coffee" və s.    /** D-202: istifadəçi tədbir şəkli (storage URL; boş = paket ikonu). */
+    val imageUrl: String = "",
+) — ImageKey bax
     val city: String,
     val location: String,
     val lat: Double,

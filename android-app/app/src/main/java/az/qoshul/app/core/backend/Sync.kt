@@ -161,6 +161,12 @@ sealed interface SyncEvent {
     /** set_avatar (D-152) — profil şəkli açarı. */
     data class SetAvatarIntent(val imageKey: String) : SyncEvent
 
+    /** D-203: qalereya şəkli — add_profile_photo RPC (0010). */
+    data class AddProfilePhotoIntent(val imageUrl: String) : SyncEvent
+
+    /** D-202: tədbir şəkli — set_event_image RPC (0010). */
+    data class SetEventImageIntent(val eventId: String, val imageUrl: String) : SyncEvent
+
     /**
      * D-187: set_cover — cover (uzun şəkil) açarı. Boş string NULL
      * yazır (0016 üçvəziyyətli clearing).

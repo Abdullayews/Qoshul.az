@@ -691,6 +691,8 @@ object SupabaseReader {
                 ?: az.qoshul.app.core.data.Taxonomy.imageKeyForCategory(
                     this["category"]?.jsonPrimitive?.contentOrNull ?: "",
                 ),
+            // D-202: istifadəçi tədbir şəkli (events.image_url, 0010)
+            imageUrl = this["image_url"]?.jsonPrimitive?.contentOrNull ?: "",
             city = this["city"]?.jsonPrimitive?.content ?: "",
             location = this["location"]?.jsonPrimitive?.content ?: "",
             lat = lat, lng = lng, distance = 0.0,

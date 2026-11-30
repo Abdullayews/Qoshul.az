@@ -822,11 +822,56 @@ fun VenueMiniCard(
     }
 }
 
+/**
+ * D-204: COVER şəkli — http URL (istifadəçi yükləməsi, Storage covers)
+ * və ya paket açarı (brend). AvatarImage patterni (asinxron, keşsiz UI).
+ */
+@Composable
+fun CoverImage(
+    coverKey: String,
+    contentDescription: String?,
+    modifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifier,
+) {
+    if (coverKey.startsWith("http")) {
+        val url = coverKey
+        val bmp by androidx.compose.runtime.produceState<
+            androidx.compose.ui.graphics.ImageBitmap?>(initialValue = null, url) {
+            value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching {
+                    val conn = java.net.URL(url).openConnection()
+                    conn.connectTimeout = 5000; conn.readTimeout = 5000
+                    conn.getInputStream().use { it.readBytes() }
+                }.getOrNull()?.let { bytes ->
+                    android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                        ?.asImageBitmap()
+                }
+            }
+        }
+        if (bmp != null) {
+            Image(
+                painter = androidx.compose.ui.graphics.painter.BitmapPainter(bmp!!),
+                contentDescription = contentDescription,
+                contentScale = ContentScale.Crop,
+                modifier = modifier,
+            )
+            return
+        }
+    }
+    Image(
+        painter = imagePaint(coverKey.ifBlank { "cover_city" }),
+        contentDescription = contentDescription,
+        contentScale = ContentScale.Crop,
+        modifier = modifier,
+    )
+}
+
 /** Şəxs mini kartı (Kəşf "Sənə uyğun insanlar"). */
 @Composable
 fun PersonMiniCard(
     imageKey: String, name: String, age: Int, distanceLabel: String,
     matchPercent: Int, onClick: (() -> Unit)? = null,
+    /** D-204: serverdən real foto URL — boşdursa paket ikonu (imageKey). */
+    photoUrl: String = "",
 ) {
     val interaction = remember { MutableInteractionSource() }
     Column(
@@ -844,7 +889,13 @@ fun PersonMiniCard(
             .padding(12.dp),
     ) {
         Box {
-            Image(
+            if (photoUrl.startsWith("http")) {
+                // D-202: real istifadəçi fotosu (storage URL)
+                AvatarImage(
+                    avatarKey = photoUrl, contentDescription = null,
+                    modifier = Modifier.size(72.dp).clip(CircleShape),
+                )
+            } else Image(
                 painter = imagePaint(imageKey), contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.size(72.dp).clip(CircleShape),

@@ -876,6 +876,22 @@ class AppEngine(
         )
     }
 
+    /**
+     * D-203 (Loop 15): qalereya şəkli — editor təsdiqindən sonra KAYD ET
+     * düyməsi ilə DB-yə yazılır (add_profile_photo RPC, 0010; ≤6 şəkil).
+     */
+    fun addProfilePhoto(url: String) {
+        report(SyncEvent.AddProfilePhotoIntent(url))
+    }
+
+    /**
+     * D-202 (Loop 15): tədbir şəkli — yalnız tədbir sahibi
+     * (set_event_image RPC, 0010; events.image_url).
+     */
+    fun setEventImage(eventId: String, url: String) {
+        report(SyncEvent.SetEventImageIntent(eventId, url))
+    }
+
     /** D-112: profil şəkli seçimi — imagePaint açarı. */
     fun setAvatar(key: String) {
         avatarV = key

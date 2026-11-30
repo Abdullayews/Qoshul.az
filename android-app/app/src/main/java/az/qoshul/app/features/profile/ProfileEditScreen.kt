@@ -51,6 +51,7 @@ import az.qoshul.app.core.motion.pressable
 import az.qoshul.app.core.theme.Q
 import az.qoshul.app.core.theme.T
 import az.qoshul.app.core.ui.NavState
+import az.qoshul.app.core.ui.Route
 import az.qoshul.app.core.ui.PushScreenScaffold
 import az.qoshul.app.core.ui.QRDropDown
 import az.qoshul.app.core.ui.imagePaint
@@ -127,14 +128,23 @@ fun ProfileEditScreen(engine: AppEngine, nav: NavState) {
         androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia(),
     ) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
-        photoUploading = true; photoError = null
-        uiScope.launch {
-            az.qoshul.app.core.backend.SupabaseBackend
-                .uploadUserPhoto("avatar", uri, ctx.contentResolver)
-                .onSuccess { url -> engine.setAvatar(url); photoError = null }
-                .onFailure { t -> photoError = t.message ?: "yükləmə alınmadı" }
-            photoUploading = false
-        }
+        // D-203 (Loop 15): SEÇ → EDİTOR (kəs/zoom/rotate) → TƏSDİQ →
+        // KAYD ET (set_avatar RPC → DB). Birbaşa yükləmə YOX.
+        nav.push(Route.ImageEditor("AVATAR", uri.toString()))
+    }
+
+    // D-203: cover + qalereya seçiciləri — hər ikisi EDITOR-a ötürür
+    val coverPicker = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia(),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        nav.push(Route.ImageEditor("COVER", uri.toString()))
+    }
+    val galleryPicker = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia(),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        nav.push(Route.ImageEditor("PROFILE_PHOTO", uri.toString()))
     }
 
     PushScreenScaffold(
@@ -198,6 +208,36 @@ fun ProfileEditScreen(engine: AppEngine, nav: NavState) {
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                     )
                 }
+            }
+            Spacer(Modifier.height(10.dp))
+            // D-203: COVER seçimi — şəkil editoru ilə (set_cover → DB)
+            androidx.compose.material3.OutlinedButton(
+                onClick = {
+                    coverPicker.launch(
+                        androidx.activity.result.PickVisualMediaRequest(
+                            androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly,
+                        ))
+                },
+                enabled = !photoUploading,
+            ) {
+                Icon(Icons.Filled.AddPhotoAlternate, null, modifier = Modifier.size(17.dp))
+                Spacer(Modifier.width(7.dp))
+                Text("Cover şəkli yüklə")
+            }
+            Spacer(Modifier.height(10.dp))
+            // D-203: profil şəkil QALEREYASI (add_profile_photo → DB, ≤6)
+            androidx.compose.material3.OutlinedButton(
+                onClick = {
+                    galleryPicker.launch(
+                        androidx.activity.result.PickVisualMediaRequest(
+                            androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly,
+                        ))
+                },
+                enabled = !photoUploading,
+            ) {
+                Icon(Icons.Filled.AddPhotoAlternate, null, modifier = Modifier.size(17.dp))
+                Spacer(Modifier.width(7.dp))
+                Text("Şəkil əlavə et (≤6)")
             }
             Spacer(Modifier.height(18.dp))
             // — profil şəkli: alternativ brend avatarları (yükləmə üstündə) —

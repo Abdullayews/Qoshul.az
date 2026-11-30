@@ -143,34 +143,46 @@ fun ProfileScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                // D-187: COVER (uzun şəkil) — sahib direktivi: „userin özünün
-                // seçdiyi uzun şəkil … ətrafını yuvarlaqlaşdır“. Yumru künc
-                // (20dp) ilə göstərilir; seçim redaktə ekranındadır.
-                if (st.coverImageKey.isNotBlank()) {
-                    Image(
-                        painter = imagePaint(st.coverImageKey),
-                        contentDescription = "Profil cover şəkli",
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 20.dp)
-                            .height(132.dp)
-                            .clip(RoundedCornerShape(20.dp)),
-                    )
-                    Spacer(Modifier.height(14.dp))
+                // Loop 15 (sahib: „user cover profil yerinin arxasında
+                // olmalıdır“ + „profil şəkli 1.5 boyuna gətirilməlidir“):
+                // COVER arxa planda, avatar onun ALT kənarında ÜST-ÜSTƏ;
+                // avatar 84dp → 126dp (1.5×). Boş coverda yumşaq zemin.
+                Box(Modifier.fillMaxWidth()) {
+                    if (st.coverImageKey.isNotBlank()) {
+                        az.qoshul.app.core.ui.CoverImage(
+                            coverKey = st.coverImageKey,
+                            contentDescription = "Profil cover şəkli",
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 20.dp)
+                                .height(150.dp)
+                                .clip(RoundedCornerShape(Q.rLg.dp)),
+                        )
+                    } else {
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 20.dp)
+                                .height(150.dp)
+                                .background(Q.surface, RoundedCornerShape(Q.rLg.dp)),
+                        )
+                    }
+                    // D-204: avatar 1.5× (84 → 126dp) — cover-in alt
+                    // kənarını yarıdan örtür (63dp) — cover ARXADADIR
+                    Box(
+                        Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(bottom = 0.dp)
+                            .size(126.dp)
+                            .androidxAvatarRing(),
+                    ) {
+                        az.qoshul.app.core.ui.AvatarImage(
+                            avatarKey = st.avatar, contentDescription = st.profileName,
+                            modifier = Modifier.size(126.dp).androidxAvatarClip(),
+                        )
+                    }
                 }
-                Box(
-                    Modifier
-                        .size(84.dp)
-                        .androidxAvatarRing(),
-                ) {
-                    // D-112 + 2026-11-29 yenidənqurma: http URL → istifadəçi
-                    // şəkli (Storage avatars/{uid}); brend açarı → res
-                    az.qoshul.app.core.ui.AvatarImage(
-                        avatarKey = st.avatar, contentDescription = st.profileName,
-                        modifier = Modifier.size(84.dp).androidxAvatarClip(),
-                    )
-                }
+                Spacer(Modifier.height(12.dp))
                 Spacer(Modifier.height(12.dp))
                 // D-175 (ikinci dalğa): ad boş olanda (server fallback YOX —
                 // A.1/D-170) boş başlıq yox, „Salam!“ göstərilir. Feed-dəki

@@ -236,6 +236,13 @@ private fun ForYouView(
                 "${v.name} ${v.category} ${v.address}".lowercase().contains(search.lowercase()))
         }
     }
+    // D-202: SERVER tərəfli insan kartları (0010 people_for_you) —
+    // Feed sırası üçün ilk 10; boş/xəta → lokal fallback (crash YOX)
+    var feedPeople by remember { mutableStateOf(
+        listOf<az.qoshul.app.features.people.PeopleCardData>()) }
+    LaunchedEffect(Unit) {
+        feedPeople = az.qoshul.app.features.people.fetchPeopleForYou(10)
+    }
     val people = remember(search) {
         engine.matchCandidates.filter { p ->
             search.isEmpty() || "${p.firstName} ${p.lastName}".lowercase().contains(search.lowercase())
@@ -413,7 +420,8 @@ private fun ForYouView(
                     title = "Sənə uyğun insanlar", icon = Icons.Filled.FavoriteBorder,
                     trailing = {
                         SectionLink(text = "Hamısına bax", icon = Icons.Filled.NorthEast, onClick = {
-                            nav.push(Route.Match)
+                            // D-202: server tərəfli yeni ekran (0010 people_for_you)
+                            nav.push(Route.People)
                         })
                     },
                 )
@@ -433,10 +441,14 @@ private fun ForYouView(
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         items(people, key = { it.id }, contentType = { "person" }) { p ->
                             PersonMiniCard(
-                                imageKey = p.image, name = p.firstName, age = p.age,
+                                imageKey = p.image,
+                                // D-202: server foto URL (boş → paket ikonu)
+                                photoUrl = feedPeople.firstOrNull { it.id == p.id }?.photoUrl ?: "",
+                                name = p.firstName, age = p.age,
                                 distanceLabel = if (st.showDistance) p.distanceLabel else p.city,
                                 matchPercent = p.match,
-                                onClick = { nav.push(Route.Match) },
+                                // D-202: Sənə uyğun insanlar — yeni ekran
+                                onClick = { nav.push(Route.People) },
                             )
                         }
                     }

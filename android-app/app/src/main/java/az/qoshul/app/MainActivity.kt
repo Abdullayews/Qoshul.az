@@ -54,6 +54,9 @@ import az.qoshul.app.features.coupons.CouponsScreen
 import az.qoshul.app.features.events.CreateEventSheet
 import az.qoshul.app.features.events.FinishActivitySheet
 import az.qoshul.app.features.match.MatchScreen
+import az.qoshul.app.features.people.PeopleScreen
+import az.qoshul.app.features.media.ImageEditorScreen
+import az.qoshul.app.features.media.ImageEditorKind
 import az.qoshul.app.features.notifications.NotificationsScreen
 import az.qoshul.app.features.onboarding.OnboardingScreen
 import az.qoshul.app.features.partners.PartnersScreen
@@ -258,7 +261,7 @@ fun QoshulApp(engineOverride: AppEngine? = null) {
                     onOpenAssistantCreate = { p -> assistantProposal = p; createOpen = true },
                 )
                 // false → yalnız YENİ hesab (serverdən onboarded=false)
-                false -> OnboardingScreen(engine)
+                false -> OnboardingScreen(engine, nav)
             }
             null -> Unit // app start anı (<1 kadr) — loader YOX
         }
@@ -368,6 +371,14 @@ private fun RouteScreen(
         Route.Notifications -> NotificationsScreen(engine, nav)
         Route.Match -> MatchScreen(engine, nav,
             onOpenChat = { p -> chatFocus.friend(p.id) })
+        // D-202: Sənə uyğun insanlar — SIFIRDAN server tərəfli ekran
+        Route.People -> az.qoshul.app.features.people.PeopleScreen(
+            engine, nav, onOpenChat = { id -> chatFocus.friend(id) })
+        // D-203: şəkil editoru (kəs → təsdiq → kayd et → DB)
+        is Route.ImageEditor -> az.qoshul.app.features.media.ImageEditorScreen(
+            az.qoshul.app.features.media.ImageEditorKind.valueOf(route.kind),
+            nav, engine, route.uri, route.eventId,
+        )
         Route.Coupons -> CouponsScreen(engine, nav)
         Route.Reservations -> ReservationsScreen(engine, nav)
         Route.XpCard -> XpCardScreen(engine, nav)
