@@ -26,7 +26,7 @@ class PeopleHostileParseTest {
     }
 
     @Test
-    fun `massiv elementi obyekt deyil (skalyar/null) — skip, crash YOX`() {
+    fun `massiv elementi obyekt deyil (skalyar və ya null) — skip, crash YOX`() {
         // 22023-un kökü: skalyar element üzərində açar axtarışı partlayırdı
         val r = parse("""[1, "text", null, {"id":"u1","first_name":"A"}]""")
         assertEquals(1, r.size)
@@ -47,7 +47,7 @@ class PeopleHostileParseTest {
     }
 
     @Test
-    fun `yanlış tip (string əvəzinə obyekt/.massiv) — default, crash YOX`() {
+    fun `yanlış tip (string əvəzinə obyekt və ya massiv) — default, crash YOX`() {
         val r = parse("""[{"id":123,"first_name":{"nested":1},"age":"yox","match_percent":"90","distance_m":"yaxın","interests":"futbol"}]""")
         // id skalyar ədəddir → contentOrNull string kimi oxunmur → skip (id boş)
         assertTrue(r.isEmpty() || r[0].age == 0)

@@ -223,7 +223,7 @@ class ScreenshotTest {
         compose.setContent {
             QoshulTheme {
                 AppShell(engine = engine, nav = NavState(), onOpenCreate = {})
-                EventDetailSheet(engine, event, onDismiss = {})
+                EventDetailSheet(engine, NavState(), event, onDismiss = {})
             }
         }
         settle()
