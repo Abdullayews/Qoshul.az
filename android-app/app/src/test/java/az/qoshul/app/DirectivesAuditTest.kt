@@ -1598,7 +1598,7 @@ class DirectivesAuditTest {
     }
 
     @Test
-    fun `D204 şəkil adlandırması — URL/paket ayırımı təmiz`() {
+    fun `D204 şəkil adlandırması — URL və paket ayırımı təmiz`() {
         val ui = read("$main/core/ui/Ui.kt")
         assertTrue("PersonMiniCard photoUrl parametri (server foto)",
             ui.contains("photoUrl: String = \"\""))
