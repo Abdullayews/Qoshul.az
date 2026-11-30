@@ -536,9 +536,9 @@ private fun ChatRow(imageKey: String, title: String, subtitle: String, onClick: 
         modifier = Modifier
             .fillMaxWidth()
             .androidxChatTap(onClick)
-            // D-063: sətir padding 18→12dp — sıx, müasir söhbət siyahısı ritmi
-            // (vizual audit: "rows quite tall ~24dp+ padding — sparse")
-            .padding(vertical = 12.dp),
+            // Loop 15 (sahib: „söhbətlər yerində marginləri düzəlt“):
+            // sətirlərarası nəfəs — 12dp → 16dp (siyahı sıx görünmür)
+            .padding(vertical = 16.dp),
     ) {
         Image(
             painter = imagePaint(imageKey), contentDescription = title,
@@ -546,7 +546,7 @@ private fun ChatRow(imageKey: String, title: String, subtitle: String, onClick: 
             // D-063: 58→56dp (8dp-grid)
             modifier = Modifier.size(56.dp).androidxChatClip(),
         )
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 style = T.h3)

@@ -1518,4 +1518,92 @@ class DirectivesAuditTest {
         assertTrue("0009 qayda qeydi: note/location/level/key saxlanılır",
             m9.contains("note/location/language/level/key/status saxlanılır"))
     }
+
+    // ═══════════ D-202..D-204 (Loop 15): insanlar + media ═══════════
+
+    @Test
+    fun `D202 people_for_you migration-da mövcuddur + qrantları`() {
+        val repoRoot = repoDir().parentFile!!
+        val m = File(repoRoot, "supabase/migrations/0010_people_media.sql").readText()
+        assertTrue("people_for_you RPC", m.contains("FUNCTION public.people_for_you(p_limit integer)"))
+        assertTrue("SECURITY DEFINER", m.contains("SECURITY DEFINER"))
+        assertTrue("anon revoke", m.contains("REVOKE ALL ON FUNCTION public.people_for_you(integer) FROM PUBLIC, anon"))
+        assertTrue("authenticated grant", m.contains("GRANT EXECUTE ON FUNCTION public.people_for_you(integer) TO authenticated"))
+        assertTrue("DEFAULT arqument YOX (T2)", "DEFAULT 20" !in m)
+        assertTrue("crash-qoruması: anonim → boş siyahı", m.contains("return '[]'::jsonb"))
+        assertTrue("first_photo_url typeof qoruması", m.contains("jsonb_typeof"))
+        assertTrue("add_profile_photo RPC", m.contains("FUNCTION public.add_profile_photo(p_image_url text)"))
+        assertTrue("set_event_image RPC", m.contains("FUNCTION public.set_event_image(p_event_id text, p_image_url text)"))
+        assertTrue("events.image_url sütunu", m.contains("ADD COLUMN image_url text"))
+    }
+
+    @Test
+    fun `D202 PeopleScreen server tərəfli + müdafiəli parse`() {
+        val f = File(repoDir(), "app/src/main/java/az/qoshul/app/features/people/PeopleScreen.kt")
+        assertTrue("PeopleScreen faylı", f.exists())
+        val s = f.readText()
+        assertTrue("people_for_you RPC çağırışı", s.contains("people_for_you"))
+        assertTrue("parse null-qorumalı (contentOrNull)", s.contains("contentOrNull"))
+        assertTrue("runCatching — crash YOX", s.contains("runCatching"))
+        assertTrue("boş siyahı fallback", s.contains("emptyList()"))
+        assertTrue("swipe server avtoriteti (engine.swipe)", s.contains("engine.swipe("))
+        assertTrue("foto URL (AvatarImage)", s.contains("AvatarImage("))
+    }
+
+    @Test
+    fun `D203 şəkil editoru axını — seç → kəs → təsdiq → kayd et → DB`() {
+        val f = File(repoDir(), "app/src/main/java/az/qoshul/app/features/media/ImageEditorScreen.kt")
+        assertTrue("ImageEditorScreen faylı", f.exists())
+        val s = f.readText()
+        assertTrue("kəs çərçivəsi (aspectRatio/ratio)", s.contains("ratio"))
+        assertTrue("zoom/pan (transformable)", s.contains("transformable"))
+        assertTrue("fırlanma", s.contains("rot"))
+        assertTrue("TƏSDİQ addımı", s.contains("Təsdiqlə"))
+        assertTrue("KAYD ET addımı → DB", s.contains("Kayd et"))
+        assertTrue("set_avatar yoluna düşür (AVATAR)", s.contains("ImageEditorKind.AVATAR -> engine.setAvatar(u)"))
+        assertTrue("set_cover (COVER)", s.contains("ImageEditorKind.COVER -> engine.setCover(u)"))
+        assertTrue("add_profile_photo (PROFILE_PHOTO)", s.contains("ImageEditorKind.PROFILE_PHOTO -> engine.addProfilePhoto(u)"))
+        assertTrue("set_event_image (EVENT)", s.contains("ImageEditorKind.EVENT -> engine.setEventImage("))
+    }
+
+    @Test
+    fun `D203 hər şəkil sistemi istifadəçi seçiminə açıqdır`() {
+        val pe = read("$main/features/profile/ProfileEditScreen.kt")
+        assertTrue("avatar → editor", pe.contains("Route.ImageEditor(\"AVATAR\""))
+        assertTrue("cover → editor", pe.contains("Route.ImageEditor(\"COVER\""))
+        assertTrue("qalereya → editor", pe.contains("Route.ImageEditor(\"PROFILE_PHOTO\""))
+        val onb = read("$main/features/onboarding/OnboardingScreen.kt")
+        assertTrue("onboarding real şəkil seçimi → editor",
+            onb.contains("Route.ImageEditor(\"PROFILE_PHOTO\""))
+        val ed = read("$main/features/events/EventDetailSheet.kt")
+        assertTrue("tədbir şəkli → editor", ed.contains("Route.ImageEditor("))
+        assertTrue("tədbir şəkli EVENT rejimi", ed.contains("\"EVENT\""))
+    }
+
+    @Test
+    fun `D204 profil başlığı — cover ARXADA, avatar 1,5×`() {
+        val ps = read("$main/features/profile/ProfileScreen.kt")
+        assertTrue("avatar 126dp (84 × 1.5)", ps.contains(".size(126.dp)"))
+        assertTrue("84dp qalığı yoxdur", ".size(84.dp)" !in ps)
+        assertTrue("cover arxada (BottomCenter üst-üstə)", ps.contains("Alignment.BottomCenter"))
+        assertTrue("cover 150dp", ps.contains(".height(150.dp)"))
+        assertTrue("CoverImage URL komponenti", ps.contains("CoverImage("))
+    }
+
+    @Test
+    fun `D204 söhbət marginləri düzəldilib`() {
+        val ch = read("$main/features/chats/ChatsScreen.kt")
+        assertTrue("sətir padding 16dp (əvvəl 12dp)", ch.contains(".padding(vertical = 16.dp)"))
+        assertTrue("12dp qalığı yoxdur", ".padding(vertical = 12.dp)" !in ch)
+    }
+
+    @Test
+    fun `D204 şəkil adlandırması — URL/paket ayırımı təmiz`() {
+        val ui = read("$main/core/ui/Ui.kt")
+        assertTrue("PersonMiniCard photoUrl parametri (server foto)",
+            ui.contains("photoUrl: String = \"\""))
+        assertTrue("CoverImage komponenti (URL + paket)", ui.contains("fun CoverImage("))
+        val rd = read("$main/core/backend/SupabaseReader.kt")
+        assertTrue("events.image_url parse", rd.contains("this[\"image_url\"]"))
+    }
 }

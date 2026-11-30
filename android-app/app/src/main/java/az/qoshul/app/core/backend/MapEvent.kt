@@ -150,6 +150,11 @@ internal fun mapEventImpl(e: SyncEvent): BackendCall? = when (e) {
         "p_username" to e.username,
     )
     is SyncEvent.SetAvatarIntent -> rpcCall("set_avatar", "p_image_key" to e.imageKey)
+    is SyncEvent.AddProfilePhotoIntent ->
+        rpcCall("add_profile_photo", "p_image_url" to e.imageUrl)
+    is SyncEvent.SetEventImageIntent ->
+        rpcCall("set_event_image", "p_event_id" to e.eventId,
+                "p_image_url" to e.imageUrl)
     // D-187: cover (uzun şəkil) açarı — 0016 set_cover
     is SyncEvent.SetCoverIntent -> rpcCall("set_cover", "p_image_key" to e.imageKey)
     // D-175: „Qoşa“ cavabı serverdə qurulur (assistant_reply)

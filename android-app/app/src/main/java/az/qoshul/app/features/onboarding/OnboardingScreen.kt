@@ -87,6 +87,7 @@ import az.qoshul.app.core.motion.pressable
 import az.qoshul.app.core.theme.OpenSans
 import az.qoshul.app.core.theme.T
 import az.qoshul.app.core.ui.CommunityBanner
+import az.qoshul.app.core.ui.Route
 import az.qoshul.app.core.ui.FormFieldX
 import az.qoshul.app.core.ui.LogoMark
 import az.qoshul.app.core.ui.Wordmark
@@ -105,7 +106,7 @@ import kotlinx.coroutines.launch
  * 3) İcazələr: məkan + bildirişlər (rdd mümkün) → finishOnboarding (+50 Qoşa Coin)
  */
 @Composable
-fun OnboardingScreen(engine: AppEngine) {
+fun OnboardingScreen(engine: AppEngine, nav: az.qoshul.app.core.ui.NavState) {
     // U2.2 (UI-02): addım proses ölümündən bərpa olunur
     var step by rememberSaveable { mutableStateOf(0) }
 
@@ -331,6 +332,33 @@ private fun ProfileStep(engine: AppEngine, onNext: () -> Unit) {
         // GİZLİDİR (yarımçıq "şəkil seç" UI göstərilmir; istifadəçi brend
         // avatara düşür, real yükləmə gələndə addım qayıdır).
         if (az.qoshul.app.core.backend.BackendConfig.photoUploadEnabled) {
+            // D-203 (Loop 15): HƏQİQƏTƏN şəkil seçmə — Photo Picker →
+            // ŞƏKİL EDİTORU (kəs → təsdiq → kayd et → add_profile_photo →
+            // DB). Yalnız sayğac deyil (əvvəl photos = i idi).
+            val onbPicker = androidx.activity.compose.rememberLauncherForActivityResult(
+                androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia(),
+            ) { uri ->
+                if (uri != null) {
+                    nav.push(Route.ImageEditor("PROFILE_PHOTO", uri.toString()))
+                }
+            }
+            androidx.compose.material3.OutlinedButton(
+                onClick = {
+                    onbPicker.launch(
+                        androidx.activity.result.PickVisualMediaRequest(
+                            androidx.activity.result.contract.ActivityResultContracts
+                                .PickVisualMedia.ImageOnly,
+                        ))
+                },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                androidx.compose.material3.Icon(
+                    androidx.compose.material.icons.Icons.Filled.AddPhotoAlternate,
+                    null, modifier = Modifier.size(17.dp),
+                )
+                Spacer(Modifier.width(7.dp))
+                Text("Şəkil seç və kəs")
+            }
             FormFieldX("Şəkil ($photos/${XpRules.MAX_PHOTOS})", hint = "Azı 1 şəkil məcburidir — yüklənəndə moderasiyaya düşür") {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     (1..XpRules.MAX_PHOTOS).forEach { i ->
