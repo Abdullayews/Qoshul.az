@@ -596,3 +596,82 @@ TAM AYRI formatda username; xəritədə bizim olmayan mətnlər gizlənsin.
 (real GoTrue JWT ilə); qrup axını (yarat→mesaj→oxu→join→leave) tam test;
 pg_stat_statements: RPC-lərin özü 0.3-0.4ms (gecikmə round-trip-lərdən idi —
 fn_load_home 22→1). CI: D-193..D-198 audit testləri (74 ümumi).
+
+---
+
+## Loop 13 — 2026-11-30 (D-199, P4 metrik loopu — P0 statusu + metrikalar)
+
+**Məqsəd**: P4 metrikalarının avtomatik ölçməsi (loop_metrics.sh) + P0 statusu.
+**Qaydalar**: P0 tamamlanmayıbsa optimizasiya APARMA; uydurma rəqəm YOX;
+məkan təsdiqi olmayana push+loop-bağlama qadağası (Loop 9-da sahib tərəfindən ləğv edildi).
+
+### Ara qeyd — Loop 12→13 boşluğu (v0.72.0–v0.74.0, LOOP_LOG-a yazılmamışdı)
+
+Loop 12-dən sonra bu loopa qədər üç release baş tutub (sahibin 22023 xətası
+direktivi üzərində iş) — tarixçə git log-dan:
+
+- **v0.72.0 (81)** — TƏMƏLDƏN YENİDƏNQURMA: vahid public sxem, default-suz RPC,
+  storage live (cd0d234).
+- **v0.73.0 (82)** — qeydiyyat xətası (PGRST202) düzəlişi + username birinci
+  dərəcəli ad (e6996e9, 5c5324a, 8174bf9).
+- **v0.74.0 (83)** — 22023 „cannot extract elements from a scalar“ kök həlli
+  (fn_save_profile jsonb typeof qoruması, migration 0008 — JsonNull tam dəsti),
+  qeydiyyatın DB-dəki HƏR sahəyə genişləndirilməsi (şəhər/status/təhsil-iş,
+  dillər səviyyə ilə, hədəflər, 12 suallıq şəxsiyyət testi, üstünlüklər) +
+  personality nəticəsinin serverə yazılması + ana ekran flash qarşısı (0903fcd,
+  443d6a6, 335b341, 215f093).
+
+### P0 statusu (Master Prompt bəndləri — kod sübutları bu loopda yenidən yoxlandı)
+
+| Bənd | Status |
+|---|---|
+| GPS dəqiqliyi ≤20m + stale/mock rəddi | ✓ koddadır — `MAX_ACCURACY_M = 20f` (QoshulLocation.kt:158; locateOnce + stream + çip hamısı bu sabitdən), mock RƏDD (isMock API 31+ / isFromMockProvider fallback), stale (STALE_MS 30s gizlətmə). Real cihaz verifikasiyası sahibdən |
+| Google login düzgün hesaba düşməsi | ✓ kod + audit testləri (GoogleAuthAuditTest, AuthFlowAuditTest, TokenAuditTest); dolayı canlı sübut: sahibin real cihazda qeydiyyatdan SONRA tutduğu 22023 xətası girişin özünün işlədiyini göstərir (xəta profil-yaddaş mərhələsində idi — v0.74.0-da kökündən düzəldildi) |
+| 15 saniyə auth timeout | ✓ koddadır — `AUTH_TIMEOUT_MS = 15_000L` (AuthScreen.kt:75; withTimeout ×2) |
+| Crash düzəlişləri | CI yaşıl (build + 400 test, 0 alınmayan + APK + imza yoxlaması); runtime crash ölçümü real cihaz/emulator tələb edir → **ölçülmədi** |
+
+**Nəticə**: P0 kod-səviyyəsində TAMDIR; qalan yeganə hissə sahibin real cihaz
+təsdiqidir (xəritədə məkan dotu + Google hesabın doğruluğu). P4 optimizasiya bu
+loopda APARILMADI — yalnız ölçmə + qeyd (qaydaya uyğun).
+
+### Metrikalar (avtomatik — loop_metrics.sh --print, aşağıdakı qeyd)
+
+- APK v0.74.0: **32,128,878 bayt (30.6 MB)** — v0.73.0-la ± 0 KB;
+  Loop 8 baseline-ı v0.66.0-a (32,079,726) görə **± +48 KB (+0.15%)**
+- v0.72.0 / v0.73.0 / v0.74.0 APK ölçüləri bayt-bayt EYNİ (32,128,878) —
+  SHA256-lar FƏRQLİDİR (9bab9e7f… ≠ 66a1f15f… ≠ af4bbebf…) → üç fərqli build;
+  eyni sıxılmış cəm ölçü təsadüfdür (Loop 8-də təhlil olunan fenomenin təkrarı)
+- CI main 215f093: **success**
+- Testlər (CI artifact, real run): **387 keçən / 0 alınmayan / 13 ötürülməz —
+  400 ümumi** (39 JUnit fayl; @Test grep: 400) — Loop 8: 372 → **+28 real run**,
+  alınmayan hələ 0
+- Android lint: ölçülmədi (səbəb: CI-də Android lint job yoxdur; bu mühitdə
+  Android SDK/Gradle keşi yoxdur — assembleDebug/lintDebug mümkün deyil)
+- SQL lint: OK — **0 xəbərdarlıq** (8 fayl, 35 cədvəl, 63 funksiya —
+  v0.72 yenidənqurmasından sonra konsolidasiya: Loop 8-də 18 fayl / 32 cədvəl /
+  69 funksiya idi)
+- Rust clippy: **0 xəbərdarlıq** (CI `-D warnings`, 215f093 yaşıl)
+- Soyuq başlanğıc / login vaxtı: ölçülmədi — real cihaz tələb olunur
+
+### Qaydaların icrası (Master Prompt)
+
+- **Optimizasiya APARILMADI** (P4 ölçmə loopu; P0-nın real-cihaz təsdiqi sahibdən qalır).
+- **2 loop irəliləyişsizlik dayandırma qaydası: TƏTBİQ EDİLMİR** — Loop 12→13
+  arasında irəliləyiş var (400 test vs 372; 22023 + tam qeydiyyat düzəlişi v0.74.0-da).
+- **Uydurma rəqəm YOX**: APK ölçüsü + SHA256 GitHub release asset API-dən;
+  test sayları CI artifact JUnit XML-dən (REAL run); SQL lint lint_sql.py çıxışı;
+  ölçülə bilməyənlər „ölçülmədi (səbəb)“ yazıldı.
+- **Push**: sahibin Loop 9 direktivi ilə əvvəlki push qadağası LƏĞVDİR — bu loop
+  yalnız docs commit push edir; kod dəyişikliyi YOXDUR → release/version bump
+  YOX (v0.74.0 (83) qalır).
+
+### Avtomatik ölçmə bloku (loop_metrics.sh çıxışı — dəyişdirilmədən)
+
+### Metrik qeydi — 2026-11-30 05:04 (avtomatik)
+
+- Release: v0.74.0 · APK 32128878 bayt (30.6 MB) · əvvəlki v0.73.0 (30.6 MB) → ± +0 KB
+- CI (main, 215f093): success
+- Testlər (CI artifact, real run): 387 keçən / 0 alınmayan / 13 ötürülməz — 400 ümumi (39 JUnit fayl; @Test grep sayı: 400)
+- Android lint: ölçülmədi (səbəb: CI-də Android lint job yoxdur; lokal Gradle keşi boşdur — assembleDebug/lintDebug bu mühitdə mümkün deyil) · SQL lint: OK — 0 xəbərdarlıq (8 fayl, 35 cədvəl, 63 funksiya) · Rust clippy: 0 xəbərdarlıq (CI-də -D warnings — 215f093 yaşılırsa təsdiq)
+- Soyuq başlanğıc / login vaxtı: ölçülmədi — real cihaz tələb olunur
+
