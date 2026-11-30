@@ -1501,7 +1501,8 @@ class DirectivesAuditTest {
         assertTrue("JWT role claim qalır (service_role yoxlaması)",
             m9.contains("request.jwt.claims"))
         // (5) view: app_role
-        assertTrue("profile_cards view-da app_role", Regex("(?m)^\\s+app_role,").containsMatchIn(m9))
+        assertTrue("profile_cards view-da app_role",
+            m9.contains("ALTER VIEW public.profile_cards RENAME COLUMN role TO app_role;"))
         // (6) is_staff: app_role oxuyur
         assertTrue("is_staff p.app_role oxuyur", m9.contains("p.app_role"))
         // (7) qalan borderline sözlər saxlanılır (PG non-reserved — sənədləşib)

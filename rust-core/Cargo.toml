@@ -14,3 +14,12 @@ skrifa = "=0.49.0"
 geo = "=0.33.1"
 jni = "=0.22.4"
 proptest = "=1.12.0"
+
+# D-201 (APK ölçüsü, Loop 14): release .so (libqoshul_jni) daha balaca —
+# thin LTO + tək codegen vahidi + simvol cərgəsi (strip). opt-level dəyişmir
+# (3 — xəritə/hesablama isti yolu qorunur); panic=abort YOX (JNI sərhədində
+# unwind semantikası saxlanılır).
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = "symbols"

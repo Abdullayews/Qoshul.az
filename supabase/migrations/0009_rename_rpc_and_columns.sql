@@ -3060,36 +3060,11 @@ REVOKE ALL ON FUNCTION public.fn_use_reservation(text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.fn_use_reservation(text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.fn_use_reservation(text) TO service_role;
 
--- ── 6. profile_cards VIEW: role → app_role (0007 tərifi əsasında) ──
-CREATE OR REPLACE VIEW public.profile_cards WITH (security_invoker='true') AS
- SELECT id,
-    coalesce(username, '') as username,
-    first_name,
-    last_name,
-    city,
-    status,
-    university,
-    work_field,
-    languages,
-    goals,
-    personality,
-    availability,
-    group_size,
-    budget,
-    photo_count,
-    map_visibility,
-    show_distance,
-    xp,
-    app_role,
-    onboarded,
-    created_at,
-    cover_image_key,
-    CASE
-        WHEN ((map_visibility = 'OFF'::text) OR (last_location IS NULL)) THEN NULL::numeric
-        ELSE round((extensions.st_y((last_location)::extensions.geometry))::numeric, 2)
-    END AS map_lat,
-    CASE
-        WHEN ((map_visibility = 'OFF'::text) OR (last_location IS NULL)) THEN NULL::numeric
-        ELSE round((extensions.st_x((last_location)::extensions.geometry))::numeric, 2)
-    END AS map_lng
-   FROM public.profiles p;
+-- ── 6. profile_cards VIEW: role → app_role ───────────────────────
+-- Cədvəl sütunu (1-ci bölmə) rename olanda view-un SORĞUSU avtomatik
+-- app_role-ə keçir, amma OUTPUT sütun adı "role" qalır. OUTPUT adını
+-- yalnız ALTER VIEW ... RENAME COLUMN dəyişir (CREATE OR REPLACE yox).
+DO $$
+BEGIN
+  ALTER VIEW public.profile_cards RENAME COLUMN role TO app_role;
+EXCEPTION WHEN undefined_column THEN NULL; END $$;
