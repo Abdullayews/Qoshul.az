@@ -127,7 +127,7 @@ fun OnboardingScreen(engine: AppEngine, nav: az.qoshul.app.core.ui.NavState) {
     ) { s ->
         when (s) {
             0 -> WelcomeStep(onNext = { step = 1 })
-            1 -> ProfileStep(engine, nav,engine, onNext = { step = 2 })
+            1 -> ProfileStep(engine, nav, onNext = { step = 2 })
             2 -> InterestsStep(engine, onNext = { step = 3 })
             // 0009 (sahib direktivi: „databasedə olan hər field proqramda
             // istifadə olunmalıdır, qeydiyyat hissəsini genişləndir“):
@@ -248,7 +248,7 @@ private fun Modifier.androidxStatusPadding(): Modifier = this.statusBarsPadding(
 // ───────────────────────── Addım 1: profil ─────────────────────────
 
 @Composable
-private fun ProfileStep(engine: AppEngine, onNext: () -> Unit) {
+private fun ProfileStep(engine: AppEngine, nav: az.qoshul.app.core.ui.NavState, onNext: () -> Unit) {
     // U2.2 (UI-02): forma sahələri saveable (LocalDate — Serializable)
     // D-167: initial ad PROFİLDƏN — Google girişində 0008 triggeri adı
     // profiles.first_name-ə yazır; ad artıq məlum olanda təkrar
@@ -353,7 +353,7 @@ private fun ProfileStep(engine: AppEngine, onNext: () -> Unit) {
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 androidx.compose.material3.Icon(
-                    androidx.compose.material.icons.Icons.Filled.AddPhotoAlternate,
+                    Icons.Filled.AddPhotoAlternate,
                     null, modifier = Modifier.size(17.dp),
                 )
                 Spacer(Modifier.width(7.dp))
