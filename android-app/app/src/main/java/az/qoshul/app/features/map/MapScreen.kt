@@ -191,7 +191,7 @@ fun MapScreen(engine: AppEngine, nav: NavState, focus: MapFocusState) {
     // P0.1 (D-182): (1) lokasiya XİDMƏTLƏRİ söndürüülübsə istifadəçi
     // ayarlara yönlənir (gpsOff chip); (2) axtarış gedişatı UI-da görünür
     // ("Dəqiq mövqe axtarılır…" — locating=true ikən); (3) locateOnce
-    // artıq yalnız təsdiqlənmiş fix (mock rədd + ≤20m + 10s təzə) qaytarır.
+    // artıq yalnız təsdiqlənmiş fix (mock rədd + <=20m + 10s təzə) qaytarır.
     var gpsOff by remember { mutableStateOf(false) }
     LaunchedEffect(locateRequest) {
         if (myRealLat == null && QoshulLocation.hasPermission(locCtx)) {
@@ -216,7 +216,7 @@ fun MapScreen(engine: AppEngine, nav: NavState, focus: MapFocusState) {
     }
 
     // G.1 (D-170, Snapchat məntiqi): DAVAMLI lokasiya axını — dəqiqlik
-    // filtri (≤20m, D-189), hərəkət yumşaltması (≥15m), throttle (4s). Hər
+    // filtri (<=20m, D-189), hərəkət yumşaltması (≥15m), throttle (4s). Hər
     // qəbul edilən fix: (1) xəritə dotu yenilənir + dəqiqlik/bearing
     // state-i; (2) LocationUpdateIntent → update_location (serverdə
     // yaxınlıq sorğuları üçün). Mock fix-lər axında RƏDD olunur (G.4).

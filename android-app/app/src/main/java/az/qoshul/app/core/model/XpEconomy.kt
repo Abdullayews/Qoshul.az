@@ -69,7 +69,7 @@ class VenueXpAccount(
     /**
      * Xərcləmə — B6 düzəlişi (M0, 2026-11-07): mənfi balans MÜMKÜN DEYİL.
      * İstifadəçi qərarı: "kupon XP-si yalnız hesabda var olan qədəri istifadə
-     * oluna bilər" → amount ≤ 0 və ya amount > balans olduqda FALSE qayıdır
+     * oluna bilər" → amount <= 0 və ya amount > balans olduqda FALSE qayıdır
      * və ledger-ə HEÇ NƏ yazılmır (atomiklik: ya tam, ya heç).
      * A2: `at` məcburidir (vahid clock).
      */
@@ -166,9 +166,9 @@ data class ActivityXpResult(
 enum class SpendError {
     /** Obyektin XP hesabı tapılmadı (keçmiş "hesap"/"hesab"). */
     NO_ACCOUNT,
-    /** Məbləğ və ya XP ≤ 0 (keçmiş "hesab"). */
+    /** Məbləğ və ya XP <= 0 (keçmiş "hesab"). */
     INVALID_INPUT,
-    /** xp_config pozuntusu: xpPerAzn ≤ 0 (keçmiş "hesab"). */
+    /** xp_config pozuntusu: xpPerAzn <= 0 (keçmiş "hesab"). */
     BAD_CONFIG,
     /** Hesabda kifayət qədər XP yoxdur (keçmiş "balans") —
      *  istifadəçi qərarı (2026-11-07): yalnız hesabda VAR OLAN qədər XP

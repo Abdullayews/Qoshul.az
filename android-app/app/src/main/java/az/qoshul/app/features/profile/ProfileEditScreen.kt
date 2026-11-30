@@ -79,8 +79,8 @@ import az.qoshul.app.features.auth.QoshulTextField
  *    („English (Orta)“) — bir sahə, iki mənalı;
  *  - QRUP ÖLÇÜSÜ — Taxonomy.groupSizes + „Heç nə“ (DB NULL-a qayıdış
  *    yolu — allowEmpty; server tərəfdə p_group_size=NULL keçir);
- *  - BÜDCƏ — hazırkı siyahı + „Fərq etmir“ + „Öz aralığım“ (min≤max
- *    AZN; validasiya: min≤max, hər ikisi ≥0; boş min = yalnız max);
+ *  - BÜDCƏ — hazırkı siyahı + „Fərq etmir“ + „Öz aralığım“ (min<=max
+ *    AZN; validasiya: min<=max, hər ikisi ≥0; boş min = yalnız max);
  *  - SƏVİYYƏ — ana dil səviyyəsi seçimi (languageLevels) — profilin
  *    „səviyyə“ göstəricisi.
  *
@@ -225,7 +225,7 @@ fun ProfileEditScreen(engine: AppEngine, nav: NavState) {
                 Text("Cover şəkli yüklə")
             }
             Spacer(Modifier.height(10.dp))
-            // D-203: profil şəkil QALEREYASI (add_profile_photo → DB, ≤6)
+            // D-203: profil şəkil QALEREYASI (add_profile_photo → DB, 6-dək)
             androidx.compose.material3.OutlinedButton(
                 onClick = {
                     galleryPicker.launch(
@@ -237,7 +237,7 @@ fun ProfileEditScreen(engine: AppEngine, nav: NavState) {
             ) {
                 Icon(Icons.Filled.AddPhotoAlternate, null, modifier = Modifier.size(17.dp))
                 Spacer(Modifier.width(7.dp))
-                Text("Şəkil əlavə et (≤6)")
+                Text("Şəkil əlavə et (maks 6)")
             }
             Spacer(Modifier.height(18.dp))
             // — profil şəkli: alternativ brend avatarları (yükləmə üstündə) —

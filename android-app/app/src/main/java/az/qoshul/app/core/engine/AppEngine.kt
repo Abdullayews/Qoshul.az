@@ -878,7 +878,7 @@ class AppEngine(
 
     /**
      * D-203 (Loop 15): qalereya şəkli — editor təsdiqindən sonra KAYD ET
-     * düyməsi ilə DB-yə yazılır (add_profile_photo RPC, 0010; ≤6 şəkil).
+     * düyməsi ilə DB-yə yazılır (add_profile_photo RPC, 0010; 6-dək şəkil).
      */
     fun addProfilePhoto(url: String) {
         report(SyncEvent.AddProfilePhotoIntent(url))
@@ -993,7 +993,7 @@ class AppEngine(
 
     /**
      * G.1 (D-170): davamlı lokasiya axınından gələn real fix → server.
-     * Throttle/dəqiqlik filtri QoshulLocation-da (≤20m D-189, ≥15m hərəkət,
+     * Throttle/dəqiqlik filtri QoshulLocation-da (<=20m D-189, ≥15m hərəkət,
      * 4s interval) — bura yalnız TƏMİZ fix-lər çatır.
      */
     fun reportLocation(lat: Double, lng: Double) {
