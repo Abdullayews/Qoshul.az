@@ -122,11 +122,12 @@ begin
           from (select category_slug from public.user_interests
                  where profile_id = rec.id order by category_slug limit 6) t), '[]'::jsonb),
       'common_interests', coalesce((
-        select coalesce(jsonb_agg(slug), '[]'::jsonb)
-          from (select unnest(my_interests) as slug
-                 where slug in (select category_slug from public.user_interests
-                                where profile_id = rec.id)
-                 limit 3) c), '[]'::jsonb),
+        select coalesce(jsonb_agg(c.slug), '[]'::jsonb) from (
+          select t.slug from (select unnest(my_interests) as slug) t
+           where t.slug in (select category_slug from public.user_interests
+                            where profile_id = rec.id)
+           limit 3
+        ) c), '[]'::jsonb),
       'distance_m', case when rec.show_distance then dist_m else null end,
       'match_percent', score
     );
@@ -148,9 +149,10 @@ RETURNS text
   select case
     when jsonb_typeof(coalesce(p_urls, '[]'::jsonb)) <> 'array' then null
     else coalesce((
-      select min(v)#>>'{}'
+      select v#>>'{}'
         from jsonb_array_elements(p_urls) v
        where jsonb_typeof(v) = 'string' and v#>>'{}' like 'http%'
+       limit 1
     ), null)
   end
 $$;
