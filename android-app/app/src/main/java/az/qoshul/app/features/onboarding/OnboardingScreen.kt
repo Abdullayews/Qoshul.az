@@ -127,7 +127,7 @@ fun OnboardingScreen(engine: AppEngine, nav: az.qoshul.app.core.ui.NavState) {
     ) { s ->
         when (s) {
             0 -> WelcomeStep(onNext = { step = 1 })
-            1 -> ProfileStep(engine, onNext = { step = 2 })
+            1 -> ProfileStep(engine, nav,engine, onNext = { step = 2 })
             2 -> InterestsStep(engine, onNext = { step = 3 })
             // 0009 (sahib direktivi: „databasedə olan hər field proqramda
             // istifadə olunmalıdır, qeydiyyat hissəsini genişləndir“):
