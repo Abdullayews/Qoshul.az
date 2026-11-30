@@ -68,7 +68,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import az.qoshul.app.core.backend.SupabaseBackend
 import az.qoshul.app.core.engine.AppEngine
 import az.qoshul.app.core.ui.NavState
@@ -208,7 +207,7 @@ fun ImageEditorScreen(
             if (saved) {
                 // ── KAYD OLUNDU: DB-dədir, profildə göstərilir ──
                 Spacer(Modifier.height(40.dp))
-                Text("✓", fontSize = 44.sp, color = Q.primaryText)
+                Text("Kayd olundu", style = T.titleSm.copy(color = Q.primaryText))
                 Spacer(Modifier.height(10.dp))
                 Text("Kayd edildi və profildə göstərilir", style = T.titleSm)
                 Spacer(Modifier.height(22.dp))

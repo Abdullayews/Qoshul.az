@@ -64,7 +64,7 @@ object QoshulLocation {
      * qəbul olunur — `elapsedRealtimeNanos` 10 s-dən köhnə fix RƏDD
      * edilir (tələb: "köhnə fix-lər rədd edilir"). Dəqiqlik filtri
      * [MAX_ACCURACY_M] stream qapısı ilə eynidir — locateOnce da artıq
-     * yalnız "təsdiqlənmiş" (≤ hədd) fix qaytarır; kobud fix gələrsə
+     * yalnız "təsdiqlənmiş" (<= hədd) fix qaytarır; kobud fix gələrsə
      * canlı gözləmə mərhələsinə keçir.
      */
     suspend fun locateOnce(context: Context): LocateResult {
@@ -73,7 +73,7 @@ object QoshulLocation {
             ?: return LocateResult.Unavailable
 
         // 1) last-known (anı, enerji sərfi sıfır) — P0.1: mock + köhnəlik
-        //    (10 s) + dəqiqlik (≤ MAX_ACCURACY_M) filtri ilə
+        //    (10 s) + dəqiqlik (<= MAX_ACCURACY_M) filtri ilə
         for (provider in listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.PASSIVE_PROVIDER)) {
             val last = try {
                 lm.getLastKnownLocation(provider)
@@ -134,7 +134,7 @@ object QoshulLocation {
 
     /**
      * G.1 (D-170, Snapchat məntiqi): DAVAMLI lokasiya axını — dəqiqlik
-     * filtri (yalnız accuracy ≤ [MAX_ACCURACY_M] fix-lər), hərəkət
+     * filtri (yalnız accuracy <= [MAX_ACCURACY_M] fix-lər), hərəkət
      * yumşaltması (əvvəlki göndərilən nöqtədən ≥ [MIN_MOVE_M] uzaq)
      * və throttle ([MIN_INTERVAL_MS]-dən tez olmayan) ilə.
      *
@@ -153,7 +153,7 @@ object QoshulLocation {
         val atMs: Long,
     )
 
-    /** Dəqiqlik qapısı: bundan kobud fix-lər süzülür (master prompt P0: ≤20m;
+    /** Dəqiqlik qapısı: bundan kobud fix-lər süzülür (master prompt P0: <=20m;
      *  PHASE0 H5 — 50m liberal idi, D-189-da 20m-ə daraldıldı). */
     const val MAX_ACCURACY_M = 20f
 

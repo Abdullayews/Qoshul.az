@@ -557,7 +557,7 @@ private fun PermissionsStep(engine: AppEngine) {
     // icazələri al“): SAXTA keçidlər (kartı basanda lokal boolean true edirdi,
     // heç bir sistem dialoqu açılmırdı) → REAL runtime sorğuları.
     // API-uyğun icazə: şəkil = READ_MEDIA_IMAGES (33+) / saxlama =
-    // READ_EXTERNAL_STORAGE (≤32); bildiriş yalnız API 33+ runtime-dır.
+    // READ_EXTERNAL_STORAGE (<=32); bildiriş yalnız API 33+ runtime-dır.
     val ctx = androidx.compose.ui.platform.LocalContext.current
     fun isGranted(p: String) =
         androidx.core.content.ContextCompat.checkSelfPermission(ctx, p) ==
