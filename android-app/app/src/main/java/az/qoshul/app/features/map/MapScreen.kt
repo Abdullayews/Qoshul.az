@@ -218,11 +218,11 @@ fun MapScreen(engine: AppEngine, nav: NavState, focus: MapFocusState) {
     // G.1 (D-170, Snapchat məntiqi): DAVAMLI lokasiya axını — dəqiqlik
     // filtri (≤20m, D-189), hərəkət yumşaltması (≥15m), throttle (4s). Hər
     // qəbul edilən fix: (1) xəritə dotu yenilənir + dəqiqlik/bearing
-    // state-i; (2) LocationUpdateIntent → fn_update_location (serverdə
+    // state-i; (2) LocationUpdateIntent → update_location (serverdə
     // yaxınlıq sorğuları üçün). Mock fix-lər axında RƏDD olunur (G.4).
     // D-193: İLK DƏQİQ fix gələn kimi kamera avtomatik istifadəçiyə uçur
     // (followMe) — mərkəz düyməsi gözlənilmir (sahib direktivi). DB yazması
-    // (fn_update_location) MainActivity-də APP-WIDE aparılır.
+    // (update_location) MainActivity-də APP-WIDE aparılır.
     var autoFlew by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         if (QoshulLocation.hasPermission(locCtx)) {

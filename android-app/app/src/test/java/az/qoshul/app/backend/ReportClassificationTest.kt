@@ -59,7 +59,7 @@ class ReportClassificationTest {
         val xpAfterJoin = e.state.value.xp
         assertTrue(xpAfterJoin >= xpBefore)
         // RPC xətası → rollback
-        e.reportFailure("sync:fn_join_event", IllegalStateException("HTTP 500"))
+        e.reportFailure("sync:join_event", IllegalStateException("HTTP 500"))
         assertTrue(e.state.value.xp < xpAfterJoin || e.state.value.xp == xpBefore)
         assertTrue(e.state.value.syncError.isNotEmpty())
     }

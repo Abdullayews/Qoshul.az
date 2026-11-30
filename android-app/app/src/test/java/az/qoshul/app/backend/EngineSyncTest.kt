@@ -139,7 +139,7 @@ class EngineSyncTest {
         assertTrue(res != null)
         // F2 (audit 2026-11-14): məbləğ artıq klientdən getmir — intent
         // yalnız event ID + taq edilənləri daşıyır; məbləği serverdə
-        // fn_finish_activity sabitləyir (50/25, XpRules pariteti).
+        // finish_activity sabitləyir (50/25, XpRules pariteti).
         assertTrue(
             rec.events.any {
                 it is SyncEvent.GrantVenueXpIntent &&

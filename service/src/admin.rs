@@ -191,7 +191,7 @@ pub async fn moderate_review(
     match st
         .db
         .rpc(
-            "fn_moderate_review",
+            "moderate_review",
             json!({ "p_review_id": id, "p_approve": approve }),
         )
         .await

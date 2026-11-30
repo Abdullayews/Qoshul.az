@@ -170,13 +170,13 @@ pub async fn run_reminders(
             continue; // başqa tur artıq göndərib — bu İDEMPOTENTLİYİN sübutudur
         }
         sent += 1;
-        // F5 düzəlişi: köhnə kod fn_set_notif_pref çağırırdı — yəni
+        // F5 düzəlişi: köhnə kod set_notif_pref çağırırdı — yəni
         // İSTİFADƏÇİNİN BİLDİRİŞ TƏRCİHİNİ yandırırdı, notification YAZMIRDI.
-        // Əvəzinə service-only fn_push_notification (tərcih + sükut saatı
+        // Əvəzinə service-only push_notification (tərcih + sükut saatı
         // SQL tərəfində; qaytarır: push göndərilsinmi).
         let push_ok = db
             .rpc(
-                "fn_push_notification",
+                "push_notification",
                 json!({
                     "p_profile_id": action.profile_id,
                     "p_type": action.kind.notif_type(),
@@ -210,8 +210,8 @@ pub async fn run_reminders(
 }
 
 /// Moderasiya jobu: köhnə OPEN report-lar DISMISSED; >7 günlük PENDING
-/// review-lər avtomatik APPROVE (fn_moderate_review → XP + həftəlik cap SQL-də);
-/// vaxtı bitmiş ACTIVE kuponlar EXPIRED (F9 — fn_expire_coupons əvvəl heç
+/// review-lər avtomatik APPROVE (moderate_review → XP + həftəlik cap SQL-də);
+/// vaxtı bitmiş ACTIVE kuponlar EXPIRED (F9 — expire_coupons əvvəl heç
 /// kim tərəfindən çağırılmırdı).
 pub async fn run_moderation(db: &dyn SupabaseRest) -> Result<(usize, usize, usize), String> {
     // 1) report-lar
@@ -262,7 +262,7 @@ pub async fn run_moderation(db: &dyn SupabaseRest) -> Result<(usize, usize, usiz
         let id = r.get("id").and_then(Value::as_str).unwrap_or_default();
         let res = db
             .rpc(
-                "fn_moderate_review",
+                "moderate_review",
                 json!({ "p_review_id": id, "p_approve": true }),
             )
             .await;
@@ -270,10 +270,10 @@ pub async fn run_moderation(db: &dyn SupabaseRest) -> Result<(usize, usize, usiz
             approved += 1;
         }
     }
-    // 3) F9: kupon köhnəlmə işi — fn_expire_coupons idempotentdir
+    // 3) F9: kupon köhnəlmə işi — expire_coupons idempotentdir
     //    (yalnız ACTIVE + vaxtı keçmiş sətirlər UPDATE olunur).
     let expired = db
-        .rpc("fn_expire_coupons", json!({}))
+        .rpc("expire_coupons", json!({}))
         .await
         .ok()
         .and_then(|v| v.as_i64())

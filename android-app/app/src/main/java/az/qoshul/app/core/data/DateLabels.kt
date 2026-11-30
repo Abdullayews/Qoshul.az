@@ -48,7 +48,7 @@ fun dateLabelFor(epochDay: Long, today: LocalDate): String =
 
 /**
  * M1 (D-078): tərs çevirmə — etiket ("Bu gün"/"Sabah"/"Noy 14") → ISO tarix.
- * Supabase güzgüsü üçün (fn_create_reservation real date istəyir).
+ * Supabase güzgüsü üçün (create_reservation real date istəyir).
  * Naməlum formatda null (Safety blok-ləğvi YOXDUR — çağıran null-gözələyir).
  */
 fun dateLabelToIso(label: String, today: LocalDate): String? {

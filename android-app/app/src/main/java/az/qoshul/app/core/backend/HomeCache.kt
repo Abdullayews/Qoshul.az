@@ -13,7 +13,7 @@ import kotlinx.serialization.json.put
 /**
  * D-193 (sahib direktivi: „localda hesab datasının lazım olan hissəsini
  * cache et, proqramdan çıxıb yenidən girdikdə o cache ilə açılsın“):
- * fn_load_home cavabının XAM JSON-u diskdə saxlanılır.
+ * load_home cavabının XAM JSON-u diskdə saxlanılır.
  *
  * AXIN:
  *  1. Uğurlu refresh → [save] (xam cavab + istifadəçi ID-si);

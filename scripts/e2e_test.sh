@@ -3,7 +3,7 @@
 # e2e_test.sh — D-167 canlı uçuş yoxlaması (serverdən, loopback)
 #
 # Axın: signup → profil trigger yoxlaması → events siyahısı (authenticated)
-#       → fn_create_event → fn_join_event → iştirakçı sayı → RLS (anon)
+#       → create_event → join_event → iştirakçı sayı → RLS (anon)
 # İstifadə: bash e2e_test.sh   (db konteyneri + .env lazımdır)
 # ═══════════════════════════════════════════════════════════════════════
 set -euo pipefail
@@ -42,8 +42,8 @@ echo "══ 3. EVENTS SIYAHISI (authenticated, boş olmalı — heç kim yaratm
 EV=$(curl -s -m 15 "$API/rest/v1/events?select=id,title" -H "apikey: $ANON" -H "Authorization: Bearer $TOKEN")
 echo "   cavab: $EV"
 
-echo "══ 4. EVENT YARAT (fn_create_event RPC)"
-CREATE=$(curl -s -m 15 -X POST "$API/rest/v1/rpc/fn_create_event" \
+echo "══ 4. EVENT YARAT (create_event RPC)"
+CREATE=$(curl -s -m 15 -X POST "$API/rest/v1/rpc/create_event" \
   -H "apikey: $ANON" -H "Authorization: Bearer $TOKEN" -H "$J" \
   -d '{"p_title":"E2E Test Tədbiri","p_category":"qehve","p_city":"Bakı",
        "p_location":"Test kafе","p_event_date":"2026-12-20","p_event_time":"18:00",
@@ -52,15 +52,15 @@ EVENT_ID=$(echo "$CREATE" | tr -d '"')
 echo "   event id: $EVENT_ID"
 [ ${#EVENT_ID} -ge 10 ] || { echo "   ✗ CREATE FAIL: $CREATE"; exit 1; }
 
-echo "══ 5. JOIN (fn_join_event RPC)"
-JOIN=$(curl -s -m 15 -X POST "$API/rest/v1/rpc/fn_join_event" \
+echo "══ 5. JOIN (join_event RPC)"
+JOIN=$(curl -s -m 15 -X POST "$API/rest/v1/rpc/join_event" \
   -H "apikey: $ANON" -H "Authorization: Bearer $TOKEN" -H "$J" \
   -d "{\"p_event_id\":\"$EVENT_ID\"}")
 echo "   join: $JOIN"
 echo "$JOIN" | grep -q '"ok":true' || { echo "   ✗ JOIN FAIL"; exit 1; }
 
 echo "══ 6. İKRAİ QOŞULMA (ALREADY_JOINED olmalı)"
-JOIN2=$(curl -s -m 15 -X POST "$API/rest/v1/rpc/fn_join_event" \
+JOIN2=$(curl -s -m 15 -X POST "$API/rest/v1/rpc/join_event" \
   -H "apikey: $ANON" -H "Authorization: Bearer $TOKEN" -H "$J" \
   -d "{\"p_event_id\":\"$EVENT_ID\"}")
 echo "   ikinci join: $JOIN2"

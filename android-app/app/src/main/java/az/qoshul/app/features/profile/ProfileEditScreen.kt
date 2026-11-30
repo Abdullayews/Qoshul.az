@@ -471,13 +471,13 @@ fun ProfileEditScreen(engine: AppEngine, nav: NavState) {
             Button(
                 onClick = {
                     engine.setProfileFullName(first.trim(), last.trim())
-                    // D-196: username serverə yazılır (fn_save_profile
+                    // D-196: username serverə yazılır (save_profile
                     // p_username; unikal yoxlaması serverdə — USERNAME_MESGUL)
                     if (username.isNotBlank() && usernameValid) {
                         engine.setUsername(username.trim())
                     }
                     engine.setAvatar(avatar)
-                    // D-187: cover seçimi serverə yazılır (fn_set_cover)
+                    // D-187: cover seçimi serverə yazılır (set_cover)
                     engine.setCover(cover)
                     // D-184: qrup ölçüsü — „Heç nə“ → DB NULL (boş string
                     // p_group_size=null kimi ötürülür — server coalesce

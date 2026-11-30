@@ -17,12 +17,12 @@ Authorization: Bearer $TOKEN"
 sleep 1
 
 echo "══ CREATE EVENT"
-EID=$(curl -s -m 15 -X POST "$API/rest/v1/rpc/fn_create_event" -H "apikey: $ANON" -H "Authorization: Bearer $TOKEN" -H "$J" \
+EID=$(curl -s -m 15 -X POST "$API/rest/v1/rpc/create_event" -H "apikey: $ANON" -H "Authorization: Bearer $TOKEN" -H "$J" \
   -d '{"p_title":"LS Test","p_category":"qehve","p_city":"Bakı","p_location":"X","p_event_date":"2026-12-25","p_event_time":"18:00","p_capacity":4,"p_description":"t"}' | tr -d '"')
 echo "   event: $EID"
 
 echo "══ SAVE (toggle → true)"
-S1=$(curl -s -m 15 -X POST "$API/rest/v1/rpc/fn_save_event" -H "apikey: $ANON" -H "Authorization: Bearer $TOKEN" -H "$J" -d "{\"p_event_id\":\"$EID\"}")
+S1=$(curl -s -m 15 -X POST "$API/rest/v1/rpc/save_event" -H "apikey: $ANON" -H "Authorization: Bearer $TOKEN" -H "$J" -d "{\"p_event_id\":\"$EID\"}")
 echo "   save: $S1 (true olmalı)"
 [ "$S1" = "true" ] || { echo "✗ SAVE FAIL"; exit 1; }
 
@@ -32,26 +32,26 @@ echo "   cavab: $SV (EID olmalı)"
 echo "$SV" | grep -q "$EID" || { echo "✗ SAVED LIST FAIL"; exit 1; }
 
 echo "══ UNSAVE (toggle → false)"
-S2=$(curl -s -m 15 -X POST "$API/rest/v1/rpc/fn_save_event" -H "apikey: $ANON" -H "Authorization: Bearer $TOKEN" -H "$J" -d "{\"p_event_id\":\"$EID\"}")
+S2=$(curl -s -m 15 -X POST "$API/rest/v1/rpc/save_event" -H "apikey: $ANON" -H "Authorization: Bearer $TOKEN" -H "$J" -d "{\"p_event_id\":\"$EID\"}")
 echo "   unsave: $S2 (false olmalı)"
 [ "$S2" = "false" ] || { echo "✗ UNSAVE FAIL"; exit 1; }
 
 echo "══ JOIN (host öz eventinə)"
-J1=$(curl -s -m 15 -X POST "$API/rest/v1/rpc/fn_join_event" -H "apikey: $ANON" -H "Authorization: Bearer $TOKEN" -H "$J" -d "{\"p_event_id\":\"$EID\"}")
+J1=$(curl -s -m 15 -X POST "$API/rest/v1/rpc/join_event" -H "apikey: $ANON" -H "Authorization: Bearer $TOKEN" -H "$J" -d "{\"p_event_id\":\"$EID\"}")
 echo "   join: $J1"
 
 echo "══ LEAVE"
-L1=$(curl -s -m 15 -X POST "$API/rest/v1/rpc/fn_leave_event" -H "apikey: $ANON" -H "Authorization: Bearer $TOKEN" -H "$J" -d "{\"p_event_id\":\"$EID\"}")
+L1=$(curl -s -m 15 -X POST "$API/rest/v1/rpc/leave_event" -H "apikey: $ANON" -H "Authorization: Bearer $TOKEN" -H "$J" -d "{\"p_event_id\":\"$EID\"}")
 echo "   leave: $L1 (ok:true olmalı)"
 echo "$L1" | grep -q '"ok":true' || { echo "✗ LEAVE FAIL"; exit 1; }
 
 echo "══ İKRAİ LEAVE (NOT_JOINED olmalı)"
-L2=$(curl -s -m 15 -X POST "$API/rest/v1/rpc/fn_leave_event" -H "apikey: $ANON" -H "Authorization: Bearer $TOKEN" -H "$J" -d "{\"p_event_id\":\"$EID\"}")
+L2=$(curl -s -m 15 -X POST "$API/rest/v1/rpc/leave_event" -H "apikey: $ANON" -H "Authorization: Bearer $TOKEN" -H "$J" -d "{\"p_event_id\":\"$EID\"}")
 echo "   ikinci leave: $L2"
 echo "$L2" | grep -q 'NOT_JOINED' || { echo "✗ DEDUP FAIL"; exit 1; }
 
 echo "══ YENİDƏN JOIN (LEFT-dən sonra mümkün olmalı)"
-J2=$(curl -s -m 15 -X POST "$API/rest/v1/rpc/fn_join_event" -H "apikey: $ANON" -H "Authorization: Bearer $TOKEN" -H "$J" -d "{\"p_event_id\":\"$EID\"}")
+J2=$(curl -s -m 15 -X POST "$API/rest/v1/rpc/join_event" -H "apikey: $ANON" -H "Authorization: Bearer $TOKEN" -H "$J" -d "{\"p_event_id\":\"$EID\"}")
 echo "   rejoin: $J2"
 echo "$J2" | grep -q '"ok":true' || { echo "✗ REJOIN FAIL"; exit 1; }
 

@@ -12,28 +12,28 @@ package az.qoshul.app.core.backend
  */
 sealed interface SyncEvent {
 
-    /** fn_award_xp tərəfindən idempotent qeyd alınan XP (lokal award uğurlu oldu). */
+    /** award_xp tərəfindən idempotent qeyd alınan XP (lokal award uğurlu oldu). */
     data class XpAwarded(val key: String, val amount: Int, val note: String) : SyncEvent
 
-    /** fn_daily_login — D-073 seriya qaydası serverdə icra olunur. */
+    /** daily_login — D-073 seriya qaydası serverdə icra olunur. */
     data object DailyLoginIntent : SyncEvent
 
-    /** fn_record_swipe — D-074: hərəkət limitsiz; XP cap serverdə. */
+    /** record_swipe — D-074: hərəkət limitsiz; XP cap serverdə. */
     data class SwipeIntent(val targetId: String, val interested: Boolean, val matched: Boolean) : SyncEvent
 
-    /** fn_join_event — FULL/PAST/approval yoxlamaları serverdə. */
+    /** join_event — FULL/PAST/approval yoxlamaları serverdə. */
     data class JoinEventIntent(val eventId: String) : SyncEvent
 
-    /** D-169: fn_leave_event — tədbirdən çıxış serverdə (status LEFT). */
+    /** D-169: leave_event — tədbirdən çıxış serverdə (status LEFT). */
     data class LeaveEventIntent(val eventId: String) : SyncEvent
 
-    /** D-169: fn_save_event — saxla/sil toggle serverdə. */
+    /** D-169: save_event — saxla/sil toggle serverdə. */
     data class SaveEventIntent(val eventId: String) : SyncEvent
 
-    /** fn_check_in_event — B1: 200 m ST_DWithin serverdə; GPS koordinatı varsa. */
+    /** check_in_event — B1: 200 m ST_DWithin serverdə; GPS koordinatı varsa. */
     data class CheckInIntent(val eventId: String, val lat: Double?, val lng: Double?) : SyncEvent
 
-    /** fn_create_event — N1: ID serverdə ULID ilə yaranır (lokalId yalnız log üçün). */
+    /** create_event — N1: ID serverdə ULID ilə yaranır (lokalId yalnız log üçün). */
     data class CreateEventIntent(
         val localId: String, val title: String, val category: String, val city: String,
         val location: String, val dateIso: String, val time: String, val capacity: Int,
@@ -43,56 +43,56 @@ sealed interface SyncEvent {
         val lat: Double?, val lng: Double?, val venueId: String?, val imageKey: String,
     ) : SyncEvent
 
-    /** fn_preview_spend — A1 typed xəta serverdə. */
+    /** preview_spend — A1 typed xəta serverdə. */
     data class PreviewSpendIntent(val venueId: String, val xpAmount: Int, val billAzn: Double) : SyncEvent
 
-    /** fn_spend_venue_xp — B6 atomik; D-072 balans sərhədi serverdə. */
+    /** spend_venue_xp — B6 atomik; D-072 balans sərhədi serverdə. */
     data class SpendIntent(
         val venueId: String, val xpAmount: Int, val billAzn: Double, val note: String,
     ) : SyncEvent
 
-    /** fn_buy_coupon — D-072: yalnız balansda var olandan; REDD. */
+    /** buy_coupon — D-072: yalnız balansda var olandan; REDD. */
     data class BuyCouponIntent(val offerId: String) : SyncEvent
 
     /**
-     * fn_finish_activity — L.3 təşkilatçı bitirmə axını (F2, audit 2026-11-14).
-     * Köhnə fn_grant_venue_xp self-grant idi; yeni server funksiyası host-
+     * finish_activity — L.3 təşkilatçı bitirmə axını (F2, audit 2026-11-14).
+     * Köhnə grant_venue_xp self-grant idi; yeni server funksiyası host-
      * müəllifliyi, sabit məbləği (50/25) və idempotensiya açarını özü yoxlayır.
      */
     data class GrantVenueXpIntent(
         val venueId: String, val eventId: String, val taggedIds: List<String>,
     ) : SyncEvent
 
-    /** fn_issue_xp_card_nonce — B5: CSPRNG serverdə. */
+    /** issue_xp_card_nonce — B5: CSPRNG serverdə. */
     data class XpCardIssueIntent(val venueId: String) : SyncEvent
 
-    /** fn_consume_xp_card_nonce — təkistifadə serverdə. */
+    /** consume_xp_card_nonce — təkistifadə serverdə. */
     data class XpCardConsumeIntent(val nonce: String) : SyncEvent
 
-    /** fn_create_reservation — QR/share_token serverdə yaranır (N1/N8). */
+    /** create_reservation — QR/share_token serverdə yaranır (N1/N8). */
     data class CreateReservationIntent(
         val venueId: String, val dateIso: String, val time: String, val party: Int,
         val note: String, val couponCode: String?, val localId: String,
     ) : SyncEvent
 
-    /** fn_confirm_reservation — partnyor təsdiqi (PENDING→CONFIRMED). */
+    /** confirm_reservation — partnyor təsdiqi (PENDING→CONFIRMED). */
     data class ConfirmReservationIntent(val qrCode: String) : SyncEvent
 
-    /** fn_use_reservation — məkanda skan (CONFIRMED→USED +30 XP). */
+    /** use_reservation — məkanda skan (CONFIRMED→USED +30 XP). */
     data class UseReservationIntent(val qrCode: String) : SyncEvent
 
     data class CancelReservationIntent(val reservationId: String) : SyncEvent
 
-    /** fn_mark_no_show — ×3 → 7 gün restrict (serverdə). */
+    /** mark_no_show — ×3 → 7 gün restrict (serverdə). */
     data class NoShowIntent(val reservationId: String) : SyncEvent
 
-    /** fn_claim_share — N8 "Qoşul" iddiası. */
+    /** claim_share — N8 "Qoşul" iddiası. */
     data class ClaimShareIntent(val shareToken: String) : SyncEvent
 
-    /** fn_add_review — B4: PENDING; XP yalnız moderasiyadan sonra. */
+    /** add_review — B4: PENDING; XP yalnız moderasiyadan sonra. */
     data class AddReviewIntent(val eventId: String, val rating: Int, val body: String) : SyncEvent
 
-    /** fn_report — N9: 3+ müxtəlif reporter → avto-restrict. */
+    /** report — N9: 3+ müxtəlif reporter → avto-restrict. */
     data class ReportIntent(
         val targetType: String, val targetId: String, val reason: String, val note: String,
     ) : SyncEvent
@@ -100,7 +100,7 @@ sealed interface SyncEvent {
     data class BlockIntent(val targetId: String, val blocked: Boolean) : SyncEvent
 
     /**
-     * fn_send_message — N6 rate limit + spam serverdə.
+     * send_message — N6 rate limit + spam serverdə.
      * D-195: groupId — GROUP söhbətləri üçün (0020-də yeni qol).
      */
     data class MessageIntent(
@@ -108,17 +108,17 @@ sealed interface SyncEvent {
         val groupId: String? = null,
     ) : SyncEvent
 
-    /** fn_create_invite — B3: XP birinci check-in-dən sonra (serverdə). */
+    /** create_invite — B3: XP birinci check-in-dən sonra (serverdə). */
     data object InviteIntent : SyncEvent
 
-    /** fn_update_location — B7 görünüş filtri bunun üzərindən. */
+    /** update_location — B7 görünüş filtri bunun üzərindən. */
     data class LocationUpdateIntent(val lat: Double, val lng: Double) : SyncEvent
 
-    /** fn_set_notif_pref. */
+    /** set_notif_pref. */
     data class NotifPrefIntent(val notifType: String, val enabled: Boolean) : SyncEvent
 
     /**
-     * fn_save_profile (D-152) — onboarding + profil redaktə persistensiyası.
+     * save_profile (D-152) — onboarding + profil redaktə persistensiyası.
      * Bütün sahələr optional-dır: yalnız DƏYİŞƏN sahələr göndərilir;
      * null = serverdə dəyişməz. [interests] — kateqoriya SLUG-ları
      * (Taxonomy-dən: "Futbol" → "futbol"). onboarded serverdə yalnız
@@ -149,7 +149,7 @@ sealed interface SyncEvent {
     ) : SyncEvent
 
     /**
-     * H.1 (D-170): fn_save_prefs — məxfilik seçimləri (map_visibility
+     * H.1 (D-170): save_prefs — məxfilik seçimləri (map_visibility
      * EVERYONE/FRIENDS/OFF, show_distance) serverdə saxlanılır; server
      * RLS xəritə sorğularında tətbiq edir (klient süzgəci ikinci qat).
      */
@@ -158,33 +158,33 @@ sealed interface SyncEvent {
         val showDistance: Boolean? = null,
     ) : SyncEvent
 
-    /** fn_set_avatar (D-152) — profil şəkli açarı. */
+    /** set_avatar (D-152) — profil şəkli açarı. */
     data class SetAvatarIntent(val imageKey: String) : SyncEvent
 
     /**
-     * D-187: fn_set_cover — cover (uzun şəkil) açarı. Boş string NULL
+     * D-187: set_cover — cover (uzun şəkil) açarı. Boş string NULL
      * yazır (0016 üçvəziyyətli clearing).
      */
     data class SetCoverIntent(val imageKey: String) : SyncEvent
 
     /**
-     * D-175: fn_assistant_reply — „Qoşa“ köməkçisinin sualı SERVERƏ gedir;
+     * D-175: assistant_reply — „Qoşa“ köməkçisinin sualı SERVERƏ gedir;
      * cavab (şablon mətn + [TƏDBİR] JSON) RPC-nin özündən gəlir.
      * Klient tərəfli cavab generatoru silindi.
      */
     data class AssistantIntent(val query: String) : SyncEvent
 
-    /** D-179: fn_recommend_events — „AI seçimi“ skorları serverdə. */
+    /** D-179: recommend_events — „AI seçimi“ skorları serverdə. */
     data object RecommendEventsIntent : SyncEvent
 
-    /** D-176: fn_request_friend — dostluq sorğusu serverdə. */
+    /** D-176: request_friend — dostluq sorğusu serverdə. */
     data class RequestFriendIntent(val personId: String) : SyncEvent
 
-    /** D-176: fn_respond_friend — sorğuya cavab (qəbul/rədd) serverdə. */
+    /** D-176: respond_friend — sorğuya cavab (qəbul/rədd) serverdə. */
     data class RespondFriendIntent(val requesterId: String, val accept: Boolean) : SyncEvent
 
     /**
-     * D-178: fn_add_venue_review — məkan rəyi serverə (PENDING status,
+     * D-178: add_venue_review — məkan rəyi serverə (PENDING status,
      * moderasiyadan sonra hamıya görünür).
      */
     data class AddVenueReviewIntent(
@@ -193,15 +193,15 @@ sealed interface SyncEvent {
 
     // ═══ D-195: QRUPLAR (eventlərdən AYRI qrup sistemi) ═══
 
-    /** fn_create_group — yeni qrup yarat (username alt-xətt formatı). */
+    /** create_group — yeni qrup yarat (username alt-xətt formatı). */
     data class CreateGroupIntent(
         val username: String, val name: String, val bio: String = "", val city: String = "",
     ) : SyncEvent
 
-    /** fn_join_group — username ilə qrupa qoşul. */
+    /** join_group — username ilə qrupa qoşul. */
     data class JoinGroupIntent(val groupUsername: String) : SyncEvent
 
-    /** fn_leave_group — qrupdan çıx. */
+    /** leave_group — qrupdan çıx. */
     data class LeaveGroupIntent(val groupId: String) : SyncEvent
 }
 

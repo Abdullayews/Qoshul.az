@@ -139,7 +139,7 @@ object QoshulLocation {
      * və throttle ([MIN_INTERVAL_MS]-dən tez olmayan) ilə.
      *
      * İstehsal: MapScreen açıq olduqca toplanır → engine →
-     * LocationUpdateIntent → fn_update_location (serverdəki yaxınlıq
+     * LocationUpdateIntent → update_location (serverdəki yaxınlıq
      * sorğuları üçün). Mock fix-lər axında da RƏDD olunur.
      */
     data class StreamFix(

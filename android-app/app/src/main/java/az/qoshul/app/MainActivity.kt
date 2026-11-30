@@ -185,7 +185,7 @@ fun QoshulApp(engineOverride: AppEngine? = null) {
     // D-193 (sahib direktivi: „userin istifadə müddətində olan konumunu
     // databasede yaz“): APP-WIDE konum axını — giriş olduqca (aktiv tabdan
     // asılı olmayaraq) dəqiqlik/hərəkət filtrlənmiş fix-lər
-    // fn_update_location-a yazılır. MapScreen-in öz axını yalnız xəritə
+    // update_location-a yazılır. MapScreen-in öz axını yalnız xəritə
     // dotu/kamerası üçündür; DB yazması buradan — TƏK yol.
     val appCtx = androidx.compose.ui.platform.LocalContext.current
     val signedInNow = engineOverride == null &&

@@ -11,8 +11,8 @@ TOKEN=$(echo "$R" | python3 -c 'import sys,json; print(json.load(sys.stdin).get(
 [ -n "$TOKEN" ] || { echo "FAIL signup: $R"; exit 1; }
 sleep 1
 
-echo "── fn_save_prefs(OFF, false)"
-R1=$(curl -s -m 15 -X POST "$API/rest/v1/rpc/fn_save_prefs" -H "apikey: $ANON" -H "Authorization: Bearer $TOKEN" -H "$J" -d '{"p_map_visibility":"OFF","p_show_distance":false}')
+echo "── save_prefs(OFF, false)"
+R1=$(curl -s -m 15 -X POST "$API/rest/v1/rpc/save_prefs" -H "apikey: $ANON" -H "Authorization: Bearer $TOKEN" -H "$J" -d '{"p_map_visibility":"OFF","p_show_distance":false}')
 echo "   cavab: $R1 (true olmalı)"
 [ "$R1" = "true" ] || { echo "✗ FAIL"; exit 1; }
 
@@ -22,12 +22,12 @@ echo "   cavab: $P"
 echo "$P" | grep -q '"OFF"' && echo "$P" | grep -q false || { echo "✗ PERSIST FAIL"; exit 1; }
 
 echo "── YANLIŞ dəyər rədd (BAD_VISIBILITY)"
-R2=$(curl -s -m 15 -X POST "$API/rest/v1/rpc/fn_save_prefs" -H "apikey: $ANON" -H "Authorization: Bearer $TOKEN" -H "$J" -d '{"p_map_visibility":"HACKER"}')
+R2=$(curl -s -m 15 -X POST "$API/rest/v1/rpc/save_prefs" -H "apikey: $ANON" -H "Authorization: Bearer $TOKEN" -H "$J" -d '{"p_map_visibility":"HACKER"}')
 echo "   cavab: ${R2:0:80}"
 echo "$R2" | grep -q 'BAD_VISIBILITY' || { echo "✗ VALIDATION FAIL"; exit 1; }
 
 echo "── FRIENDS + true"
-R3=$(curl -s -m 15 -X POST "$API/rest/v1/rpc/fn_save_prefs" -H "apikey: $ANON" -H "Authorization: Bearer $TOKEN" -H "$J" -d '{"p_map_visibility":"FRIENDS","p_show_distance":true}')
+R3=$(curl -s -m 15 -X POST "$API/rest/v1/rpc/save_prefs" -H "apikey: $ANON" -H "Authorization: Bearer $TOKEN" -H "$J" -d '{"p_map_visibility":"FRIENDS","p_show_distance":true}')
 [ "$R3" = "true" ] || { echo "✗ FRIENDS FAIL"; exit 1; }
 echo "   OK"
 

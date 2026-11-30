@@ -143,7 +143,7 @@ class OnboardingGateTest {
     @Test fun `9 profil NULL gəlsə belə sonsuz loading YOX (D-181)`() {
         // 0013 triggeri profili yaradır, amma race/köhnə sessiya halında
         // myProfile=null gələ bilər — qərar YENƏ VERİLMƏLİDİR (onboarding
-        // təhlükəsizdir: fn_save_profile sətri bərpa edir)
+        // təhlükəsizdir: save_profile sətri bərpa edir)
         val e = engine()
         e.signIn()
         e.applyServerData(ServerData(myProfile = null))
