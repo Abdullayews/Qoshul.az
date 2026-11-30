@@ -150,14 +150,13 @@ internal suspend fun fetchPeopleForYou(limit: Int = 20): List<PeopleCardData> =
     withContext(Dispatchers.IO) {
         runCatching {
             val c = SupabaseBackend.client ?: return@runCatching emptyList()
-            val resp = c.postgrest.rpc(
+            // reader patterni (load_home kimi): decodeAs → JsonElement
+            val root = c.postgrest.rpc(
                 function = "people_for_you",
                 parameters = kotlinx.serialization.json.buildJsonObject {
                     put("p_limit", kotlinx.serialization.json.JsonPrimitive(limit))
                 },
-            )
-            val txt = resp.body ?: return@runCatching emptyList()
-            val root = Json.parseToJsonElement(txt)
+            ).decodeAs<JsonElement>()
             val arr = (root as? JsonArray)
                 ?: ((root as? JsonObject)?.get("data") as? JsonArray)
                 ?: return@runCatching emptyList()
