@@ -34,11 +34,15 @@ android {
         applicationId = "az.qoshul.app"
         minSdk = 24
         targetSdk = 36
-        // D-193..D-198 (Loop 12): v0.70.0 = 79 (D-192). Bu release v0.71.0 = 80 —
-        // fn_load_home (1 RTT) + disk keşi + pull-to-refresh + konum sistemi +
-        // qruplar/username/axtarış + xəritə mətnləri gizli + linter 0.
-        versionCode = 83
-        versionName = "0.74.0"
+        // D-200 (Loop 14): v0.75.0 = 84 — RPC fel_isim rename (fn_→x, 0009;
+        // profiles.role→app_role, group_members.role→group_role) + APK
+        // optimallaşdırma (D-201: .so sıxışdırma + locale filter + rust LTO).
+        versionCode = 84
+        versionName = "0.75.0"
+        // D-201 (APK ölçüsü): yalnız EN/AZ kitabxana lokalizasiyaları —
+        // resources.arsc-dan onlarla artıq dil kəsilir (app stringləri
+        // values/-da sabit Azərbaycan dilidir, toxunulmur).
+        resourceConfigurations += listOf("en", "az")
         vectorDrawables { useSupportLibrary = true }
         // — M1: Supabase konfiqi (D-078/D-079; server inteqrasiyası 2026-11-24) —
         // Mənbə öncəliyi: local.properties → env (CI secret) → PLACEHOLDER (MOCK).
@@ -157,6 +161,15 @@ android {
         )
     }
     packaging {
+        // D-201 (APK ölçüsü, Loop 14): .so-lar SIKIŞDIRILMIŞ saxlanılır.
+        // Əvvəl AGP default (useLegacyPackaging=false) 25.7 MB native .so-nu
+        // (libmaplibre-native-c 13.4+9.0 MB + jni 1.9 MB + qoshul 1.4 MB)
+        // SIKIŞDIRILMAMIŞ (u==c) saxlayırdı — APK-nın 80%-i. Sıxışdırma
+        // endirmə ölçüsünü ~10-12 MB azaldır (32.1 → ~20 MB, −35%); quraşdırma
+        // zamanı .so-lar /data-ya açılır (klassik davranış, minSdk 24 təhlükəsiz).
+        jniLibs {
+            useLegacyPackaging = true
+        }
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
             // D-186 (P4.1, DÜZƏLİŞ): maplibre 126 dil qovluğunu exclude etmək
