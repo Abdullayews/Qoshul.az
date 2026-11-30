@@ -675,3 +675,96 @@ loopda APARILMADI — yalnız ölçmə + qeyd (qaydaya uyğun).
 - Android lint: ölçülmədi (səbəb: CI-də Android lint job yoxdur; lokal Gradle keşi boşdur — assembleDebug/lintDebug bu mühitdə mümkün deyil) · SQL lint: OK — 0 xəbərdarlıq (8 fayl, 35 cədvəl, 63 funksiya) · Rust clippy: 0 xəbərdarlıq (CI-də -D warnings — 215f093 yaşılırsa təsdiq)
 - Soyuq başlanğıc / login vaxtı: ölçülmədi — real cihaz tələb olunur
 
+
+---
+
+## Loop 14 — 2026-11-30 (D-200 + D-201: DB adlandırma + APK optimallaşdırma)
+
+**Sahib direktivi**: „proqram play store çıxmadan əvvəl bütün funksiyalar işlək
+olmalıdır. apk və server idarəetməsi səndədir. adlandırma üçün server tərəfində
+olan tablelərin adlarını ingiliscə yaz, apk daxilində də bu dəyişikliyi tətbiq
+et, adlandırma qaydalarına əsasən table və sütun adlandırmalarını düzəlt. işin
+sonunda bütün funksiyalar işlək və apk optimallaşdırılmış olmalıdır.“
+
+### Araşdırma (mənbələr AÇILDI — subagent hesabatı state/ daxilində)
+
+PostgreSQL rəsmi lexical docs + wiki „Don't Do This“ + supabase.com/docs
+(tables/functions) + supabase/auth və supabase/cli real sxemləri + GitLab
+structure.sql (1474 CREATE TABLE təhlili: 1048 cəm ad) + sqlstyle.guide +
+cal.com (əks-nümunə). Konsensus: kiçik hərf snake_case; cəm cədvəl adları;
+`id` PK; tək+`_id` FK; `created_at`/`updated_at` timestamptz; RPC = fel_isim,
+`fn_`/`sp_` prefiksi YOX; reserved açar sözlərdən qaçınma.
+
+### Audit (state/db_audit.json — 35 cədvəl, 314 sütun, 57 fn_ funksiya)
+
+- Cədvəllər 35/35 ARTIQ konvensiyada (ingiliscə, cəm, snake_case, PK/FK/
+  timestamp qaydaları) — v0.72 təməl yenidənqurması bunu qabaqcadan həll edib.
+- POZUNTU 1: 57 RPC funksiyası `fn_` prefiksi daşıyırdı (R6 pozuntusu).
+- POZUNTU 2: `profiles.role` + `group_members.role` — SQL-standart reserved
+  söz (supabase/auth öz sxemində „role“-u dırnaqla yazmağa məcburdur).
+- QƏRAR: note/location/language/level/key/status SAXLANILIR — PostgreSQL-da
+  non-reserved, GitLab istehsal sxemində geniş (production) işlədilir; ad dəyişmək
+  risk/qənaət vermir (qərar 0009 başlığında sənədləşdi).
+- Canlı paritet: repodakı 57 unikal fn_ == canlı 57 fn_ (drift YOX; 0007
+  positional overload-u özü DROP edib — canlıda yalnız jsonb imza).
+
+### D-200 icrası (0009_rename_rpc_and_columns.sql — canlı pg_get_functiondef
+mənbəyindən generatorla, 3094→~2800 sətir)
+
+1. 57× `ALTER FUNCTION fn_x RENAME TO x` (idempotent DO blokları; trigger-lər
+   OID ilə bağlanır — rename pozmadı, 5 trigger işləyir).
+2. `profiles.role→app_role`, `group_members.role→group_role` + CHECK adları;
+   RLS policy-lər avtomatik izlədi (sübut: profiles_update_self qual-da
+   `p.role`→`p.app_role`; qalan „role“ yalnız zərərsiz subquery alias-dır).
+3. is_staff bərpası (p.app_role) — funksiya body-ləri mətn kimi saxlanılır,
+   rename avtomatik onlara təsir etmir (sənədləşdi).
+4. Dəyişən body-lərin təmiz emissiyası (daxili fn_ istinadları yeni adlara:
+   award_xp, rank_index, recommend_events, read_swipes, preview_spend).
+5. profile_cards view: `ALTER VIEW ... RENAME COLUMN role TO app_role` —
+   İLK CƏHD `CREATE OR REPLACE` ilə xəta verdi („cannot change name of view
+   column“) → psql -1 atomik rollback → düzgün həll.
+6. 54 DEPRECATED compat shim (`fn_*` → yeni ad ötürəni; canlı ACL grantları
+   göstərişi ilə; trigger-qayıran 3-ü istisna). KÖHNƏ APK ≤0.74 VƏ deploy
+   olunmuş service İŞLƏMƏYƏ DAVAM EDİR (removal ≥ v0.77).
+7. APK: 46 RPC stringi yeni adlara (MapEvent.kt 39, SupabaseReader.kt 5,
+   AppEngine.kt 2) + bütün şərhlər; service (expire_coupons/moderate_review/
+   push_notification) + Rust testləri; e2e skriptləri; lint_sql (REQUIRE_
+   DEFINER yeni adlar + D-200 fn_-yasağı >0009); reset_selfhost QIRIQ registry
+   bloku düzəldildi (köhnə repo fayl adları + current_setting('a') hack);
+   README kontrakt cədvəli.
+8. Audit testləri: D-200 ×3 yeni + T5/T7/D193 tarixi-fn_ + 0009-rename
+   assertləri; 46/46 lokal verify (scripts/verify_d200.py).
+
+### Canlı tətbiq + sübut (2026-11-30)
+
+- Backup: `~/backups/pre_d200_20261130_1156.sql.gz` (105 KB).
+- Tətbiq: `psql -1 -f` (ATOMİK) → POST: fn_=54 (shim), trigger-fn=3, yeni
+  adlar ✓, role qalığı=0, app_role/group_role ✓, view ✓, RLS=52, trigger=5,
+  data profiles=5 (toxunulmaz), is_staff=p.app_role ✓.
+- **12/12 FUNKSİONAL SÜBUT** (d200_proof.sh, VPS loopback): signup →
+  ensure_profile triggeri (rename-dən sonra) → load_home (YENİ) 9078 bayt ==
+  fn_load_home (SHIM) EYNİ cavab → save_profile YENİ true → fn_save_profile
+  SHIM true → app_role=USER + view oxu → anon 401 vs naməlum 404 →
+  daily_login TABLE cavabı. Test useri silindi (cleanup trap).
+
+### D-201: APK optimallaşdırma (ölçüyə əsaslanan)
+
+v0.74.0 təhlili (zipfile real compressed-size): 32.1 MB-nin **25.7 MB-i
+(80%) native .so**; libmaplibre-native-c.so 13.4+9.0 MB (Maven AAR — bizim
+deyil); **.so-lar SIKIŞDIRILMAMIŞ** idi (u==c; AGP default). Həll:
+(1) `useLegacyPackaging=true` (.so sıxışdırma → endirmə ~−10-12 MB);
+(2) rust-core `[profile.release]` lto=thin + codegen-units=1 + strip=symbols
+(opt-level 3 saxlanıldı — xəritə isti yolu; panic=abort YOX);
+(3) `resourceConfigurations en,az`. Nəticə: v0.75.0 release ölçüsü ilə
+ölçülür (baseline 32,128,878 bayt; D-186 dərsinə görə yalnız ZIP
+compressed-size hesablanır).
+
+### Açıq qalanlar (növbəti loop üçün)
+
+1. **VPS m4 service yenidən deploy ALINMADI**: docker compose build xətası
+   (exit 101; VPS repo v0.55.5-era checkout + köhnə Cargo.lock/Dockerfile
+   mühiti; 9 .rs köçürüldü). ƏHƏMİYYƏTLİ: işləyən konteyner KÖHNƏ kodla
+   shim-lər üzərindən DAVAM EDİR (funksionallıq itməyib). Düzəliş: VPS-də
+   service build mühitini təzə repo ilə sinxronlaşdırmaq.
+2. CI (de19d51) yaşıl olanda → release v0.75.0 (84) → APK ölçü ölçülməsi.
+3. Real cihaz verifikasiyası sahibdən (yeni APK + köhnə APK hər ikisi işləməli).
