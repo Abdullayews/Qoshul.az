@@ -63,6 +63,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -72,8 +73,8 @@ import az.qoshul.app.core.backend.SupabaseBackend
 import az.qoshul.app.core.engine.AppEngine
 import az.qoshul.app.core.ui.NavState
 import az.qoshul.app.core.ui.PushScreenScaffold
-import az.qoshul.app.core.ui.Q
-import az.qoshul.app.core.ui.T
+import az.qoshul.app.core.theme.Q
+import az.qoshul.app.core.theme.T
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -286,7 +287,7 @@ fun ImageEditorScreen(
                     Box(
                         Modifier
                             .size(frameW, frameH)
-                            .background(Q.surface, RoundedCornerShape(Q.rLg.dp))
+                            .background(Q.card, RoundedCornerShape(Q.rLg.dp))
                             .border(2.dp, Q.primaryText, RoundedCornerShape(Q.rLg.dp))
                             .clipToBounds()
                             .transformable(tf)
@@ -329,7 +330,7 @@ fun ImageEditorScreen(
                         IconButton(
                             onClick = { rot = (rot + 90f) % 360f },
                             modifier = Modifier
-                                .background(Q.surface, RoundedCornerShape(Q.rPill))
+                                .background(Q.card, RoundedCornerShape(Q.rPill))
                                 .padding(4.dp),
                         ) {
                             Icon(

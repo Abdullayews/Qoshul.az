@@ -506,7 +506,7 @@ private fun ForYouView(
     }
     detailEvent?.let { ev ->
         EventDetailSheet(
-            engine = engine, event = ev,
+            engine = engine, nav = nav, event = ev,
             onDismiss = { detailEvent = null },
             onFinishActivity = onFinishActivity,
             onShowOnMap = { e -> detailEvent = null; focus.event(e.id) },
