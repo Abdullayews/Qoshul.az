@@ -15,7 +15,7 @@ import java.io.File
  *   3) Google → AuthManager.signInWithGoogle (vahid axın)
  *   4) Mövcud istifadəçi onboarding görmür: onboarded keşi + serverdən
  *      onProfileLoaded(onboarded=true) → ANA MENYU birbaşa
- *   5) PGRST203 kökü: 0017 overload DROP (fn_save_profile və s.) —
+ *   5) PGRST203 kökü: 0017 overload DROP (save_profile və s.) —
  *      regression yoxdursa bu test yaşıl qalır
  */
 class AuthFlowAuditTest {
@@ -107,9 +107,11 @@ class AuthFlowAuditTest {
         // Funksiya TƏK jsonb parametr qəbul edir (PostgREST „single unnamed
         // json parameter“) — istənilən açar alt dəsti işləyir; DEFAULT
         // arqument yoxdur, adlı-imza axtarışı ümumiyyətlə yoxdur.
+        // D-200: 0007 tarixi mənbədir (fn_ adı ilə); yeni ad save_profile
+        // 0009 RENAME-dən gəlir — hər ikisi aşağıda yoxlanılır.
         val m = src("../supabase/migrations/0007_jsonb_rpc_and_username.sql")
         assertTrue(
-            "fn_save_profile tək jsonb parametrli olmalıdır",
+            "save_profile tək jsonb parametrli olmalıdır (0007, tarixi fn_ adı)",
             m.contains("CREATE OR REPLACE FUNCTION public.fn_save_profile(jsonb) RETURNS boolean"),
         )
         assertTrue(
@@ -119,6 +121,11 @@ class AuthFlowAuditTest {
         assertFalse(
             "api sxemində funksiya qalmayıb",
             Regex("function\\s+api\\.", RegexOption.IGNORE_CASE).containsMatchIn(m),
+        )
+        val m9 = src("../supabase/migrations/0009_rename_rpc_and_columns.sql")
+        assertTrue(
+            "D-200: fn_save_profile(jsonb) → save_profile",
+            m9.contains("ALTER FUNCTION public.fn_save_profile(jsonb) RENAME TO save_profile;"),
         )
     }
 }

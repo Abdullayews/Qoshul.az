@@ -111,24 +111,37 @@ def main(argv: list[str]) -> int:
         problems.append("ulid() funksiyası yoxdur (N1)")
 
     # security definer — yalnız XP/rezerv/review cədvəllərinə toxunanlar
+    # D-200: fn_* → fel_isim (0009 rename; REQUIRE_DEFINER də yeni adlarla)
     REQUIRE_DEFINER = {
-        "fn_award_xp", "fn_daily_login", "fn_record_swipe", "fn_preview_spend",
-        "fn_spend_venue_xp", "fn_grant_venue_xp", "fn_buy_coupon",
-        "fn_issue_xp_card_nonce", "fn_consume_xp_card_nonce", "fn_create_event",
-        "fn_join_event", "fn_approve_participant", "fn_check_in_event",
-        "fn_create_reservation", "fn_confirm_reservation", "fn_use_reservation",
-        "fn_cancel_reservation", "fn_mark_no_show", "fn_claim_share",
-        "fn_add_review", "fn_moderate_review", "fn_report", "fn_block_user",
-        "fn_unblock_user", "fn_send_message", "fn_match_candidates",
-        "fn_create_invite", "fn_register_invite", "fn_set_notif_pref",
-        "fn_update_location", "fn_moderation_queue", "fn_expire_coupons",
+        "award_xp", "daily_login", "record_swipe", "preview_spend",
+        "spend_venue_xp", "grant_venue_xp", "buy_coupon",
+        "issue_xp_card_nonce", "consume_xp_card_nonce", "create_event",
+        "join_event", "approve_participant", "check_in_event",
+        "create_reservation", "confirm_reservation", "use_reservation",
+        "cancel_reservation", "mark_no_show", "claim_share",
+        "add_review", "moderate_review", "report", "block_user",
+        "unblock_user", "send_message", "match_candidates",
+        "create_invite", "register_invite", "set_notif_pref",
+        "update_location", "moderation_queue", "expire_coupons",
     }
     for m in re.finditer(
-        r"create\s+or\s+replace\s+function\s+public\.(fn_\w+)\s*\([^)]*\)\s+returns\s+\w+.*?language\s+(\w+)(.*?)(?:as\s+\$\$)",
+        r"create\s+or\s+replace\s+function\s+public\.(\w+)\s*\([^)]*\)\s*returns\s+\w+.*?language\s+(\w+)(.*?)(?:as\s+\$)",
         all_sql, re.I | re.S):
         name, tail = m.group(1), m.group(3)
         if name in REQUIRE_DEFINER and "security definer" not in tail.lower():
             problems.append(f"{name}: security definer YOXDUR (qayda 8 — XP cədvəllərinə toxunur)")
+
+    # D-200: YENİ funksiya tərifləri fn_ prefiksi DAŞIMAMALI
+    # (yalnız 0009-dan SONRAKİ fayllar üçün — 0001..0008 tarixi mənbədir,
+    #  0009 hamısını yenidən adlandırır + compat shim; shim-lər 0009-dadır)
+    RENAME_BASELINE = "0009_rename_rpc_and_columns.sql"
+    for f in files:
+        if f.name <= RENAME_BASELINE:
+            continue
+        sql_f = strip_comments(f.read_text(encoding="utf-8"))
+        for m in re.finditer(
+                r"create\s+(?:or\s+replace\s+)?function\s+public\.(fn_\w+)", sql_f, re.I):
+            problems.append(f"{f.name}: fn_ prefiksli funksiya tərifi: {m.group(1)} (D-200 — fel_isim olmalı)")
 
     # parantez balansı (sqldə string-lər artıq comment-de yox; $$ bloklar daxil)
     if all_sql.count("(") != all_sql.count(")"):

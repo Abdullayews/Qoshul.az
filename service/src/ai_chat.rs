@@ -9,7 +9,7 @@
 //! (4) cavab mətni `{"reply": "..."}` formatında qayıdır.
 //!
 //! Degrade kontraktı (D-082): açar yoxdursa / xəta olsa 503 + `{"error"}`
-//! — app fallback RPC-yə (fn_assistant_reply) düşür, crash YOX.
+//! — app fallback RPC-yə (assistant_reply) düşür, crash YOX.
 
 use crate::supabase::{RestError, SupabaseRest};
 use axum::extract::State;

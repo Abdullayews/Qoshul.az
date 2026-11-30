@@ -220,7 +220,7 @@ class AppEngine(
 
     // — ROL D: match —
     // D-176: swipes serverdən bərpa olunur (applyServerData → d.swipedPeople);
-    // köhnə proqnoz SİLİNDİ — match qərarı fn_record_swipe cavabıdır
+    // köhnə proqnoz SİLİNDİ — match qərarı record_swipe cavabıdır
     private val swipesV = mutableMapOf<String, Boolean>()
     private val matchesV = mutableSetOf<String>()
 
@@ -572,7 +572,7 @@ class AppEngine(
         // D-181: profil NULL olsa belə qərar VERİLİR (sonsuz loading yox) —
         // sətir yoxdursa onboarded=false mənasıdır (0013 triggeri normalda
         // yaradır; race/köhnə sessiya halında onboarding təhlükəsizdir:
-        // fn_save_profile insert-on-conflict ilə sətri bərpa edir).
+        // save_profile insert-on-conflict ilə sətri bərpa edir).
         profileLoadedV = true
         if (d.myProfile != null) syncErrorV = ""
         // D-188: onboarded qərarı birbaşa AuthManager-ə çatır — UI
@@ -611,7 +611,7 @@ class AppEngine(
                     Taxonomy.allCategories.firstOrNull { c -> slugifyCategory(c) == slug } ?: slug
                 }
             }
-            // D-176: avatar açarı serverdən bərpa (fn_set_avatar orada yazır)
+            // D-176: avatar açarı serverdən bərpa (set_avatar orada yazır)
             if (me.avatar.isNotBlank()) avatarV = me.avatar
             // D-187: cover açarı serverdən bərpa
             if (me.coverImageKey.isNotBlank()) coverImageKeyV = me.coverImageKey
@@ -698,7 +698,7 @@ class AppEngine(
                 // cache ilə açılsın“): ƏVVƏLCƏ disk keşindən DƏRHAL UI —
                 // eyni istifadəçinin keşə yazılmış son uğurlu datası
                 // şəbəkə gözləmədən tətbiq olunur (0 RTT), SONRA arxa
-                // planda canlı refresh (fn_load_home) gəlir və üstün olur.
+                // planda canlı refresh (load_home) gəlir və üstün olur.
                 runCatching {
                     val uid = az.qoshul.app.core.backend.SupabaseBackend
                         .currentUserId()
@@ -1153,14 +1153,14 @@ class AppEngine(
 
     /**
      * ROL D: "Maraqlıyam"/"Keç". D-176 (ikinci dalğa): match qərarı SERVERDƏN
-     * gəlir — fn_record_swipe cavabındakı `matched` bayrağı. Köhnə klient
+     * gəlir — record_swipe cavabındakı `matched` bayrağı. Köhnə klient
      * tərəfli `Person` proqnoz sahəsi SİLİNDİ (server avtoriteti, qayda 8).
      *
      * D-187 (sahib direktivi): „Keç“ → 30 GÜN bu insan görünmür (server
-     * pəncərəsi — fn_read_swipes/fn_match_candidates 0016); „Maraqlanıram“
+     * pəncərəsi — read_swipes/match_candidates 0016); „Maraqlanıram“
      * → kart TAM SİLİNİR (LIKE həmişə qalıcı) və söhbət açılır.
      *
-     * Axın (maraq bildiriləndə): TƏK RPC — fn_record_swipe birbaşa çağırılır
+     * Axın (maraq bildiriləndə): TƏK RPC — record_swipe birbaşa çağırılır
      * (ikili güzgü report() YOX — ikiqat yazma olmazdı). Cavab:
      *  • MATCHED     → optimistic match UI + XP (serverdə onsuz da hazır);
      *  • NOT_MATCHED → swipe serverdə qeyd olundu, match yoxdur — amma
@@ -1234,7 +1234,7 @@ class AppEngine(
         }
     }
 
-    /** D-176: fn_record_swipe RPC nəticəsi. */
+    /** D-176: record_swipe RPC nəticəsi. */
     enum class SwipeOutcome { MATCHED, NOT_MATCHED, ERROR, OFFLINE }
 
     /** Server təsdiqli son match (UI dialoq üçün; consume ilə təmizlənir). */
@@ -1254,7 +1254,7 @@ class AppEngine(
     }
 
     /**
-     * D-176: swipe RPC — fn_record_swipe birbaşa (sinxron, timeout qorumalı).
+     * D-176: swipe RPC — record_swipe birbaşa (sinxron, timeout qorumalı).
      * Match dialoqu kart uçuş animasiyası ilə birgə açılmalıdır (UX qərarı);
      * RPC xətası/timeout → ERROR (kart geri qayıdır). Test engine-lər
      * (scope=null / konfiqurasiyasız) → OFFLINE (güzgü report() gedir).
@@ -1273,7 +1273,7 @@ class AppEngine(
         return kotlinx.coroutines.runBlocking {
             kotlinx.coroutines.withTimeoutOrNull(SWIPE_RPC_TIMEOUT_MS) {
                 val r = az.qoshul.app.core.backend.SupabaseBackend.rpcNow(call).getOrNull()
-                // fn_record_swipe → [{"matched": true, "awarded_xp": true}]
+                // record_swipe → [{"matched": true, "awarded_xp": true}]
                 val arr = r as? kotlinx.serialization.json.JsonArray
                 val obj = arr?.firstOrNull() as? kotlinx.serialization.json.JsonObject
                 val prim = obj?.get("matched") as? kotlinx.serialization.json.JsonPrimitive
@@ -1321,7 +1321,7 @@ class AppEngine(
             id = id, venueId = venue.id, venueName = venue.name, venueImage = venue.image,
             date = date, time = time, party = party, note = note,
             couponCode = coupon?.code,
-            // I.2 (D-170): QR KODU SERVERDƏ YARANIR (fn_create_reservation —
+            // I.2 (D-170): QR KODU SERVERDƏ YARANIR (create_reservation —
             // CSPRNG). Klient mock QR ÜRETMİR: boş string = "kod gəlir";
             // refreshFromServer rezervasiyanı server ID/QR ilə əvəz edir.
             qrCode = "",
@@ -1362,7 +1362,7 @@ class AppEngine(
         return true
     }
 
-    /** ROL E-7: ləğv — server qaydası (fn_cancel_reservation) avtoritativdir. */
+    /** ROL E-7: ləğv — server qaydası (cancel_reservation) avtoritativdir. */
     fun cancelReservation(id: String) {
         reservationsV.filter { it.id == id && it.canCancel }.forEach { r ->
             report(SyncEvent.CancelReservationIntent(id))
@@ -1484,7 +1484,7 @@ class AppEngine(
         return SpendPreview(true, discount, null)
     }
 
-    /** L.4-5: atomik xərcləmə — double-spend qadağan (serverdə fn_spend_venue_xp). */
+    /** L.4-5: atomik xərcləmə — double-spend qadağan (serverdə spend_venue_xp). */
     fun spendVenueXp(
         venueId: String, xpAmount: Int, billAzn: Double,
         note: String = "Kassada XP endirimi",
@@ -1513,7 +1513,7 @@ class AppEngine(
 
     fun regenerateXpCard(venueId: String) {
         report(SyncEvent.XpCardIssueIntent(venueId))
-        // I.2 (D-170): nonce SERVERDƏ yaranır (fn_issue_xp_card_nonce —
+        // I.2 (D-170): nonce SERVERDƏ yaranır (issue_xp_card_nonce —
         // pgcrypto CSPRNG). Klient köhnə mockCode-ı GÖSTƏRMİR: kart yalnız
         // server cavabından (applyServerData.xpCard) qurulur. Optimistic
         // boş kart = "yaradılır" vəziyyəti — refresh gələndə dolur.
@@ -1566,7 +1566,7 @@ class AppEngine(
         val acct = venueXp[venueId] ?: return null
         finishedActivitiesV.add(e.id)
 
-        // F2 (audit): server axını artıq fn_finish_activity-dir — event ID +
+        // F2 (audit): server axını artıq finish_activity-dir — event ID +
         // taq edilmiş iştirakçılar gedir; məbləğ serverdə sabitlənib.
         report(SyncEvent.GrantVenueXpIntent(acct.venueId, e.id, taggedIds))
 
@@ -1688,7 +1688,7 @@ class AppEngine(
      * (chat açıldıqda tam o siyahıdan sil ki chatı olan insanı yenidən
      * görməsin)“): MARAQ BİLDİRİLMİŞ insanlar — kəşf dəstindən silinmiş,
      * Söhbətlər tabında göstərilir. Match olsun-olmasın: maraq = açıq
-     * söhbət kanalı (LIKE serverdə qalıcıdır — fn_read_swipes həmişə
+     * söhbət kanalı (LIKE serverdə qalıcıdır — read_swipes həmişə
      * qaytarır, kart bir daha geri gəlmir).
      */
     val likedPeople: List<Person>
@@ -1714,7 +1714,7 @@ class AppEngine(
 
     // ═════════════ D-195: QRUPLAR (eventlərdən ayrı) ═════════════
 
-    /** D-195: qrup söhbətinə mesaj (optimistic + fn_send_message GROUP). */
+    /** D-195: qrup söhbətinə mesaj (optimistic + send_message GROUP). */
     fun sendGroupMessage(groupId: String, text: String) {
         report(SyncEvent.MessageIntent("GROUP", null, null, text, groupId))
         val list = groupMessagesV.getOrPut(groupId) { mutableListOf() }
@@ -1730,7 +1730,7 @@ class AppEngine(
         val s = scope ?: return
         s.launch {
             val call = az.qoshul.app.core.backend.RpcCall(
-                "fn_create_group",
+                "create_group",
                 kotlinx.serialization.json.buildJsonObject {
                     put("p_username", kotlinx.serialization.json.JsonPrimitive(username.trim().lowercase()))
                     put("p_name", kotlinx.serialization.json.JsonPrimitive(name.trim()))
@@ -1763,7 +1763,7 @@ class AppEngine(
         val s = scope ?: return
         s.launch {
             val call = az.qoshul.app.core.backend.RpcCall(
-                "fn_join_group",
+                "join_group",
                 kotlinx.serialization.json.buildJsonObject {
                     put("p_group_username", kotlinx.serialization.json.JsonPrimitive(groupUsername.trim().lowercase()))
                 },
@@ -1784,7 +1784,7 @@ class AppEngine(
         }
     }
 
-    /** D-195: qrupdan çıx (lokal + fn_leave_group + refresh). */
+    /** D-195: qrupdan çıx (lokal + leave_group + refresh). */
     fun leaveGroup(groupId: String) {
         report(SyncEvent.LeaveGroupIntent(groupId))
         groupsV.removeAll { it.id == groupId }
@@ -1808,11 +1808,11 @@ class AppEngine(
         emit()
     }
 
-    /** D-196: söhbətlər üçün istifadəçi axtarışı (fn_search_users). */
+    /** D-196: söhbətlər üçün istifadəçi axtarışı (search_users). */
     suspend fun searchUsers(query: String): List<az.qoshul.app.core.backend.SupabaseReader.SearchUserResult> =
         az.qoshul.app.core.backend.SupabaseReader.searchUsers(query)
 
-    /** D-196: söhbətlər üçün qrup axtarışı (fn_search_groups). */
+    /** D-196: söhbətlər üçün qrup axtarışı (search_groups). */
     suspend fun searchGroups(query: String): List<az.qoshul.app.core.backend.SupabaseReader.SearchGroupResult> =
         az.qoshul.app.core.backend.SupabaseReader.searchGroups(query)
 
@@ -1831,7 +1831,7 @@ class AppEngine(
 
     // — insanlar —
     /**
-     * D-176: dostluq sorğusu SERVERƏ gedir (fn_request_friend). Optimistic
+     * D-176: dostluq sorğusu SERVERƏ gedir (request_friend). Optimistic
      * „sent“ statusu — RPC xətasında reportFailure rollback edir və
      * refreshFromServer server həqiqətini qaytarır.
      */
@@ -1842,7 +1842,7 @@ class AppEngine(
     }
 
     /**
-     * D-176: gələn sorğuya cavab SERVERƏ gedir (fn_respond_friend).
+     * D-176: gələn sorğuya cavab SERVERƏ gedir (respond_friend).
      * [accept]=true → „accepted“, əks halda sorğu silinir.
      */
     fun acceptFriend(personId: String, accept: Boolean = true) {
@@ -1869,7 +1869,7 @@ class AppEngine(
      * BİRİNCİL yol M4 `/ai/chat` Gemini PROKSİDİR (açar ai_api_keys
      * cədvəlində — klientə heç vaxt düşmür; Gemini API açarı M4-dən
      * istifadə olunur). M4 cavab verməsə (endpoint yoxdur / xəta),
-     * KÖHNE fn_assistant_reply RPC-yə qayıdış (fallback) — funksionallıq
+     * KÖHNE assistant_reply RPC-yə qayıdış (fallback) — funksionallıq
      * heç vaxt tam sönük qalmır.
      *
      * Axın: sual → optimistic „Sən“ mesajı + busy → M4 POST /ai/chat
@@ -1903,7 +1903,7 @@ class AppEngine(
                 az.qoshul.app.core.safety.Safety.onCaught?.invoke("assistant-gemini", t)
                 ""
             }
-            // 2) Fallback: köhnə server RPC (fn_assistant_reply)
+            // 2) Fallback: köhnə server RPC (assistant_reply)
             if (reply.isBlank()) {
                 reply = try {
                     val call = az.qoshul.app.core.backend.SupabaseSync.mapEvent(
@@ -1911,7 +1911,7 @@ class AppEngine(
                     )
                     if (call == null) "" else {
                         val r = az.qoshul.app.core.backend.SupabaseBackend.rpcNow(call).getOrNull()
-                        // fn_assistant_reply → "cavab mətni" (skalar string)
+                        // assistant_reply → "cavab mətni" (skalar string)
                         (r as? kotlinx.serialization.json.JsonPrimitive)?.content ?: ""
                     }
                 } catch (t: Throwable) {
@@ -1935,7 +1935,7 @@ class AppEngine(
 
     /**
      * „AI ilə seç“ (Sənin üçün) — D-179 (ikinci dalğa): skor SERVERDƏN
-     * gəlir (fn_recommend_events → aiScoresV; applyServerData yazır).
+     * gəlir (recommend_events → aiScoresV; applyServerData yazır).
      * RPC yoxdursa / xəta verərsə aiScoresV=null → BOŞ siyahı qayıdır →
      * „AI seçimi“ zolağı GİZLƏDİLİR (klient tərəfli 2-bit skor SİLİNDİ).
      * Səbəb izahları server skoruna görə: 2 = maraq uyğunluğu, 1 = yer az.
@@ -1974,7 +1974,7 @@ class AppEngine(
     private val myVenueReviewsV = mutableMapOf<String, Boolean>()
 
     /**
-     * D-178: məkan rəyi SERVERƏ yazılır (fn_add_venue_review — PENDING,
+     * D-178: məkan rəyi SERVERƏ yazılır (add_venue_review — PENDING,
      * moderasiyadan sonra hamıya görünür). Klient tərəfdə rəy siyahısına
      * DƏRHAL ƏLAVƏ OLUNMUR (moderasiya gecikməsi var — yalnız APPROVED
      * rəylər oxunur); „yazıldı“状态 yalnız myVenueReviewsV ilə görünür.

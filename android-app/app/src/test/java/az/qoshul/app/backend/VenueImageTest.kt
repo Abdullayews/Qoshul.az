@@ -14,7 +14,7 @@ import org.junit.Test
  * D-177/D-178 (ikinci dalğa): venue şəkli və rəy testləri.
  *  • Partner.imageUrl nullable (image_url tam URL; NULL → kateqoriya placeholder)
  *  • fallback `image ?: "friends"` SİLİNDİ — kateqoriya açarına düşür
- *  • rəy UI → fn_add_venue_review; bir məkana bir rəy
+ *  • rəy UI → add_venue_review; bir məkana bir rəy
  *  • readVenueSlots boş → RezerveSheet fallback saat siyahısı YOXDUR
  */
 class VenueImageTest {
@@ -47,12 +47,12 @@ class VenueImageTest {
         assertFalse(src.contains("""?: "friends""""))
     }
 
-    @Test fun `AddVenueReviewIntent fn_add_venue_review RPC-sinə xəritələnir`() {
+    @Test fun `AddVenueReviewIntent add_venue_review RPC-sinə xəritələnir`() {
         val call = SupabaseSync.mapEvent(
             SyncEvent.AddVenueReviewIntent("v1", 5, "Əla meydanlar"),
         )
         require(call != null)
-        assertEquals("fn_add_venue_review", call.fn)
+        assertEquals("add_venue_review", call.fn)
         assertTrue(call.params.containsKey("p_venue_id"))
         assertTrue(call.params.containsKey("p_stars"))
         assertTrue(call.params.containsKey("p_body"))
@@ -88,13 +88,19 @@ class VenueImageTest {
             ?: error("$name tapılmadı (repo kökünü axtar)")
         val fns = m("0004_functions.sql")
         val schema = m("0001_schema.sql")
+        // D-200: 0004 tarixi mənbədir (fn_ adları ilə); yeni adlar 0009 RENAME-də.
+        // Burada hər ikisi yoxlanılır: tarixi tərif + 0009-dakı yeni ad.
+        val m9 = m("0009_rename_rpc_and_columns.sql")
         assertTrue("venues.image_url sütunu", schema.contains("image_url text"))
-        assertTrue("fn_assistant_reply", fns.contains("public.fn_assistant_reply"))
-        assertTrue("fn_recommend_events", fns.contains("public.fn_recommend_events"))
-        assertTrue("fn_request_friend", fns.contains("public.fn_request_friend"))
-        assertTrue("fn_respond_friend", fns.contains("public.fn_respond_friend"))
-        assertTrue("fn_add_venue_review", fns.contains("public.fn_add_venue_review"))
-        assertTrue("fn_read_swipes", fns.contains("public.fn_read_swipes"))
+        assertTrue("assistant_reply (0004, tarixi)", fns.contains("public.fn_assistant_reply"))
+        assertTrue("recommend_events (0004, tarixi)", fns.contains("public.fn_recommend_events"))
+        assertTrue("request_friend (0004, tarixi)", fns.contains("public.fn_request_friend"))
+        assertTrue("respond_friend (0004, tarixi)", fns.contains("public.fn_respond_friend"))
+        assertTrue("add_venue_review (0004, tarixi)", fns.contains("public.fn_add_venue_review"))
+        assertTrue("read_swipes (0004, tarixi)", fns.contains("public.fn_read_swipes"))
+        // D-200: yeni adlar (fel_isim, prefiks YOX)
+        assertTrue("D-200 assistant_reply rename", m9.contains("RENAME TO assistant_reply;"))
+        assertTrue("D-200 read_swipes rename", m9.contains("RENAME TO read_swipes;"))
     }
 
     @Test fun `0001+0003 login-profil bərpası + xəritə koordinatı (SQL mətn paritesi)`() {

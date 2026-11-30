@@ -84,7 +84,7 @@ object SupabaseReader {
         /** D-177: venue rəy statusu — öz PENDING rəyi (dialoq birdəfəlik). */
         val myVenueReviews: Map<String, Boolean> = emptyMap(),
         /**
-         * D-179: AI tövsiyə skorları serverdən (fn_recommend_events).
+         * D-179: AI tövsiyə skorları serverdən (recommend_events).
          * NULL = RPC yoxdur/bos → „AI seçimi“ zolağı GİZLƏDİLİR.
          */
         val aiRecommendations: Map<String, Int>? = null,
@@ -167,7 +167,7 @@ object SupabaseReader {
      */
     suspend fun loadAll(now: LocalDateTime = LocalDateTime.now()): ServerData {
         // D-193 (sahib direktivi: „supabase çox gec cavab gəlir … kəskin
-        // şəkildə azaldılmalıdır“): VAHİD RPC fn_load_home (0021) — bütün
+        // şəkildə azaldılmalıdır“): VAHİD RPC load_home (0021) — bütün
         // ana ekran datası BİR HTTP round-trip-də (əvvəl ~22 paralel
         // sorğu + asılılıq zəncirləri). Uğursuzsa (RPC yoxdur / şəbəkə
         // xətası) köhnə çoxsorğulu yol FALLBACK qalır — davranış sabitdir.
@@ -176,12 +176,12 @@ object SupabaseReader {
     }
 
     /**
-     * D-193: fn_load_home cavabını birbaşa oxuyur, xam JSON-u disk keşinə
+     * D-193: load_home cavabını birbaşa oxuyur, xam JSON-u disk keşinə
      * yazır (HomeCache — açılışda 0 RTT) və ServerData qaytarır.
      */
     private suspend fun loadAllFast(now: LocalDateTime): ServerData {
         val c = SupabaseBackend.client ?: error("client hazır deyil")
-        val root: JsonObject = c.postgrest.rpc(function = "fn_load_home").decodeAs()
+        val root: JsonObject = c.postgrest.rpc(function = "load_home").decodeAs()
         val data = parseHome(root, now)
         // D-193: uğurlu cavab → disk keşi (istifadəçi ID-si ilə)
         HomeCache.save(
@@ -192,7 +192,7 @@ object SupabaseReader {
     }
 
     /**
-     * D-193: keşlənmiş xam fn_load_home JSON-u → ServerData (app açılışında
+     * D-193: keşlənmiş xam load_home JSON-u → ServerData (app açılışında
      * dərhal UI üçün; HomeCache.load buradan çağırılır).
      */
     fun fromHomeJson(raw: String, now: LocalDateTime = LocalDateTime.now()): ServerData? =
@@ -201,7 +201,7 @@ object SupabaseReader {
         }.getOrNull()
 
     /**
-     * D-193: fn_load_home JSON köklərini ServerData-a çevirir — hər bölmə
+     * D-193: load_home JSON köklərini ServerData-a çevirir — hər bölmə
      * legacy oxuyucularla EYNİ sütun adları/formalar üzrə (toEvent/toPartner
      * və s. birbaşa yenidən istifadə olunur — parser fərqi YOXDUR).
      */
@@ -540,10 +540,10 @@ object SupabaseReader {
 
     // ═══ D-196: axtarış RPC-ləri (söhbətlər axtarışı) ═══
 
-    /** fn_search_users — username prefiks + ad/soyad üzrə. */
+    /** search_users — username prefiks + ad/soyad üzrə. */
     suspend fun searchUsers(query: String): List<SearchUserResult> {
         val call = RpcCall(
-            "fn_search_users",
+            "search_users",
             kotlinx.serialization.json.buildJsonObject {
                 put("p_query", kotlinx.serialization.json.JsonPrimitive(query.trim()))
             },
@@ -564,10 +564,10 @@ object SupabaseReader {
             } ?: emptyList()
     }
 
-    /** fn_search_groups — username prefiks + ad üzrə; üzvlük statusu birlikdə. */
+    /** search_groups — username prefiks + ad üzrə; üzvlük statusu birlikdə. */
     suspend fun searchGroups(query: String): List<SearchGroupResult> {
         val call = RpcCall(
-            "fn_search_groups",
+            "search_groups",
             kotlinx.serialization.json.buildJsonObject {
                 put("p_query", kotlinx.serialization.json.JsonPrimitive(query.trim()))
             },
@@ -831,7 +831,7 @@ object SupabaseReader {
         val p = rows.firstOrNull() ?: return null
         // D-152: maraqlar (user_interests) ayrı cədvəldən oxunur
         val interests: List<String> = emptyList()
-        // D-176: avatar açarı photo_urls[0]-dan (fn_set_avatar orada yazır)
+        // D-176: avatar açarı photo_urls[0]-dan (set_avatar orada yazır)
         val avatar = p["photo_urls"]?.jsonArray
             ?.firstOrNull()?.jsonPrimitive?.contentOrNull ?: ""
         val profile = runCatching {
@@ -1175,14 +1175,14 @@ object SupabaseReader {
     // ── D-176: keçirilmiş kartlar (swipes) — restart-da itmir ──
 
     /**
-     * Mənim swipe hərəkətlərim (fn_read_swipe RPC — həm LIKE, həm PASS).
+     * Mənim swipe hərəkətlərim (read_swipe RPC — həm LIKE, həm PASS).
      * Qaytarılan map: personId → interested. Boş = heç bir kart keçilməyib.
      */
     private suspend fun readSwipedPeople(): Map<String, Boolean> {
         val c = SupabaseBackend.client ?: return emptyMap()
         return runCatching {
             val rows: List<JsonObject> = c.postgrest.rpc(
-                function = "fn_read_swipes",
+                function = "read_swipes",
             ).decodeAs()
             rows.mapNotNull { r ->
                 val id = r["person_id"]?.jsonPrimitive?.contentOrNull
@@ -1241,7 +1241,7 @@ object SupabaseReader {
         }.getOrDefault(emptyMap())
     }
 
-    // ── D-179: AI tövsiyə skorları — fn_recommend_events RPC ──
+    // ── D-179: AI tövsiyə skorları — recommend_events RPC ──
 
     /**
      * Server skorları: eventId → score (2 = maraq uyğunluğu, 1 = yer qalığı).
@@ -1252,7 +1252,7 @@ object SupabaseReader {
         val c = SupabaseBackend.client ?: return null
         return runCatching {
             val rows: List<JsonObject> = c.postgrest.rpc(
-                function = "fn_recommend_events",
+                function = "recommend_events",
             ).decodeAs()
             rows.mapNotNull { r ->
                 val id = r["event_id"]?.jsonPrimitive?.contentOrNull

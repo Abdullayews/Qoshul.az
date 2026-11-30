@@ -93,9 +93,9 @@ class SwipeServerTest {
     @Test fun `dostluq RPC-ləri xəritələnir`() {
         val req = SupabaseSync.mapEvent(SyncEvent.RequestFriendIntent("p2"))
         org.junit.Assert.assertNotNull(req)
-        assertEquals("fn_request_friend", req!!.fn)
+        assertEquals("request_friend", req!!.fn)
         val resp = SupabaseSync.mapEvent(SyncEvent.RespondFriendIntent("p2", true))
-        assertEquals("fn_respond_friend", resp!!.fn)
+        assertEquals("respond_friend", resp!!.fn)
     }
 
     @Test fun `requestFriend və acceptFriend RPC göndərir`() {

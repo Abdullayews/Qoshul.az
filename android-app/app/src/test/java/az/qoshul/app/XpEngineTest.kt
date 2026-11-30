@@ -623,7 +623,7 @@ class XpEngineTest {
     }
 
     @Test fun `parseAssistantEvent server TƏDBİR formatını parse edir (parser qalır)`() {
-        // fn_assistant_reply cavab formatı (0012): mətn + [TƏDBİR]{json}
+        // assistant_reply cavab formatı (0012): mətn + [TƏDBİR]{json}
         val reply = "Şənbə üçün hazırladığım plan.\n[TƏDBİR]{\"title\":\"Şənbə səhəri Qala yürüşü\"," +
             "\"category\":\"Yürüş\",\"date\":\"2026-11-14\",\"time\":\"09:00\",\"capacity\":10," +
             "\"location\":\"Qala qalası, Bakı\",\"description\":\"Yürüş\",\"partner\":\"\"}"
@@ -639,7 +639,7 @@ class XpEngineTest {
         val e = engine()
         e.sendAssistant("Pulsuz tədbirlər hansılardır?")
         // server yoxdur → cavab YOX, xəta kartı (şəhər tədbirlərini lokal
-        // sadalayan köhnə kod silindi — fn_assistant_reply verir)
+        // sadalayan köhnə kod silindi — assistant_reply verir)
         assertTrue(e.state.value.assistantMsgs.none { !it.mine })
         assertTrue(e.state.value.assistantError.isNotEmpty())
     }
@@ -845,7 +845,7 @@ class XpEngineTest {
         e.dailyLogin() // default = clock()
         assertEquals(xp0 + 5, e.state.value.xp)
         // D-175: şənbə tarixi hesablaması (nextSaturdayIso) klientdən SİLİNDİ —
-        // fn_assistant_reply server tərəfində current_date əsasında qurur
+        // assistant_reply server tərəfində current_date əsasında qurur
     }
 }
 

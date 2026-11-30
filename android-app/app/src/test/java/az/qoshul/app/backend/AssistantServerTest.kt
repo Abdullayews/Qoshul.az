@@ -12,16 +12,16 @@ import org.junit.Test
 
 /**
  * D-175 (ikinci dalğa): köməkçi SERVER axını testləri.
- *  • AssistantIntent → fn_assistant_reply RPC xəritəsi
+ *  • AssistantIntent → assistant_reply RPC xəritəsi
  *  • konfiqurasiyasız mühitdə uydurma cavab YOX — xəta kartı doldurulur
  *  • şablon generatoru (assistantReplyFor) repo-da ARTIQ YOXDUR
  */
 class AssistantServerTest {
 
-    @Test fun `AssistantIntent fn_assistant_reply RPC-sinə xəritələnir`() {
+    @Test fun `AssistantIntent assistant_reply RPC-sinə xəritələnir`() {
         val call = SupabaseSync.mapEvent(SyncEvent.AssistantIntent("Şənbə üçün fikir ver"))
         require(call != null)
-        assertEquals("fn_assistant_reply", call.fn)
+        assertEquals("assistant_reply", call.fn)
         assertEquals(
             "Şənbə üçün fikir ver",
             call.params["p_query"]?.let { (it as kotlinx.serialization.json.JsonPrimitive).content },
@@ -50,10 +50,10 @@ class AssistantServerTest {
         assertFalse(src.contains("[TƏDBİR]{")) // şablon JSON-u klientdə YOX
     }
 
-    @Test fun `RecommendEventsIntent fn_recommend_events RPC-sinə xəritələnir`() {
+    @Test fun `RecommendEventsIntent recommend_events RPC-sinə xəritələnir`() {
         val call = SupabaseSync.mapEvent(SyncEvent.RecommendEventsIntent)
         require(call != null)
-        assertEquals("fn_recommend_events", call.fn)
+        assertEquals("recommend_events", call.fn)
     }
 
     @Test fun `RPC skoru gəlməyəndə AI zolağı gizlədilir`() {

@@ -328,14 +328,17 @@ artırılaraq edilir və köhnə tətbiq versiyalarının davranışı sənədl�
 | App versiyası | Backend komponenti | Versiya | Qeyd |
 |---|---|---|---|
 | v0.27.0-beta+ | Supabase sxem + RLS | `supabase/migrations` (0001..0003) | Sxem təqdim olundu (D-076/D-077) |
-| v0.28.0-beta+ | Supabase sync (14 RPC) | 0002_server_rules | `SupabaseSync.kt` — bütün RPC-lər `fn_*` server qaydalarıdır |
+| v0.28.0-beta+ | Supabase sync (14 RPC) | 0002_server_rules | `SupabaseSync.kt` — bütün RPC-lər server qaydalarıdır |
 | v0.29.0-beta+ | qoshul-service (axum) | 0.20.0 | Tətbiqə birbaşa təsiri YOX (admin/FCM/jobs) — D-082 |
 | v0.45.0-beta (cari) | hamısı | — | 14/14 RPC uyğundur; kontrakt dəyişməyib |
+| v0.75.0+ | RPC adlandırması | 0009_rename_rpc_and_columns | D-200: `fn_*` → fel_isim (`load_home` və s.); köhnə APK ≤0.74 üçün `fn_*` compat shim-lər qalır; `profiles.role` → `app_role`, `group_members.role` → `group_role` |
 
-**Kontrakt qaydası:** tətbiq `SupabaseSync.kt`-də çağırdığı hər RPC üçün
-`supabase/migrations/`-da `fn_*` funksiyası tələb edir; ən köhnə dəstəklənən
+**Kontrakt qaydası:** tətbiq çağırdığı hər RPC üçün `supabase/migrations/`-da
+uyğun funksiya tələb edir; RPC adları fel_isim snake_case konvensiyasındadır
+(D-200: `fn_*` prefiksi ləğv edilib — 0009). Ən köhnə dəstəklənən
 tətbiq versiyası v0.27.0-beta-dır (sxem 0001-dən bəri RLS qaydaları stabil,
-breaking dəyişiklik olmayıb).
+breaking dəyişiklik olmayıb; köhnə adlar ≤0.74 APK-ları üçün 0009 compat
+shim-ləri ilə işləyir).
 
 ## 📲 Quraşdırma (APK)
 

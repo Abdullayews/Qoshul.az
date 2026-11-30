@@ -76,8 +76,8 @@ data class Person(
     val mapLat: Double = 40.37,
     val mapLng: Double = 49.83,
     /**
-     * D-176: hədəfin mənə LIKE edib-etmədiyi — SERVERDƏN gəlir (fn_record_swipe
-     * cavabındaki matched bayrağı / fn_read_swipe). Model sahəsi kimi
+     * D-176: hədəfin mənə LIKE edib-etmədiyi — SERVERDƏN gəlir (record_swipe
+     * cavabındaki matched bayrağı / read_swipe). Model sahəsi kimi
      * köhnə sahə SİLİNDİ: match qərarı serverin cavabıdır, klient proqnozu yox.
      */
     val likedMe: Boolean = false,

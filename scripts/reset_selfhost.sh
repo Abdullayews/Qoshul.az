@@ -76,26 +76,17 @@ echo "── 5. POSTGREST SCHEMA CACHE + REGISTRY"
 $PSQL -q <<'SQL'
 notify pgrst, 'reload schema';
 SQL
+# D-200: registry əvvəllər köhnə repo-nun migration adları ilə hardcoded idi
+# (0002_server_rules.sql və s. — artıq mövcud deyil + current_setting('a')
+#  hack-i qırıldı). İndi MIG_DIR qlobundan dinamik olaraq yazılır.
 $PSQL -q <<'SQL'
 create table if not exists public._qoshul_migrations (
   filename text primary key, applied_at timestamptz not null default now());
-insert into public._qoshul_migrations (filename)
-select f from (
-  select '0001_schema.sql' f union all select '0002_server_rules.sql' union all
-  select '0003_seed.sql' union all select '0004_audit_fixes.sql' union all
-  select '0005_fn_match_candidates_fix.sql' union all select '0006_server_hardening.sql' union all
-  select '0007_profile_persistence.sql' union all select '0008_google_profile_autofill.sql' union all
-  select '0009_leave_and_saved_events.sql' union all
-  select '0010_remove_static_defaults.sql' union all
-  select '0011_prefs_and_picture_backend.sql'
-) t
-where f <= (select max(filename) from (
-  select regexp_replace(basename, '.*\/', '') as filename from (
-    select unnest(string_to_array(current_setting('a'), ',')) as basename
-  ) x
-) y)
-on conflict do nothing;
 SQL
+for f in "${MIG_DIR}"/*.sql; do
+  $PSQL -q -v ON_ERROR_STOP=1 -c \
+    "insert into public._qoshul_migrations (filename) values ('$(basename "$f")') on conflict do nothing;"
+done
 
 echo "── STATUS"
 $PSQL -tAc "select 'cədvəllər: ' || count(*) from pg_tables where schemaname='public'"

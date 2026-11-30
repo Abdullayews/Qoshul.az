@@ -108,7 +108,7 @@ class XpCardCode private constructor(
         private var nonceSeq = 7
 
         /**
-         * I.2 (D-170): SERVER kartı — fn_issue_xp_card_nonce (pgcrypto
+         * I.2 (D-170): SERVER kartı — issue_xp_card_nonce (pgcrypto
          * CSPRNG) nəticəsindən qurulur. Klient nonce-u ÖZÜ yaratmır.
          */
         fun fromServer(nonce: String, fallbackCode: String, expiresAt: LocalDateTime): XpCardCode =
@@ -117,7 +117,7 @@ class XpCardCode private constructor(
         /**
          * Yeni kod — TTL 60 saniyə (D-026). YALNIZ TEST: [codeSource]
          * injeksiyası deterministik test dəyərləri üçündür; istehsalda
-         * kart [fromServer] ilə server CSPRNG-dən gəlir (fn_issue_xp_card_nonce).
+         * kart [fromServer] ilə server CSPRNG-dən gəlir (issue_xp_card_nonce).
          * [az.qoshul.app.core.model.XpRules.FALLBACK_CODE_DIGITS]
          * rəqəm sayı hardcode deyil (N7).
          */

@@ -196,7 +196,7 @@ fun VenueDetailScreen(engine: AppEngine, nav: NavState, venueId: String,
                 )
             }
             SectionHeading(title = "Rəylər", icon = Icons.Filled.RateReview)
-            // D-178: rəy yazma UI — serverə (fn_add_venue_review, PENDING).
+            // D-178: rəy yazma UI — serverə (add_venue_review, PENDING).
             // Bir məkana bir rəy (serverdən oxunan myVenueReviews ilə).
             if (!engine.venueReviewedByMe(venue.id)) {
                 OutlinedButton(
@@ -295,7 +295,7 @@ fun VenueDetailScreen(engine: AppEngine, nav: NavState, venueId: String,
 
 /**
  * D-178: məkan rəyi dialoqu — 1-5 ulduz + mətn (200 hədd). Göndəriləndə
- * fn_add_venue_review serverə yazır (PENDING); cavabda dialoq bağlanır.
+ * add_venue_review serverə yazır (PENDING); cavabda dialoq bağlanır.
  */
 @Composable
 private fun AddVenueReviewDialog(

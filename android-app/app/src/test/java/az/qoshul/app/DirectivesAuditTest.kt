@@ -424,7 +424,7 @@ class DirectivesAuditTest {
             "köhnə body-hash kompozit açar qalmamalıdır",
             a.contains("body.hashCode()") || c.contains("body.hashCode()"),
         )
-        // D-175: typing simulyasiyası SİLİNDİ — cavab serverdən (fn_assistant_reply)
+        // D-175: typing simulyasiyası SİLİNDİ — cavab serverdən (assistant_reply)
         // bir dəfəyə gəlir; „yazır...“ yalnız Supabase Realtime-dan
         // (TypingIndicator.kt). Uydurma copy(body=shown) yayımı ARTIQ YOXDUR.
         val e = read("$main/core/engine/AppEngine.kt")
@@ -800,7 +800,7 @@ class DirectivesAuditTest {
     @Test
     fun `D-187 like kart siyahisinden qalici silinir ve pass 30 gun penceresindedir`() {
         val sql = read("../supabase/migrations/0004_functions.sql")
-        assertTrue("fn_read_swipes 30 günlük PASS pəncərəsi olmalıdır",
+        assertTrue("read_swipes 30 günlük PASS pəncərəsi olmalıdır",
             "interval '30 days'" in sql)
         assertTrue("LIKE hərəkətləri həmişə qaytarılır (kart geri gəlmir)",
             "s.action = 'LIKE'" in sql)
@@ -810,7 +810,7 @@ class DirectivesAuditTest {
     fun `D-187 cover sekili serverde saxlanilir ve UIda yumru kunc gosterilir`() {
         val sql = read("../supabase/migrations/0004_functions.sql")
         assertTrue("profiles.cover_image_key sütunu olmalıdır", "cover_image_key" in sql)
-        assertTrue("fn_set_cover RPC olmalıdır", "fn_set_cover" in sql)
+        assertTrue("set_cover RPC olmalıdır", "set_cover" in sql)
         val edit = read("app/src/main/java/az/qoshul/app/features/profile/ProfileEditScreen.kt")
         assertTrue("redaktə ekranında cover seçimi olmalıdır",
             "Uzun şəkil (cover)" in edit && "androidxCoverPick" in edit)
@@ -1097,21 +1097,26 @@ class DirectivesAuditTest {
     }
 
 
-    // ═══════════ D-193: fn_load_home + keş + reload + konum ═══════════
+    // ═══════════ D-193: load_home + keş + reload + konum ═══════════
 
     @Test
-    fun `D193 fn_load_home vahid RPC migration-da mövcuddur və oxunur`() {
+    fun `D193 load_home vahid RPC migration-da mövcuddur və oxunur`() {
         val repoRoot = repoDir().parentFile!!
+        // D-200: 0004 tarixi mənbədir (fn_load_home); yeni ad load_home
+        // 0009 RENAME-dən gəlir — hər ikisi yoxlanılır.
         val m = File(repoRoot, "supabase/migrations/0004_functions.sql").readText()
-        assertTrue("fn_load_home PUBLIC sxemdə yaradılmalıdır (Content-Profile uyğunsuzluğu YOX)",
+        assertTrue("load_home PUBLIC sxemdə yaradılmalıdır (Content-Profile uyğunsuzluğu YOX; 0004 tarixi fn_ adı)",
             m.contains("CREATE OR REPLACE FUNCTION public.fn_load_home()"))
         assertTrue("SECURITY DEFINER + pin-lənmiş search_path",
             m.contains("SECURITY DEFINER"))
+        val m9 = File(repoRoot, "supabase/migrations/0009_rename_rpc_and_columns.sql").readText()
+        assertTrue("D-200: fn_load_home → load_home",
+            m9.contains("ALTER FUNCTION public.fn_load_home() RENAME TO load_home;"))
         val reader = read("app/src/main/java/az/qoshul/app/core/backend/SupabaseReader.kt")
         assertTrue("reader fast-path işlədir (loadAllFast)", reader.contains("loadAllFast"))
         assertTrue("fast-path uğursuz olanda legacy fallback qalır",
             reader.contains("loadAllLegacy"))
-        assertTrue("fn_load_home RPC çağırılır", reader.contains("\"fn_load_home\""))
+        assertTrue("load_home RPC çağırılır", reader.contains("\"load_home\""))
     }
 
     @Test
@@ -1173,9 +1178,9 @@ class DirectivesAuditTest {
         assertTrue("groups cədvəli", m.contains("CREATE TABLE public.groups"))
         assertTrue("group_members cədvəli", m.contains("public.group_members"))
         assertTrue("messages GROUP kind", m.contains("kind = 'GROUP'"))
-        assertTrue("fn_create_group (public)", m.contains("public.fn_create_group"))
-        assertTrue("fn_join_group (public)", m.contains("public.fn_join_group"))
-        assertTrue("fn_leave_group (public)", m.contains("public.fn_leave_group"))
+        assertTrue("create_group (public)", m.contains("public.create_group"))
+        assertTrue("join_group (public)", m.contains("public.join_group"))
+        assertTrue("leave_group (public)", m.contains("public.leave_group"))
         assertTrue("RLS aktivdir (groups)",
             File(repoRoot, "supabase/migrations/0002_rls.sql").readText()
                 .contains("ALTER TABLE public.groups ENABLE ROW LEVEL SECURITY"))
@@ -1206,8 +1211,8 @@ class DirectivesAuditTest {
             m.contains("~ '^[a-z0-9][a-z0-9_]{2,29}$'"))
         assertTrue("unikal index (profiles.username)",
             m.contains("profiles_username_key"))
-        assertTrue("fn_search_users RPC", m.contains("fn_search_users"))
-        assertTrue("fn_search_groups RPC", m.contains("fn_search_groups"))
+        assertTrue("search_users RPC", m.contains("search_users"))
+        assertTrue("search_groups RPC", m.contains("search_groups"))
         assertTrue("avto-generasiya (translitterasiya)",
             m.contains("translate"))
     }
@@ -1244,7 +1249,7 @@ class DirectivesAuditTest {
 
     // ═══════════ TƏMƏL ZƏNCİRİ (2026-11-29 yenidənqurma) ═══════════
     // Qaydalar: hər şey `public` sxemdə; RPC-lərdə DEFAULT arqument YOX
-    // (PostgREST overload qərarı ilk açarla gedir — fn_save_profile(p_interests)
+    // (PostgREST overload qərarı ilk açarla gedir — save_profile(p_interests)
     // xətasının kökü); RLS hər cədvəldə; storage öz qovluğuna yazır.
 
     @Test
@@ -1293,18 +1298,21 @@ class DirectivesAuditTest {
     }
 
     @Test
-fun `T5 fn_save_profile TƏK jsonb parametr (0007) — hər APK işləyər`() {
+    fun `T5 save_profile TƏK jsonb parametr (0007) — hər APK işləyər`() {
         val repoRoot = repoDir().parentFile!!
         val m = File(repoRoot, "supabase/migrations/0007_jsonb_rpc_and_username.sql").readText()
         // PostgREST „single UNNAMED json parameter“: parametr ADSIZ olmalıdır —
         // adlı parametr named-arg axtarışına düşür və fallback işləmir.
         // Body TAM jsonb parametrə düşür — qismən açar dəsti də işləyir.
-        assertTrue("tək ADSIZ jsonb parametr",
+        // D-200: 0007 tarixi mənbədir və fn_ adını daşıyır; yeni ad
+        // save_profile 0009 RENAME-dən gəlir (aşağıdakı ayrıca assert).
+        assertTrue("tək ADSIZ jsonb parametr (0007, tarixi fn_ adı)",
             Regex("CREATE OR REPLACE FUNCTION public\\.fn_save_profile\\(jsonb\\) RETURNS boolean").containsMatchIn(m))
-        assertTrue("body-də $1 alias",
+        assertTrue("body-də \$1 alias",
             m.contains("p_payload jsonb := \$1;"))
         // köhnə 21-parametrli imza DROP edilməlidir (arqumentlər p_payload->>'p_x' ilə oxunur)
-        assertTrue("köhnə imza drop", Regex("DROP FUNCTION IF EXISTS public\\.fn_save_profile\\(").containsMatchIn(m))
+        assertTrue("köhnə imza drop",
+            Regex("DROP FUNCTION IF EXISTS public\\.fn_save_profile\\(").containsMatchIn(m))
         assertTrue("declare çıxarışı: p_first_name jsonb-dən",
             m.contains("p_first_name text := nullif(p_payload ->> 'p_first_name', '')::text;"))
         assertTrue("jsonb siyahı açarları: p_languages",
@@ -1313,6 +1321,12 @@ fun `T5 fn_save_profile TƏK jsonb parametr (0007) — hər APK işləyər`() {
             m.contains("GRANT EXECUTE ON FUNCTION public.fn_save_profile(jsonb) TO authenticated"))
         // semantika qorunur: NULL = saxla (coalesce), boş string = təmizlə
         assertTrue("coalesce saxlama semantikası", m.contains("coalesce(p_first_name, first_name)"))
+        // D-200: yeni ad — 0009 RENAME + compat shim (köhnə APK ≤0.74 ötürəni)
+        val m9 = File(repoRoot, "supabase/migrations/0009_rename_rpc_and_columns.sql").readText()
+        assertTrue("D-200: fn_save_profile(jsonb) → save_profile",
+            m9.contains("ALTER FUNCTION public.fn_save_profile(jsonb) RENAME TO save_profile;"))
+        assertTrue("D-200: compat shim köhnə APK-ları ötürür",
+            m9.contains("SELECT public.save_profile(\$1)"))
     }
 
     @Test
@@ -1321,7 +1335,7 @@ fun `T5 fn_save_profile TƏK jsonb parametr (0007) — hər APK işləyər`() {
         val m = File(repoRoot, "supabase/migrations/0007_jsonb_rpc_and_username.sql").readText()
         assertTrue("profile_cards görünüşünə username düşür",
             m.contains("coalesce(username, '') as username"))
-        assertTrue("fn_load_home names/people → username sahəsi",
+        assertTrue("load_home names/people → username sahəsi",
             Regex("coalesce\\(username, ''\\) as username").containsMatchIn(m))
         val eng = read("app/src/main/java/az/qoshul/app/core/model/Models.kt")
         assertTrue("Person.handle: @username (fallback ad.soyad)",
@@ -1411,14 +1425,87 @@ fun `T5 fn_save_profile TƏK jsonb parametr (0007) — hər APK işləyər`() {
     @Test
     fun `T7 funksiya qrantları — anon revoke, authenticated grant (app RPC-ləri)`() {
         val repoRoot = repoDir().parentFile!!
+        // D-200: 0004 tarixi mənbədir (fn_ adları ilə); 0009 RENAME grant-ları
+        // OID-lə birlikdə saxlayır → son vəziyyət = 0004 qrantı + 0009 rename.
         val m = File(repoRoot, "supabase/migrations/0004_functions.sql").readText()
         // daxili köməkçi: anon-a AÇIQ OLMAMALI (istənilən istifadəçiyə XP yazır)
         val award = m.substringAfter("CREATE OR REPLACE FUNCTION public.fn_award_xp")
-        assertTrue("fn_award_xp yalnız service_role (istismar qapısı)",
+        assertTrue("award_xp yalnız service_role (istismar qapısı)",
             award.contains("GRANT EXECUTE ON FUNCTION public.fn_award_xp(uuid, text, integer, text) TO service_role"))
-        assertFalse("fn_award_xp authenticated üçün AÇIQ DEYİL",
+        assertFalse("award_xp authenticated üçün AÇIQ DEYİL",
             "GRANT EXECUTE ON FUNCTION public.fn_award_xp(uuid, text, integer, text) TO authenticated" in m)
-        assertTrue("fn_load_home authenticated üçün açıqdır",
+        assertTrue("load_home authenticated üçün açıqdır",
             m.contains("GRANT EXECUTE ON FUNCTION public.fn_load_home() TO authenticated"))
+        // D-200: 0009 hər ikisini yeni adlara keçirir
+        val m9 = File(repoRoot, "supabase/migrations/0009_rename_rpc_and_columns.sql").readText()
+        assertTrue("D-200: fn_award_xp → award_xp",
+            m9.contains("ALTER FUNCTION public.fn_award_xp(uuid, text, integer, text) RENAME TO award_xp;"))
+        assertTrue("D-200: fn_load_home → load_home",
+            m9.contains("ALTER FUNCTION public.fn_load_home() RENAME TO load_home;"))
+    }
+
+    // ═══════════ D-200: RPC + sütun adlandırması (0009) ═══════════
+
+    @Test
+    fun `D200 APK-da fn_ prefiksli RPC stringi YOXDUR`() {
+        // Adlandırma qaydası (araşdırma: supabase.com/docs/guides/database/
+        // functions + sqlstyle.guide): RPC = fel_isim snake_case, fn_/sp_
+        // prefiksi YOX. Bütün backend çağırış faylları təmiz olmalıdır.
+        val files = listOf(
+            "core/backend/MapEvent.kt", "core/backend/SupabaseReader.kt",
+            "core/backend/Sync.kt", "core/backend/BackendConfig.kt",
+            "core/backend/HomeCache.kt", "core/engine/AppEngine.kt",
+        )
+        for (rel in files) {
+            val src = read("$main/$rel")
+            assertFalse("$rel: \"fn_ prefiksli RPC stringi qalmamalıdır",
+                "\"fn_" in src)
+        }
+    }
+
+    @Test
+    fun `D200 əsas RPC-lər yeni adlarla çağırılır`() {
+        val mapEvent = read("$main/core/backend/MapEvent.kt")
+        // save_profile — rpcCall( ... "save_profile" (jsonb tam-açar kontraktı ilə)
+        assertTrue("MapEvent-də \"save_profile\" RPC çağırışı",
+            Regex("rpcCall\\(\\s*\"save_profile\"").containsMatchIn(mapEvent))
+        listOf(
+            "\"create_event\"", "\"join_event\"", "\"send_message\"",
+            "\"update_location\"", "\"daily_login\"",
+        ).forEach { s ->
+            assertTrue("MapEvent-də $s olmalıdır", mapEvent.contains(s))
+        }
+        val reader = read("$main/core/backend/SupabaseReader.kt")
+        assertTrue("reader load_home çağırır", reader.contains("rpc(function = \"load_home\")"))
+        assertTrue("reader recommend_events çağırır", reader.contains("\"recommend_events\""))
+    }
+
+    @Test
+    fun `D200 migration 0009 — rename + shim + role sütunları`() {
+        val repoRoot = repoDir().parentFile!!
+        val m9 = File(repoRoot, "supabase/migrations/0009_rename_rpc_and_columns.sql").readText()
+        // (1) role → app_role / group_role (R2: SQL-standart reserved `role`)
+        assertTrue("profiles.role → app_role",
+            m9.contains("ALTER TABLE public.profiles RENAME COLUMN role TO app_role;"))
+        assertTrue("group_members.role → group_role",
+            m9.contains("ALTER TABLE public.group_members RENAME COLUMN role TO group_role;"))
+        // (2) trigger funksiyaları üçün shim YOX (trigger-lər OID ilə izləyir)
+        assertFalse("touch_updated_at üçün compat shim YOXDUR (trigger-only)",
+            m9.contains("compat: fn_touch_updated_at"))
+        // (3) köməkçi funksiyalar da yenidən adlandırılır
+        assertTrue("fn_touch_updated_at → touch_updated_at",
+            m9.contains("RENAME TO touch_updated_at;"))
+        assertTrue("fn_ensure_profile → ensure_profile",
+            m9.contains("RENAME TO ensure_profile;"))
+        // (4) JWT 'role' claim-i toxunulmaz (yalnız SÜTUN adı dəyişir)
+        assertTrue("JWT role claim qalır (service_role yoxlaması)",
+            m9.contains("request.jwt.claims"))
+        // (5) view: app_role
+        assertTrue("profile_cards view-da app_role", Regex("(?m)^\\s+app_role,").containsMatchIn(m9))
+        // (6) is_staff: app_role oxuyur
+        assertTrue("is_staff p.app_role oxuyur", m9.contains("p.app_role"))
+        // (7) qalan borderline sözlər saxlanılır (PG non-reserved — sənədləşib)
+        assertTrue("0009 qayda qeydi: note/location/level/key saxlanılır",
+            m9.contains("note/location/language/level/key/status saxlanılır"))
     }
 }

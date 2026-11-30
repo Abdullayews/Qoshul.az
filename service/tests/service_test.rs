@@ -232,10 +232,10 @@ async fn moderation_job_stale_report_dismissed() {
     assert!(v["approved"].as_i64().unwrap_or(0) >= 1, "{v}");
     // F9: kupon köhnəlmə RPC-si də çağırılır (yeni cavab sahəsi)
     assert!(v.get("coupons_expired").is_some(), "{v}");
-    // rpc: fn_moderate_review çağırılıb (approve)
+    // rpc: moderate_review çağırılıb (approve)
     let rpc = fake.rpc_calls.lock().unwrap();
-    assert!(rpc.iter().any(|(f, _)| f == "fn_moderate_review"));
-    assert!(rpc.iter().any(|(f, _)| f == "fn_expire_coupons"));
+    assert!(rpc.iter().any(|(f, _)| f == "moderate_review"));
+    assert!(rpc.iter().any(|(f, _)| f == "expire_coupons"));
     // patch: reports DISMISSED
     let patches = fake.patch_calls.lock().unwrap();
     assert!(patches
