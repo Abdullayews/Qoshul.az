@@ -1178,9 +1178,18 @@ class DirectivesAuditTest {
         assertTrue("groups cədvəli", m.contains("CREATE TABLE public.groups"))
         assertTrue("group_members cədvəli", m.contains("public.group_members"))
         assertTrue("messages GROUP kind", m.contains("kind = 'GROUP'"))
-        assertTrue("create_group (public)", m.contains("public.create_group"))
-        assertTrue("join_group (public)", m.contains("public.join_group"))
-        assertTrue("leave_group (public)", m.contains("public.leave_group"))
+        // D-200: 0001/0004 tarixi mənbədir (fn_ adları ilə); yeni adlar
+        // 0009 RENAME-dən gəlir — hər ikisi yoxlanılır.
+        assertTrue("create_group (public, 0004 tarixi)", m.contains("public.fn_create_group"))
+        assertTrue("join_group (public, 0004 tarixi)", m.contains("public.fn_join_group"))
+        assertTrue("leave_group (public, 0004 tarixi)", m.contains("public.fn_leave_group"))
+        val m9 = File(repoRoot, "supabase/migrations/0009_rename_rpc_and_columns.sql").readText()
+        assertTrue("D-200: fn_create_group → create_group",
+            m9.contains("RENAME TO create_group;"))
+        assertTrue("D-200: fn_join_group → join_group",
+            m9.contains("RENAME TO join_group;"))
+        assertTrue("D-200: fn_leave_group → leave_group",
+            m9.contains("RENAME TO leave_group;"))
         assertTrue("RLS aktivdir (groups)",
             File(repoRoot, "supabase/migrations/0002_rls.sql").readText()
                 .contains("ALTER TABLE public.groups ENABLE ROW LEVEL SECURITY"))
