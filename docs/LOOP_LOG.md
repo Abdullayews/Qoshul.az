@@ -782,3 +782,43 @@ compressed-size hesablanır).
 - AÇIQ: VPS m4 service yenidən deploy (docker build xətası — köhnə VPS repo
   mühiti; işləyən konteyner shim-lərlə davam edir); real cihazda sahib
   yoxlaması (yeni + köhnə APK).
+
+---
+
+## Loop 15 — 2026-11-30 (D-202..D-204: Sənə uyğun insanlar SIFIRDAN + şəkil editoru + çökmə həlli)
+
+**Sahib direktivi**: „sənə uyğun insanlar yerinin apk və backend tərəfini tam
+sıfırdan yarat; söhbətlər yerində marginləri düzəlt; şəkil seçmə yerlərində şəkil
+editoru aç — seç → editor → təsdiq → göstər → kayd et → databaseyə yaz; mesajlar
+və sənə uyğun insanlar yerlərində çökməni həll et; hər şəkil sistemində istifadəçi
+öz şəklini seçə bilsin; user cover profilin arxasında olsun; profil şəkli 1.5×;
+şəkil adlandırmasını düzəlt.“
+
+### Backend (0010_people_media.sql — CANLI TƏTBİQ + 4/4 SÜBUT)
+`people_for_you(p_limit)` (uyğunluq skoru + məsafə + ortaq maraqlar + blok/swipe/
+dost filtrləri, NULL-qorumalı), `add_profile_photo` (≤6), `set_event_image`,
+`events.image_url`, `first_photo_url()`. Sübut: real istifadəçi kartları
+(foto URL + maraqlar + skorlarla). Backup: pre_d202_20261130_1755.sql.gz.
+
+### APK
+- **PeopleScreen SIFIRDAN** (server məlumatlı kartlar, swipe RPC, eşləşmə→söhbət);
+  Feed sırası server məlumatına keçdi + Route.People.
+- **Çökmə həlli (D-203):** hostile-parse (22023 dərsi) — PeopleHostileParseTest
+  ×8; hər server sahəsi contentOrNull defaultlarla; corrupted cavab → boş siyahı.
+- **ImageEditorScreen:** SEÇ → kəs (zoom/pan/rotate, WYSIWYG matris) → TƏSDİQ →
+  KAYD ET → set_avatar/set_cover/add_profile_photo/set_event_image → profildə göstər.
+- **Hər şəkil sistemi açıq:** onboarding real seçim (əvvəl sayğac idi), profil
+  avatar+cover+qalereya (≤6), tədbir şəkli (təşkilatçı).
+- **UI:** chats sətir 12→16dp; profil: cover ARXADA (150dp, BottomCenter),
+  avatar 84→126dp (1.5×); CoverImage komponenti (URL+paket).
+- **Adlandırma:** photoUrl/imageUrl/CoverImage — URL/paket ayırımı təmiz.
+
+### CI: 6 kompilyasiya dalğası düzəlişi (font diapazonu ≤/✓; Models.kt regex yan
+təsiri; Q/T theme-dən; postgrest/JsonElement/clip importları; FQ ikon extension-lər
+keçmir; test adlarında / JUnit qadağası; D-187 cover testi D-204-ə uyğunlaşdı;
+strList yalnız isString). **bd1f00b — CI YAŞIL (418 test, 0 alınmayan).**
+
+### Loop 15 nəticəsi
+- v0.76.0 (85) release — CI yaşıl run (bd1f00b) artifact-indən.
+- AÇIQ: real cihazda sahib yoxlaması (PeopleScreen, editor axını, profil görünüşü);
+  VPS m4 service deploy (Loop 14-dən qalan).
