@@ -142,8 +142,10 @@ private fun JsonObject.num(k: String): Double? =
         .getOrNull()
 
 private fun JsonObject.strList(k: String): List<String> = runCatching {
+    // D-203: yalnız HƏQİQİ string primitive-lər (rəqəm/null skip — 22023 dərsi)
     (this[k] as? JsonArray)?.mapNotNull { e ->
-        (e as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }
+        (e as? kotlinx.serialization.json.JsonPrimitive)
+            ?.takeIf { it.isString }?.contentOrNull?.takeIf { it.isNotBlank() }
     } ?: emptyList()
 }.getOrNull() ?: emptyList()
 

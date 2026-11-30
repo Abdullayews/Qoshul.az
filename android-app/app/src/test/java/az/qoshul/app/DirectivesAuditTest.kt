@@ -815,8 +815,12 @@ class DirectivesAuditTest {
         assertTrue("redaktə ekranında cover seçimi olmalıdır",
             "Uzun şəkil (cover)" in edit && "androidxCoverPick" in edit)
         val profile = read("app/src/main/java/az/qoshul/app/features/profile/ProfileScreen.kt")
-        assertTrue("profil başlığında cover yumru künc ilə göstərilir",
-            "coverImageKey" in profile && "RoundedCornerShape(20.dp)" in profile)
+        // D-204 (Loop 15): cover ARXADA (150dp, Q.rLg künc — CoverImage URL/paket),
+        // avatar 1.5× üst-üstə; yumru künc Q.rLg tokenindən gəlir (20dp dəyəri Color.kt-də)
+        assertTrue("profil başlığında cover göstərilir (CoverImage, D-204)",
+            "coverImageKey" in profile && "CoverImage(" in profile)
+        assertTrue("cover Q.rLg yumru künc (rLg=20dp, D-204)",
+            "RoundedCornerShape(Q.rLg.dp)" in profile)
         val engine = read("app/src/main/java/az/qoshul/app/core/engine/AppEngine.kt")
         assertTrue("engine setCover + SetCoverIntent göndərir",
             "fun setCover" in engine && "SetCoverIntent" in engine)
