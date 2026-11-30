@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.AddPhotoAlternate
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Event
@@ -135,7 +136,7 @@ fun EventDetailSheet(
                 },
             ) {
                 androidx.compose.material3.Icon(
-                    androidx.compose.material.icons.Icons.Filled.AddPhotoAlternate,
+                    Icons.Filled.AddPhotoAlternate,
                     null, modifier = Modifier.size(17.dp),
                 )
                 Spacer(Modifier.width(7.dp))

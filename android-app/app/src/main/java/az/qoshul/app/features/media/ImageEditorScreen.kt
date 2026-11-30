@@ -208,9 +208,9 @@ fun ImageEditorScreen(
             if (saved) {
                 // ── KAYD OLUNDU: DB-dədir, profildə göstərilir ──
                 Spacer(Modifier.height(40.dp))
-                Text("Kayd olundu", style = T.titleSm.copy(color = Q.primaryText))
+                Text("Kayd olundu", style = T.titleLg.copy(color = Q.primaryText))
                 Spacer(Modifier.height(10.dp))
-                Text("Kayd edildi və profildə göstərilir", style = T.titleSm)
+                Text("Kayd edildi və profildə göstərilir", style = T.titleLg)
                 Spacer(Modifier.height(22.dp))
                 Button(onClick = { nav.pop() }, modifier = Modifier.fillMaxWidth()) {
                     Text("Hazırdır")

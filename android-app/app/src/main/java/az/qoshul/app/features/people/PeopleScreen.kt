@@ -261,7 +261,7 @@ private fun PeopleCard(
             )
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
-                Text(p.displayName, style = T.titleSm, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(p.displayName, style = T.titleLg, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (p.age > 0) {
                     Spacer(Modifier.height(2.dp))
                     Text("${p.age} yaşında", style = T.meta)

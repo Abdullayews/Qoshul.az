@@ -80,10 +80,6 @@ sealed interface Route {
     ) : Route
     /** D-202: Sənə uyğun insanlar — server tərəfli (0010 people_for_you). */
     data object People : Route
-    /** D-203: şəkil editoru — seç → kəs → təsdiq → kayd et (DB). */
-    data class ImageEditor(
-        val kind: String, val uri: String, val eventId: String? = null,
-    ) : Route
     data object Coupons : Route
     data object Reservations : Route
     data object XpCard : Route
