@@ -768,3 +768,17 @@ compressed-size hesablanır).
    service build mühitini təzə repo ilə sinxronlaşdırmaq.
 2. CI (de19d51) yaşıl olanda → release v0.75.0 (84) → APK ölçü ölçülməsi.
 3. Real cihaz verifikasiyası sahibdən (yeni APK + köhnə APK hər ikisi işləməli).
+
+### Loop 14 nəticəsi (final)
+
+- CI: əvvəl qırmızı (D-195 qrup RPC assertləri — D-200 sed yan təsiri, 1 test)
+  → fix e9268ac → **CI yaşıl** (403 test, 1 alınmayan 0 — D-195 düzəlişi ilə).
+- **Release v0.75.0 (84)**: APK **17,507,726 bayt (16.7 MB)** — baseline
+  v0.74.0 = 32,128,878 → **−14,621,152 bayt = −45.5%** (D-201: .so sıxışdırma
+  + rust LTO/strip + locale filter). SHA-256: 2a9aed412ba991fd05b72f132a3cf
+  48b5aa63686c742d16d3c2334eecc728bf2.
+- CANLI DB: D-200 tətbiq olundu + 12/12 sübut; köhnə APK ≤0.74 shim-lərlə
+  işləyir; data (5 profil) toxunulmaz; backup: ~/backups/pre_d200_20261130_1156.sql.gz.
+- AÇIQ: VPS m4 service yenidən deploy (docker build xətası — köhnə VPS repo
+  mühiti; işləyən konteyner shim-lərlə davam edir); real cihazda sahib
+  yoxlaması (yeni + köhnə APK).
