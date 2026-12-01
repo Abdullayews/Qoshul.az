@@ -725,7 +725,12 @@ class AppEngine(
                     }
                 }
                 runCatching {
-                    applyServerData(az.qoshul.app.core.backend.SupabaseReader.loadAll(now()))
+                    // Loop 18: JSON parse/kodlaşdırma (CPU) Default pool-da —
+                    // əvvəl main thread-də 300KB+ payload parse olunurdu
+                    val data = kotlinx.coroutines.withContext(
+                        kotlinx.coroutines.Dispatchers.Default,
+                    ) { az.qoshul.app.core.backend.SupabaseReader.loadAll(now()) }
+                    applyServerData(data)
                     // profil oxundu — onboarded qərarı artıq etibarlıdır
                     profileLoadedV = true
                     syncErrorV = ""
@@ -1201,7 +1206,10 @@ class AppEngine(
      *  • OFFLINE     → server yoxdur (test engine / PLACEHOLDER) — güzgü
      *                  intent-i çıxır, match məlum deyil (false).
      */
-    fun swipe(personId: String, interested: Boolean): Boolean {
+    /** Loop 18: suspend — runBlocking(5s) main thread-i ANR həddinə qədər
+     *  BLOKLAYIRDI (yavaş şəbəkədə toxunuş donması). UI scope.launch
+     *  ilə çağırır; kart uçuş animasiyası + nəticə UX-u eyni qalır. */
+    suspend fun swipe(personId: String, interested: Boolean): Boolean {
         if (swipesV.containsKey(personId) || blockedV.contains(personId)) return false
         swipesV[personId] = interested
         if (!interested) {
@@ -1292,7 +1300,7 @@ class AppEngine(
      */
     internal var swipeOutcomeOverride: ((personId: String) -> SwipeOutcome)? = null
 
-    internal fun swipeRpc(personId: String): SwipeOutcome {
+    internal suspend fun swipeRpc(personId: String): SwipeOutcome {
         swipeOutcomeOverride?.let { return it(personId) }
         if (scope == null) return SwipeOutcome.OFFLINE
         if (!az.qoshul.app.core.backend.BackendConfig.isConfigured) return SwipeOutcome.OFFLINE
@@ -1300,20 +1308,18 @@ class AppEngine(
         val call = az.qoshul.app.core.backend.SupabaseSync.mapEvent(
             SyncEvent.SwipeIntent(personId, interested = true, matched = false),
         ) ?: return SwipeOutcome.ERROR
-        return kotlinx.coroutines.runBlocking {
-            kotlinx.coroutines.withTimeoutOrNull(SWIPE_RPC_TIMEOUT_MS) {
+        return kotlinx.coroutines.withTimeoutOrNull(SWIPE_RPC_TIMEOUT_MS) {
                 val r = az.qoshul.app.core.backend.SupabaseBackend.rpcNow(call).getOrNull()
                 // record_swipe → [{"matched": true, "awarded_xp": true}]
                 val arr = r as? kotlinx.serialization.json.JsonArray
                 val obj = arr?.firstOrNull() as? kotlinx.serialization.json.JsonObject
                 val prim = obj?.get("matched") as? kotlinx.serialization.json.JsonPrimitive
-                when (prim?.content) {
-                    "true" -> SwipeOutcome.MATCHED
-                    "false" -> SwipeOutcome.NOT_MATCHED
-                    else -> SwipeOutcome.ERROR
-                }
-            } ?: SwipeOutcome.ERROR // timeout
-        }
+            when (prim?.content) {
+                "true" -> SwipeOutcome.MATCHED
+                "false" -> SwipeOutcome.NOT_MATCHED
+                else -> SwipeOutcome.ERROR
+            }
+        } ?: SwipeOutcome.ERROR // timeout
     }
 
     /** D-176: swipe RPC gözləmə həddi (kart animasiyası ~300ms; ANR qoruması). */

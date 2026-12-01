@@ -44,7 +44,7 @@ class EngineSyncTest {
         // D-176: match qərarı SERVERDƏN — test engine-i (scope yoxdur) OFFLINE-dır;
         // güzgü intent-i gedir, matched=false (proqnoz YOX). Server təsdiqli match
         // üçün SwipeServerTest-ə bax (swipeOutcomeOverride).
-        val matched = e.swipe("p1", true)
+        val matched = kotlinx.coroutines.runBlocking { e.swipe("p1", true) }
         assertFalse(matched)
         val s = rec.events.filterIsInstance<SyncEvent.SwipeIntent>().last()
         assertTrue(s.interested)

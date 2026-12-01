@@ -30,7 +30,7 @@ class SwipeServerTest {
     @Test fun `RPC xətasında kart geri qayıdır və xəta görünür`() {
         val e = engine()
         e.swipeOutcomeOverride = { _ -> AppEngine.SwipeOutcome.ERROR }
-        val matched = e.swipe("p1", true)
+        val matched = kotlinx.coroutines.runBlocking { e.swipe("p1", true) }
         assertFalse(matched)
         // kart geri qayıdıb — yenidən swipe mümkündür
         assertFalse(e.state.value.swipes.containsKey("p1"))
@@ -41,7 +41,7 @@ class SwipeServerTest {
         val e = engine()
         val xpBefore = e.state.value.xp
         e.swipeOutcomeOverride = { _ -> AppEngine.SwipeOutcome.MATCHED }
-        assertTrue(e.swipe("p1", true))
+        assertTrue(kotlinx.coroutines.runBlocking { e.swipe("p1", true) })
         val st = e.state.value
         assertTrue("p1" in st.matches)
         assertEquals("accepted", st.friendships["p1"])
@@ -54,7 +54,7 @@ class SwipeServerTest {
     @Test fun `NOT_MATCHED — swipe qeyd olunur match yoxdur`() {
         val e = engine()
         e.swipeOutcomeOverride = { _ -> AppEngine.SwipeOutcome.NOT_MATCHED }
-        assertFalse(e.swipe("p1", true))
+        assertFalse(kotlinx.coroutines.runBlocking { e.swipe("p1", true) })
         val st = e.state.value
         assertTrue(st.swipes["p1"] == true)
         assertFalse("p1" in st.matches)
@@ -65,7 +65,7 @@ class SwipeServerTest {
         val rec = RecordingSync()
         val e = AppEngine(dataSource = FakeQoshulDataSource, sync = rec)
         e.swipeOutcomeOverride = { _ -> AppEngine.SwipeOutcome.OFFLINE }
-        assertFalse(e.swipe("p1", true))
+        assertFalse(kotlinx.coroutines.runBlocking { e.swipe("p1", true) })
         val s = rec.events.filterIsInstance<SyncEvent.SwipeIntent>().last()
         assertTrue(s.interested)
         assertFalse(s.matched)

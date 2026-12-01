@@ -1124,3 +1124,76 @@ FloatingTabBar (vendored, 27 funksiya), MaplibreCanvas GeoJSON yığımları
   'shared' kəsəni=t, registry=0012. **CANLI load_home SİMULASİYA** (JWT
   claim + rollback): names=**1** (əvvəlki hər profillə = 6), events=0,
   partners=6, my_profile=object — O(users)→filtərlənmiş sübutu REAL
+
+---
+
+## Loop 18 — KOD YOXLAMASI, İKİNCİ (DƏRİN) KEÇİD (2026-12-01) — v0.79.0 (88)
+
+**Tapşırıq (sahib direktivi):** „yenə eynisini et, daha diqqətli və daha uzun
+düşünüb araşdıraraq“ — Loop 17-nin davamı, amma FƏRQLİ LÖVHƏLƏRLƏ:
+paralellik/race şərtləri (TOCTOU), lifecycle, yaddaş sızması, atomiklik,
+öz dəyişikliklərinin özünüzdən-yoxlaması + keçən dəfə tam oxunmamış
+hissələrin tam oxunması (0009-un qalan ~40 RPC funksiyası, service Rust
+detalları, bütün test faylları).
+
+### Metodologiya
+
+- **Self-review**: Loop 17-nin 21 dəyişikliyi yenidən oxundu — 2 öz
+  defekti tapıldı (LruCache 64-sayaç = 256 MB potensial; parseHome
+  fallback qeyri-uyğunluğu).
+- **Paralellik modeli təsdiqi**: engine scope = Main.immediate; bütün
+  mutasiyalar və oxumalar main-də → klientdə race YOXDUR (sübut).
+- **SQL TOCTOU auditi**: 0009-dakı bütün pullu yollar funksiya-funksiya
+  (join_event, buy_coupon, spend_venue_xp, award_xp, daily_login,
+  finish_activity, check_in_event, create_reservation, cancel/confirm,
+  mark_no_show, consume_xp_card_nonce…).
+- **Test faylları**: hamısı bu dəfə TAM oxundu (FakeData, Screenshot,
+  RustParity, MapBackend, BackendSync, EngineSync, OnboardingGate…).
+
+### Tapıntılar və düzəlişlər
+
+**CİHAZ (ANR/crash/yaddaş):**
+1. **`AppEngine.swipe` — ƏSAS TAPINTI**: `runBlocking + 5s timeout`
+   MAIN thread-də — Android ANR həddi məhz 5 s; yavaş şəbəkədə hər
+   „Maraqlıyam“ toxunuşu UI-i dondururdu/ANR verirdi. → `swipe`/`swipeRpc`
+   SUSPEND; PeopleScreen/MatchScreen `scope.launch` ilə çağırır (kart
+   uçuşu + nəticə UX-u eyni); 13 test çağırışı runBlocking ilə sarıldı.
+2. **ÖZ LOOP 17 DEFEXTİ**: `RemoteImages` LruCache **64-sayaç** limitli
+   idi → 64 × 4 MB (1024px bitmap) = **256 MB** potensial tavan! → 24 MB
+   BAYT-ölçülü (`allocationByteCount` sizeOf) keş.
+3. **`HomeCache.save` main thread-də disk yazırdı** (`saveAsync` hazır
+   idi, heç yerdə istifadə olunmurdu!) → `withContext(Dispatchers.IO)`;
+   həmçİN load_home JSON parse/kodlaşdırma → `Dispatchers.Default`.
+4. **`rememberSaveable { mutableStateListOf<Int>() }` ×2** (Onboarding +
+   PersonalityQuiz) — SnapshotStateList Bundle-ə yazıla BİLMİR → test
+   açıqkən fırlanma/proses-ölümü CRASH → `listSaver` (IntArray-savr).
+
+**SERVER (atomiklik/race — miqrasiya 0013, canlı tətbiq olunacaq):**
+5. **`join_event` OVERBOOK race**: say → yoxla → insert; iki paralel
+   qoşulma hər ikisi say < capacity görüb yazırdı → events sətri
+   `FOR UPDATE` — eyni tədbirə qoşulmalar seriyalaşır.
+6. **`finish_activity` idempotensiya 500**: şərh „ikinci dəfə yazılmır“
+   deyirdi, amma `on conflict` YOX idi → ikinci bitirmə unique_violation
+   = 500 xəta. → `on conflict do nothing` + `found` (təşkilatçı + hər taq).
+7. **`spend_venue_xp` replay**: klient idempotensiya açarı ilə retry →
+   500. → eyni açarlı ledger yazısı varsa qeydə alınmış nəticə qayıdır.
+8. **`create_reservation` KUPON race**: iki paralel rezerv eyni ACTIVE
+   kuponu keçirib ikisi də istifadə edirdi → `update ... where
+   status='ACTIVE'` + tapılmadısa exception (bir transaksiya → rezerv
+   yazısı rollback).
+
+**SERVER (M4 Rust):**
+9. **`ai_chat.rs` hər sorğuda yeni `reqwest::Client`** — TLS hovuzu
+   itirdiyindən hər /ai/chat Gemini-yə yeni əl sıxması → `OnceLock`
+   proses-ömürlü vahid klient.
+
+**Təmizlik:** parseHome venueXp fallback → `VenueXpConfig()` (vahid sxem
+defaultu 20/25/0 — readVenueXp ilə uyğun).
+
+### Yoxlanıb problem tapılmayanlar (bu keçiddə)
+
+- Engine paralellik modeli (Main.immediate) — race YOX; `refreshingV` təkrar-giriş qoruması düzgün
+- `award_xp` (unique + exception idempotensiya), `daily_login` (`FOR UPDATE`), `buy_coupon`/`spend_venue_xp`/`consume_xp_card_nonce` (atomik guarded UPDATE) — artıq düzgün
+- `check_in_event` — məsafə qoruması + idempotent açarlar; `mark_no_show` — status keçidi + avtoməhdudiyyət
+- MapLogGate/TypingIndicator xəritələri — sərhədlənmiş böyümə (imzalar normalizə olunur; chatKey sayı kiçik) — qeyd kimi saxlanıldı
+- Bütün test faylları (41) tam oxundu — RustParity paritet matrisləri, hostile-parse testləri, audit testləri hamısı sağlam

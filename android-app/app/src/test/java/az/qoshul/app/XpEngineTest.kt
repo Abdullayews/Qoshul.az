@@ -220,14 +220,14 @@ class XpEngineTest {
         val e = engine()
         // D-176: match qərarı serverdən (swipeRpc override — test inyeksiyası)
         e.swipeOutcomeOverride = { _ -> AppEngine.SwipeOutcome.NOT_MATCHED }
-        assertFalse(e.swipe("p3", false))
-        assertFalse(e.swipe("p4", true))
+        assertFalse(kotlinx.coroutines.runBlocking { e.swipe("p3", false) })
+        assertFalse(kotlinx.coroutines.runBlocking { e.swipe("p4", true) })
     }
 
     @Test fun `qarşılıqlı maraq match yaradır`() {
         val e = engine()
         e.swipeOutcomeOverride = { _ -> AppEngine.SwipeOutcome.MATCHED }
-        assertTrue(e.swipe("p1", true))
+        assertTrue(kotlinx.coroutines.runBlocking { e.swipe("p1", true) })
         assertTrue("p1" in e.state.value.matches)
         assertTrue("p1" in e.state.value.friendships)
         assertTrue(e.state.value.friendMessages.containsKey("p1"))
@@ -238,9 +238,9 @@ class XpEngineTest {
         val e = engine()
         e.swipeOutcomeOverride = { _ -> AppEngine.SwipeOutcome.MATCHED }
         val before = e.state.value.xp
-        assertTrue(e.swipe("p1", true))  // +10 (1)
-        assertTrue(e.swipe("p2", true))  // +10 (2)
-        assertTrue(e.swipe("p5", true))  // +10 (3)
+        assertTrue(kotlinx.coroutines.runBlocking { e.swipe("p1", true) })  // +10 (1)
+        assertTrue(kotlinx.coroutines.runBlocking { e.swipe("p2", true) })  // +10 (2)
+        assertTrue(kotlinx.coroutines.runBlocking { e.swipe("p5", true) })  // +10 (3)
         val after3 = e.state.value.xp
         assertEquals(before + 30, after3)
         // D-176: likedMe=true insanlar (server inyeksiyası ilə 3 match) — cap 3
@@ -250,7 +250,7 @@ class XpEngineTest {
     @Test fun `blok match və dostluğu təmizləyir`() {
         val e = engine()
         e.swipeOutcomeOverride = { _ -> AppEngine.SwipeOutcome.MATCHED }
-        e.swipe("p1", true)
+        kotlinx.coroutines.runBlocking { e.swipe("p1", true) }
         e.blockUser("p1")
         assertFalse("p1" in e.state.value.matches)
         assertFalse(e.state.value.friendships.containsKey("p1"))
@@ -394,7 +394,7 @@ class XpEngineTest {
         e.toggleNotifPref(NotifType.MATCH, false)
         val before = e.state.value.notifications.size
         e.swipeOutcomeOverride = { _ -> AppEngine.SwipeOutcome.MATCHED }
-        e.swipe("p1", true)
+        kotlinx.coroutines.runBlocking { e.swipe("p1", true) }
         // match bildirişi söndürülüb — yalnız səviyyə/xp bildirişləri ola bilər
         val matchNotifs = e.state.value.notifications.count { it.type == NotifType.MATCH }
         assertEquals(0, matchNotifs)

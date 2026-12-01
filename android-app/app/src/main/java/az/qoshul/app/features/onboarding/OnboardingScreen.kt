@@ -97,6 +97,7 @@ import az.qoshul.app.core.model.PersonalityResult
 import az.qoshul.app.features.profile.computeResult
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.toMutableStateList
 import kotlinx.coroutines.launch
 
 /**
@@ -1058,7 +1059,15 @@ private fun PersonalityStep(engine: AppEngine, onNext: () -> Unit) {
     }
     val traitLabels = engine.dataSource.traitLabels
     var q by rememberSaveable { mutableStateOf(-1) }
-    val answers = rememberSaveable { mutableStateListOf<Int>() }
+    // Loop 18: SnapshotStateList Bundle-ə yazıla BİLMİR (Parcelable/
+    // Serializable deyil) — fırlanma/proses-ölümü save zamanı crash.
+    // listSaver: Bundle-yazıla bilən sadə siyahı ⇄ state list.
+    val answers = rememberSaveable(
+        saver = androidx.compose.runtime.saveable.listSaver<androidx.compose.runtime.snapshots.SnapshotStateList<Int>, Int>(
+            save = { it.toList() },
+            restore = { it.toMutableStateList() },
+        ),
+    ) { mutableStateListOf<Int>() }
 
     fun next() {
         if (q < questions.size) q += 1
