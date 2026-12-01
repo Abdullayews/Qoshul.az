@@ -1648,7 +1648,7 @@ class DirectivesAuditTest {
 
     @Test
     fun `D205 məkan qalereyası — DB + parse + ekran`() {
-        val mig = read("supabase/migrations/0011_venue_gallery_nearby.sql")
+        val mig = read("../supabase/migrations/0011_venue_gallery_nearby.sql")
         assertTrue("venues.photo_urls miqrasiyası", mig.contains("photo_urls jsonb"))
         val rd = read("$main/core/backend/SupabaseReader.kt")
         assertTrue("photo_urls select", rd.contains("photo_urls"))

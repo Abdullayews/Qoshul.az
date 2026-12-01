@@ -151,8 +151,13 @@ class CreateEventFlowTest {
     fun `push ekranda geri duymesu routu pop edir - app baglanmir`() {
         signInWithSeededEngine()
 
-        // header-dəki Tərəfdaşlar ikonu → Partners push-ekranı
-        compose.onNodeWithContentDescription("Tərəfdaşlar").performClick()
+        // D-205 (Loop 16): header Tərəfdaşlar ikonu ANA MENYUNUN EN ALTINDAKI
+        // „Məkanlar“ tabına köçürüldü (sahib direktivi). Push ekranına indi
+        // Feed banner-ı ilə girilir („Eyni maraqlar, yeni tanışlıqlar“ →
+        // Route.Partners) — testin D-053 məqsədi dəyişməz: sistem geri
+        // düyməsi push-ekranı POP etməlidir, tətbiqi bağlamamalı.
+        compose.onNodeWithText("Eyni maraqlar, yeni tanışlıqlar")
+            .performScrollTo().performClick()
         compose.waitForIdle()
         // push-ekranın başlığı görünür (ana shell yox — AnimatedContent yalnız targeti qurur)
         compose.onNodeWithText("Tərəfdaşlar").assertExists()
