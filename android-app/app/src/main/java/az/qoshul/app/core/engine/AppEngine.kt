@@ -345,8 +345,16 @@ class AppEngine(
     fun venueXpFor(venueId: String): VenueXpAccount? = venueXp[venueId]
     fun personById(id: String): Person? = dataSource.people.firstOrNull { it.id == id }
 
+    /** Loop 17: O(E+J) — hər joined id üçün eventsV üzərində firstOrNull (O(J×E)) əvəzinə
+     *  upcoming-in id-dəsti bir dəfə qurulur və joinedV ilə kəsişir. */
     val joinedUpcomingCount: Int
-        get() = joinedV.count { id -> eventById(id)?.past == false }
+        get() {
+            val upcomingIds = HashSet<String>(eventsV.size)
+            for (e in eventsV) if (!e.past) upcomingIds.add(e.id)
+            var n = 0
+            for (id in joinedV) if (id in upcomingIds) n++
+            return n
+        }
 
     val unreadCount: Int get() = notificationsV.count { !it.read }
 
@@ -606,9 +614,10 @@ class AppEngine(
             if (me.budget.isNotBlank()) budgetV = me.budget
             if (me.availability.isNotEmpty()) availabilityV = me.availability
             if (me.interests.isNotEmpty()) {
-                // slug → insan-oxunan ad (Taxonomy əks xəritəsi)
+                // slug → insan-oxunan ad; Loop 17: əks-xəritə bir dəfə qurulur
+                // (əvvəl hər slug üçün 89 kateqoriya üzrə firstOrNull — O(I×89))
                 interestsV = me.interests.map { slug ->
-                    Taxonomy.allCategories.firstOrNull { c -> slugifyCategory(c) == slug } ?: slug
+                    Taxonomy.categoryBySlug[slug] ?: slug
                 }
             }
             // D-176: avatar açarı serverdən bərpa (set_avatar orada yazır)
@@ -621,10 +630,14 @@ class AppEngine(
             eventsM.clear(); eventsM.addAll(d.events)
             peopleM.clear(); peopleM.addAll(d.people)
             partnersM.clear(); partnersM.addAll(d.partners)
+            // Loop 17: təklif başına partner siyahısında firstOrNull (O(O×P))
+            // əvəzinə bir dəfə qurulmuş xəritə (O(O+P))
+            val partnerById = HashMap<String, az.qoshul.app.core.model.Partner>(partnersM.size)
+            for (p in partnersM) partnerById[p.id] = p
             offersM.clear(); offersM.addAll(
                 d.offers.map { o ->
                     if (o.venueName.isBlank())
-                        o.copy(venueName = partnersM.firstOrNull { it.id == o.venueId }?.name ?: "")
+                        o.copy(venueName = partnerById[o.venueId]?.name ?: "")
                     else o
                 },
             )
@@ -649,8 +662,12 @@ class AppEngine(
         savedV.clear(); savedV.addAll(d.savedEventIds)
         checkedInV.clear(); checkedInV.addAll(d.checkedInEventIds)
         // iştirakçı sayları (JOINED sayı) — eventsV-də participants sahəsi
+        // Loop 17: dəyişməyən tədbirlər üçün yeni obyekt YOX (copy() yalnız
+        // joined/hosted olanlara — əvvəl HAMISI üçün yeni data-class yığılırdı)
         val joinedCount = d.joinedEventIds + d.hostedEventIds
-        eventsV.replaceAll { e -> e.copy(participants = if (e.id in joinedCount) e.participants.coerceAtLeast(1) else e.participants) }
+        eventsV.replaceAll { e ->
+            if (e.id in joinedCount && e.participants < 1) e.copy(participants = 1) else e
+        }
         // sosial
         matchesV.clear(); matchesV.addAll(d.matchIds)
         blockedV.clear(); blockedV.addAll(d.blockedIds)
@@ -837,12 +854,6 @@ class AppEngine(
             ),
         )
     }
-
-    /**
-     * Kategoria adı → slug (serverdə categories.slug FK qaydası; D-152).
-     * Dəqiq xəritə [Taxonomy.slugOf] — seed ilə birebir (89 kateqoriya).
-     */
-    private fun slugifyCategory(name: String): String = Taxonomy.slugOf(name)
 
     // D-151: adoptDemoHostedEvent() SİLİNDİ — "e-mafiya" demo tədbiri
     // (D-026 qalığı) server data ilə əvəz olundu; host adı serverdən gəlir.
@@ -1335,7 +1346,7 @@ class AppEngine(
             coupon = couponsV.firstOrNull { it.code == couponCode }
             if (coupon == null || !coupon.isActive(now()) || coupon.venueId != venue.id) return null
         }
-        val id = "local-${'$'}{reservationsV.size + 1}"
+        val id = "local-${reservationsV.size + 1}"
         val resv = Reservation(
             id = id, venueId = venue.id, venueName = venue.name, venueImage = venue.image,
             date = date, time = time, party = party, note = note,

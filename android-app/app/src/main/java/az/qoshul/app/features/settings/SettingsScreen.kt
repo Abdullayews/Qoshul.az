@@ -518,8 +518,13 @@ fun SettingsScreen(engine: AppEngine, nav: NavState) {
             title = { Text("Bloklananlar") },
             text = {
                 Column {
+                    // Loop 17: hər bloklu id üçün people firstOrNull (O(B×P))
+                    // əvəzinə bir dəfə qurulmuş xəritə (O(B+P))
+                    val nameById = remember(st.blocked) {
+                        engine.dataSource.people.associateBy { it.id }
+                    }
                     st.blocked.forEach { id ->
-                        val name = engine.dataSource.people.firstOrNull { it.id == id }?.fullName ?: id
+                        val name = nameById[id]?.fullName ?: id
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
@@ -879,99 +884,6 @@ private fun Modifier.androidxNavRowTap(enabled: Boolean, onClick: (() -> Unit)?)
     this.then(if (enabled && onClick != null) Modifier.pressable(enabled = enabled, onClick = onClick) else Modifier)
 
 private fun Modifier.androidxDivider(): Modifier = this.then(Modifier.background(Q.border))
-
-/**
- * D.1 (D-170): tək-seçim dialoqu (status/qrup/büdcə) — seçim dərhal
- * serverə yazılır (setter SaveProfileIntent göndərir).
- */
-@Composable
-private fun OptionDialog(
-    title: String,
-    options: List<String>,
-    active: String,
-    labelOf: (String) -> String,
-    onPick: (String) -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = {},
-        title = { Text(title) },
-        text = {
-            Column {
-                options.forEach { opt ->
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .androidxVisRow { onPick(opt) }
-                            .padding(vertical = 10.dp, horizontal = 4.dp),
-                    ) {
-                        Text(
-                            labelOf(opt),
-                            style = T.bodySm.copy(
-                                fontWeight = if (opt == active) FontWeight.W700 else FontWeight.W400,
-                                color = if (opt == active) Q.primaryText else Q.foreground,
-                            ),
-                            modifier = Modifier.weight(1f),
-                        )
-                        if (opt == active) {
-                            Icon(Icons.Filled.CheckCircle, null,
-                                tint = Q.primaryText, modifier = Modifier.size(16.dp))
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = {},
-        dismissButton = {},
-    )
-}
-
-/**
- * D.1 (D-170): çox-seçim dialoqu (dillər) — OK basılanda yazılır.
- */
-@Composable
-private fun MultiOptionDialog(
-    title: String,
-    options: List<String>,
-    selected: List<String>,
-    onDone: (List<String>) -> Unit,
-) {
-    var sel by remember { mutableStateOf(selected.toSet()) }
-    AlertDialog(
-        onDismissRequest = {},
-        title = { Text(title) },
-        text = {
-            Column {
-                options.forEach { opt ->
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .androidxVisRow { sel = if (opt in sel) sel - opt else sel + opt }
-                            .padding(vertical = 10.dp, horizontal = 4.dp),
-                    ) {
-                        Text(
-                            opt,
-                            style = T.bodySm.copy(
-                                fontWeight = if (opt in sel) FontWeight.W700 else FontWeight.W400,
-                                color = if (opt in sel) Q.primaryText else Q.foreground,
-                            ),
-                            modifier = Modifier.weight(1f),
-                        )
-                        if (opt in sel) {
-                            Icon(Icons.Filled.CheckCircle, null,
-                                tint = Q.primaryText, modifier = Modifier.size(16.dp))
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            Button(onClick = { onDone(sel.toList()) }) { Text("Tamam") }
-        },
-        dismissButton = {},
-    )
-}
 
 private fun Modifier.androidxVisRow(onClick: () -> Unit): Modifier =
     this.then(Modifier.pressable(onClick = onClick))

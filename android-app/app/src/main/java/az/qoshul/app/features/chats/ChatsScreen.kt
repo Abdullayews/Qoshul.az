@@ -873,6 +873,11 @@ private fun Modifier.androidxComposerBorder(): Modifier = this.then(
 )
 
 
+// Loop 17 (kod yoxlaması): Regex-lər fayl səviyyəsində bir dəfə yığılır —
+// əvvəl hər klaviatura vuruşunda (onValueChange) yenidən compile olunurdu.
+private val groupUsernameRegex = Regex("^[a-z0-9][a-z0-9_]{2,29}$")
+private val groupUsernameSanitizeRegex = Regex("[^a-z0-9_]")
+
 // ═════════════════════ D-195: Qrup yaratma dialoqu ═════════════════════
 
 /**
@@ -893,7 +898,7 @@ private fun CreateGroupSheet(
 
     // D-196: qrup username formatı — [a-z0-9_] 3-30 (ALT XƏTT ayırıcı;
     // istifadəçi formatı NÖQTƏ ayırıcıdır → tam ayrı formalar)
-    val usernameValid = username.matches(Regex("^[a-z0-9][a-z0-9_]{2,29}$"))
+    val usernameValid = username.matches(groupUsernameRegex)
     val nameValid = name.trim().length in 3..60
     val canCreate = username.isNotBlank() && usernameValid && nameValid
 
@@ -907,7 +912,7 @@ private fun CreateGroupSheet(
                 GroupField(
                     value = username,
                     onValueChange = {
-                        username = it.lowercase().replace(Regex("[^a-z0-9_]"), "")
+                        username = it.lowercase().replace(groupUsernameSanitizeRegex, "")
                         error = ""
                     },
                     hint = "qrup adı (a-z, rəqəm, _ — məs: padel_baki)",

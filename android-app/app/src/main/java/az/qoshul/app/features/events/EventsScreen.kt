@@ -437,7 +437,9 @@ fun EventCard(
                 }
                 // D-061: level null olsa (nə olar əgər) nişan sadəcə yoxdur
                 val lvl = event.level
-                if (showLevel && !event.past && lvl != null && lvl in listOf("Peşəkar", "Orta", "Başlanğıc")) {
+                // Loop 17: listOf hər renderdə yığılırdı — sadə || zənciri
+                if (showLevel && !event.past && lvl != null &&
+                    (lvl == "Peşəkar" || lvl == "Orta" || lvl == "Başlanğıc")) {
                     WhiteBadge(
                         if (lvl == "Peşəkar") Icons.Filled.MilitaryTech else Icons.Filled.School,
                         lvl,

@@ -89,7 +89,10 @@ import az.qoshul.app.features.events.CreateEventSheet
 fun PartnersScreen(engine: AppEngine, nav: NavState, onOpenCreateAtVenue: (az.qoshul.app.core.model.Partner) -> Unit) {
     // U2 (UI-43): donmuş remember → hər kompozisiyada yenidən hesablanır
     // (SERVER_ONLY-da partnyorlar gec yüklənəndə köhnə/null qalırdı).
-    val firstVenue = engine.partners.firstOrNull()
+    // Loop 17: getter hər çağırışda LIST KOPYASI qaytarır (toList) — bir
+    // dəyişənə alınır, recomposition başına 3 kopya → 1.
+    val partners = engine.partners
+    val firstVenue = partners.firstOrNull()
 
     PushScreenScaffold(title = "Tərəfdaşlar", onBack = { nav.pop() }) { mod ->
         LazyColumn(
@@ -118,7 +121,7 @@ fun PartnersScreen(engine: AppEngine, nav: NavState, onOpenCreateAtVenue: (az.qo
                 }
             }
             // D-061: server rejimində siyahı boş ola bilər — placeholder
-            if (engine.partners.isEmpty()) {
+            if (partners.isEmpty()) {
                 item {
                     EmptyState(
                         icon = Icons.Filled.Storefront,
@@ -127,7 +130,7 @@ fun PartnersScreen(engine: AppEngine, nav: NavState, onOpenCreateAtVenue: (az.qo
                     )
                 }
             } else {
-                itemsIndexed(engine.partners, key = { _, p -> p.id }) { _, p ->
+                itemsIndexed(partners, key = { _, p -> p.id }) { _, p ->
                     PartnerCard(p, onCreate = { onOpenCreateAtVenue(p) })
                     Spacer(Modifier.height(20.dp))
                 }

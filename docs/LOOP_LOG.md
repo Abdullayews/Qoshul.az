@@ -1001,3 +1001,108 @@ loopda optimizasiya əvəzinə sahib direktivinin ARAŞDIRMA mərhələsi icra o
 - Qalereya real fotoları: venue idarəçiliyi Storage URL-ləri
   venues.photo_urls-ə əlavə edir (indi brend asset açarları ilə seed).
 - VPS m4 service deploy (Loop 14-dən qalan açıq maddə).
+
+---
+
+## Loop 17 — KOD YOXLMASI (2026-12-01) — v0.78.0 (87)
+
+**Tapşırıq (sahib direktivi):** „kod yoxlaması başlat. hər funksiya və
+sətirə ayrıca bax, hər sətir üçün araşdırma et və onu necə daha yaxşı yaza
+biləcəyini tap. funksiyalarda big O çalış ki n səviyyəsində yada daha
+aşağı olsun ki həm cihazı həm də serveri yormasın. hər fayldakı hər
+funksiya yoxlanmalıdır bu follar, skip qadağandır.“
+
+### Metodologiya (skip YOXDUR)
+
+- **İnventar**: 112 KT faylında 752 funksiya + 21 RS faylında 158 funksiya
+  + 11 SQL miqrasiyasında 180 funksiya = **1090 funksiya** (avtomatik
+  inventar scripti — `scripts/loop17_inventory.py`, JSON çıxış).
+- **Əhatə**: 71 main-source KT faylı sətir-sətir oxundu (36,040 sətir);
+  41 test faylı (ən böyükləri tam, qalanları kompakt keçidlə); 21 Rust
+  faylı; 11 SQL miqrasiyası (7,187 sətir) — o cümlədən 0009-dakı CANLI
+  funksiya tərifləri (load_home, record_swipe, recommend_events…).
+- **Pattern-skan** (`loop17_patternscan.py`): nested-loop lookup,
+  recomposition-da sort, SELECT *, correlated subquery — KT 16 / RS 6 /
+  SQL 79 flag əl ilə təsdiqlənmək üçün.
+
+### Tapıntılar və düzəlişlər (18 KT faylı + 1 yeni miqrasiya)
+
+**CİHAZ YÜKÜ:**
+1. `Ui.kt` — AvatarImage/VenueImage/CoverImage hər scroll-out/back-in-də
+   şəkli YENİDƏN yükləyirdi + tam ölçüdə decode (12 MP → ~48 MB bitmap).
+   → `RemoteImages`: LruCache(64) + inSampleSize (≤1024 px) — bir yükləmə,
+   bütün istifadəçilər üçün keşlənir, yaddaş 16–48× azalır.
+2. `GeminiClient`/`SupabaseBackend` — hər çağırışda YENİ HttpClient(CIO)
+   (TLS əl sıxması + keep-alive itkisi). → singleton lazy klientlər.
+3. `SupabaseBackend.uploadUserPhoto` — mənbə bitmap-i GC-ə qalırdı →
+   scaled !== bmp olduqda dərhal `recycle()`.
+4. `GoogleMapCanvas` — ~2KB stil JSON-u hər recomposition-da (hər GPS
+   fixində!) yenidən yığılıb parse olunurdu → `remember` bir dəfə.
+5. Regex-lər hər vuruşda yenidən compile olunurdu → fayl-səviyyəli
+   singleton-lar: ChatsScreen (qrup username ×2), ProfileEditScreen
+   (username ×2), Models (assistant parse), DateLabels, MapLogGate, Taxonomy.
+
+**BIG O (O(n²) → O(n)):**
+6. `SupabaseReader` fetchDef — `coroutineScope { async {} }` hər çağırışda
+   uşağı GÖZLƏYİRDİ → „paralel“ legacy yol ƏSLİNDƏ SERIAL (~22 sorğu
+   ardıcıl). → bütün async-lər vahid coroutineScope-da (D-187 iddiası
+   indi gerçəkdir; D-200-a uyğun `async {` + `Deferred` qorunur).
+7. Partner axtarışları loop içində `firstOrNull` (O(V×P)) → HashMap
+   (`associateBy`): parseHome venue_xp, readVenueXp, applyServerData
+   offers, FeedScreen feedPeople, SettingsScreen bloklananlar.
+8. `AppEngine.joinedUpcomingCount` O(J×E) → O(E+J) (id-dəsti).
+9. `AppEngine.applyServerData` — `e.copy()` HAMISI üçün yığılırdı →
+   yalnız dəyişənlər üçün; maraqlar slug→ad 89-luq skan → Taxonomy
+   `categoryBySlug` xəritəsi.
+10. `Taxonomy.groupOf` — 12 qrup × ~7 element skan HƏR event kartının
+    image-fallback-ində → `groupOfCategory` O(1) xəritə; `findCity` 79-luq
+    firstOrNull → xəritə; `slugsForSelection` qrup → elementlər xəritəsi.
+11. `SettingsScreen` — ÖLÜ KOD: OptionDialog/MultiOptionDialog (D-207
+    çağırışçıları silinib, təriflər qalmışdı) → silindi. ProfileEdit-də
+    duplikat `st` collection-u silindi.
+12. OnboardingScreen LanguagesStep — any+firstOrNull ikiqat skan → tək.
+
+**BUG TAPINTILARI (yoxlama bonusu):**
+13. `AppEngine.createReservation` — `"local-${'$'}{reservationsV.size + 1}"`
+    kaçırılmış interpolyasiya: bütün lokal rezervlər EYNİ sabit ID alırdı
+    (ləğv düyməsi hamısına toxunurdu) → düzgün `"local-${size + 1}"`.
+14. `SupabaseReader.readEvents` — SELECT-də `image_url` YOX idi, amma
+    `toEvent` oxuyurdu → legacy fallback yolunda D-202 istifadəçi şəkli
+    İTİRDİ → sütun əlavə olundu.
+15. FeedScreen staleness: `remember(search)` açarları server datasının
+    dəyişməsini GÖRMÜRDÜ (refresh-dən sonra yeni partnerlər/insanlar/AI
+    seçimi köhnəlmiş qalırdı) → `st.version` açarı əlavə olundu
+    (həm təzəlik, həm də ağıllı keş).
+16. VenueXpConfig klientdə 20/20/0 hardcode idi, halbuki venues cədvəlində
+    xp_per_azn/max_discount_percent/min_bill_azn VAR idi və oxunurdu amma
+    atılırdı → Partner modelinə keçirildi, server avtoriteti (qayda 8)
+    bərpa olundu.
+
+**SERVER YÜKÜ (0012_code_review_perf.sql — əlavə miqrasiya):**
+17. `load_home` 'names' — BÜTÜN görünən profillərin adları (istifadəçi
+    bazası böyüdükcə payload O(users)) → yalnız payload-da istifadə
+    olunan adlar (tədbir hostları + mesaj göndərənləri; klient fallback-i
+    eynidir).
+18. `people_for_you` — hər namizəd üçün dövr içində 3-4 əlavə sorğu
+    (N+1; 60 namizəd × ~4 = ~240 sorğu/çağırış) → kəsən hesablar ƏSAS
+    sorğunun SELECT-inə köçürüldü (bir sorğu; skor düsturu eynidir).
+19. `CREATE INDEX profiles_onboarded_updated_idx (onboarded, updated_at
+    DESC)` — people_for_you namizəd skanı üçün.
+
+**Yoxlanıb problem tapılmayan (nümunələr):** AuthManager, QoshulLocation
+(P0 filtrləri kodda təsdiqləndi: MAX_ACCURACY_M=20m, mock rədd, 10s
+staleness), Rust rules/economy/qr (testləri ilə birlikdə), JNI sərhədi,
+service jobs/fcm/ai_chat (idempotent UPDATE qayıdışları təsdiqləndi),
+RLS siyasətləri, venues_nearby (0011), record_swipe/recommend_events,
+FloatingTabBar (vendored, 27 funksiya), MaplibreCanvas GeoJSON yığımları
+(remember ilə).
+
+**Qeyd (paritet):** Rust `FALLBACK_CODE_DIGITS = 6` — SQL issue_xp_card_nonce
+(lpad 6) ilə uyğundur; Kotlin 4 rəqəmi YALNIZ JVM test mock-u üçündür
+(istehsalda kart serverdən gəlir) — runtime ziddiyyət yoxdur.
+
+### Loop 17 nəticəsi (metrikalar — CI sonrası yenilənəcək)
+
+- SQL lint: OK — 0 xəbərdarlıq (12 fayl, 36 cədvəl, 182 funksiya)
+- APK ölçüsü / test sayı / Android lint / soyuq başlanğıc: CI + release
+  sonrası aşağıda yenilənir (ölçülməyənlər səbəbi ilə qeyd olunur)

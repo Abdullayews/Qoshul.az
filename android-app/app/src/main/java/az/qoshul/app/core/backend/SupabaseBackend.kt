@@ -348,9 +348,9 @@ object SupabaseBackend {
             System.currentTimeMillis() - googleConfigCachedAtMs < GOOGLE_CONFIG_TTL_MS &&
             BackendConfig.googleWebClientId != null
         ) return true
-        val http = HttpClient(CIO)
+        // Loop 17: paylaşılan storageHttp — əvvəl hər fetch yeni klient açırdı
         return try {
-            val resp = http.get(BackendConfig.m4Url + "/config") {
+            val resp = storageHttp.get(BackendConfig.m4Url + "/config") {
                 header("apikey", BackendConfig.supabaseAnonKey)
             }
             if (resp.status.isSuccess()) {
@@ -380,8 +380,6 @@ object SupabaseBackend {
                 Safety.onCaught?.invoke("fetchGoogleConfig", t)
             }
             false
-        } finally {
-            http.close()
         }
     }
 
@@ -535,22 +533,33 @@ object SupabaseBackend {
             val token = c.auth.currentAccessTokenOrNull()
                 ?: error("sessiya yoxdur — şəkil yükləmək üçün giriş lazımdır")
             val base = BackendConfig.supabaseUrl.trimEnd('/')
-            HttpClient(CIO) {
-                // D-190: uzun yükləmələr üçün 60 saniyə (mobil şəbəkə)
-                install(io.ktor.client.plugins.HttpTimeout) { requestTimeoutMillis = 60_000 }
-            }.use { http ->
-                val resp = http.put("$base/storage/v1/object/$path") {
-                    header("Authorization", "Bearer $token")
-                    header("apikey", BackendConfig.supabaseAnonKey)
-                    header("x-upsert", "true")
-                    header("Content-Type", "image/jpeg")
-                    setBody(bytes)
-                }
-                check(resp.status.isSuccess()) {
-                    "storage upload HTTP ${resp.status.value}: ${runCatching { resp.bodyAsText().take(200) }.getOrDefault("")}"
-                }
+            // Loop 17: paylaşılan storageHttp (keep-alive) — əvvəl hər yükləmədə
+            // yeni klient + yeni TLS əl sıxması
+            val resp = storageHttp.put("$base/storage/v1/object/$path") {
+                header("Authorization", "Bearer $token")
+                header("apikey", BackendConfig.supabaseAnonKey)
+                header("x-upsert", "true")
+                header("Content-Type", "image/jpeg")
+                setBody(bytes)
+            }
+            check(resp.status.isSuccess()) {
+                "storage upload HTTP ${resp.status.value}: ${runCatching { resp.bodyAsText().take(200) }.getOrDefault("")}"
             }
             "$base/storage/v1/object/public/$path"
+        }
+    }
+
+    /**
+     * Loop 17 (kod yoxlaması — cihaz yükü): Storage/m4 HTTP klienti BİR dəfə
+     * yığılıb paylaşılır. Əvvəl hər fetchGoogleConfig/uploadPhoto yeni CIO
+     * klienti qurub bağlayırdı — keep-alive hovuzu itirdiyindən hər şəkil
+     * yükləməsi = yeni TLS əl sıxması. (Ktor: per-request timeout bu klientin
+     * HttpTimeout quruluşu ilə idarə olunur — aşağıda 60 s.)
+     */
+    private val storageHttp: HttpClient by lazy {
+        HttpClient(CIO) {
+            // D-190: uzun yükləmələr üçün 60 saniyə (mobil şəbəkə)
+            install(io.ktor.client.plugins.HttpTimeout) { requestTimeoutMillis = 60_000 }
         }
     }
 
@@ -576,15 +585,21 @@ object SupabaseBackend {
                 android.graphics.Bitmap.createScaledBitmap(
                     bmp, (bmp.width * scale).toInt(), (bmp.height * scale).toInt(), true)
             else bmp
-            val out = java.io.ByteArrayOutputStream()
-            scaled.compress(android.graphics.Bitmap.CompressFormat.JPEG, 85, out)
-            val dir = if (kind == "cover") "covers" else "avatars"
-            // cache-buster: yeni ad — client keşləri köhnə şəkli göstərməz
-            val name = if (kind == "cover") "cover" else "avatar"
-            uploadPhoto(
-                "$dir/$uid/$name-${System.currentTimeMillis()}.jpg",
-                out.toByteArray(),
-            ).getOrThrow()
+            try {
+                val out = java.io.ByteArrayOutputStream()
+                scaled.compress(android.graphics.Bitmap.CompressFormat.JPEG, 85, out)
+                val dir = if (kind == "cover") "covers" else "avatars"
+                // cache-buster: yeni ad — client keşləri köhnə şəkli göstərməz
+                val name = if (kind == "cover") "cover" else "avatar"
+                uploadPhoto(
+                    "$dir/$uid/$name-${System.currentTimeMillis()}.jpg",
+                    out.toByteArray(),
+                ).getOrThrow()
+            } finally {
+                // Loop 17: böyük mənbə bitmap-i dərhal azad edilir (əvvəl
+                // GC-ə qalırdı — 12 MP foto = ~48 MB çöp bir yükləmədə)
+                if (scaled !== bmp) bmp.recycle()
+            }
         }
     }
 

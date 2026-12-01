@@ -359,7 +359,6 @@ fun ProfileEditScreen(engine: AppEngine, nav: NavState) {
             // Qrup formatından TAM AYRIDIR (qruplarda alt xətt var, burada
             // nöqtə ayırıcı MƏCBURİDİR deyil — amma a-z0-9+noxta). Boş
             // buraxılsa server avto-generasiya edir (Şəbnəm→sebnem.quliyeva).
-            val st by engine.state.collectAsStateWithLifecycle()
             var username by androidx.compose.runtime.saveable.rememberSaveable(st.username) {
                 androidx.compose.runtime.mutableStateOf(st.username)
             }
@@ -368,12 +367,12 @@ fun ProfileEditScreen(engine: AppEngine, nav: NavState) {
             QoshulTextField(
                 value = username,
                 onValueChange = { u ->
-                    username = u.lowercase().replace(Regex("[^a-z0-9.]"), "").take(30)
+                    username = u.lowercase().replace(usernameSanitizeRegex, "").take(30)
                 },
                 hint = "məs: aysel.memmedli",
             )
             val usernameValid = username.isBlank() ||
-                username.matches(Regex("^[a-z0-9]([a-z0-9.]{0,28}[a-z0-9])?$"))
+                username.matches(usernameValidRegex)
             if (!usernameValid) {
                 Text(
                     "Yalnız kiçik hərf, rəqəm və nöqtə — 3-30 simvol",
@@ -626,6 +625,11 @@ fun ProfileEditScreen(engine: AppEngine, nav: NavState) {
  * üslubunda (sıra-sıra seçim; boş seçim = ləğv). Yenidən istifadə
  * olunmur (yalnız bu ekranda), ona görə privatdır.
  */
+// Loop 17 (kod yoxlaması): username Regex-ləri fayl səviyyəsində bir dəfə
+// yığılır — əvvəl hər klaviatura vuruşunda yenidən compile olunurdu.
+private val usernameSanitizeRegex = Regex("[^a-z0-9.]")
+private val usernameValidRegex = Regex("^[a-z0-9]([a-z0-9.]{0,28}[a-z0-9])?$")
+
 @Composable
 private fun LangPickDialog(
     title: String,

@@ -51,6 +51,24 @@ object Taxonomy {
     /** Bütün kateqoriyalar (qruplardan düzənir). */
     val allCategories: List<String> = categoryGroups.flatMap { it.items }
 
+    // ── Loop 17 (kod yoxlaması): bir dəfə qurulmuş əks-xəritələr ──
+    // Əvvəl hər groupOf() çağırışında 12 qrup × ~7 element linear skan
+    // (hər event kartının image fallback-i üçün!) — indi O(1) lookup.
+
+    /** Kateqoriya → qrup adı (groupOf üçün). */
+    private val groupOfCategory: Map<String, String> = buildMap {
+        for (g in categoryGroups) for (item in g.items) put(item, g.group)
+    }
+
+    /** Qrup adı → alt kateqoriyalar (slugsForSelection üçün). */
+    private val itemsOfGroup: Map<String, List<String>> =
+        categoryGroups.associate { it.group to it.items }
+
+    /** Slug → kateqoriya adı (applyServerData maraq bərpası üçün). */
+    val categoryBySlug: Map<String, String> = buildMap {
+        for (c in allCategories) Taxonomy.categorySlugs[c]?.let { put(it, c) }
+    }
+
     // ── D-152: kateqoriya adı → server slug (0003 seed ilə BİREBİR) ──
     // Serverdə categories.slug FK qaydası; slug qaydası qarışıqdır
     // (bəzən ü→u, bəzən saxlanılır) — dəqiq xəritə ən etibarlı yoldur.
@@ -152,6 +170,10 @@ object Taxonomy {
         "Digər" to "digər"
     )
 
+    /** Loop 17: boşluq→tire Regex-i fayl səviyyəsində bir dəfə yığılır
+     *  (hər slugOf fallback çağırışında yenidən compile olunurdu). */
+    private val whitespaceRegex = Regex("\\s+")
+
     /** Ad → slug; naməlum adda sadə çevirmə (lowercase + boşluq→tire). */
     fun slugOf(category: String): String =
         categorySlugs[category]
@@ -159,7 +181,7 @@ object Taxonomy {
             // JVM lowercase() İ hərfini İKİ kod nöqtəsinə çevirir; DB slüqları
             // həmişə tək "i" istifadə edir ("müsahibəyə-hazırlıq")
             ?: category.trim().replace("İ", "i").lowercase()
-                .replace(Regex("\\s+"), "-")
+                .replace(whitespaceRegex, "-")
 
     /**
      * D-181: onboarding maraq SEÇİMİ → server slüqları (FK-safe).
@@ -182,8 +204,8 @@ object Taxonomy {
         rolToGroups[selection.trim()]?.let { groups: List<String> ->
             val out = mutableListOf<String>()
             for (g in groups) {
-                val items = categoryGroups.firstOrNull { it.group == g }?.items ?: emptyList()
-                for (item in items) categorySlugs[item]?.let { out.add(it) }
+                // Loop 17: qrup → elementlər əvəzindən xəritə (O(1))
+                for (item in itemsOfGroup[g] ?: emptyList()) categorySlugs[item]?.let { out.add(it) }
             }
             return out.distinct()
         }
@@ -203,10 +225,9 @@ object Taxonomy {
         "Könüllülük və Sosial" to listOf("Könüllülük"),
     )
 
-    /** Kateqoriyanın qrup adı ("Qəhvə" → "Yemək və içki"). */
+    /** Kateqoriyanın qrup adı ("Qəhvə" → "Yemək və içki"). Loop 17: O(1) xəritə. */
     fun groupOf(category: String): String =
-        categoryGroups.firstOrNull { it.items.contains(category) }?.group
-            ?: "Səyahət və digər"
+        groupOfCategory[category] ?: "Səyahət və digər"
 
     /**
      * D-177 (ikinci dalğa): kateqoriya → brend şəkil açarı (QoshulDataSource
@@ -303,8 +324,11 @@ object Taxonomy {
         City("Zərdab", "Mərkəzi Aran", 40.2167, 47.6986),
     ).sortedWith { a, b -> AzCollation.compare(a.name, b.name) }
 
+    /** Şəhər adı → şəhər (Loop 17: 79 elementlik firstOrNull əvəzinə O(1) xəritə). */
+    private val cityByName: Map<String, City> = cities.associateBy { it.name }
+
     /** Şəhər adından koordinat (naməlum → null). */
-    fun findCity(name: String): City? = cities.firstOrNull { it.name == name }
+    fun findCity(name: String): City? = cityByName[name]
 
     // ── Onboarding statik siyahıları (web onboarding.ts) ──
 

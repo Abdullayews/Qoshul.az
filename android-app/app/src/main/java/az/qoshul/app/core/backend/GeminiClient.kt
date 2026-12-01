@@ -34,20 +34,28 @@ object GeminiClient {
     private const val TIMEOUT_MS = 30_000L
 
     /**
-     * Gemini söhbəti — bir dənə sorğu (stateless; „Qoşa“ konteksti
-     * server tərəfdə qurulmur, hər sual müstəqildir).
-     *
-     * @return cavab mətni; xətada/boşda "" (çağıran fallback işlədir)
+     * Loop 17 (kod yoxlaması — cihaz yükü): HttpClient BİR dəfə yığılıb
+     * bütün çağırışlarda PAYLAŞILIR. Əvvəl hər chat() yeni CIO klienti
+     * qurub bağlayırdı — bağlantı hovuzu (keep-alive) itirdiyindən hər
+     * sual = yeni TLS əl sıxması. Singleton lifetime = app lifetime.
      */
-    suspend fun chat(query: String): String {
-        val token = SupabaseBackend.client?.auth?.currentAccessTokenOrNull()
-            ?: return ""
-        val http = HttpClient(CIO) {
-            // D-187: Gemini şəbəkəsi + M4 ara qatı üçün vaxtaşımı
+    private val http: HttpClient by lazy {
+        HttpClient(CIO) {
             install(HttpTimeout) {
                 requestTimeoutMillis = TIMEOUT_MS
             }
         }
+    }
+
+    /**
+     * Gemini söhbəti — bir dənə sorğu (stateless; „Qoşa“ konteksti
+     * server tərəfdə qurulmur, hər sual müstəqildir).
+     *
+     * @return cavab mətni; xətada/boşda “” (çağıran fallback RPC-yə düşür)
+     */
+    suspend fun chat(query: String): String {
+        val token = SupabaseBackend.client?.auth?.currentAccessTokenOrNull()
+            ?: return “”
         return try {
             val resp = http.post(BackendConfig.m4Url + "/ai/chat") {
                 header("Authorization", "Bearer $token")
@@ -79,8 +87,6 @@ object GeminiClient {
                 az.qoshul.app.core.safety.Safety.onCaught?.invoke("gemini-chat", t)
             }
             ""
-        } finally {
-            http.close()
         }
     }
 }

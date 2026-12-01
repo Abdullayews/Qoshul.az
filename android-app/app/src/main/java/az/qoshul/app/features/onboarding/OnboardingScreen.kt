@@ -931,8 +931,9 @@ private fun LanguagesStep(engine: AppEngine, onNext: () -> Unit) {
         FormFieldX("Dillər") {
             Column {
                 engine.dataSource.languageOptions.forEach { lang ->
-                    val isSel = selected.value.any { langOf(it) == lang }
+                    // Loop 17: any + firstOrNull (İKİ skan) → tək firstOrNull
                     val entry = selected.value.firstOrNull { langOf(it) == lang }
+                    val isSel = entry != null
                     Column(
                         Modifier
                             .fillMaxWidth()
@@ -1048,9 +1049,13 @@ private fun GoalsStep(engine: AppEngine, onNext: () -> Unit) {
  */
 @Composable
 private fun PersonalityStep(engine: AppEngine, onNext: () -> Unit) {
-    val questions = engine.dataSource.personalityQuestions
-        .filterIndexed { i, _ -> i % 5 == 0 }
-        .take(12)
+    // Loop 17: sual dəsti bir dəfə yadda saxlanılır (əvvəl hər
+    // recomposition-da yenidən filterIndexed yığılırdı)
+    val questions = remember {
+        engine.dataSource.personalityQuestions
+            .filterIndexed { i, _ -> i % 5 == 0 }
+            .take(12)
+    }
     val traitLabels = engine.dataSource.traitLabels
     var q by rememberSaveable { mutableStateOf(-1) }
     val answers = rememberSaveable { mutableStateListOf<Int>() }
