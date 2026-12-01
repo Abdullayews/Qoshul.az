@@ -56,6 +56,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -73,6 +74,7 @@ import az.qoshul.app.core.theme.Q
 import az.qoshul.app.core.theme.T
 import az.qoshul.app.core.ui.PushScreenScaffold
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
@@ -191,6 +193,7 @@ fun PeopleScreen(
 
     // D-202: server state — engine.state (showDistance kimi parametrlər)
     val st by engine.state.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
 
     PushScreenScaffold(
         title = "Sənə uyğun insanlar",
@@ -223,13 +226,17 @@ fun PeopleScreen(
                             p = p,
                             showDistance = st.showDistance,
                             onPass = {
-                                engine.swipe(p.id, false)   // record_swipe RPC (server avtoriteti)
+                                // Loop 18: swipe artıq suspend — main thread
+                                // heç vaxt bloklanmır (əvvəl 5 s-ə qədər ANR)
+                                scope.launch { engine.swipe(p.id, false) }
                                 dismissed.add(p.id)
                             },
                             onLike = {
-                                val matched = engine.swipe(p.id, true)
                                 dismissed.add(p.id)
-                                if (matched) onOpenChat(p.id)
+                                scope.launch {
+                                    val matched = engine.swipe(p.id, true)
+                                    if (matched) onOpenChat(p.id)
+                                }
                             },
                         )
                     }

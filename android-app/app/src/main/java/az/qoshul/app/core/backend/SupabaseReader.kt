@@ -184,10 +184,14 @@ object SupabaseReader {
         val root: JsonObject = c.postgrest.rpc(function = "load_home").decodeAs()
         val data = parseHome(root, now)
         // D-193: uğurlu cavab → disk keşi (istifadəçi ID-si ilə)
-        HomeCache.save(
-            Json.encodeToString(JsonObject.serializer(), root),
-            data.myProfile?.id,
-        )
+        // Loop 18: disk yazısı + JSON serializasiyası IO threadində —
+        // əvvəl main thread-də fayl yazılırdı (refresh scope = Main.immediate)
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            HomeCache.save(
+                Json.encodeToString(JsonObject.serializer(), root),
+                data.myProfile?.id,
+            )
+        }
         return data
     }
 
@@ -429,7 +433,7 @@ object SupabaseReader {
                         maxDiscountPercent = it.maxDiscountPercent,
                         minBillAzn = it.minBillAzn,
                     )
-                } ?: VenueXpConfig(xpPerAzn = 20, maxDiscountPercent = 20, minBillAzn = 0),
+                } ?: VenueXpConfig(), // Loop 18: vahid sxem defaultu (20/25/0)
             )
         }
 

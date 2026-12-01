@@ -90,6 +90,8 @@ import kotlin.math.abs
  */
 @Composable
 fun MatchScreen(engine: AppEngine, nav: NavState, onOpenChat: (Person) -> Unit = {}) {
+    // Loop 18: swipe suspend çağırışları üçün scope (main heç vaxt bloklanmır)
+    val scope = rememberCoroutineScope()
     var reportFor by remember { mutableStateOf<Person?>(null) }
     var safetyOpen by remember { mutableStateOf(false) }
     var matchDialog by remember { mutableStateOf<Person?>(null) }
@@ -162,17 +164,21 @@ fun MatchScreen(engine: AppEngine, nav: NavState, onOpenChat: (Person) -> Unit =
                         person = top,
                         engine = engine,
                         onSwiped = { interested ->
-                            val matched = engine.swipe(top.id, interested)
-                            if (matched) {
-                                matchDialog = top
-                            } else if (interested) {
-                                // D-187 (sahib direktivi: „maraqlanıram
-                                // dedikdə onunla chat açılmalıdır“): match
-                                // OLMASA DA maraq = söhbət başlanğıcı —
-                                // kart uçuş animasiyası bitəndə birbaşa
-                                // şəxsi söhbətə keç. (Kart siyahıdan
-                                // serverdə qalıcı LIKE ilə silinir.)
-                                lastLiked = top
+                            // Loop 18: swipe suspend — scope.launch ilə (əvvəl
+                            // runBlocking 5 s main-i blokluyurdu → ANR riski)
+                            scope.launch {
+                                val matched = engine.swipe(top.id, interested)
+                                if (matched) {
+                                    matchDialog = top
+                                } else if (interested) {
+                                    // D-187 (sahib direktivi: „maraqlanıram
+                                    // dedikdə onunla chat açılmalıdır“): match
+                                    // OLMASA DA maraq = söhbət başlanğıcı —
+                                    // kart uçuş animasiyası bitəndə birbaşa
+                                    // şəxsi söhbətə keç. (Kart siyahıdan
+                                    // serverdə qalıcı LIKE ilə silinir.)
+                                    lastLiked = top
+                                }
                             }
                         },
                         onReport = { reportFor = top },

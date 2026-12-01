@@ -22,6 +22,9 @@ use std::sync::Arc;
 
 use crate::AppState;
 
+/// Loop 18: bütün /ai/chat sorğuları üçün vahid HTTP klienti.
+static GEMINI_HTTP: std::sync::OnceLock<reqwest::Client> = std::sync::OnceLock::new();
+
 #[derive(Deserialize)]
 pub struct AiChatRequest {
     pub query: String,
@@ -120,7 +123,11 @@ pub async fn ai_chat(
 
     // 4) Gemini generateContent çağırışı — MODEL FALLBACK zənciri:
     //    404 (model köhnəlib) / 503 (yüksək tələb) → növbəti model.
-    let http = reqwest::Client::new();
+    // Loop 18 (kod yoxlaması — server yükü): reqwest::Client PAYLAŞILIR.
+    // Əvvəl hər /ai/chat sorğusu YENİ klient qururdu — bağlantı hovuzu
+    // (keep-alive/TLS) hər sorğuda itirdiyindən Gemini-yə hər dəfə yeni
+    // əl sıxması gedirdi. OnceLock: proses ömrü boyu bir klient.
+    let http = GEMINI_HTTP.get_or_init(reqwest::Client::new);
     let payload = json!({
         "system_instruction": {
             "parts": [{"text": QOSHA_SYSTEM_PROMPT}]

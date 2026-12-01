@@ -30,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.toMutableStateList
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -69,7 +70,15 @@ fun PersonalityQuizScreen(engine: AppEngine, nav: NavState) {
     // -1 = intro, 0..size-1 = sual, size = nəticə
     // U2.2 (UI-02): test addımı + cavablar saveable (List<Int> — Serializable)
     var step by rememberSaveable { mutableIntStateOf(-1) }
-    val answers = rememberSaveable { mutableStateListOf<Int>() }
+    // Loop 18: SnapshotStateList Bundle-ə yazıla BİLMİR (Parcelable/
+    // Serializable deyil) — fırlanma/proses-ölümü save zamanı crash.
+    // listSaver: Bundle-yazıla bilən sadə siyahı ⇄ state list.
+    val answers = rememberSaveable(
+        saver = androidx.compose.runtime.saveable.listSaver<androidx.compose.runtime.snapshots.SnapshotStateList<Int>, Int>(
+            save = { it.toList() },
+            restore = { it.toMutableStateList() },
+        ),
+    ) { mutableStateListOf<Int>() }
 
     PushScreenScaffold(title = "Şəxsiyyət testi", onBack = { nav.pop() }) { pad ->
         // D-063: məzmun yuxarıda topa-laşib, ekranın ~60%-i boş qalırdı

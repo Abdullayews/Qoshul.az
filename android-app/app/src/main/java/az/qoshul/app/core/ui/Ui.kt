@@ -68,6 +68,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
@@ -112,7 +113,16 @@ import az.qoshul.app.core.theme.OpenSans
  */
 internal object RemoteImages {
     private const val MAX_SIDE = 1024
-    private val cache = object : android.util.LruCache<String, androidx.compose.ui.graphics.ImageBitmap>(64) {}
+
+    /** Loop 18: keş BAYT ilə ölçülür (24 MB — tipik heap-in ~1/8-i).
+     *  Əvvəl 64-sayaç limiti var idi → 64 × 4 MB (1024px bitmap) = 256 MB
+     *  potensial yaddaş tavanı! allocationByteCount hər şəklin real çəkini
+     *  ölçür — evict həqiqi yaddaş həddinə görə işləyir. */
+    private const val CACHE_BYTES = 24 * 1024 * 1024
+    private val cache = object : android.util.LruCache<String, androidx.compose.ui.graphics.ImageBitmap>(CACHE_BYTES) {
+        override fun sizeOf(key: String, value: androidx.compose.ui.graphics.ImageBitmap): Int =
+            value.asAndroidBitmap().allocationByteCount
+    }
 
     /** Keşdən və ya şəbəkədən (IO) — downsamlı decode ilə. */
     suspend fun load(url: String): androidx.compose.ui.graphics.ImageBitmap? =
