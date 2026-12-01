@@ -165,7 +165,7 @@ fun PartnersScreen(engine: AppEngine, nav: NavState, onOpenCreateAtVenue: (az.qo
 }
 
 /**
- * Loop 21: yaxınlıqdakı məkanların ÜFÜQİ LENTİ („Sənə uyğun insanlar"
+ * Loop 21: yaxınlıqdakı məkanların ÜFÜQİ LENTİ („Sənə uyğun insanlar“
  * patterni). Mənbə: venues_nearby RPC (0011, mövqeyə görü); server
  * boş/xətalı olsa → engine.partners + Haversine fallback (hər halda
  * lentdə məsafə VAR). Kart toxunuşu → məkan profili (D-205 qaydası).
