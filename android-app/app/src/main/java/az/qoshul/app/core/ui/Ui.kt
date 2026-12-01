@@ -33,6 +33,7 @@ import androidx.compose.material.icons.filled.Done
 import androidx.compose.material.icons.filled.DoneAll
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Memory
+import androidx.compose.material.icons.filled.NearMe
 import androidx.compose.material.icons.filled.MilitaryTech
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Palette
@@ -767,12 +768,15 @@ fun BadgeChip(badge: BadgeDef, earned: Boolean) {
     }
 }
 
-/** Məkan mini kartı (Kəşf "Populyar məkanlar" / Xəritə alt kartı). */
+/** Məkan mini kartı (Kəşf "Populyar məkanlar" / Xəritə alt kartı / Məkanlar lent). */
 @Composable
 fun VenueMiniCard(
     imageKey: String, name: String, category: String, priceRange: String,
     rating: Double, discount: Int? = null, onClick: (() -> Unit)? = null,
     imageUrl: String? = null,
+    // D-205 (sahib direktivi: „hər məkan kartında məsafə mütləq göstərilməlidir“):
+    // server distance_m-dən formatlanmış etiket („850 m“ / „2.1 km“); null = gizli
+    distanceLabel: String? = null,
 ) {
     val interaction = remember { MutableInteractionSource() }
     Column(
@@ -817,6 +821,18 @@ fun VenueMiniCard(
                     maxLines = 1, overflow = TextOverflow.Ellipsis, style = T.meta,
                     modifier = Modifier.weight(1f),
                 )
+            }
+            // D-205: məsafə sətri — kartda MÜTLƏQ (sahib direktivi)
+            if (distanceLabel != null) {
+                Spacer(Modifier.height(4.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        Icons.Filled.NearMe, null,
+                        tint = Q.mutedFg, modifier = Modifier.size(12.dp),
+                    )
+                    Spacer(Modifier.width(3.dp))
+                    Text(distanceLabel, style = T.meta)
+                }
             }
         }
     }

@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -33,6 +34,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.NearMe
 import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.Percent
+import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.RateReview
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Star
@@ -195,6 +197,56 @@ fun VenueDetailScreen(engine: AppEngine, nav: NavState, venueId: String,
                     else "Rezerv partnyorun təsdiqini gözləyir (GÖZLƏYİR).",
                 )
             }
+
+            // ── D-205 (Loop 16, sahib direktivi): MƏKAN QALEREYASI ──
+            // „Tərəfdaş məkanların profillərində xüsusi qalereya — atmosferi
+            // və keçirdikləri tədbirlərin şəkillərini nümayiş etdirmək üçün."
+            // Mənbə: venues.photo_urls (0011) — Storage URL və ya brend açarı.
+            if (venue.photoUrls.isNotEmpty()) {
+                SectionHeading(title = "Qalereya", icon = Icons.Filled.PhotoLibrary)
+                var galleryOpen by remember { mutableStateOf<Int?>(null) }
+                androidx.compose.foundation.lazy.LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    androidx.compose.foundation.lazy.itemsIndexed(
+                        venue.photoUrls,
+                        key = { i, _ -> i },
+                    ) { i, item ->
+                        VenueGalleryThumb(
+                            item = item,
+                            fallbackCategory = venue.category,
+                            contentDescription = "${venue.name} qalereya şəkli ${i + 1}",
+                            modifier = Modifier
+                                .size(width = 132.dp, height = 96.dp)
+                                .clip(RoundedCornerShape(Q.rMd.dp))
+                                .pressable(onClick = { galleryOpen = i }),
+                        )
+                    }
+                }
+                galleryOpen?.let { idx ->
+                    androidx.compose.ui.window.Dialog(onDismissRequest = { galleryOpen = null }) {
+                        Box(
+                            Modifier
+                                .fillMaxSize()
+                                .background(Q.photoShade.copy(alpha = 0.92f)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            VenueGalleryThumb(
+                                item = venue.photoUrls[idx],
+                                fallbackCategory = venue.category,
+                                contentDescription = "Qalereya şəkli tam görünüş",
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                            androidx.compose.material3.TextButton(
+                                onClick = { galleryOpen = null },
+                                modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding(),
+                            ) { Text("Bağla", style = T.button, color = Q.photoFg) }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(14.dp))
+            }
+
             SectionHeading(title = "Rəylər", icon = Icons.Filled.RateReview)
             // D-178: rəy yazma UI — serverə (add_venue_review, PENDING).
             // Bir məkana bir rəy (serverdən oxunan myVenueReviews ilə).
@@ -421,7 +473,8 @@ fun ReserveSheet(engine: AppEngine, venue: Partner, onDismiss: () -> Unit) {
                         // daxil etməyib; istifadəçi başqa tarixə/axına baxır.
                         EmptyState(
                             icon = Icons.Filled.Schedule,
-                            text = "Bu məkan üçün saat slotları hələ daxil edilməyib.\n" +
+                            text = "Bu məkan üçün saat slotları hələ daxil edilməyib.
+" +
                                 "Partnyor təsdiqi gözlənilir — bir azdan yenidən yoxla.",
                         )
                     } else {
@@ -655,3 +708,35 @@ private fun Modifier.androidxCouponBorder(active: Boolean): Modifier = this.then
         RoundedCornerShape(Q.rMd.dp),
     )
 )
+
+
+/**
+ * D-205: qalereya şəkli — element YA Storage TAM URL (http, asinxron
+ * VenueImage patterni) YA brend asset açarı (imagePaint). Boş/hər ikisi
+ * yoxdursa kateqoriya ikonlu placeholder (çökməmə təmənası — D-203).
+ */
+@Composable
+private fun VenueGalleryThumb(
+    item: String,
+    fallbackCategory: String,
+    contentDescription: String,
+    modifier: Modifier = Modifier,
+) {
+    val url = item.takeIf { it.startsWith("http") }
+    if (url != null) {
+        az.qoshul.app.core.ui.VenueImage(
+            imageUrl = url,
+            assetKey = "",
+            category = fallbackCategory,
+            contentDescription = contentDescription,
+            modifier = modifier,
+        )
+    } else {
+        androidx.compose.foundation.Image(
+            painter = az.qoshul.app.core.ui.imagePaint(item),
+            contentDescription = contentDescription,
+            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+            modifier = modifier,
+        )
+    }
+}

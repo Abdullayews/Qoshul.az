@@ -47,10 +47,12 @@ import androidx.compose.material.icons.filled.NotificationsNone
 import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material.icons.outlined.ChatBubble
+import androidx.compose.material.icons.outlined.Storefront
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.rounded.ChatBubble
+import androidx.compose.material.icons.rounded.Storefront
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Map
 import androidx.compose.material.icons.rounded.Person
@@ -78,6 +80,7 @@ import az.qoshul.app.features.chats.ChatsScreen
 import az.qoshul.app.features.feed.FeedScreen
 import az.qoshul.app.features.map.MapScreen
 import az.qoshul.app.features.profile.ProfileScreen
+import az.qoshul.app.features.venues.VenuesScreen
 import az.qoshul.app.core.glass.LiquidGlassSurface
 import az.qoshul.app.core.theme.Q
 import az.qoshul.app.core.motion.Motion
@@ -257,7 +260,6 @@ fun AppShell(
                     shrinkVertically(tween(140, easing = Motion.ease)),
             ) {
                 Header(
-                    onPartners = { nav.push(Route.Partners) },
                     onBell = { nav.push(Route.Notifications) },
                     unread = st.unreadCount,
                 )
@@ -293,6 +295,9 @@ fun AppShell(
                         0 -> FeedScreen(engine, nav, focus, onFinishActivity, onOpenChat)
                         1 -> MapScreen(engine, nav, focus)
                         2 -> ChatsScreen(engine, chatFocus)
+                        // D-205 (sahib direktivi): Tərəfdaş Məkanlar ana menyunun
+                        // EN ALTINDA — 6-cı tab slot (Söhbətlər-dən sonra)
+                        4 -> VenuesScreen(engine, nav)
                         else -> ProfileScreen(engine, nav, onFinishActivity, onOpenChat)
                     }
                 }
@@ -411,7 +416,6 @@ private fun AiFab(
  *  Storefront (tərəfdaş məkanlar dili). */
 @Composable
 private fun Header(
-    onPartners: () -> Unit,
     onBell: () -> Unit,
     unread: Int,
 ) {
@@ -429,10 +433,8 @@ private fun Header(
         ) {
             Wordmark(fontSize = 25)
             Spacer(Modifier.weight(1f))
-            IconButton(onClick = onPartners) {
-                // D-063: header ikonları vahid 22dp
-                Icon(Icons.Filled.Storefront, "Tərəfdaşlar", tint = Q.foreground, modifier = Modifier.size(22.dp))
-            }
+            // D-205 (sahib direktivi): Tərəfdaş Məkanlar ikonu header-dən
+            // ÇIIXARILDI — ana menyunun ən altına (6-cı nav slotuna) köçürüldü.
             Box {
                 IconButton(onClick = onBell) {
                     Icon(Icons.Filled.NotificationsNone, "Bildirişlər", tint = Q.foreground, modifier = Modifier.size(22.dp))
@@ -632,6 +634,15 @@ private fun FloatingNav(
                 onClick = { haptic(); onChanged(2) },
                 indication = null,
             )
+            tab(
+                // D-205 (sahib direktivi): Tərəfdaş Məkanlar — EN ALT slot
+                // (köhnə header ikonu silindi; „ana menyunun ən alt hissəsinə")
+                key = 4,
+                title = { NavLabel("Məkanlar", index == 4, pal) },
+                icon = { NavIcon(Icons.Outlined.Storefront, Icons.Rounded.Storefront, index == 4, "Məkanlar", pal) },
+                onClick = { haptic(); onChanged(4) },
+                indication = null,
+            )
             // — standalone dairə: YALNIZ yığılmış hal üçün (sağ kənar) —
             // açıq halda Söhbətlər yuxarıdakı adi slotdur
             standaloneTab(
@@ -727,13 +738,14 @@ private fun LiquidRail(
     onCreate: () -> Unit,
 ) {
     // D-111: rail sırası alt panel ilə eynidir — Ana menyu · Xəritə ·
-    // [Yarat] · Profil · Söhbətlər (tab indeksləri qeyri-xətti: 0,1,3,2)
+    // [Yarat] · Profil · Söhbətlər · Məkanlar (D-205: EN ALT slot, tab 4)
     data class RailItem(val icon: ImageVector, val activeIcon: ImageVector, val label: String, val tab: Int)
     val items = listOf(
         RailItem(Icons.Outlined.Home, Icons.Rounded.Home, "Ana menyu", 0),
         RailItem(Icons.Outlined.Map, Icons.Rounded.Map, "Xəritə", 1),
         RailItem(Icons.Outlined.Person, Icons.Rounded.Person, "Profil", 3),
         RailItem(Icons.Outlined.ChatBubble, Icons.Rounded.ChatBubble, "Söhbətlər", 2),
+        RailItem(Icons.Outlined.Storefront, Icons.Rounded.Storefront, "Məkanlar", 4),
     )
 
     LiquidGlassSurface(

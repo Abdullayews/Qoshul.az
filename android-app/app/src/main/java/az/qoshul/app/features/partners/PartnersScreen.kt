@@ -136,12 +136,28 @@ fun PartnersScreen(engine: AppEngine, nav: NavState, onOpenCreateAtVenue: (az.qo
     }
 }
 
+/**
+ * D-205: public (VenuesScreen siyahısı yenidən istifadə edir).
+ * - onClick != null → KART TOXUNUŞU məkan profilini açır (sahib direktivi:
+ *   „toxunulduqda birbaşa həmin məkanın profili açılmalıdır") — VenuesScreen.
+ * - onCreate != null → „Burada tədbir yarat" düyməsi görünür (PartnersScreen).
+ */
 @Composable
-private fun PartnerCard(p: az.qoshul.app.core.model.Partner, onCreate: () -> Unit) {
+fun PartnerCard(
+    p: az.qoshul.app.core.model.Partner,
+    onCreate: (() -> Unit)? = null,
+    onClick: (() -> Unit)? = null,
+) {
     Column(
         Modifier
             .fillMaxWidth()
             .androidxPartnerCard()
+            // D-205: kart toxunuşu → məkan profili (VenuesScreen)
+            .then(
+                if (onClick != null) {
+                    Modifier.pressable(onClick = onClick)
+                } else Modifier
+            )
     ) {
         // D-177: server şəkli (imageUrl) VƏYA kateqoriya ikonlu placeholder
         az.qoshul.app.core.ui.VenueImage(
@@ -177,16 +193,20 @@ private fun PartnerCard(p: az.qoshul.app.core.model.Partner, onCreate: () -> Uni
                     Text(p.hours, style = T.bodySm.copy(color = Q.primaryText))
                 }
             }
-            Spacer(Modifier.height(16.dp))
-            Button(
-                onClick = onCreate,
-                modifier = Modifier.fillMaxWidth().height(52.dp),
-                shape = RoundedCornerShape(Q.rPill),
-                colors = ButtonDefaults.buttonColors(containerColor = Q.primary, contentColor = Q.primaryFg),
-            ) {
-                Icon(Icons.Filled.Add, null, modifier = Modifier.size(16.dp))
-                Spacer(Modifier.width(6.dp))
-                Text("Burada tədbir yarat", style = T.button)
+            // D-205: düymə yalnız onCreate verilibsə (VenuesScreen-də kart
+            // toxunuşu profili açır — düymə lazım deyil)
+            if (onCreate != null) {
+                Spacer(Modifier.height(16.dp))
+                Button(
+                    onClick = onCreate,
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    shape = RoundedCornerShape(Q.rPill),
+                    colors = ButtonDefaults.buttonColors(containerColor = Q.primary, contentColor = Q.primaryFg),
+                ) {
+                    Icon(Icons.Filled.Add, null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Burada tədbir yarat", style = T.button)
+                }
             }
         }
     }

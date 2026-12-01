@@ -110,7 +110,11 @@ fun MapScreen(engine: AppEngine, nav: NavState, focus: MapFocusState) {
     // D-155 (master-spec §8): müstəqil lay sistemi — İnsanlar/Hadisələr/Məkanlar.
     // Sadə məsafə filtrindən çıxarılaraq 3 ana laya ayrılır; Məkanlar layı
     // aktiv olanda sürətli alt-filtrlər (İndi açıqdır / Endirim var) açılır.
-    var mapLayer by remember { mutableStateOf(MapLayer.ALL) }
+    // D-206 (Loop 16, sahib direktivi): ÇOXSEÇİMLİ — istifadəçi eyni anda
+    // həm İnsanlar, həm Hadisələr, həm də Məkanlar seçə bilər. Boş dəst =
+    // hamısı görünür (köhnə „Hamısı“ mənası — Organic Maps/OsmAnd POI
+    // multi-select patterni: araşdırma ≥5 layihə, Loop 16).
+    var layers by remember { mutableStateOf(emptySet<MapLayer>()) }
     var selected by remember { mutableStateOf<MapPin?>(null) }
     var reserveVenue by remember { mutableStateOf<Partner?>(null) }
     var detailEvent by remember { mutableStateOf<QoshulEvent?>(null) }
@@ -346,18 +350,17 @@ fun MapScreen(engine: AppEngine, nav: NavState, focus: MapFocusState) {
         // istifadəçini aldatmalı deyil
         .filter { p -> !(p.mapLat == 0.0 && p.mapLng == 0.0) }
         .map { MapPin.PersonP(it) }
-    // D-155: lay filtri — pin kompozisiyası seçilən laya görə
-    val pins = when (mapLayer) {
-        MapLayer.PEOPLE -> peoplePins
-        MapLayer.EVENTS -> eventPins
-        MapLayer.VENUES -> venuePins
-        MapLayer.ALL -> venuePins + eventPins + peoplePins
+    // D-206: lay filtri ÇOXSEÇİMLİ — seçilən layların BİRLİŞMƏSİ;
+    // boş dəst = hamısı (köhnə ALL mənası)
+    val pins = buildList {
+        if (layerActive(layers, MapLayer.VENUES)) addAll(venuePins)
+        if (layerActive(layers, MapLayer.EVENTS)) addAll(eventPins)
+        if (layerActive(layers, MapLayer.PEOPLE)) addAll(peoplePins)
     }
 
-    // D-155: lay seçici çipləri (İnsanlar/Hadisələr/Məkanlar) — kateqoriya
-    // filtrləri sadəcə Məkanlar/Hamısı laylarında görünür (spec §8).
-    val layerVisible = mapLayer == MapLayer.ALL || mapLayer == MapLayer.VENUES
-    val showEventLayerChips = mapLayer == MapLayer.ALL || mapLayer == MapLayer.EVENTS
+    // D-206: alt-filtrlər seçilən laylara görə görünür (boş dəst = hamısı)
+    val layerVisible = layerActive(layers, MapLayer.VENUES)
+    val showEventLayerChips = layerActive(layers, MapLayer.EVENTS)
 
     // D-089: xəritə filtr ikonları (əvvəl inline siyahı idi) + D-110 izahları
     val mapCatIcons = linkedMapOf(
@@ -516,8 +519,9 @@ fun MapScreen(engine: AppEngine, nav: NavState, focus: MapFocusState) {
                                     MapLayer.VENUES -> Icons.Filled.Storefront
                                     MapLayer.ALL -> Icons.Filled.Public
                                 },
-                                mapLayer == layer,
-                            ) { mapLayer = if (mapLayer == layer) MapLayer.ALL else layer }
+                                // D-206: çoxseçimli — çip aktivliyi dəst üzvlüyüdür
+                                layer in layers,
+                            ) { layers = toggleLayer(layers, layer) }
                             Spacer(Modifier.width(7.dp))
                         }
                     }
@@ -794,3 +798,13 @@ enum class MapLayer(val label: String) {
     EVENTS("Hadisələr"),
     VENUES("Məkanlar"),
 }
+
+// ── D-206: ÇOXSEÇİMLİ lay məntiqi — təmiz funksiyalar (test olunur) ──
+
+/** Çip klik: lay dəstdədirsə çıxar, yoxdursa əlavə et. */
+internal fun toggleLayer(current: Set<MapLayer>, layer: MapLayer): Set<MapLayer> =
+    if (layer in current) current - layer else current + layer
+
+/** Lay pinlərinin görünməsi: boş dəst = hamısı; əks hal dəst üzvlüyü. */
+internal fun layerActive(selected: Set<MapLayer>, layer: MapLayer): Boolean =
+    selected.isEmpty() || layer in selected

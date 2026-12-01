@@ -383,6 +383,26 @@ fun ProfileEditScreen(engine: AppEngine, nav: NavState) {
 
             // ═══ D-184 (6.4): PROFİL TƏFƏRRÜATLARI ═══
 
+            // — STATUS (D-207: Ayarlar-dan buraya KÖÇÜRÜLDÜ — sahib direktivi:
+            // „bu məlumatlar yalnız və yalnız Profili redaktə et bölməsində
+            // qalmalıdır“) — kod → etiket xəritəsi (Taxonomy.statusLabels) —
+            Spacer(Modifier.height(22.dp))
+            run {
+                val statusPairs = Taxonomy.statuses.map { code ->
+                    code to (Taxonomy.statusLabels[code] ?: code)
+                }
+                val currentLabel = statusPairs.firstOrNull { it.first == st.status }?.second ?: ""
+                QRDropDown(
+                    label = "Status",
+                    options = statusPairs.map { it.second },
+                    selected = currentLabel,
+                    emptyLabel = "Seçilməyib",
+                ) { picked ->
+                    val code = statusPairs.firstOrNull { it.second == picked }?.first ?: ""
+                    engine.setStatus(code)
+                }
+            }
+
             // — QRUP ÖLÇÜSÜ („Heç nə“ = DB NULL) —
             Spacer(Modifier.height(22.dp))
             QRDropDown(

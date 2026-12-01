@@ -119,6 +119,12 @@ data class Partner(
      * göstərir (brend assetə düşmür).
      */
     val imageUrl: String? = null,
+    /**
+     * D-205 (Loop 16, sahib direktivi): məkan QALEREYASI — venues.photo_urls
+     * (atmosfer + keçirilən tədbir fotoları). Hər element ya Storage TAM URL
+     * (http ilə başlayır) ya da brend asset açarıdır. Boş = qalereya gizli.
+     */
+    val photoUrls: List<String> = emptyList(),
     // ROL E genişlənmələri
     val priceRange: String = "₼₼",
     val autoAccept: Boolean = true,
