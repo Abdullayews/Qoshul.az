@@ -879,3 +879,125 @@ loopda optimizasiya əvəzinə sahib direktivinin ARAŞDIRMA mərhələsi icra o
 - Android lint: ölçülmədi (səbəb: CI-də Android lint job yoxdur; lokal Gradle keşi boşdur — assembleDebug/lintDebug bu mühitdə mümkün deyil) · SQL lint: OK — 0 xəbərdarlıq (10 fayl, 35 cədvəl, 179 funksiya) · Rust clippy: 0 xəbərdarlıq (CI-də -D warnings — bd1f00b yaşılırsa təsdiq)
 - Soyuq başlanğıc / login vaxtı: ölçülmədi — real cihaz tələb olunur
 
+
+---
+
+## Loop 16 nəticəsi — D-205..D-210 (sahib 6-bəndlik direktivi, v0.77.0 (86))
+
+### Araşdırma (Master Prompt: ≥5 açıq mənbə)
+
+- **Mastodon/Tusky** — profil redaktədə avatar + header (cover) ayrı yükləmə
+  axınları → D-187/D-203 cover axını təsdiqləndi (D-210 əlavə iş tələb etmədi).
+- **Organic Maps (#14440) + OsmAnd POI** — POI kateqoriyalarının ÇOXSEÇİMLİ
+  çipləri („Hotel + Where to eat eyni anda") → xəritə filtrləri dizaynı.
+- **FOSSASIA Open Event** — tədbir yaradarkən məkan avto-tamamlama + sərbəst
+  mətn → CreateEventSheet venue seçimi.
+- **GDPR/Play Store opt-in tələbləri** — məcburi consent checkbox + qısa
+  xülasə + „read more" → onboarding hüquqi bölməsi.
+- **Duolicious / Mingle (açığ mənbə dating)** — yaxınlıq kartlarında məsafə
+  etiketi → venue kartlarının məsafə dili.
+
+### D-205 — Tərəfdaş Məkanlar (menyu EN ALT + karusel + məsafə + qalereya)
+
+- **AppShell**: FloatingNav-da 6-cı slot `key=4 „Məkanlar"` Söhbətlər-dən
+  SONRA (ən alt); LiquidRail item-ə əlavə; header-dəki Tərəfdaşlar ikonu
+  SİLİNDİ (yerdəyişmə — direktiv); `4 -> VenuesScreen`.
+- **VenuesScreen (YENİ)**: „Sənə uyğun insanlar" patterni (LazyRow + ViewHeading)
+  — `venues_nearby` RPC ilə ən yaxın 12 məkan kartı, HƏR KARTDA məsafə
+  (`formatDistanceKm` — insan kartları ilə EYNİ dil: „850 m"/„2.1 km");
+  koordinat yoxdursa engine.partners + Haversine fallback; bütün məkanlar
+  siyahısı (PartnerCard onClick → profil).
+- **VenueMiniCard**: `distanceLabel` parametri (məsafə sətri — kartda MÜTLƏQ).
+- **PartnerCard**: public + `onClick` (kart toxunuşu → VenueDetail).
+- **VenueDetailScreen**: QALEREYA bölməsi (LazyRow thumb-lar; URL → asinxron,
+  asset açarı → imagePaint; tam-ekran Dialog görüntüləyici).
+- **DB (0011_venue_gallery_nearby.sql — CANLI TƏTBİQ + sübut)**:
+  `venues.photo_urls jsonb` (6/6 venue seed), `venue_category_groups`
+  xəritə cədvəli (RLS + select policy — 0002 pattern), `venues_nearby(p_lat,
+  p_lng, p_category, p_limit)` SECURITY DEFINER RPC (PostGIS ST_Distance +
+  kateqoriya-qrup genişlənməsi: „Futbol"→„İdman"→Padel Arena; „Qəhvə"→
+  Yemək qrupu→Coffee Lab|Xankəndi|Kokaltı). anon RƏDD
+  (has_function_privilege f). Backup: pre_d205_20261201_0523.sql.gz.
+
+### D-206 — Xəritə çoxseçimli filtrlər + tədbir venue seçimi
+
+- **MapScreen**: `mapLayer: MapLayer` → `layers: Set<MapLayer>`; 3 çip eyni
+  anda seçilə bilər; boş dəst = hamısı (köhnə ALL mənası); `toggleLayer` /
+  `layerActive` təmiz funksiyalar (testləri var).
+- **CreateFinishSheets**: Məkan sahəsinə FOKUS → `venues_nearby(istifadəçi
+  mövqeyi, tədbir kateqoriyası, 8)` siyahısı (VenueSuggestRow: şəkil + ad +
+  kateqoriya + məsafə); toxunuş → sahə doldurulur + venueId saxlanılır;
+  SƏRBƏST MƏTN hər zaman işləyir (yazanda venueId ləğv olunur); submit →
+  `engine.createEvent(..., venueId, venue koordinatları)`.
+- **AppEngine.createEvent**: `venueId` parametri → `CreateEventIntent` →
+  `create_event(p_venue_id)` → `events.venue_id` (server zənciri hazır idi).
+
+### D-207 — Ayarların təmizlənməsi
+
+- SettingsScreen: Status/Dillər/Qrup ölçüsü/Büdcə NavRow-ları + 4 dialoq
+  TAM SİLİNDİ. ProfileEditScreen: STATUS əlavə olundu (QRDropDown +
+  Taxonomy.statusLabels xəritəsi) — dördlükün hamısı artıq YALNIZ
+  „Profili redaktə et"-də (sahib direktivi: „yalnız və yalnız").
+
+### D-208/D-209 — Qeydiyyatda hüquqi şəffaflıq
+
+- **PermissionsStep**: „Məxfilik və istifadə şərtləri" kartı — 4 sətirlik
+  qısa xülasə (termsSummaryLines) + „Daha ətraflı oxumaq üçün →" (tam mətn
+  dialogu) + MƏCBURİ Checkbox („Şərtləri oxudum və qəbul edirəm (məcburi)");
+  „Qoshula başla" düyməsi `enabled = consent` — təsdiqsiz qeydiyyat
+  TAMAMLANMIR.
+- **TermsContent (YENİ, core/ui)**: vahid hüquqi mənbə — Ayarlar
+  „Şərtlər və məxfilik" dialoqu ilə Onboarding consent EYNİ komponentdən.
+
+### D-210 — Cover/baner (verifikasiya)
+
+- D-187/D-203/D-204-dən artıq TAM İŞLƏK: „Cover şəkli yüklə" (qalereya →
+  ImageEditor COVER → set_cover RPC) + brend cover dəsti; profil başlığında
+  ARXADA (150dp, 1.5× avatar). Direktiv bəndi köhnə looplarda tamamlanmışdı —
+  bu loopda kod-səviyyəli verifikasiya (əlavə dəyişiklik tələb etmədi).
+
+### CI dalğaları (7 run) + düzəlişlər
+
+1. 18e59e8 → qoshul-fonts AUDİT: şərh sətirlərindəki DÜZ dırnaqlar `"` DFA
+   balansını pozurdu (≤/≥/═ səhvən „string içində" sayıldı) → „…“ curly
+   + ≤20m ifadəsi mətnləşdirildi. Lokal replika: scripts/loop16/font_audit_local.py
+2. 87fc503 → kompilyasiya: `itemsIndexed` extension importu (FQN çağırış
+   olmur), VenueDetailScreen pozulmuş `\n` string bərpası (əvvəlki literal
+   `\n` təmizliyi yan təsiri), `buildJsonObject` dəyərləri JsonPrimitive
+   olmalıdır
+3. 9926aa8 → testlər: CreateEventFlowTest header ikonuna klik edirdi (silindi)
+   → feed banner axını; DirectivesAuditTest miqrasiya yolu `../`
+   (repoDir=android-app)
+4. bea3016 → test importları (onRoot/performTouchInput/swipeUp/
+   onAllNodesWithText)
+5. e806a98 → D-053 back assertion: pop-dan sonra feed saxlanmış scroll
+   mövqeyi ilə bərpa olur — „Sənin üçün" tab zolağı LazyColumn-dan kompozisiya
+   XARİCİNDƏ qala bilər → shell identifikatoru = „Alt naviqasiya paneli"
+6. **4a5eb70 → CI YAŞIL (bütün joblar)**
+
+### Loop 16 nəticəsi (metrikalar — REAL)
+
+- **Release v0.77.0 (86)**: APK **17,542,738 bayt (16.7 MB)** —
+  v0.76.0 (17,525,814) görə **+17 KB (+0.10%)**; v0.74.0 baseline-ına görə
+  **−45.4%** qorunur. SHA-256: 04081d75cc4001a166dedc16ee83ace96983e48a5809d
+  111ffea1fe21af58c85.
+- **Testlər (CI artifact, real run)**: **428 keçən / 0 alınmayan / 13
+  ötürülməz — 441 ümumi** (42 JUnit fayl) — v0.76.0 (418) görə **+23**
+  (VenuesNearbyParseTest ×9, MapLayersMultiSelectTest ×6, DirectivesAudit
+  D-205..D-209 ×8 — alınmayan hələ 0)
+- SQL lint: OK — 0 xəbərdarlıq (11 fayl, 36 cədvəl, 180 funksiya)
+- Rust clippy: 0 xəbərdarlıq (CI -D warnings, 4a5eb70 yaşıl)
+- Android lint / soyuq başlanğıc / login vaxtı: ölçülmədi — CI-də Android
+  lint job yoxdur; real cihaz tələb olunur
+- make_release.py: token() `x-access-token:TOKEN@` formatı dəstəklədi
+  (cross-host artifact redirecti üçün iki-mərhələli pattern artıq loop
+  skriptlərində standartdır)
+
+### AÇIQ (sahibdən)
+
+- Real cihazda yoxlama: Məkanlar tabı (karusel + məsafə), xəritə çoxseçimli
+  çiplər, tədbir yaratmada venue avto-tamamlama, ayarların təmiz görünüşü,
+  qeydiyyat consent checkbox-ı (təsdiqsiz düymə ölüdir), venue qalereya.
+- Qalereya real fotoları: venue idarəçiliyi Storage URL-ləri
+  venues.photo_urls-ə əlavə edir (indi brend asset açarları ilə seed).
+- VPS m4 service deploy (Loop 14-dən qalan açıq maddə).
