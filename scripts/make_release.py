@@ -25,7 +25,9 @@ REPO = "Abdullayews/Qoshul.az"
 def token() -> str:
     url = subprocess.run(["git", "config", "--get", "remote.origin.url"],
                          capture_output=True, text=True).stdout.strip()
-    return re.sub(r"https://([^@]+)@.*", r"\1", url)
+    # həm "token@" həm də "x-access-token:TOKEN@" formatları (Loop 16: klonda
+    # push-url x-access-token:<tok>@ formasında gəlir — prefix çılpaqlanmalıdır)
+    return re.sub(r"https://([^:]+:)?([^@]+)@.*", r"\2", url)
 
 
 def api(method: str, path: str, data=None, tok=None, raw=False):
