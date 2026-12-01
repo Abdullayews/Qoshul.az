@@ -822,3 +822,60 @@ strList yalnız isString). **bd1f00b — CI YAŞIL (418 test, 0 alınmayan).**
 - v0.76.0 (85) release — CI yaşıl run (bd1f00b) artifact-indən.
 - AÇIQ: real cihazda sahib yoxlaması (PeopleScreen, editor axını, profil görünüşü);
   VPS m4 service deploy (Loop 14-dən qalan).
+
+---
+
+## Loop 16 — 2026-12-01 (P4 metrik loopu — P0 statusu + metrikalar + sahib 6-bənd direktivinin araşdırması)
+
+**Məqsəd**: P4 metrikalarının avtomatik ölçməsi (loop_metrics.sh) + P0 statusu +
+sahibin yeni direktivi (Tərəfdaş Məkanlar menyu-alta + karusel + məsafə + qalereya;
+xəritə çoxseçimli filtrlər; tədbir yaratmada venue avto-tamamlama + sərbəst mətn;
+profili redaktədə baner cover tam işlək + qalereyadan seçim; ayarlardan büdcə/
+qrup ölçüsü/status/dillər silinməsi; qeydiyyatda məxfilik + şərtlər məcburi
+checkbox) üçün araşdırma mərhələsi.
+**Qaydalar**: P0 tamamlanmayıbsa optimizasiya APARMA; uydurma rəqəm YOX;
+push qadağası Loop 9-da sahib tərəfindən ləğv edilib (Loop 13 qeydi).
+
+### P0 statusu (kod sübutları yenidən yoxlandı)
+
+| Bənd | Status |
+|---|---|
+| GPS dəqiqliyi ≤20m + stale/mock rəddi | ✓ koddadır — `MAX_ACCURACY_M = 20f` (QoshulLocation.kt:158), mock RƏDD, stale gizlətmə. Loop 13-lə DƏYİŞMƏZ. Real cihaz verifikasiyası sahibdən |
+| Google login düzgün hesaba düşməsi | ✓ kod + audit testləri (GoogleAuthAuditTest, AuthFlowAuditTest, TokenAuditTest). Dəyişməz |
+| 15 saniyə auth timeout | ✓ koddadır — `AUTH_TIMEOUT_MS = 15_000L` (AuthScreen.kt:75). Dəyişməz |
+| Crash düzəlişləri (Mesajlar / Sənə uyğun insanlar) | ✓ kod-səviyyəsində Loop 15 D-203: hostile-parse qoruması (PeopleHostileParseTest ×8; server sahələri contentOrNull defaultlarla; corrupted cavab → boş siyahı) + Route.People nav stabilizasiyası. CI bd1f00b YAŞIL (418 test, 0 alınmayan). Runtime ölçüm real cihaz/emulator tələb edir → **ölçülmədi** |
+
+**Nəticə**: P0 kod-səviyyəsində TAMDIR (4/4). Yeganə qalan sahibin real-cihaz
+təsdiqidir (xəritədə məkan dotu, Google hesabın doğruluğu, çökmə yoxluğu). Bu
+loopda optimizasiya əvəzinə sahib direktivinin ARAŞDIRMA mərhələsi icra olundu.
+
+### Metrikalar (avtomatik — loop_metrics.sh, aşağıdakı qeyd)
+
+- APK v0.76.0: **17,525,814 bayt (16.7 MB)** — v0.75.0 (17,507,726) görə
+  **± +18 KB (+0.10%)** (D-202..D-204: PeopleScreen SIFIRDAN + ImageEditorScreen
+  əlavəsi kod artımı; LTO/strip qazancı qorunub). v0.74.0 baseline-ına görə
+  **−45.4%** hələ də qorunur
+- CI main bd1f00b: **success** (HEAD 61e28f1 docs-commit-dir, CI path-filtrinə düşmür)
+- Testlər (CI artifact, real run): **405 keçən / 0 alınmayan / 13 ötürülməz —
+  418 ümumi** (40 JUnit fayl; @Test grep: 418) — Loop 14 (403) görə **+15**
+- SQL lint: OK — **0 xəbərdarlıq** (10 fayl, 35 cədvəl, 179 funksiya —
+  0009_rename_rpc_and_columns + 0010_people_media ilə)
+- Android lint: ölçülmədi (səbəb: CI-də Android lint job yoxdur; bu mühitdə
+  Gradle keşi boşdur — lintDebug mümkün deyil)
+- Rust clippy: **0 xəbərdarlıq** (CI `-D warnings`, bd1f00b yaşıl)
+- Soyuq başlanğıc / login vaxtı: ölçülmədi — real cihaz tələb olunur
+
+### Qaydaların icrası (Master Prompt)
+
+- **Optimizasiya APARILMADI** — P4 ölçmə loopu; əvəzində sahib direktivi üçün
+  araşdırma (D-205 hazırlığı).
+- **2 loop irəliləyişsizlik dayandırma qaydası: TƏTBİQ EDİLMİR** — Loop 15-də
+  böyük irəliləyiş var idi (D-202..D-204, v0.76.0, 418 test).
+### Metrik qeydi — 2026-12-01 05:05 (avtomatik)
+
+- Release: v0.76.0 · APK 17525814 bayt (16.7 MB) · əvvəlki v0.75.0 (16.7 MB) → ± +18 KB
+- CI (main, bd1f00b): success
+- Testlər (CI artifact, real run): 405 keçən / 0 alınmayan / 13 ötürülməz — 418 ümumi (40 JUnit fayl; @Test grep sayı: 418)
+- Android lint: ölçülmədi (səbəb: CI-də Android lint job yoxdur; lokal Gradle keşi boşdur — assembleDebug/lintDebug bu mühitdə mümkün deyil) · SQL lint: OK — 0 xəbərdarlıq (10 fayl, 35 cədvəl, 179 funksiya) · Rust clippy: 0 xəbərdarlıq (CI-də -D warnings — bd1f00b yaşılırsa təsdiq)
+- Soyuq başlanğıc / login vaxtı: ölçülmədi — real cihaz tələb olunur
+
