@@ -165,6 +165,9 @@ fun QoshulApp(engineOverride: AppEngine? = null) {
     if (engineOverride == null) {
         // D-188: sessiya qərarı — AuthManager (loading ekranı YOX)
         androidx.compose.runtime.LaunchedEffect(Unit) {
+            // Loop 21: profil xətasında backoff retry — AuthManager qərarı
+            // VERİR, engine İCRA EDİR (asılılıq hook-la kəsilib)
+            az.qoshul.app.core.auth.AuthManager.onRetryProfile = { engine.refreshFromServer() }
             az.qoshul.app.core.auth.AuthManager.start()
         }
     }

@@ -1614,20 +1614,20 @@ class DirectivesAuditTest {
     // ═══════════ Loop 16 — D-205..D-209 (sahib direktivi 2026-12-01) ═══════════
 
     @Test
-    fun `D205 məkanlar tabı ana menyunun EN ALTINDA`() {
+    fun `Loop21 məkanlar ƏVVƏLKİ yerdə — header ikonu, tab-4 YOX`() {
+        // Sahib direktivi (Loop 21): „məkanlar yerini əvvəlki yerə qaytar“ —
+        // D-205-in yerləşdirməsi LƏĞV (məzmunu Tərəfdaşlar ekranında qalır)
         val shell = read("$main/features/shell/AppShell.kt")
-        // FloatingNav-da Məkanlar slotu Söhbətlər-dən SONRA gəlməlidir (ən alt)
-        val chatIdx = shell.indexOf("key = 2,")
-        val venueIdx = shell.indexOf("key = 4,")
-        assertTrue("Məkanlar tab slotu (key=4) var", venueIdx > 0)
-        assertTrue("Məkanlar slotu Söhbətlər-dən sonra (ən alt)",
-            chatIdx in 0 until venueIdx)
-        assertTrue("AnimatedContent: tab 4 → VenuesScreen",
-            shell.contains("4 -> VenuesScreen(engine, nav)"))
-        assertTrue("Header-dən Tərəfdaşlar ikonu silindi (yerdəyişmə)",
-            !shell.contains("onPartners = { nav.push(Route.Partners) }"))
-        assertTrue("Rail: Məkanlar EN ALT slot",
-            shell.contains("RailItem(Icons.Outlined.Storefront, Icons.Rounded.Storefront, \"Məkanlar\", 4)"))
+        assertTrue("Header Storefront ikonu BƏRPA (onPartners)",
+            shell.contains("onPartners = { nav.push(Route.Partners) }"))
+        assertTrue("Header-də Storefront ikon düyməsi",
+            shell.contains("Icon(Icons.Filled.Storefront, \"Tərəfdaşlar\""))
+        assertTrue("tab-4 slotu YOX (key=4 ləğv)", !shell.contains("key = 4,"))
+        assertTrue("AnimatedContent-də VenuesScreen YOX",
+            !shell.contains("4 -> VenuesScreen(engine, nav)"))
+        assertTrue("Rail-də Məkanlar item YOX",
+            !shell.contains("\"Məkanlar\", 4)"))
+        assertTrue("VenuesScreen importu YOX", !shell.contains("import az.qoshul.app.features.venues.VenuesScreen"))
     }
 
     @Test
@@ -1635,15 +1635,20 @@ class DirectivesAuditTest {
         val ui = read("$main/core/ui/Ui.kt")
         assertTrue("VenueMiniCard distanceLabel parametri",
             ui.contains("distanceLabel: String? = null"))
-        val vs = read("$main/features/venues/VenuesScreen.kt")
-        assertTrue("Məkanlar ekranı LazyRow lenti (Sənə uyğun insanlar patterni)",
-            vs.contains("LazyRow("))
-        assertTrue("Kart toxunuşu → Route.VenueDetail",
-            vs.contains("Route.VenueDetail(v.id)"))
-        assertTrue("məsafə formatı", vs.contains("formatDistanceKm"))
+        // Loop 21: məkanlar ƏVVƏLKİ yerdə (Tərəfdaşlar ekranı) — lent oradadır
         val pc = read("$main/features/partners/PartnersScreen.kt")
+        assertTrue("Tərəfdaşlar ekranında LazyRow lenti (Sənə uyğun insanlar patterni)",
+            pc.contains("LazyRow("))
+        assertTrue("Kart toxunuşu → Route.VenueDetail",
+            pc.contains("Route.VenueDetail(v.id)"))
+        assertTrue("məsafə formatı", pc.contains("formatDistanceKm"))
         assertTrue("PartnerCard onClick (kart toxunuşu → profil)",
             pc.contains("onClick: (() -> Unit)? = null"))
+        // məlumat qatı (VenueNearbyData/parse/fetch) VenuesNearby.kt-də
+        val vn = read("$main/features/venues/VenuesNearby.kt")
+        assertTrue(" venues_nearby fetch (məlumat qatı qalır)",
+            vn.contains("fetchVenuesNearby"))
+        assertTrue("hostile-parse qalır", vn.contains("parseVenueNearby"))
     }
 
     @Test

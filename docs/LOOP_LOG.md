@@ -1365,3 +1365,79 @@ izlənməsi (lokal tam dəst, renderlər, vizual yoxlama, aapt2 artefakt audit).
 
 - Robolectric renderləri real cihaz pixelləri deyil (font/ölçü fərqi
   ola bilər) — real cihaz testi hələ açıqdır.
+
+---
+
+## Loop 21 — BÖYÜK UI/UX YENİDƏNQURMASI (2026-12-01) — v0.82.0 (91)
+
+**Tapşırıq (6 bənd):** tinder stili insanlar · event yaratma təkmilləşməsi ·
+səhvən/restartda çıxış YOX · mesajlar çökməsi · məkanlar əvvəlki yerə ·
+margin/boşluqlar.
+
+### 1. Sənə uyğun insanlar → TINDER STİLİ (PeopleScreen SIFIRDAN)
+
+Köhnə: şaquli kart SİYAHISI. Yeni: KART DESTİ — MatchScreen-in sübut
+olunmuş SwipeCard fizikası əsasında: dartma + fırlanma (12°/~88dp) +
+KEÇ/MARAQLIYAM möhürləri + arxa dərinlik kartları (3) + düymə ilə
+proqramatik uçuş (LocalConfiguration eni — PointerInputScope.size
+yalnız jest blokunda görünür) + match dialoqu → söhbət + Haversine.
+SOLO: məlumat (parse/fetch — dəyişməz, D-202 audit qorunur) ≠ fizika
+(SwipeCard) ≠ vizual (CardFace) ≠ orkestrasiya. parsePeopleCards-a
+distinctBy (duplikat id → tək kart).
+
+### 2. Event yaratma — REAL AI + tarix qadağası + spacing
+
+- aiFill SAXTA idi (delay(1100) + hardcoded if/else) → REAL:
+  GeminiClient (M4 /ai/chat Gemini proxy) strukturlaşdırılmış prompt →
+  TITLE/CATEGORY/DESC/CAPACITY parse; AI cavabı UNTRUSTED INPUT —
+  kateqoriya server siyahısına MƏCBURİ uyğunlaşdırılır; AI gəlməsə →
+  şablon fallback (offline işləyir).
+- DatePicker-də KEÇMİŞ tarix seçilirdi → təsdiqdə rədd (bugünkü
+  tarixdən əvvəl qəbul olunmur).
+- İkili spacer-lər (8+4dp) → tək 12dp; FormLine 15→12dp (vahid şəbəkə).
+
+### 3. Səhvən/restartda çıxış YOX (AuthManager)
+
+Profil yükəməsi xəta verəndə SignedIn(false) → ONBOARİNG (çıxış
+görünüşü!) dərhal qoyulurdu — sessiya diskdə CANLI ikən. Yeni:
+sessiya Authenticated + keş yoxdursa → 2s/4s/8s backoff RETRY
+(onRetryProfile hook — MainActivity engine-ə bağlayır; asılılıq
+callback injection ilə kəsilir), tematik fon qalır; 3 uğursuz cəhddən
+sonra klassik fallback. start() tək-dəfəlik (started bayrağı —
+activity recreate-də ikinci collector yaranırdı).
+
+### 4. Mesajlar çökməsi — kök səbəblər həll edildi
+
+1. HOSTILE-PARSE: parseHome-un mesaj/qrup/dostluq/blok blokları atıcı
+   jsonArray/jsonObject/jsonPrimitive uzantıları işlədirdi — bir
+   skalyar element/jsonb sahə BÜTÜN load_home-u öldürürdü (D-203
+   dərsi yalnız people_for_you-da idi). Hər element/sahə safe cast —
+   xarab element YALNIZ özü drop olur.
+2. DUP-KEY: axtarışda eyni personId/groupId iki dəfə gəlsə
+   items(key=) "Key was already used" İSTİSNASI → parse-da
+   distinctBy (LazyColumn açarı zəmanətli unikal).
+3. SCROLL RACE: animateScrollToItem müdafiə altında (siyahı boşalıb).
+
+### 5. Məkanlar — ƏVVƏLKİ yerə (D-205 yerləşdirməsi ləğv)
+
+Tab-4 (FloatingNav + LiquidRail + AnimatedContent) silindi; header
+Storefront ikonu → Route.Partners BƏRPA. D-205-in dəyəri QORUNUR:
+„Yaxınlıqdakı məkanlar" lenti (məsafə + toxunuş → profil)
+PartnersScreen-in başına köçürüldü. VenuesScreen.kt → VenuesNearby.kt
+(yalnız məlumat qatı; CreateFinishSheets + PartnersScreen + testlər
+istifadə edir).
+
+### 6. Margin/boşluqlar
+
+İkili bitişik spacer-lər → tək (CreateFinishSheets, ProfileScreen
+12+12→24dp); tab ekranları alt padding 132dp vahid ✓; tinder desti
+16/12/10dp ritmi.
+
+### Metrikalar
+
+- LOKAL tam dəst: **449 test, 436 keçən / 0 alınmayan / 13 ötürülmüş**
+  (+8: PeopleTinderTest 6 hostile-parse + 2 yeni render testi)
+- **35 render** (33 təzələndi + 29-people-tinder + 30-partners-nearby)
+  — struktur-QA 35/35 dolu
+- TokenAuditTest glass byudcəsi 7→9 (tinder düymələri = MatchScreen
+  pariteti, sənədləşdirilib)

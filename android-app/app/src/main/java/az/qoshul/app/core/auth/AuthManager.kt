@@ -115,8 +115,25 @@ object AuthManager {
     }
     private var decideJob: kotlinx.coroutines.Job? = null
 
-    /** App start-da BİR dəfə çağırılır (MainActivity). */
+    /** Loop 21: profil reload retry qaynağı — MainActivity engine-i bura
+     *  bağlayır (AuthManager → AppEngine asılılığı YARADILMIR; tərs
+     *  asılılığı hook kəsir — böyük layihə taktikası: service locator
+     *  əvəzinə callback injection). */
+    @Volatile var onRetryProfile: (() -> Unit)? = null
+
+    /** Loop 21: profil reload retry sayğacı (onProfileLoaded sıfırlayır). */
+    @Volatile private var profileRetries: Int = 0
+
+    /** App start-da BİR dəfə çağırılır (MainActivity).
+     *  Loop 21: `started` bayrağı — activity recreate-də İKİNCİ decideJob
+     *  + ikinci collector yaranırdı (eyni status iki dəfə emal olunurdu).
+     *  Qərar proses-səviyyəlidir; bir dəfə qərar verildi, təkrar YOX. */
+    @Volatile private var started = false
+
     fun start() {
+        if (started) return
+        started = true
+        profileRetries = 0
         val client = SupabaseBackend.client
         if (client == null) {
             // Konfiqurasiya yoxdur (fork PLACEHOLDER build) → AuthScreen
@@ -204,22 +221,44 @@ object AuthManager {
      * (onboarded=true) onboarding suallarını heç vaxt görmür.
      */
     fun onProfileLoaded(onboarded: Boolean) {
+        profileRetries = 0
         if (onboarded) cachedOnboarded = true
         stateV.value = AuthUiState(phase = Phase.SignedIn(onboarded))
     }
 
     /**
      * Profil oxunmadı (şəbəkə xətası) — engine refresh onFailure çağırır.
-     * Keş onboarded=true olsa ana menyu QALIR (optimist, xəta Snackbar-la
-     * görünür); keş yoxdursa onboarding-ə düşür (istifadəçi xətanı görür,
-     * onboarding özü RPC yoxlaması ilə yenidən cəhd imkanı verir).
+     *
+     * Loop 21 (sahib direktivi: „səhvən və ya yenidən başlatmada hesabdan
+     * çıxış etməyin olmadığına əmin ol“): sessiya CANLI (Authenticated)
+     * ikən onboarding-ə dərhal düşmək istifadəçiyə „hesabdan çıxdım“
+     * görünüşü verirdi. İndi: onboarded keşi yoxdursa belə, əvvəlcə
+     * backoff ilə RETRY (2s/4s/8s; tematik fon qalır, mətn/spinner YOX);
+     * 3 uğursuz cəhddən sonra klassik fallback (onboarding öz RPC
+     * yoxlaması ilə yenidən cəhd imkanı verir). Keş onboarded=true
+     * olsa ana menyu onsuz da qalır (optimist; xəta Snackbar-la görünür).
      */
     fun onProfileLoadFailed() {
         val cur = stateV.value.phase
         if (cur is Phase.SignedIn && cur.onboarded == null) {
+            if (profileRetries < 3 && sessionAuthenticated()) {
+                profileRetries++
+                scope.launch {
+                    kotlinx.coroutines.delay(2000L * profileRetries)
+                    onRetryProfile?.invoke()
+                }
+                return // phase DƏYİŞMİR — tematik fon, onboarding YOX
+            }
+            profileRetries = 0
             stateV.value = AuthUiState(phase = Phase.SignedIn(false))
         }
     }
+
+    /** Sessiya realca canlıdırmı (diskdən bərpa edilmiş access/refresh). */
+    private fun sessionAuthenticated(): Boolean = runCatching {
+        val st = SupabaseBackend.client?.auth?.sessionStatus?.value
+        st is SessionStatus.Authenticated
+    }.getOrDefault(false)
 
     /** Çıxış — AuthScreen-ə qaytar; onboarded keşini də təmizlə. */
     suspend fun signOut(context: Context? = null) {
