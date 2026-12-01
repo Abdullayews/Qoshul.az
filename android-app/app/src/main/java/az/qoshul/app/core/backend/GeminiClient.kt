@@ -55,7 +55,7 @@ object GeminiClient {
      */
     suspend fun chat(query: String): String {
         val token = SupabaseBackend.client?.auth?.currentAccessTokenOrNull()
-            ?: return “”
+            ?: return ""
         return try {
             val resp = http.post(BackendConfig.m4Url + "/ai/chat") {
                 header("Authorization", "Bearer $token")
