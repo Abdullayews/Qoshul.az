@@ -102,6 +102,43 @@ import az.qoshul.app.core.theme.OpenSans
 
 // ═══════════════════ Şəkil açarları → res ═══════════════════
 
+/**
+ * Loop 17 (kod yoxlaması — cihaz yükü): URL şəkilləri üçün VAHİD keş +
+ * downsamlı decode. Əvvəl hər AvatarImage/VenueImage/CoverImage öz
+ * produceState-i ilə yenidən YÜKLƏYİRDİ (LazyRow-dan çıxıb geri qayıdan
+ * kart = yeni HTTP sorğu) və tam ölçüdə decode edirdi (12 MP foto →
+ * 72dp avatar üçün ~48 MB bitmap). İndi: LruCache (64 şəkil) + hədəf
+ * tərəf 1024 px-ə qədər inSampleSize — yaddaş və şəbəkə yükü azalır.
+ */
+internal object RemoteImages {
+    private const val MAX_SIDE = 1024
+    private val cache = object : android.util.LruCache<String, androidx.compose.ui.graphics.ImageBitmap>(64) {}
+
+    /** Keşdən və ya şəbəkədən (IO) — downsamlı decode ilə. */
+    suspend fun load(url: String): androidx.compose.ui.graphics.ImageBitmap? =
+        cache.get(url) ?: kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching {
+                val conn = java.net.URL(url).openConnection()
+                conn.connectTimeout = 5000
+                conn.readTimeout = 5000
+                val bytes = conn.getInputStream().use { it.readBytes() }
+                // 1-ci keçid: ölçü (decode yox) → inSampleSize hesabı
+                val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+                var sample = 1
+                while (bounds.outWidth / (sample * 2) >= MAX_SIDE ||
+                    bounds.outHeight / (sample * 2) >= MAX_SIDE
+                ) {
+                    sample *= 2
+                }
+                // 2-ci keçid: real decode (downsamlı)
+                val opts = android.graphics.BitmapFactory.Options().apply { inSampleSize = sample }
+                android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
+                    ?.asImageBitmap()
+            }.getOrNull()
+        }?.also { cache.put(url, it) }
+}
+
 /** Paket şəkil açarını rəsm resursuna çevirir (models saf qalır). */
 @Composable
 fun imagePaint(key: String): Painter = when (key) {
@@ -118,8 +155,8 @@ fun imagePaint(key: String): Painter = when (key) {
  * (Supabase Storage `avatars/{uid}/…` public URL-i) ASİNXRON yüklənir;
  * yüklənənə qədər və xətada brend açarı (imagePaint) placeholder qalır.
  *
- * Yükləmə: produceState + Dispatchers.IO (VenueImage ilə eyni pattern;
- * Coil/Glide asılılığı YOXDUR — D-023 sıfır-əlavə-asılılıq qaydası).
+ * Yükləmə: RemoteImages (LruCache + downsample) — IO dispatcher;
+ * Coil/Glide asılılığı YOXDUR — D-023 sıfır-əlavə-asılılıq qaydası.
  */
 @Composable
 fun AvatarImage(
@@ -132,17 +169,7 @@ fun AvatarImage(
         initialValue = null, url,
     ) {
         if (url == null) return@produceState
-        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-            runCatching {
-                val conn = java.net.URL(url).openConnection()
-                conn.connectTimeout = 4000
-                conn.readTimeout = 4000
-                conn.getInputStream().use { it.readBytes() }
-            }.getOrNull()?.let { bytes ->
-                android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-                    ?.asImageBitmap()
-            }
-        }
+        value = RemoteImages.load(url)
     }
     if (bmp != null) {
         Image(
@@ -182,22 +209,12 @@ fun VenueImage(
     modifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifier,
 ) {
     val url = imageUrl?.takeIf { it.isNotBlank() && it.startsWith("http") }
-    // Asinxron yükləmə — IO dispatcher (main thread bloklanmır; strict mode təhlükəsiz)
+    // Asinxron yükləmə — RemoteImages keşi (IO dispatcher, main bloklanmır)
     val bmp by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(
         initialValue = null, url,
     ) {
         if (url == null) return@produceState
-        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-            runCatching {
-                val conn = java.net.URL(url).openConnection()
-                conn.connectTimeout = 4000
-                conn.readTimeout = 4000
-                conn.getInputStream().use { it.readBytes() }
-            }.getOrNull()?.let { bytes ->
-                android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-                    ?.asImageBitmap()
-            }
-        }
+        value = RemoteImages.load(url)
     }
     if (bmp != null) {
         Image(
@@ -852,16 +869,7 @@ fun CoverImage(
         val url = coverKey
         val bmp by androidx.compose.runtime.produceState<
             androidx.compose.ui.graphics.ImageBitmap?>(initialValue = null, url) {
-            value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                runCatching {
-                    val conn = java.net.URL(url).openConnection()
-                    conn.connectTimeout = 5000; conn.readTimeout = 5000
-                    conn.getInputStream().use { it.readBytes() }
-                }.getOrNull()?.let { bytes ->
-                    android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-                        ?.asImageBitmap()
-                }
-            }
+            value = RemoteImages.load(url)
         }
         if (bmp != null) {
             Image(

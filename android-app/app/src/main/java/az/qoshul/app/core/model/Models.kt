@@ -133,6 +133,15 @@ data class Partner(
     val openFrom: Int = 9,
     val openTo: Int = 22,
     val discountPercent: Int = 0,
+    /**
+     * Loop 17 (kod yoxlaması): XP məzənnəsi artıq SERVERDƏN gəlir
+     * (venues.xp_per_azn / max_discount_percent / min_bill_azn — 0001).
+     * Əvvəl bu sütunlar oxunur amma atılırdı və klient 20/20/0 hardcode
+     * edirdi — server avtoriteti (qayda 8) pozulurdu. Default = 0001 sxemi.
+     */
+    val xpPerAzn: Int = 20,
+    val maxDiscountPercent: Int = 25,
+    val minBillAzn: Int = 0,
 ) {
     fun isOpenAt(hour: Int): Boolean = hour >= openFrom && hour < openTo
     val hasDiscount: Boolean get() = discountPercent > 0
@@ -156,10 +165,16 @@ object AzCollation {
     // l m n o ö p r s ş t u ü v y z
     private const val ALPHABET = "abcçdeəfgğhxıijkqlmnoöprsştuüvyz"
 
+    /** Loop 17 (kod yoxlaması): hərf → sıra ƏVƏZİNƏ XƏRİTƏSİ — hər hərf üçün
+     *  32-li indexOf skanı (şəhər siyahılarının A-Z sıralamasında hər müqayisədə)
+     *  bir dəfəlik qurulmuş O(1) lookup-a keçir. */
+    private val rankMap: Map<Char, Int> = buildMap {
+        for (i in ALPHABET.indices) put(ALPHABET[i], i)
+    }
+
     private fun rank(ch: Char): Int {
         val c = ch.lowercaseChar()
-        val idx = ALPHABET.indexOf(c)
-        return if (idx >= 0) idx else 100 + c.code
+        return rankMap[c] ?: (100 + c.code)
     }
 
     /** a < b → mənfi; Azərbaycan əlifba sırası ilə müqayisə. */
@@ -416,6 +431,10 @@ fun parseAssistantEvent(text: String): AssistantParse =
         fallback = AssistantParse(text, null),
     ) { parseAssistantEventUnsafe(text) }
 
+/** Loop 17 (kod yoxlaması): Regex fayl səviyyəsində bir dəfə yığılır —
+ *  hər assistant cavab parse-ında yenidən compile olunmurdu. */
+private val leadingIntRegex = Regex("^-?\\d+")
+
 private fun parseAssistantEventUnsafe(text: String): AssistantParse {
     val i = text.indexOf("[TƏDBİR]")
     if (i < 0) return AssistantParse(text, null)
@@ -447,7 +466,7 @@ private fun parseAssistantEventUnsafe(text: String): AssistantParse {
             val colon = json.indexOf(':', k)
             if (colon >= 0) {
                 val rest = json.substring(colon + 1).trim()
-                Regex("^-?\\d+").find(rest)?.let { m ->
+                leadingIntRegex.find(rest)?.let { m ->
                     m.value.toIntOrNull()?.let { return it }
                 }
             }

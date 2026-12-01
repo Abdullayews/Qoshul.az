@@ -191,7 +191,9 @@ fun VenuesScreen(engine: AppEngine, nav: NavState) {
         val imageUrl: String?, val distanceLabel: String?,
     )
 
-    val cards: List<RibbonCard> = if (nearby.isNotEmpty()) {
+    // Loop 17: kartlar yalnız (nearby, mövqe) dəyişəndə yenidən qurulur —
+    // əvvəl hər recomposition-da partners kopyası + Haversine + sort
+    val cards: List<RibbonCard> = remember(nearby, myLat, myLng) { if (nearby.isNotEmpty()) {
         nearby.map { v ->
             RibbonCard(
                 id = v.id, name = v.name, category = v.category, priceRange = v.priceRange,
@@ -213,7 +215,7 @@ fun VenuesScreen(engine: AppEngine, nav: NavState) {
                     distanceLabel = d?.let { formatDistanceKm(it) },
                 )
             }
-    }
+    } }
 
     PushScreenScaffold(title = "Tərəfdaş Məkanlar", onBack = { nav.pop() }) { mod ->
         LazyColumn(

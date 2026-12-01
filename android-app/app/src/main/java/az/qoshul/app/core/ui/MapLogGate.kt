@@ -97,9 +97,13 @@ object MapLogGate {
         return true
     }
 
+    /** Loop 17 (kod yoxlaması): rəqəm normalizasiyası Regex-i bir dəfə yığılır
+     *  (əvvəl hər xəta qeydində yenidən compile olunurdu). */
+    private val digitRegex = Regex("\\d+")
+
     /** Eyni xətalı fərqli koordinatları birləşdirən imza. */
     internal fun signature(category: String?, message: String?): String =
-        "${category.orEmpty()}|${message.orEmpty().replace(Regex("\\d+"), "#")}"
+        "${category.orEmpty()}|${message.orEmpty().replace(digitRegex, "#")}"
 
     /** Yalnız test üçün daxili sayğacın sıfırlanması. */
     internal fun resetForTest() {

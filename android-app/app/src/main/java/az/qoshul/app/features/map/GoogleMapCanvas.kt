@@ -113,19 +113,11 @@ internal fun GoogleMapCanvas(
 
     val scope = rememberCoroutineScope()
 
-    // Kanvas kökü — align() (zoom həbləri) BoxScope tələb edir
-    Box(Modifier.fillMaxSize()) {
-    GoogleMap(
-        modifier = Modifier.fillMaxSize(),
-        cameraPositionState = cameraPositionState,
-        // F.2 (D-170, direktiv: „rəng kontrastını artır: parlaq, realistik
-        // yol/su/yaşıllıq/bina rəngləri“): stil JSON — yollar parlaq sarı-ağ,
-        // su canlı göy, yaşıllıq doyğun yaşıl, binalar aydıntılı bej, torpaq
-        // isti çalarlı. Atribusiya/loqo SDK default-unada gizlədilə bilmir
-        // (Google Maps SDK şərti) — amma miqyas/compass maps-ui-da bağlıdır.
-        properties = MapProperties(
-            mapType = MapType.NORMAL,
-            mapStyleOptions = com.google.android.gms.maps.model.MapStyleOptions(
+    // Loop 17 (kod yoxlaması — cihaz yükü): stil JSON-u BİR dəfə qurulur.
+    // Əvvəl hər recomposition-da (hər GPS fix-i myLat/myLng dəyişir!) ~2KB
+    // string yenidən yığılıb MapStyleOptions tərəfindən yenidən parse olunurdu.
+    val styleOptions = remember {
+        com.google.android.gms.maps.model.MapStyleOptions(
                 // language=JSON — Google Maps Platform stil spesifikasiyası
                 // F.2: rənglər MapPalette-dən (hər iki backend eyni palitra)
                 buildString {
@@ -161,7 +153,22 @@ internal fun GoogleMapCanvas(
                     append("{\"featureType\":\"administrative\",\"elementType\":\"labels\",\"stylers\":[{\"visibility\":\"off\"}]}")
                     append("]")
                 }
-            ),
+            )
+        }
+
+    // Kanvas kökü — align() (zoom həbləri) BoxScope tələb edir
+    Box(Modifier.fillMaxSize()) {
+    GoogleMap(
+        modifier = Modifier.fillMaxSize(),
+        cameraPositionState = cameraPositionState,
+        // F.2 (D-170, direktiv: „rəng kontrastını artır: parlaq, realistik
+        // yol/su/yaşıllıq/bina rəngləri“): stil JSON — yollar parlaq sarı-ağ,
+        // su canlı göy, yaşıllıq doyğun yaşıl, binalar aydıntılı bej, torpaq
+        // isti çalarlı. Atribusiya/loqo SDK default-unada gizlədilə bilmir
+        // (Google Maps SDK şərti) — amma miqyas/compass maps-ui-da bağlıdır.
+        properties = MapProperties(
+            mapType = MapType.NORMAL,
+            mapStyleOptions = styleOptions,
         ),
         // kamera həbləri bizimdir (MapControls) — SDK-nınkini söndürürük
         uiSettings = MapUiSettings(zoomControlsEnabled = false),

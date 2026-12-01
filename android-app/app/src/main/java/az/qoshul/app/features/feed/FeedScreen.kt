@@ -226,12 +226,18 @@ private fun ForYouView(
     var cityOpen by remember { mutableStateOf(false) }
     // D-056: AI seçimi — şəhər dəyişəndə yenidən hesablanır (LazyColumn
     // daxilində remember çağırmaq olmaz — @Composable konteksti deyil)
-    val aiPicks = remember(st.city) { engine.aiRecommendations() }
+    // Loop 17: st.version açarı — refresh-dən sonra yeni AI skorları
+    // köhnəlmiş seçimdə qalmır
+    val aiPicks = remember(st.city, st.version) { engine.aiRecommendations() }
 
     // U2.4 (UI-44): axtarış filtrləri — yalnız (axtarış, şəhər) dəyişəndə
     // yenidən hesablanır; hər hərf üçün bütün „Sənin üçün“ görünüşü
     // recompose olmur (audit UI-44).
-    val venues = remember(search, st.city) {
+    // Loop 17 (kod yoxlaması — STALENESS düzəlişi): açar siyahısına
+    // st.version əlavə olundu — refresh-dən sonra gələn YENİ partnerlər
+    // köhnəlmiş (stale) siyahıda qalırdı (search/city dəyişməyənə qədər).
+    // version hər emit-də artır → siyahı həm təzə, hən ağıllı keşlənir.
+    val venues = remember(search, st.city, st.version) {
         engine.partners.filter { v ->
             (st.city.isBlank() || v.city == st.city) && (search.isEmpty() ||
                 "${v.name} ${v.category} ${v.address}".lowercase().contains(search.lowercase()))
@@ -244,10 +250,15 @@ private fun ForYouView(
     LaunchedEffect(Unit) {
         feedPeople = az.qoshul.app.features.people.fetchPeopleForYou(10)
     }
-    val people = remember(search) {
+    val people = remember(search, st.version) {
         engine.matchCandidates.filter { p ->
             search.isEmpty() || "${p.firstName} ${p.lastName}".lowercase().contains(search.lowercase())
         }
+    }
+    // Loop 17: kart başına feedPeople firstOrNull (O(Pe×F)) əvəzinə bir
+    // dəfə qurulmuş xəritə (O(Pe+F)) — foto URL lookup-u üçün
+    val feedPhotoById = remember(feedPeople) {
+        feedPeople.associateBy { it.id }
     }
 
     // D-126 (direktiv: „bütün Azərbaycan şəhərləri ... ana menyudakı axtarışda,
@@ -444,7 +455,7 @@ private fun ForYouView(
                             PersonMiniCard(
                                 imageKey = p.image,
                                 // D-202: server foto URL (boş → paket ikonu)
-                                photoUrl = feedPeople.firstOrNull { it.id == p.id }?.photoUrl ?: "",
+                                photoUrl = feedPhotoById[p.id]?.photoUrl ?: "",
                                 name = p.firstName, age = p.age,
                                 distanceLabel = if (st.showDistance) p.distanceLabel else p.city,
                                 matchPercent = p.match,
