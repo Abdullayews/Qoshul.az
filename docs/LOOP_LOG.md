@@ -1332,3 +1332,36 @@ izlənməsi (lokal tam dəst, renderlər, vizual yoxlama, aapt2 artefakt audit).
 - LOKAL tam dəst + debug APK build (Robolectric) — aşağıda metrikalar
 - 28+ ekran renderi `download/shots/` + VİZUAL yoxlama (gözlənilir)
 - aapt2 artefakt auditi — aşağıda
+
+### Loop 20 yekun metrikaları (REAL — lokal + CI iki tərəfli)
+
+- **Release v0.81.0 (90)**: APK **17,544,186 bayt (16.7 MB)** — v0.80.0
+  görə **+3,080 bayt (+0.02%)**. SHA-256:
+  3fd886f43116a31c29efab091a7d40e01f26fefe71dc8bb28dd795e6fe657fa4
+- **LOKAL tam dəst İLK DƏFƏ BAŞA ÇATDI** (öncəki cəhdlər OOM-dan
+  qırılırdı — 4GB RAM/2 core: `--max-workers=1` + `-Xmx1024m` SerialGC
+  + addım-addım (apk ayrı, testlər ayrı) + düzgün JDK yolu):
+  **428 keçən / 0 alınmayan / 13 ötürülməz (441)** = CI **eyni rəqəmlər**
+  (iki tərəfli təsdiq ikinci dəfə, bu dəfə kod dəyişikliyindən SONRA).
+- **LOKAL debug APK**: 50,200,193 bayt (minifiesiz debug; release CI-də
+  minify olunur) — kompilyasiya + paketləmə sübutu; badging:
+  versionCode=90/0.81.0, targetSdk 36, compileSdk 37, 6 öz icazəmiz +
+  library-lərdən gələnlər (biometric/network-state — merged manifest),
+  22 dex (debug), təmiz.
+- **33 render təzə yaradıldı** (lokal run, 16:07) — struktur-QA:
+  33/33 dolu və detallı (qeyri-fon nisbəti 0.19–0.85, 1186–36731
+  unikal rəng, kənan sıxlığı normal); boş/zəif ekran YOX.
+  Piksel-diff (6 günlük baza ilə): toxunulmayan ekranlar 0.0% (14-match,
+  16-quiz-question, 20-chat-friend — piksel-stabil); qalan fərqlər
+  tarixə bağlı məzmun (Bu gün/Sabah kartları) + aradakı 3 versiyanın
+  UI dəyişiklikləridir.
+- **Təhlükəsizlik auditi**: manifest (allowBackup=false, yalnız launcher
+  exported) ✓ · APK-da sirr YOX (yalnız anon JWT — ictimai by-design;
+  service_role/Gemini YOX) ✓ · canlı RLS: bütün public cədvəllərdə aktiv ✓
+- **CI 3/3 job yaşıl (ilk cəhdə)** — Native #299
+- SQL lint OK (13 fayl/186 funksiya); kod balans yoxlaması OK
+
+### Loop 20 açıqları
+
+- Robolectric renderləri real cihaz pixelləri deyil (font/ölçü fərqi
+  ola bilər) — real cihaz testi hələ açıqdır.
