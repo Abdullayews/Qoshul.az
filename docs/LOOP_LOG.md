@@ -1118,3 +1118,9 @@ FloatingTabBar (vendored, 27 funksiya), MaplibreCanvas GeoJSON yığımları
 - CI: 3/3 job yaşıl (Native #294, Service, Self-host Supabase); ilk push
   (4a88a83) 3 kompilyasiya xətası verdi — curly-quote string + lambda
   receiver + init sırası — 92e96fe-də düzəldildi (tarix qorunur)
+- **Miqrasiya 0012 CANLI TƏTBİQ EDİLDİ** (pre-backup: pre_0012_20261201_1421.sql.gz):
+  atomik `psql -1 -f` → CREATE FUNCTION ×2 + CREATE INDEX + NOTIFY;
+  POST-SÜBUT 4/4: idx=1, load_home 'names' host filtr=t, people_for_you
+  'shared' kəsəni=t, registry=0012. **CANLI load_home SİMULASİYA** (JWT
+  claim + rollback): names=**1** (əvvəlki hər profillə = 6), events=0,
+  partners=6, my_profile=object — O(users)→filtərlənmiş sübutu REAL
