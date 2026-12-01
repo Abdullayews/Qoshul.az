@@ -633,7 +633,7 @@ private fun PermissionsStep(engine: AppEngine) {
         // „Yeni istifadəçi qeydiyyatı prosesinə məxfilik siyasəti və istifadə
         // şərtlərini əks etdirən xüsusi bölmə: qısa xülasə + 'Daha ətraflı
         // oxumaq üçün' linki + MƏCBURİ checkbox. Təsdiqsiz qeydiyyat
-        // tamamlanmır." (GDPR/Play opt-in tələbi)
+        // tamamlanmır.“ (GDPR/Play opt-in tələbi)
         Spacer(Modifier.height(16.dp))
         var showTerms by remember { mutableStateOf(false) }
         Column(

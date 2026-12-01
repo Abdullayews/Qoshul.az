@@ -48,7 +48,7 @@ import kotlinx.serialization.json.doubleOrNull
 //   „Tərəfdaş Məkanlar bölməsini ana menyunun ən alt hissəsinə köçürün;
 //   üfüqi sürüşdürülə bilən lent halına gətirin (eynilə 'Sənə uyğun
 //   insanlar' kimi); hər kartda məsafə mütləq göstərilməlidir;
-//   karta toxunulduqda birbaşa həmin məkanın profili açılmalıdır."
+//   karta toxunulduqda birbaşa həmin məkanın profili açılmalıdır.“
 //
 // Ekran: alt-nav MƏKANLAR tabı (index 4) → istifadəçinin mövqeyinə ən
 // yaxın məkanların ÜFÜQİ LENTİ (venues_nearby RPC — 0011) + bütün
@@ -165,7 +165,7 @@ internal fun venueDistanceM(
 fun VenuesScreen(engine: AppEngine, nav: NavState) {
     val ctx = LocalContext.current
 
-    // İstifadəçi mövqeyi (P0 filtrləri locateOnce-dadır: ≤20m, mock/stale rədd)
+    // İstifadəçi mövqeyi (P0 filtrləri locateOnce-dadır: 20m-dən dəqiq, mock/stale rədd)
     var myLat by rememberSaveable { mutableStateOf<Double?>(null) }
     var myLng by rememberSaveable { mutableStateOf<Double?>(null) }
     LaunchedEffect(Unit) {
@@ -232,7 +232,7 @@ fun VenuesScreen(engine: AppEngine, nav: NavState) {
                     )
                 }
             } else {
-                // ÜFÜQİ LENT — „Sənə uyğun insanlar" patterni (LazyRow)
+                // ÜFÜQİ LENT — „Sənə uyğun insanlar“ patterni (LazyRow)
                 item {
                     LazyRow(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
