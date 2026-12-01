@@ -1197,3 +1197,31 @@ defaultu 20/25/0 — readVenueXp ilə uyğun).
 - `check_in_event` — məsafə qoruması + idempotent açarlar; `mark_no_show` — status keçidi + avtoməhdudiyyət
 - MapLogGate/TypingIndicator xəritələri — sərhədlənmiş böyümə (imzalar normalizə olunur; chatKey sayı kiçik) — qeyd kimi saxlanıldı
 - Bütün test faylları (41) tam oxundu — RustParity paritet matrisləri, hostile-parse testləri, audit testləri hamısı sağlam
+
+### Loop 18 nəticəsi (metrikalar — REAL, CI 93a0953)
+
+- **Release v0.79.0 (88)**: APK **17,543,086 bayt (16.7 MB)** — v0.78.0
+  (17,541,294) görə **+1,792 bayt (+0.01%)**.
+  SHA-256: 0a23fd46c59359c597a2237ed62c11f92d7d7c1dbab2247dfba50a3ed277b348
+- **Testlər (CI artifact, real run)**: **428 keçən / 0 alınmayan / 13
+  ötürülməz — 441 ümumi** (42 JUnit fayl) — Loop 17 ilə eyni say
+  (swipe suspend konversiyası 13 test çağırışına runBlocking əlavə etdi,
+  əmrətlər/sayırlar dəyişmədi → davranış qorunur).
+- **CI 3/3 job yaşıl — İLK CƏHDƏ** (Loop 17-də 3 kompilyasiya xətası
+  ilə başlamışdı; bu dəfə curly-quote/stray-brace önyoxlaması local edildi)
+- SQL lint: OK — 0 xəbərdarlıq (13 fayl, 36 cədvəl, 186 funksiya)
+- Rust clippy: 0 xəbərdarlıq (Service job yaşıl — ai_chat.rs OnceLock)
+- Android lint / soyuq başlanğıc / login vaxtı: ölçülmədi — CI-də Android
+  lint job yoxdur; real cihaz tələb olunur
+- **Miqrasiya 0013 CANLI TƏTBİQ EDİLDİ** (backup: pre_0013_*.sql.gz;
+  atomik psql -1): POST-SÜBUT 4/4 (join_event for update=t,
+  finish_activity on conflict=t, spend replay=t, kupon qoruması=t) +
+  registry. **CANLI FUNKSİONAL SÜBUT (rollback-li simulyasiya)**:
+  finish_activity 2× çağırış → 1-ci **ok=t / +50**, 2-ci **ok=f / 0**
+  (əvvəl unique_violation = 500 xəta idi) — idempotensiya bərpa sübutu.
+
+### AÇIQ (sahibdən)
+
+- Real cihazda yoxlama: swipe ANR düzəlişi (yavaş şəbəkədə belə kart
+  animasiyası donmır), test fırlatması crash düzəlişi (Onboarding
+  şəxsiyyət testi açıqkən ekranı fırlatdırmaq).
