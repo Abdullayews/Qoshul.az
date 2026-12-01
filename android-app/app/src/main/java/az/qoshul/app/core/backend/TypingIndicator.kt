@@ -34,11 +34,26 @@ import kotlinx.coroutines.launch
  */
 object TypingIndicator {
 
-    /** Görünən „yazır...“ vəziyyətləri: chatKey → son hadisə vaxtı (mono ms). */
-    private val lastSeen = mutableMapOf<String, Long>()
+    /** Görünən „yazır...“ vəziyyətləri: chatKey → son hadisə vaxtı (mono ms).
+     *  Loop 19: Realtime callback thread-i yazır, main hər 500ms oxuyur —
+     *  HashMap-in cross-thread görünürlüyü YOXDUR (JMM) → ConcurrentHashMap. */
+    private val lastSeen = java.util.concurrent.ConcurrentHashMap<String, Long>()
 
     /** Yayımlama throttle pəncərəsi: chatKey → son göndərmə (mono ms). */
-    private val lastSent = mutableMapOf<String, Long>()
+    private val lastSent = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
+    /** Loop 19: KANAL SIZINTISI — hər çağırışda `realtime.channel()` YENİ
+     *  obyekt YARADIB client-in kanal reyestrində saxlayırdı (heç vaxt
+     *  silinmirdi): hər 2 saniyəlik yazma yayını = +1 kanal; 30 dəq söhbət
+     *  ≈ 900 yığılmış kanal — hər socket hadisəsində O(n) emal, yavaşlama
+     *  + batareya. Artıq chatKey başına TƏK kanal yenidən istifadə olunur
+     *  (diskret söhbətlərin sayı ilə sərhədlənir). */
+    private val channels = java.util.concurrent.ConcurrentHashMap<String, io.github.jan.supabase.realtime.RealtimeChannel>()
+
+    private fun channelFor(chatKey: String): io.github.jan.supabase.realtime.RealtimeChannel? {
+        val c = SupabaseBackend.client ?: return null
+        return channels.getOrPut(chatKey) { c.realtime.channel("typing:chat:$chatKey") }
+    }
 
     private const val SHOW_TTL_MS = 6000L
     private const val SEND_THROTTLE_MS = 2000L
@@ -73,9 +88,8 @@ object TypingIndicator {
         val last = lastSent[chatKey] ?: 0L
         if (now - last < SEND_THROTTLE_MS) return
         lastSent[chatKey] = now
-        val c = SupabaseBackend.client ?: return
+        val ch = channelFor(chatKey) ?: return
         Safety.run("typing:broadcast") {
-            val ch = c.realtime.channel("typing:chat:$chatKey")
             scope.launch {
                 runCatching {
                     // typed broadcast: JsonPrimitive payload JsonObject-a çevrilir
@@ -90,13 +104,15 @@ object TypingIndicator {
 
     /** Qarşı tərəfdən typing hadisələrini dinlə (LaunchedEffect daxilində). */
     private suspend fun listenTyping(chatKey: String) {
-        val c = SupabaseBackend.client ?: return
-        val ch = c.realtime.channel("typing:chat:$chatKey")
+        val ch = channelFor(chatKey) ?: return
         runCatching { ch.subscribe(blockUntilSubscribed = true) }
             .onFailure {
                 Safety.onCaught?.invoke("typing:subscribe", it)
                 return // kanal açılmadı — typing göstərilmir (səssiz false)
             }
+        // Loop 19: chat bağlananda (LaunchedEffect ləğvi) collect dayanır —
+        // kanal KEŞDƏ qalır (yenidən açılışda eyni obyekt yenidən istifadə
+        // olunur; abunəlik saxlanılır, yığılma YOXDUR)
         ch.broadcastFlow<Map<String, String>>("typing").collect {
             lastSeen[chatKey] = System.nanoTime() / 1_000_000
         }
