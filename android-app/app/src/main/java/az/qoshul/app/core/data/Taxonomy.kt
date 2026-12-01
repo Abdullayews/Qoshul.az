@@ -64,11 +64,6 @@ object Taxonomy {
     private val itemsOfGroup: Map<String, List<String>> =
         categoryGroups.associate { it.group to it.items }
 
-    /** Slug → kateqoriya adı (applyServerData maraq bərpası üçün). */
-    val categoryBySlug: Map<String, String> = buildMap {
-        for (c in allCategories) Taxonomy.categorySlugs[c]?.let { put(it, c) }
-    }
-
     // ── D-152: kateqoriya adı → server slug (0003 seed ilə BİREBİR) ──
     // Serverdə categories.slug FK qaydası; slug qaydası qarışıqdır
     // (bəzən ü→u, bəzən saxlanılır) — dəqiq xəritə ən etibarlı yoldur.
@@ -169,6 +164,13 @@ object Taxonomy {
         "Tələbələr" to "tələbələr",
         "Digər" to "digər"
     )
+
+    /** Slug → kateqoriya adı (applyServerData maraq bərpası üçün).
+     *  Loop 17: categorySlugs-dan SONRA elan olunur (obyekt başlanğıcında
+     *  hələ-təyin-olunmamış property-yə müraciət kompilyasiya xətası verirdi). */
+    val categoryBySlug: Map<String, String> = buildMap {
+        for (c in allCategories) categorySlugs[c]?.let { put(it, c) }
+    }
 
     /** Loop 17: boşluq→tire Regex-i fayl səviyyəsində bir dəfə yığılır
      *  (hər slugOf fallback çağırışında yenidən compile olunurdu). */
