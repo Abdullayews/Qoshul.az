@@ -636,7 +636,7 @@ private fun FloatingNav(
             )
             tab(
                 // D-205 (sahib direktivi): Tərəfdaş Məkanlar — EN ALT slot
-                // (köhnə header ikonu silindi; „ana menyunun ən alt hissəsinə")
+                // (köhnə header ikonu silindi; „ana menyunun ən alt hissəsinə“)
                 key = 4,
                 title = { NavLabel("Məkanlar", index == 4, pal) },
                 icon = { NavIcon(Icons.Outlined.Storefront, Icons.Rounded.Storefront, index == 4, "Məkanlar", pal) },
