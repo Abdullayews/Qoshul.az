@@ -156,8 +156,23 @@ class CreateEventFlowTest {
         // Feed banner-ı ilə girilir („Eyni maraqlar, yeni tanışlıqlar“ →
         // Route.Partners) — testin D-053 məqsədi dəyişməz: sistem geri
         // düyməsi push-ekranı POP etməlidir, tətbiqi bağlamamalı.
-        compose.onNodeWithText("Eyni maraqlar, yeni tanışlıqlar")
-            .performScrollTo().performClick()
+        // Banner feed-in AŞAĞISINDADIR — LazyColumn item-i kompozisiya
+        // olunmadan performScrollTo node tapmır (D-205 CI dərsi): sürüşdürmə
+        // dövrü ilə görünənə çat, sonra ilk uyğun node-a klik.
+        var bannerFound = false
+        for (i in 0 until 8) {
+            compose.onRoot().performTouchInput { swipeUp() }
+            compose.waitForIdle()
+            bannerFound = try {
+                compose.onAllNodesWithText("Eyni maraqlar, yeni tanışlıqlar")[0]
+                    .fetchSemanticsNode()
+                true
+            } catch (e: AssertionError) {
+                false
+            }
+            if (bannerFound) break
+        }
+        compose.onAllNodesWithText("Eyni maraqlar, yeni tanışlıqlar")[0].performClick()
         compose.waitForIdle()
         // push-ekranın başlığı görünür (ana shell yox — AnimatedContent yalnız targeti qurur)
         compose.onNodeWithText("Tərəfdaşlar").assertExists()
