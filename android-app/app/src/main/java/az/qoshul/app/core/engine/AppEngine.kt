@@ -1095,6 +1095,9 @@ class AppEngine(
         format: String = "Oflayn", approval: Boolean = false,
         recurring: String = "Bir dəfəlik", tags: List<String> = emptyList(),
         lat: Double? = null, lng: Double? = null,
+        // D-206 (Loop 16, sahib direktivi): tədbir yaratma sheetində
+        // tərəfdaş məkan seçilərsə — events.venue_id serverdə qeyd olunur
+        venueId: String? = null,
     ) {
         val c = dataSource.findCity(city) // D-050: naməlum şəhər → Bakı mərkəzi
         val id = "c${eventsV.size + 1}-${now().nano / 1_000_000 % 100000}"
@@ -1128,7 +1131,7 @@ class AppEngine(
                 priceAzn = if (price > 0) price else null,
                 ageLimit = ageLimit, language = language, level = level,
                 format = format, approval = approval, recurring = recurring,
-                lat = lat ?: c?.lat, lng = lng ?: c?.lng, venueId = null,
+                lat = lat ?: c?.lat, lng = lng ?: c?.lng, venueId = venueId,
                 imageKey = dataSource.imageForCategory(category),
             )
         )

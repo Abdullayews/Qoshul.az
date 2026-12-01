@@ -1610,4 +1610,114 @@ class DirectivesAuditTest {
         val rd = read("$main/core/backend/SupabaseReader.kt")
         assertTrue("events.image_url parse", rd.contains("this[\"image_url\"]"))
     }
+
+    // ═══════════ Loop 16 — D-205..D-209 (sahib direktivi 2026-12-01) ═══════════
+
+    @Test
+    fun `D205 məkanlar tabı ana menyunun EN ALTINDA`() {
+        val shell = read("$main/features/shell/AppShell.kt")
+        // FloatingNav-da Məkanlar slotu Söhbətlər-dən SONRA gəlməlidir (ən alt)
+        val chatIdx = shell.indexOf("key = 2,")
+        val venueIdx = shell.indexOf("key = 4,")
+        assertTrue("Məkanlar tab slotu (key=4) var", venueIdx > 0)
+        assertTrue("Məkanlar slotu Söhbətlər-dən sonra (ən alt)",
+            chatIdx in 0 until venueIdx)
+        assertTrue("AnimatedContent: tab 4 → VenuesScreen",
+            shell.contains("4 -> VenuesScreen(engine, nav)"))
+        assertTrue("Header-dən Tərəfdaşlar ikonu silindi (yerdəyişmə)",
+            !shell.contains("onPartners = { nav.push(Route.Partners) }"))
+        assertTrue("Rail: Məkanlar EN ALT slot",
+            shell.contains("RailItem(Icons.Outlined.Storefront, Icons.Rounded.Storefront, \"Məkanlar\", 4)"))
+    }
+
+    @Test
+    fun `D205 məkan kartında məsafə mütləq + toxunuş profil açır`() {
+        val ui = read("$main/core/ui/Ui.kt")
+        assertTrue("VenueMiniCard distanceLabel parametri",
+            ui.contains("distanceLabel: String? = null"))
+        val vs = read("$main/features/venues/VenuesScreen.kt")
+        assertTrue("Məkanlar ekranı LazyRow lenti (Sənə uyğun insanlar patterni)",
+            vs.contains("LazyRow("))
+        assertTrue("Kart toxunuşu → Route.VenueDetail",
+            vs.contains("Route.VenueDetail(v.id)"))
+        assertTrue("məsafə formatı", vs.contains("formatDistanceKm"))
+        val pc = read("$main/features/partners/PartnersScreen.kt")
+        assertTrue("PartnerCard onClick (kart toxunuşu → profil)",
+            pc.contains("onClick: (() -> Unit)? = null"))
+    }
+
+    @Test
+    fun `D205 məkan qalereyası — DB + parse + ekran`() {
+        val mig = read("supabase/migrations/0011_venue_gallery_nearby.sql")
+        assertTrue("venues.photo_urls miqrasiyası", mig.contains("photo_urls jsonb"))
+        val rd = read("$main/core/backend/SupabaseReader.kt")
+        assertTrue("photo_urls select", rd.contains("photo_urls"))
+        assertTrue("Partner.photoUrls parse", rd.contains("photoUrls = photoUrls"))
+        val mdl = read("$main/core/model/Models.kt")
+        assertTrue("Partner modelində photoUrls", mdl.contains("val photoUrls: List<String> = emptyList()"))
+        val vd = read("$main/features/venues/VenueDetailScreen.kt")
+        assertTrue("VenueDetailScreen qalereya bölməsi", vd.contains("Qalereya"))
+    }
+
+    @Test
+    fun `D206 xəritə filtrləri çoxseçimlidir`() {
+        val ms = read("$main/features/map/MapScreen.kt")
+        assertTrue("çoxseçimli dəst (Set<MapLayer>)", ms.contains("emptySet<MapLayer>()"))
+        assertTrue("köhnə single-select state silindi",
+            !ms.contains("var mapLayer by remember"))
+        assertTrue("toggleLayer təmiz funksiyası", ms.contains("internal fun toggleLayer"))
+        assertTrue("layerActive təmiz funksiyası", ms.contains("internal fun layerActive"))
+    }
+
+    @Test
+    fun `D206 tədbir yaratma — venue avto-tamamlama + sərbəst mətn`() {
+        val cf = read("$main/features/events/CreateFinishSheets.kt")
+        assertTrue("fokusda venue siyahısı açılır", cf.contains("venueListOpen = true"))
+        assertTrue("sərbəst mətn seçilmiş venue-ni ləğv edir",
+            cf.contains("venueId = null"))
+        assertTrue("create_event venueId ötürülür",
+            cf.contains("venueId = chosen?.id"))
+        assertTrue("venues_nearby çağırışı",
+            cf.contains("fetchVenuesNearby"))
+        val eng = read("$main/core/engine/AppEngine.kt")
+        assertTrue("engine.createEvent venueId parametri",
+            eng.contains("venueId: String? = null"))
+    }
+
+    @Test
+    fun `D207 ayarlardan şəxsi parametrlər silindi — yalnız Profili redaktə-də`() {
+        val st = read("$main/features/settings/SettingsScreen.kt")
+        assertTrue("Ayarlar-da Büdcə NavRow yoxdur", !st.contains("\"Büdcə\""))
+        assertTrue("Ayarlar-da Status NavRow yoxdur", !st.contains("\"Status\""))
+        assertTrue("Ayarlar-da Qrup ölçüsü NavRow yoxdur", !st.contains("\"Qrup ölçüsü\""))
+        assertTrue("Ayarlar-da Dillər NavRow yoxdur", !st.contains("NavRow(Icons.Filled.Translate"))
+        val pe = read("$main/features/profile/ProfileEditScreen.kt")
+        assertTrue("ProfileEdit-də Status var", pe.contains("label = \"Status\""))
+        assertTrue("ProfileEdit-də Qrup ölçüsü var", pe.contains("label = \"Qrup ölçüsü\""))
+        assertTrue("ProfileEdit-də Büdcə var", pe.contains("label = \"Büdcə\""))
+        assertTrue("ProfileEdit-də Dillər var", pe.contains("Text(\"Dillər\", style = T.label)"))
+    }
+
+    @Test
+    fun `D208 qeydiyyatda məcburi consent checkbox`() {
+        val ob = read("$main/features/onboarding/OnboardingScreen.kt")
+        assertTrue("consent state", ob.contains("var consent by rememberSaveable"))
+        assertTrue("checkbox məcburi etiketi", ob.contains("Şərtləri oxudum və qəbul edirəm (məcburi)"))
+        assertTrue("Daha ətraflı oxumaq linki", ob.contains("Daha ətraflı oxumaq üçün"))
+        assertTrue("düymə consent ilə məhdud (enabled = consent)",
+            ob.contains("enabled = consent"))
+        assertTrue("qısa xülasə bölməsi", ob.contains("Məxfilik və istifadə şərtləri"))
+    }
+
+    @Test
+    fun `D209 hüquqi mətn vahid mənbədən (TermsContent)`() {
+        val tc = read("$main/core/ui/TermsContent.kt")
+        assertTrue("TermsContent komponenti", tc.contains("fun TermsContent("))
+        assertTrue("qısa xülasə siyahısı", tc.contains("fun termsSummaryLines"))
+        val st = read("$main/features/settings/SettingsScreen.kt")
+        assertTrue("Ayarlar TermsContent istifadə edir", st.contains("text = { TermsContent() }"))
+        val ob = read("$main/features/onboarding/OnboardingScreen.kt")
+        assertTrue("Onboarding TermsContent istifadə edir",
+            ob.contains("az.qoshul.app.core.ui.TermsContent()"))
+    }
 }

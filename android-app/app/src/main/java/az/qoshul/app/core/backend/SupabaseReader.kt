@@ -722,7 +722,7 @@ object SupabaseReader {
     private suspend fun readPartners(): List<Partner> {
         val c = SupabaseBackend.client ?: return emptyList()
         val rows: List<JsonObject> = c.postgrest.from("venues")
-            .select(Columns.raw("id,name,category,address,city,deal,hours,image,image_url,price_range,auto_accept,rating,reviews_count,open_from,open_to,discount_percent,location,xp_per_azn,max_discount_percent,min_bill_azn"))
+            .select(Columns.raw("id,name,category,address,city,deal,hours,image,image_url,price_range,auto_accept,rating,reviews_count,open_from,open_to,discount_percent,photo_urls,location,xp_per_azn,max_discount_percent,min_bill_azn"))
             .decodeAs()
         return rows.mapNotNull { it.toPartner() }
     }
@@ -733,6 +733,16 @@ object SupabaseReader {
         val lat = geo?.get("coordinates")?.jsonArray?.getOrNull(1)?.jsonPrimitive?.doubleOrNull ?: 0.0
         // D-177: imageUrl = venues.image_url (NULL → kateqoriya ikonlu placeholder)
         val imageUrl = this["image_url"]?.jsonPrimitive?.contentOrNull
+        // D-205: qalereya — photo_urls jsonb (string massiv; hostile-parse:
+        // qeyri-string elementlər SKIP, boş → emptyList)
+        val photoUrls = runCatching {
+            (this["photo_urls"] as? kotlinx.serialization.json.JsonArray)
+                ?.mapNotNull { e ->
+                    (e as? kotlinx.serialization.json.JsonPrimitive)
+                        ?.takeIf { it.isString }?.contentOrNull?.takeIf { it.isNotBlank() }
+                }
+                ?: emptyList()
+        }.getOrDefault(emptyList())
         Partner(
             id = this["id"]!!.jsonPrimitive.content,
             name = this["name"]?.jsonPrimitive?.content ?: "",
@@ -745,6 +755,7 @@ object SupabaseReader {
             // ikonlu placeholder (imageForCategory) UI-da həll olunur
             image = this["image"]?.jsonPrimitive?.content ?: "",
             imageUrl = imageUrl,
+            photoUrls = photoUrls,
             lat = lat, lng = lng,
             priceRange = this["price_range"]?.jsonPrimitive?.content ?: "₼₼",
             autoAccept = this["auto_accept"]?.jsonPrimitive?.booleanOrNull ?: true,

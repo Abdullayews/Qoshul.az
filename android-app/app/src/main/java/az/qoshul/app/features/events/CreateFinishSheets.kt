@@ -12,9 +12,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -45,6 +48,7 @@ import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -56,6 +60,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -64,6 +70,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import az.qoshul.app.core.data.dateLabelFor
 import az.qoshul.app.core.engine.AppEngine
+import az.qoshul.app.core.location.QoshulLocation
 import az.qoshul.app.core.model.ActivityXpResult
 import az.qoshul.app.core.theme.Q
 import az.qoshul.app.core.model.QoshulEvent
@@ -87,6 +94,12 @@ import az.qoshul.app.core.ui.PickPlacement
 import az.qoshul.app.core.ui.pickAnchor
 import az.qoshul.app.core.ui.rememberPickHostState
 import az.qoshul.app.features.auth.QoshulTextField
+import az.qoshul.app.core.ui.VenueImage
+import az.qoshul.app.features.venues.VenueNearbyData
+import az.qoshul.app.features.venues.fetchVenuesNearby
+import az.qoshul.app.features.venues.formatDistanceKm
+import androidx.compose.material.icons.filled.NearMe
+import androidx.compose.material.icons.filled.NorthEast
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -151,6 +164,29 @@ fun CreateEventSheet(
     var aiLocation by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
 
+    // ── D-206 (Loop 16, sahib direktivi): MƏKAN AVTO-TAMAMLAMA ──
+    // „Sahəyə toxunulduqdan dərhal sonra istifadəçinin cari mövqeyinə ən
+    // yaxın və tədbirin kateqoriyasına uyğun tərəfdaş məkanların siyahısı
+    // göstərilməlidir. Eyni zamanda istifadəçi sərbəst mətn daxil edə bilməlidir.“
+    var venueId by rememberSaveable { mutableStateOf<String?>(null) }
+    var venueListOpen by remember { mutableStateOf(false) }
+    var venueListLoaded by remember { mutableStateOf(false) }
+    var venueSuggestions by remember { mutableStateOf<List<VenueNearbyData>>(emptyList()) }
+    var myLat by remember { mutableStateOf<Double?>(null) }
+    var myLng by remember { mutableStateOf<Double?>(null) }
+    val locCtx = LocalContext.current
+    LaunchedEffect(Unit) {
+        when (val r = QoshulLocation.locateOnce(locCtx)) {
+            is QoshulLocation.LocateResult.Found -> { myLat = r.lat; myLng = r.lng }
+            else -> Unit // koordinat yoxdursa RPC şəhər-rating sıralaması ilə
+        }
+    }
+    LaunchedEffect(venueListOpen, category, myLat, myLng) {
+        if (!venueListOpen) return@LaunchedEffect
+        venueSuggestions = fetchVenuesNearby(lat = myLat, lng = myLng, category = category, limit = 8)
+        venueListLoaded = true
+    }
+
 
     // D-089: forma pick-ləri üçün host — panel sheet-in kök qatında açılır
     val pickHost = rememberPickHostState()
@@ -180,6 +216,8 @@ fun CreateEventSheet(
         // "H:MM"/"HH:MM" qəbul olunur; səhv/boş yazılışda default 18:00.
         val t = time.trim()
         val safeTime = if (TIME_REGEX.matches(t)) t else "18:00"
+        // D-206: seçilmiş tərəfdaş məkan → events.venue_id + venue koordinatları
+        val chosen = venueSuggestions.firstOrNull { it.id == venueId }
         engine.createEvent(
             title = title.trim(), category = category, city = city,
             location = aiLocation ?: location.trim(),
@@ -193,6 +231,9 @@ fun CreateEventSheet(
             format = format, approval = approval,
             ageLimit = ageLimit,
             tags = tags.split(",").map { it.trim() }.filter { it.isNotEmpty() },
+            lat = chosen?.lat?.takeIf { it != 0.0 },
+            lng = chosen?.lng?.takeIf { it != 0.0 },
+            venueId = chosen?.id,
         )
         onDismiss()
     }
@@ -281,8 +322,58 @@ fun CreateEventSheet(
             }
             if (format == "Oflayn") {
                 FormLine("Məkan və ünvan") {
-                    QoshulTextField(value = location, onValueChange = { location = it },
-                        hint = "Məkanın adı və ünvanı")
+                    Column {
+                        QoshulTextField(
+                            value = location,
+                            // D-206: sərbəst mətn HƏMİŞA mümkün — istifadəçi
+                            // yazanda seçilmiş venue əlaqəsi ləğv olunur
+                            onValueChange = {
+                                location = it
+                                venueId = null
+                            },
+                            hint = "Məkanın adı və ünvanı",
+                            modifier = Modifier.onFocusChanged {
+                                // „toxunulduqdan dərhal sonra“ — fokus siyahını açır
+                                if (it.isFocused) venueListOpen = true
+                            },
+                        )
+                        if (venueListOpen) {
+                            Spacer(Modifier.height(8.dp))
+                            if (venueSuggestions.isNotEmpty()) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Filled.NearMe, null, tint = Q.mutedFg, modifier = Modifier.size(13.dp))
+                                    Spacer(Modifier.width(5.dp))
+                                    Text(
+                                        "Ən yaxın tərəfdaş məkanlar ($category) — toxun: yazmaq lazım deyil",
+                                        style = T.chipXs.copy(color = Q.mutedFg),
+                                    )
+                                }
+                                Spacer(Modifier.height(6.dp))
+                                Column(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(max = 224.dp)
+                                        .verticalScroll(rememberScrollState()),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    venueSuggestions.forEach { v ->
+                                        VenueSuggestRow(v) {
+                                            location = listOf(v.name, v.address)
+                                                .filter { it.isNotBlank() }
+                                                .joinToString(", ")
+                                            venueId = v.id
+                                            venueListOpen = false
+                                        }
+                                    }
+                                }
+                            } else if (venueListLoaded) {
+                                Text(
+                                    "Kateqoriyaya uyğun tərəfdaş məkan yoxdur — məkanı sərbəst yaza bilərsiniz.",
+                                    style = T.chipXs.copy(color = Q.mutedFg),
+                                )
+                            }
+                        }
+                    }
                 }
             }
             Row {
@@ -476,6 +567,52 @@ private fun FormLine(label: String, content: @Composable () -> Unit) {
         Text(label, style = T.label)
         Spacer(Modifier.height(7.dp))
         content()
+    }
+}
+
+/**
+ * D-206: tədbir yaratma məkan avto-tamamlama sətri — ən yaxın tərəfdaş
+ * məkan kartı (şəkil + ad + kateqoriya + məsafə). Toxunuş → sahə doldurulur
+ * + events.venue_id əlaqələnir (FOSSASIA Open Event autocomplete patterni:
+ * təklif siyahısı + sərbəst mətn birlikdə).
+ */
+@Composable
+private fun VenueSuggestRow(
+    v: az.qoshul.app.features.venues.VenueNearbyData,
+    onClick: () -> Unit,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(Q.card, RoundedCornerShape(12.dp))
+            .border(1.dp, Q.border, RoundedCornerShape(12.dp))
+            .pressable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+    ) {
+        VenueImage(
+            imageUrl = v.imageUrl,
+            assetKey = v.image,
+            category = v.category,
+            contentDescription = v.name,
+            modifier = Modifier.size(width = 52.dp, height = 40.dp),
+        )
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Text(v.name.ifBlank { "Məkan" }, style = T.bodySmW, maxLines = 1)
+            Spacer(Modifier.height(2.dp))
+            Text("${v.category} · ${v.priceRange}", style = T.meta, maxLines = 1)
+        }
+        val d = v.distanceM
+        if (d != null) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Filled.NearMe, null, tint = Q.mutedFg, modifier = Modifier.size(12.dp))
+                Spacer(Modifier.width(3.dp))
+                Text(formatDistanceKm(d), style = T.meta)
+            }
+        }
+        Spacer(Modifier.width(6.dp))
+        Icon(Icons.Filled.NorthEast, null, tint = Q.mutedFg, modifier = Modifier.size(14.dp))
     }
 }
 

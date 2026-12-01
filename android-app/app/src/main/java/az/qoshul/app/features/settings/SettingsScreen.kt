@@ -1,7 +1,5 @@
 package az.qoshul.app.features.settings
 
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.background
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -89,6 +87,7 @@ import az.qoshul.app.core.model.XpRules
 import az.qoshul.app.core.theme.OpenSans
 import az.qoshul.app.core.theme.T
 import az.qoshul.app.core.ui.NavState
+import az.qoshul.app.core.ui.TermsContent
 import az.qoshul.app.features.partners.BusinessModeSheet
 import az.qoshul.app.core.ui.PushScreenScaffold
 import az.qoshul.app.core.ui.Route
@@ -118,11 +117,9 @@ fun SettingsScreen(engine: AppEngine, nav: NavState) {
     // D-131: Biznes rejimi sheet-i (şirkət dialoqundan açılır)
     var businessOpen by remember { mutableStateOf(false) }
     var cityOpen by remember { mutableStateOf(false) }
-    // D.1 (D-170): profil təfərrüatları — status/dillər/qrup/büdcə seçimi
-    var statusOpen by remember { mutableStateOf(false) }
-    var langsOpen by remember { mutableStateOf(false) }
-    var groupOpen by remember { mutableStateOf(false) }
-    var budgetOpen by remember { mutableStateOf(false) }
+    // D-207 (Loop 16, sahib direktivi): büdcə/qrup ölçüsü/status/dillər
+    // Ayarlar-dan TAMAMILƏ SİLİNDİ — bu məlumatlar yalnız və yalnız
+    // „Profili redaktə et“ bölməsində qalır (ProfileEditScreen).
     var inviteOpen by remember { mutableStateOf(false) }
     // D-119: dizayn seçim dialoqları (rəng + mod)
     var showDesignColor by remember { mutableStateOf(false) }
@@ -233,29 +230,9 @@ fun SettingsScreen(engine: AppEngine, nav: NavState) {
                         ) { emailOpen = true }
                         DividerLine()
                     }
-                    // D.1 (D-170): profil seçimləri Ayarlardan idarə olunur —
-                    // hər dəyişiklik dərhal serverə yazılır (setter-lər
-                    // SaveProfileIntent göndərir)
-                    NavRow(Icons.Filled.School, "Status",
-                        value = engine.statusLabel(st.status).ifBlank { "Seçilməyib" }) {
-                        statusOpen = true
-                    }
-                    DividerLine()
-                    NavRow(Icons.Filled.Translate, "Dillər",
-                        value = st.languages.joinToString(", ").ifBlank { "Seçilməyib" }) {
-                        langsOpen = true
-                    }
-                    DividerLine()
-                    NavRow(Icons.Filled.Groups, "Qrup ölçüsü",
-                        value = st.groupSize.ifBlank { "Seçilməyib" }) {
-                        groupOpen = true
-                    }
-                    DividerLine()
-                    NavRow(Icons.Filled.Payments, "Büdcə",
-                        value = st.budget.ifBlank { "Seçilməyib" }) {
-                        budgetOpen = true
-                    }
-                    DividerLine()
+                    // D-207 (sahib direktivi): status/dillər/qrup ölçüsü/büdcə
+                    // NavRow-ları AYARLARDAN silindi — yalnız Profili redaktə-də
+                    // (ProfileEditScreen: Status, Dillər, Qrup ölçüsü, Büdcə).
                     RowItem(Icons.Filled.WorkspacePremium, "Səviyyə", st.rank)
                     DividerLine()
                     // D-056: dost dəvəti — INVITE_XP (+100) əvvəl heç bir UI-a bağlı deyildi
@@ -638,22 +615,8 @@ fun SettingsScreen(engine: AppEngine, nav: NavState) {
         CityPickerSheet(engine = engine, onDismiss = { cityOpen = false })
     }
 
-    // — D.1 (D-170): profil təfərrüatları seçim dialoqları —
-    if (statusOpen) {
-        OptionDialog(
-            title = "Status",
-            options = Taxonomy.statuses,
-            active = st.status,
-            labelOf = { engine.statusLabel(it) },
-        ) { engine.setStatus(it); statusOpen = false }
-    }
-    if (langsOpen) {
-        MultiOptionDialog(
-            title = "Dillər",
-            options = Taxonomy.languageOptions,
-            selected = st.languages,
-        ) { engine.setLanguages(it); langsOpen = false }
-    }
+    // — D-207 (sahib direktivi): profil təfərrüatları seçim dialoqları
+    // (status/dillər/qrup/büdcə) Ayarlar-dan SİLİNDİ — yalnız Profili redaktə-də.
     // D-184 (6.3): e-poçt/şifrə idarəetmə dialoqu (D-167-dən köçürülüb)
     if (emailOpen) {
         AlertDialog(
@@ -722,22 +685,7 @@ fun SettingsScreen(engine: AppEngine, nav: NavState) {
             dismissButton = {},
         )
     }
-    if (groupOpen) {
-        OptionDialog(
-            title = "Qrup ölçüsü",
-            options = Taxonomy.groupSizes,
-            active = st.groupSize,
-            labelOf = { it },
-        ) { engine.setGroupSize(it); groupOpen = false }
-    }
-    if (budgetOpen) {
-        OptionDialog(
-            title = "Büdcə",
-            options = Taxonomy.budgets,
-            active = st.budget,
-            labelOf = { it },
-        ) { engine.setBudget(it); budgetOpen = false }
-    }
+    // — D-207: qrup ölçüsü/büdcə dialoqları silindi (yalnız Profili redaktə-də) —
 
     // — D-056: dost dəvəti dialoqu (INVITE_XP əvvəl heç bir UI-a bağlı deyildi) —
     if (inviteOpen) {
@@ -779,66 +727,12 @@ fun SettingsScreen(engine: AppEngine, nav: NavState) {
 
     // — P0 spec (master-spec 4.3): Şərtlər və məxfilik hüquqi mətnləri —
     // GDPR + AR qanunvericiliyi, məkan məlumatları razılığı, davranış qaydaları.
+    // D-209: hüquqi mətnlər VAHİD TermsContent-dən (Onboarding consent ilə eyni mənbə)
     if (showTerms) {
         AlertDialog(
             onDismissRequest = { showTerms = false },
             title = { Text("Şərtlər və məxfilik") },
-            text = {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .verticalScroll(rememberScrollState())
-                ) {
-                    Text("İstifadə Şərtləri", style = T.bodyBold)
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        "Qoshul.az sosial əlaqə platformasıdır. Hesab yaradaraq " +
-                            "18+ olduğunuzu, profil məlumatlarının dəqiq olduğunu və " +
-                            "tətbiqin icazə verdiyi fəaliyyətlər üçün məsuliyyəti " +
-                            "öz üzərinizə götürürsünüz. Platforma yalnız tanışlıq və " +
-                            "birgə fəaliyyət məqsədilə istifadə oluna bilər; ticarət, " +
-                            "reklam və saxta profil fəaliyyəti qadağandır. " +
-                            "İhlal halında hesab məhdudlaşdırıla bilər.",
-                        style = T.bodyXs.copy(lineHeight = 16.sp),
-                    )
-                    Spacer(Modifier.height(12.dp))
-                    Text("Məxfilik (GDPR və AR qanunvericiliyi)", style = T.bodyBold)
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        "Şəxsi məlumatlarınız (ad, e-poçt, şəhər, maraqlar) yalnız " +
-                            "platformanın əsas funksiyaları üçün işlənir və üçüncü " +
-                            "tərəflərlə bölüşülmür. Azərbaycan Respublikasının " +
-                            "\u201CŞəxsi məlumatlar haqqında\u201D Qanunu və GDPR Article 5 " +
-                            "(qanunilik, minimallaşdırma, dəqiqlik, saxlama məhdudiyyəti) " +
-                            "prinsiplərinə uyğun işlənir. Hesabınızı sildikdə məlumatlarınız " +
-                            "30 gün ərzində tam silinir. Məlumat surəti üçün: support@qoshul.com.",
-                        style = T.bodyXs.copy(lineHeight = 16.sp),
-                    )
-                    Spacer(Modifier.height(12.dp))
-                    Text("Məkan məlumatlarının emalı", style = T.bodyBold)
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        "Xəritə funksiyası üçün təxmini mövqeniz işlənir. Mövqe " +
-                            "məlumatı yalnız tədbir yaxınlıq filtri və iştirak " +
-                            "doğrulaması üçün istifadə olunur; dəqiq ünvan heç vaxt " +
-                            "başqa istifadəçiyə göstərilmir. İstənilən vaxt " +
-                            "\u201CXəritədə görünmə\u201D tənzimindən bağlaya bilərsiniz.",
-                        style = T.bodyXs.copy(lineHeight = 16.sp),
-                    )
-                    Spacer(Modifier.height(12.dp))
-                    Text("İctimai tədbirlərdə davranış qaydaları", style = T.bodyBold)
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        "Tədbirlərdə hörmətli davranış, razılaşdırılmam fiziki " +
-                            "təmas və zorakılıq yasaqdır. Təşkilatçı tədbiri ləğv " +
-                            "və ya iştirakçını çıxara bilər. Təhlükəsizlik " +
-                            "məsləhətləri üçün \u201Cİlk görüş məsləhətləri\u201D bölməsinə baxın. " +
-                            "Narahatçılıq yaradan davranışı report edin — moderasiya " +
-                            "komandası 24 saat ərzində baxır.",
-                        style = T.bodyXs.copy(lineHeight = 16.sp),
-                    )
-                }
-            },
+            text = { TermsContent() },
             confirmButton = {
                 TextButton(onClick = { showTerms = false }) { Text("Bağla", style = T.button) }
             },

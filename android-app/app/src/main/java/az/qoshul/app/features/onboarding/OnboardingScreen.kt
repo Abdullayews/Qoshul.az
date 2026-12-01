@@ -50,6 +50,7 @@ import androidx.compose.material.icons.filled.LocalCafe
 import androidx.compose.material.icons.filled.SportsVolleyball
 import androidx.compose.material.icons.filled.Terrain
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.BusinessCenter
 import androidx.compose.material.icons.filled.Casino
 import androidx.compose.material.icons.filled.MusicNote
@@ -578,6 +579,9 @@ private fun PermissionsStep(engine: AppEngine) {
     var imageGranted by rememberSaveable { mutableStateOf(isGranted(imagePerm)) }
     var notifGranted by rememberSaveable { mutableStateOf(notifPerm?.let { isGranted(it) } ?: true) }
 
+    // D-208: MƏCBURİ consent — şərtlər qəbul olunmadan qeydiyyat tamamlanmır
+    var consent by rememberSaveable { mutableStateOf(false) }
+
     val locLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
     ) { locGranted = it }
@@ -624,12 +628,80 @@ private fun PermissionsStep(engine: AppEngine) {
             subtitle = "Qeydiyyatı tamamladıqda +${XpRules.REGISTRATION_XP} Qoşa Coin qazanacaqsan. " +
                 "Sonra profilini 100% doldurub əlavə +${XpRules.PROFILE_COMPLETE_XP} Qoşa Coin qazana bilərsən.",
         )
+
+        // ── D-208 (Loop 16, sahib direktivi): HÜQUQİ ŞƏFFAFLIQ ──
+        // „Yeni istifadəçi qeydiyyatı prosesinə məxfilik siyasəti və istifadə
+        // şərtlərini əks etdirən xüsusi bölmə: qısa xülasə + 'Daha ətraflı
+        // oxumaq üçün' linki + MƏCBURİ checkbox. Təsdiqsiz qeydiyyat
+        // tamamlanmır." (GDPR/Play opt-in tələbi)
+        Spacer(Modifier.height(16.dp))
+        var showTerms by remember { mutableStateOf(false) }
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .background(Q.card, RoundedCornerShape(Q.rLg.dp))
+                .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
+                .padding(14.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Filled.PrivacyTip, null, tint = Q.primaryText, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("Məxfilik və istifadə şərtləri", style = T.h3)
+            }
+            Spacer(Modifier.height(8.dp))
+            az.qoshul.app.core.ui.termsSummaryLines().forEach { line ->
+                Row(Modifier.padding(vertical = 3.dp)) {
+                    Text("•  ", style = T.chipXs.copy(color = Q.primaryText))
+                    Text(line, style = T.chipXs.copy(color = Q.mutedFg))
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            androidx.compose.material3.TextButton(
+                onClick = { showTerms = true },
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp),
+            ) {
+                Text("Daha ətraflı oxumaq üçün →", style = T.chipXs.copy(color = Q.primaryText))
+            }
+            Spacer(Modifier.height(4.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                androidx.compose.material3.Checkbox(
+                    checked = consent,
+                    onCheckedChange = { consent = it },
+                )
+                Text(
+                    "Şərtləri oxudum və qəbul edirəm (məcburi)",
+                    style = T.chipXs,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+        if (showTerms) {
+            androidx.compose.material3.AlertDialog(
+                onDismissRequest = { showTerms = false },
+                title = { Text("Şərtlər və məxfilik") },
+                // D-209: vahid hüquqi mənbə — Ayarlar ilə EYNİ TermsContent
+                text = { az.qoshul.app.core.ui.TermsContent() },
+                confirmButton = {
+                    androidx.compose.material3.TextButton(
+                        onClick = { showTerms = false },
+                    ) { Text("Bağla", style = T.button) }
+                },
+            )
+        }
+
         Spacer(Modifier.height(10.dp))
         Button(
             onClick = { engine.finishOnboarding() },
+            // D-208: MƏCBURİ consent — təsdiq yoxdursa qeydiyyat tamamlanmır
+            enabled = consent,
             modifier = Modifier.fillMaxWidth().height(52.dp),
             shape = RoundedCornerShape(Q.rPill),
-            colors = ButtonDefaults.buttonColors(containerColor = Q.primary, contentColor = Q.primaryFg),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = Q.primary,
+                contentColor = Q.primaryFg,
+                disabledContainerColor = Q.muted,
+                disabledContentColor = Q.mutedFg,
+            ),
         ) { Text("Qoshula başla", style = T.button) }
         Spacer(Modifier.height(24.dp))
     }
