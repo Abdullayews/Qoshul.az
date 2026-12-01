@@ -1283,3 +1283,16 @@ nəticələrinin müşahidəsi (render, artefakt, tam test dəsti lokalda).
 - **Release v0.80.0 (89)**; testlər lokal 428/0/13 + CI təsdiqi
 - 28 real render + diff sübutları `download/shots/` qovluğunda
   (köhnə baza `shots_old_nov25/`)
+
+### Loop 19 yekun metrikaları (REAL)
+
+- **Release v0.80.0 (89)**: APK **17,541,106 bayt (16.7 MB)** — v0.79.0
+  görə **+20 bayt**. SHA-256:
+  ccb279732be77715edfc2da16cf3f99ad4ccc015f2c619d46485d5e50fe49fd7
+- **Testlər — İKİ TƏRƏFLİ TƏSDİQ**: LOKAL run **428 keçən / 0 alınmayan /
+  13 ötürülməz (441)** = CI run **eyni rəqəmlər** — ilk dəfədir ki, tam
+  dəst lokalda da işə salınıb və CI ilə kross-təsdiqlənib.
+- **CI 3/3 job yaşıl (ilk cəhdə)** — Native #298
+- **28 real render** `download/shots/` + köhnə baza `shots_old_nov25/`
+  (piksel-diff sübutları hesabatda)
+- aapt2 artefakt yoxlaması: badging/permissions/dex/ABI/locale — hamısı düzgün
