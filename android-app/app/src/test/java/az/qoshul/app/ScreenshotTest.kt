@@ -18,6 +18,8 @@ import az.qoshul.app.core.theme.QoshulTheme
 import az.qoshul.app.core.ui.MapFocusState
 import az.qoshul.app.core.ui.NavState
 import az.qoshul.app.features.auth.AuthScreen
+import az.qoshul.app.features.people.PeopleScreen
+import az.qoshul.app.features.partners.PartnersScreen
 import az.qoshul.app.features.events.CreateEventSheet
 import az.qoshul.app.features.events.EventDetailSheet
 import az.qoshul.app.features.events.FinishActivitySheet
@@ -240,6 +242,41 @@ class ScreenshotTest {
         }
         settle()
         shot("14-match")
+    }
+
+    // ═══════════════ Loop 21: tinder insanları + bərpa edilmiş məkanlar ═══════════════
+
+    @Test
+    fun `tinder insanları — sənə uyğun insanlar desti (boş hal)`() {
+        val engine = newEngine()
+        val nav = NavState()
+        compose.setContent {
+            QoshulTheme {
+                PeopleScreen(engine = engine, nav = nav, onOpenChat = { })
+            }
+        }
+        settle()
+        // server yoxdur → EmptyState (hostile halda ÇÖKMƏMƏ sübutu;
+        // kart desti özü PeopleTinderTest parse testləri ilə örtülür)
+        shot("29-people-tinder")
+    }
+
+    @Test
+    fun `tərəfdaşlar — yaxınlıq lenti (əvvəlki yerə qaytarılmış məkanlar)`() {
+        val engine = newEngine()
+        val nav = NavState()
+        compose.setContent {
+            QoshulTheme {
+                PartnersScreen(
+                    engine = engine, nav = nav,
+                    onOpenCreateAtVenue = { },
+                )
+            }
+        }
+        settle()
+        // D-205 məzmunu (məsafə + toxunuş → profil) ƏVVƏLKİ yerdə:
+        // header ikonu → Tərəfdaşlar ekranı — lenti + siyahını göstərir
+        shot("30-partners-nearby")
     }
 
     // ═══════════════ 5. Push ekranları (bir setContent, state əsaslı keçid) ═══════════════

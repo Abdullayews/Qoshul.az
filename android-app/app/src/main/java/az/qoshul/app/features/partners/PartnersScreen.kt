@@ -70,6 +70,21 @@ import az.qoshul.app.core.ui.PushScreenScaffold
 import az.qoshul.app.core.ui.SheetScaffold
 import az.qoshul.app.core.ui.ViewHeading
 import az.qoshul.app.core.ui.imagePaint
+// Loop 21: yaxınlıq lenti (D-205 dəyəri — məkanlar əvvəlki yerinə qaytarıldı)
+import az.qoshul.app.core.ui.Route
+import az.qoshul.app.core.ui.SectionHeading
+import az.qoshul.app.core.ui.VenueMiniCard
+import az.qoshul.app.features.venues.VenueNearbyData
+import az.qoshul.app.features.venues.fetchVenuesNearby
+import az.qoshul.app.features.venues.formatDistanceKm
+import az.qoshul.app.features.venues.venueDistanceM
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.filled.NearMe
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.LocalContext
+import az.qoshul.app.core.location.QoshulLocation
 import az.qoshul.app.features.auth.QoshulTextField
 import az.qoshul.app.features.events.CreateEventSheet
 
@@ -104,6 +119,16 @@ fun PartnersScreen(engine: AppEngine, nav: NavState, onOpenCreateAtVenue: (az.qo
             item {
                 ViewHeading(title = "Sevdiyin məkanlar",
                     subtitle = "Görüşlərə ev sahibliyi edən tərəfdaşlarımız.")
+            }
+            // ═══ Loop 21: YAXINLIQDAKİ MƏKANLAR (üfüqi lent) ═══
+            // D-205-in dəyəri QORUNUR (məsafə mütləq + toxunuş → profil),
+            // amma ƏVVƏLKİ YERDƏ: məkanlar alt-nav tabı deyil, Tərəfdaşlar
+            // ekranının başında (header ikonu → bura).
+            item {
+                SectionHeading(title = "Yaxınlıqdakı məkanlar", icon = Icons.Filled.NearMe)
+            }
+            item {
+                NearbyVenuesRow(engine, nav)
             }
             // UI-7 (D-098): „görüş təşkil et və xp qazan“ 1-ci sıra (host
             // axını — istifadəçi tərəfi, biznes DEYİL); D-055: saxta „+150 XP“
@@ -140,9 +165,96 @@ fun PartnersScreen(engine: AppEngine, nav: NavState, onOpenCreateAtVenue: (az.qo
 }
 
 /**
- * D-205: public (VenuesScreen siyahısı yenidən istifadə edir).
+ * Loop 21: yaxınlıqdakı məkanların ÜFÜQİ LENTİ („Sənə uyğun insanlar"
+ * patterni). Mənbə: venues_nearby RPC (0011, mövqeyə görü); server
+ * boş/xətalı olsa → engine.partners + Haversine fallback (hər halda
+ * lentdə məsafə VAR). Kart toxunuşu → məkan profili (D-205 qaydası).
+ */
+@Composable
+private fun NearbyVenuesRow(engine: AppEngine, nav: NavState) {
+    val ctx = LocalContext.current
+
+    // İstifadəçi mövqeyi (P0 filtrləri locateOnce-dadır: 20m-dən dəqiq)
+    var myLat by rememberSaveable { mutableStateOf<Double?>(null) }
+    var myLng by rememberSaveable { mutableStateOf<Double?>(null) }
+    LaunchedEffect(Unit) {
+        when (val r = QoshulLocation.locateOnce(ctx)) {
+            is QoshulLocation.LocateResult.Found -> { myLat = r.lat; myLng = r.lng }
+            else -> Unit // fallback: Haversine etiketi gizli qalır
+        }
+    }
+
+    // Server lent — venues_nearby (xəta → partners fallback aşağıda)
+    var nearby by remember { mutableStateOf<List<VenueNearbyData>>(emptyList()) }
+    LaunchedEffect(myLat, myLng) {
+        nearby = fetchVenuesNearby(lat = myLat, lng = myLng, limit = 12)
+    }
+
+    // Karusel kartları: server gəlirsə RPC məlumatı; gəlmirsə
+    // engine.partners + Haversine fallback (hər halda LENTDƏ məsafə VAR)
+    data class RibbonCard(
+        val id: String, val name: String, val category: String, val priceRange: String,
+        val rating: Double, val discountPercent: Int, val image: String,
+        val imageUrl: String?, val distanceLabel: String?,
+    )
+
+    // Loop 17: kartlar yalnız (nearby, mövqe) dəyişəndə yenidən qurulur
+    val cards: List<RibbonCard> = remember(nearby, myLat, myLng) { if (nearby.isNotEmpty()) {
+        nearby.map { v ->
+            RibbonCard(
+                id = v.id, name = v.name, category = v.category, priceRange = v.priceRange,
+                rating = v.rating, discountPercent = v.discountPercent,
+                image = v.image, imageUrl = v.imageUrl,
+                distanceLabel = v.distanceM?.let { formatDistanceKm(it) },
+            )
+        }
+    } else {
+        engine.partners
+            .map { v -> v to venueDistanceM(myLat, myLng, v) }
+            .sortedBy { it.second ?: Double.MAX_VALUE }
+            .take(12)
+            .map { (v, d) ->
+                RibbonCard(
+                    id = v.id, name = v.name, category = v.category, priceRange = v.priceRange,
+                    rating = v.rating, discountPercent = v.discountPercent,
+                    image = v.image, imageUrl = v.imageUrl,
+                    distanceLabel = d?.let { formatDistanceKm(it) },
+                )
+            }
+    } }
+
+    if (cards.isEmpty()) {
+        Text(
+            "Hazırda yaxınlıq məkanı yoxdur — bütün məkanlar aşağıda.",
+            style = az.qoshul.app.core.theme.T.bodySm.copy(color = az.qoshul.app.core.theme.Q.mutedFg),
+            modifier = Modifier.padding(vertical = 4.dp),
+        )
+    } else {
+        LazyRow(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 4.dp),
+        ) {
+            items(cards, key = { it.id }, contentType = { "venue" }) { v ->
+                VenueMiniCard(
+                    imageKey = v.image,
+                    name = v.name,
+                    category = v.category,
+                    priceRange = v.priceRange,
+                    rating = v.rating,
+                    discount = v.discountPercent.takeIf { it > 0 },
+                    imageUrl = v.imageUrl,
+                    distanceLabel = v.distanceLabel,
+                    onClick = { nav.push(Route.VenueDetail(v.id)) },
+                )
+            }
+        }
+    }
+}
+
+/**
+ * D-205: public (yaxınlıq lenti yenidən istifadə edir).
  * - onClick != null → KART TOXUNUŞU məkan profilini açır (sahib direktivi:
- *   „toxunulduqda birbaşa həmin məkanın profili açılmalıdır") — VenuesScreen.
+ *   „toxunulduqda birbaşa həmin məkanın profili açılmalıdır").
  * - onCreate != null → „Burada tədbir yarat" düyməsi görünür (PartnersScreen).
  */
 @Composable

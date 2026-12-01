@@ -182,8 +182,9 @@ fun ProfileScreen(
                         )
                     }
                 }
-                Spacer(Modifier.height(12.dp))
-                Spacer(Modifier.height(12.dp))
+                // Loop 21: iki bitişik 12dp spacer → tək 24dp (eyni vizual,
+                // təmiz ritm — vahid 4dp şəbəkəsi)
+                Spacer(Modifier.height(24.dp))
                 // D-175 (ikinci dalğa): ad boş olanda (server fallback YOX —
                 // A.1/D-170) boş başlıq yox, „Salam!“ göstərilir. Feed-dəki
                 // salamlaşma bloku D-115 ilə silindiyindən yeganə ad-başlıq

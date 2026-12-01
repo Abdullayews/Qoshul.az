@@ -327,31 +327,42 @@ object SupabaseReader {
             val b = m.jsonObject["b_id"]?.jsonPrimitive?.contentOrNull
             when (me) { a -> b; b -> a; else -> null }
         }?.toSet() ?: emptySet()
-        val blockedIds = root["blocks"]?.jsonArray
-            ?.mapNotNull { it.jsonObject["blocked_id"]?.jsonPrimitive?.contentOrNull }?.toSet()
-            ?: emptySet()
+        // Loop 21 (çökmə qoruması): `?.jsonArray`/`it.jsonObject` ATICI
+        // uzantılardır — skalyar/null element İSTİSNA atırdı. Safe cast.
+        val blockedIds = (root["blocks"] as? kotlinx.serialization.json.JsonArray)
+            ?.mapNotNull { el ->
+                (el as? JsonObject)?.let { r ->
+                    (r["blocked_id"] as? kotlinx.serialization.json.JsonPrimitive)
+                        ?.contentOrNull
+                }
+            }?.toSet() ?: emptySet()
 
         // mesajlar (EVENT/PERSONAL + D-195 GROUP)
         val eventMsgs = mutableMapOf<String, MutableList<ChatMessage>>()
         val friendMsgs = mutableMapOf<String, MutableList<ChatMessage>>()
         val groupMsgs = mutableMapOf<String, MutableList<ChatMessage>>()
-        root["messages"]?.jsonArray?.forEach { el ->
-            val r = el.jsonObject
-            val body = r["body"]?.jsonPrimitive?.contentOrNull ?: return@forEach
-            val senderId = r["sender_id"]?.jsonPrimitive?.contentOrNull
+        // Loop 21 (çökmə qoruması — D-203 dərsi buraya gətirildi): hər
+        // element/sahə SAFE CAST ilə — xarab element YALNIZ özü drop olur,
+        // bütün mesaj bloku (və onunla birlikdə load_home) ÖLMÜR.
+        (root["messages"] as? kotlinx.serialization.json.JsonArray)?.forEach { el ->
+            val r = el as? JsonObject ?: return@forEach
+            fun f(k: String): String? =
+                (r[k] as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull
+            val body = f("body") ?: return@forEach
+            val senderId = f("sender_id")
             val senderName = names[senderId] ?: "İstifadəçi"
             val mine = senderId == me
-            when (r["kind"]?.jsonPrimitive?.contentOrNull ?: return@forEach) {
+            when (f("kind") ?: return@forEach) {
                 "EVENT" -> {
-                    val ev = r["event_id"]?.jsonPrimitive?.contentOrNull ?: return@forEach
+                    val ev = f("event_id") ?: return@forEach
                     eventMsgs.getOrPut(ev) { mutableListOf() }.add(ChatMessage(senderName, body, mine))
                 }
                 "GROUP" -> {
-                    val gid = r["group_id"]?.jsonPrimitive?.contentOrNull ?: return@forEach
+                    val gid = f("group_id") ?: return@forEach
                     groupMsgs.getOrPut(gid) { mutableListOf() }.add(ChatMessage(senderName, body, mine))
                 }
                 else -> {
-                    val other = if (mine) r["recipient_id"]?.jsonPrimitive?.contentOrNull ?: return@forEach
+                    val other = if (mine) f("recipient_id") ?: return@forEach
                     else senderId ?: return@forEach
                     friendMsgs.getOrPut(other) { mutableListOf() }.add(ChatMessage(senderName, body, mine))
                 }
@@ -359,7 +370,7 @@ object SupabaseReader {
         }
 
         // D-195: mənim qruplarım
-        val groups = root["my_groups"]?.jsonArray?.mapNotNull { el ->
+        val groups = (root["my_groups"] as? kotlinx.serialization.json.JsonArray)?.mapNotNull { el ->
             val g = el.jsonObject
             runCatching {
                 GroupInfo(
@@ -373,22 +384,26 @@ object SupabaseReader {
         } ?: emptyList()
         // qrup mesajları ayrıca bölmədən (messages-də GROUP artıq yoxdur —
         // 0021-də ayrıca 'group_messages' bölməsi var; hər ikisi birləşir)
-        root["group_messages"]?.jsonArray?.forEach { el ->
-            val r = el.jsonObject
-            val gid = r["group_id"]?.jsonPrimitive?.contentOrNull ?: return@forEach
-            val senderId = r["sender_id"]?.jsonPrimitive?.contentOrNull
-            val body = r["body"]?.jsonPrimitive?.contentOrNull ?: return@forEach
+        (root["group_messages"] as? kotlinx.serialization.json.JsonArray)?.forEach { el ->
+            val r = el as? JsonObject ?: return@forEach
+            fun f(k: String): String? =
+                (r[k] as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull
+            val gid = f("group_id") ?: return@forEach
+            val senderId = f("sender_id")
+            val body = f("body") ?: return@forEach
             groupMsgs.getOrPut(gid) { mutableListOf() }
                 .add(ChatMessage(names[senderId] ?: "İstifadəçi", body, senderId == me))
         }
 
         // dostluqlar
         val friendships = mutableMapOf<String, String>()
-        root["friendships"]?.jsonArray?.forEach { el ->
-            val f = el.jsonObject
-            val requester = f["requester_id"]?.jsonPrimitive?.contentOrNull ?: return@forEach
-            val addressee = f["addressee_id"]?.jsonPrimitive?.contentOrNull ?: return@forEach
-            val status = f["status"]?.jsonPrimitive?.contentOrNull
+        (root["friendships"] as? kotlinx.serialization.json.JsonArray)?.forEach { el ->
+            val f = el as? JsonObject ?: return@forEach
+            fun fv(k: String): String? =
+                (f[k] as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull
+            val requester = fv("requester_id") ?: return@forEach
+            val addressee = fv("addressee_id") ?: return@forEach
+            val status = fv("status")
             when {
                 requester == me && status == "PENDING" -> friendships[addressee] = "sent"
                 requester == me && status == "ACCEPTED" -> friendships[addressee] = "accepted"
@@ -574,6 +589,11 @@ object SupabaseReader {
                         )
                     }.getOrNull()
                 }
+                // Loop 21 (çökmə): server dublikat sətri (JOIN artığı) eyni
+                // personId-ni iki dəfə qaytara bilər → ChatsScreen
+                // items(key="u-$personId") "Key was already used" İSTİSNASI
+                // ilə ÇÖKÜR. distinctBy — LazyColumn açarı zəmanətli unikal.
+                ?.distinctBy { it.personId }
             } ?: emptyList()
     }
 
@@ -1030,16 +1050,20 @@ object SupabaseReader {
         val eventMsgs = mutableMapOf<String, MutableList<ChatMessage>>()
         val friendMsgs = mutableMapOf<String, MutableList<ChatMessage>>()
         for (r in rows) {
-            val body = r["body"]?.jsonPrimitive?.contentOrNull ?: continue
-            val senderId = r["sender_id"]?.jsonPrimitive?.contentOrNull
+            // Loop 21 (çökmə qoruması): safe cast — xarab sətir yalnız özü
+            // drop olur (atıcı jsonPrimitive istisnası bütün axını öldürürdü)
+            fun f(k: String): String? =
+                (r[k] as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull
+            val body = f("body") ?: continue
+            val senderId = f("sender_id")
             val senderName = senderNames[senderId] ?: "İstifadəçi"
             val mine = senderId == me.id
-            val kind = r["kind"]?.jsonPrimitive?.contentOrNull ?: continue
+            val kind = f("kind") ?: continue
             if (kind == "EVENT") {
-                val ev = r["event_id"]?.jsonPrimitive?.contentOrNull ?: continue
+                val ev = f("event_id") ?: continue
                 eventMsgs.getOrPut(ev) { mutableListOf() }.add(ChatMessage(senderName, body, mine))
             } else {
-                val other = if (mine) r["recipient_id"]?.jsonPrimitive?.contentOrNull ?: continue
+                val other = if (mine) f("recipient_id") ?: continue
                 else senderId ?: continue
                 friendMsgs.getOrPut(other) { mutableListOf() }.add(ChatMessage(senderName, body, mine))
             }

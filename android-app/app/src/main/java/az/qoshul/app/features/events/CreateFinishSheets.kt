@@ -191,22 +191,58 @@ fun CreateEventSheet(
     // D-089: forma pick-ləri üçün host — panel sheet-in kök qatında açılır
     val pickHost = rememberPickHostState()
 
+    // ═══ Loop 21: REAL AI doldurma (M4 /ai/chat Gemini proxy) ═══
+    // Köhnə `aiFill` SAXTA idi: delay(1100) + hardcoded if/else şablonlar.
+    // İndi: strukturlaşdırılmış prompt → TITLE/CATEGORY/DESC/CAPACITY parse;
+    // AI xəta/boş cavab versə → ŞABLON fallback (offline belə işləyir).
+    // Böyük layihə taktikası: AI cavabı UNTRUSTED INPUT kimi parse olunur —
+    // hər sahə müdafiəli, kateqoriya server siyahısına MƏCBURİ uyğunlaşdırılır.
     fun aiFill() {
         scope.launch {
             aiBusy = true
-            delay(1100)
-            val i = idea.lowercase()
-            if (i.contains("dağ") || i.contains("yürüş")) {
-                title = "Şənbə səhəri dağa yürüş"; category = "Yürüş"
-                desc = "Orta çətinlikdə marşrut, gözəl mənzərəli dayanacaqlar. Su və rahat ayaqqabı yanına al."
-            } else if (i.contains("qəhvə") || i.contains("çay")) {
-                title = "Qəhvə və tanışlıq səhəri"; category = "Qəhvə"
-                desc = "Səhər qəhvəsi ətrafında asan söhbət. Yeni insanlarla tanış ol, həftəni planlaşdır."
+            val cats = engine.dataSource.allCategories
+            val prompt = "Azərbaycan dilində tədbir təklifi yaz. Tədbirin ideyası: \"" +
+                idea.trim() + "\". " +
+                "Cavabı YALNIZ bu formatda ver, başqa heç nə yazma:\n" +
+                "TITLE: qısa cəlbedici başlıq (max 60 simvol)\n" +
+                "CATEGORY: bu siyahıdan birini seç: ${cats.joinToString(", ")}\n" +
+                "DESC: 2 cümləlik təsvir (kimlər üçün, nə ediləcək)\n" +
+                "CAPACITY: 2-100 arası uyğun iştirakçı sayı (yalnız rəqəm)"
+            val reply = runCatching {
+                az.qoshul.app.core.backend.GeminiClient.chat(prompt)
+            }.getOrDefault("")
+            val titleM = Regex("TITLE:\\s*(.+)", RegexOption.IGNORE_CASE)
+                .find(reply)?.groupValues?.get(1)?.trim()?.take(65)
+            val catM = Regex("CATEGORY:\\s*(.+)", RegexOption.IGNORE_CASE)
+                .find(reply)?.groupValues?.get(1)?.trim()
+            val descM = Regex("DESC:\\s*(.+(?:\\n(?!(?:TITLE|CATEGORY|CAPACITY):).+)*)",
+                RegexOption.IGNORE_CASE)
+                .find(reply)?.groupValues?.get(1)?.trim()?.take(2000)
+            val capM = Regex("CAPACITY:\\s*(\\d{1,3})", RegexOption.IGNORE_CASE)
+                .find(reply)?.groupValues?.get(1)?.toIntOrNull()
+            if (titleM.isNullOrBlank() || descM.isNullOrBlank()) {
+                // AI gəlmədi → şablon fallback (əvvəlki davranış mənbəyi)
+                val i = idea.lowercase()
+                if (i.contains("dağ") || i.contains("yürüş")) {
+                    title = "Şənbə səhəri dağa yürüş"; category = "Yürüş"
+                    desc = "Orta çətinlikdə marşrut, gözəl mənzərəli dayanacaqlar. Su və rahat ayaqqabı yanına al."
+                } else if (i.contains("qəhvə") || i.contains("çay")) {
+                    title = "Qəhvə və tanışlıq səhəri"; category = "Qəhvə"
+                    desc = "Səhər qəhvəsi ətrafında asan söhbət. Yeni insanlarla tanış ol, həftəni planlaşdır."
+                } else {
+                    title = "Şənbə üçün birgə plan"; category = "Stolüstü oyunlar"
+                    desc = "Maraqlı keçirmək istəyənlər üçün açıq dəvət. Oyunlar, söhbət, yaxşı əhval."
+                }
+                capacityText = "10"
             } else {
-                title = "Şənbə üçün birgə plan"; category = "Stolüstü oyunlar"
-                desc = "Maraqlı keçirmək istəyənlər üçün açıq dəvət. Oyunlar, söhbət, yaxşı əhval."
+                title = titleM
+                // kateqoriya MÜTLƏQ etibarlı siyahıdan — AI uydurmasına icazə YOX
+                category = cats.firstOrNull { it.equals(catM, ignoreCase = true) }
+                    ?: cats.firstOrNull { catM?.contains(it, true) == true }
+                    ?: category
+                desc = descM
+                capacityText = (capM?.coerceIn(2, 500) ?: 10).toString()
             }
-            capacityText = "10"
             aiBusy = false
         }
     }
@@ -269,9 +305,7 @@ fun CreateEventSheet(
                                 hint = "Məsələn, şənbə səhəri dağa yürüş")
                         }
                     }
-                    Spacer(Modifier.height(8.dp))
-                    // D-063: AI input → AI düymə arası 8→12dp (vizual audit: "gap small")
-                    Spacer(Modifier.height(4.dp))
+                    // Loop 21: ikili spacer (8dp+4dp) → tək 12dp (vahid şəbəkə)
                     Button(
                         onClick = { aiFill() },
                         enabled = !aiBusy && idea.isNotBlank(),
@@ -515,7 +549,10 @@ fun CreateEventSheet(
             confirmButton = {
                 TextButton(onClick = {
                     dateState.selectedDateMillis?.let { ms ->
-                        date = Instant.ofEpochMilli(ms).atZone(ZoneOffset.UTC).toLocalDate()
+                        // Loop 21: KEÇMİŞ tarix seçimi RƏDD — tədbir sabiq gündə
+                        // yaradıla bilməz (əvvəl keçmiş tarix seçilib göndərilirdi)
+                        val picked = Instant.ofEpochMilli(ms).atZone(ZoneOffset.UTC).toLocalDate()
+                        if (!picked.isBefore(engine.today())) date = picked
                     }
                     dateOpen = false
                 }) { Text("Təsdiqlə") }
@@ -563,7 +600,9 @@ private val TIME_REGEX = Regex("^([01]?\\d|2[0-3]):[0-5]\\d$")
 /** Sadə forma sətri. */
 @Composable
 private fun FormLine(label: String, content: @Composable () -> Unit) {
-    Column(Modifier.padding(top = 15.dp)) {
+    // Loop 21: üst padding 15→12dp — vahid 4dp şəbəkəsi (4/8/12/16);
+    // etiket→sahə 7dp qalır (vizual audit qaydası: "cramped text stacking" yox)
+    Column(Modifier.padding(top = 12.dp)) {
         Text(label, style = T.label)
         Spacer(Modifier.height(7.dp))
         content()

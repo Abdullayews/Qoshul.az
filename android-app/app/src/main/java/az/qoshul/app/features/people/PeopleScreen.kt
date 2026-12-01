@@ -2,29 +2,33 @@ package az.qoshul.app.features.people
 
 /*
  * ════════════════════════════════════════════════════════════════════
- * Sənə uyğun insanlar — SIFIRDAN (D-202, Loop 15)
+ * Sənə uyğun insanlar — TINDER STİLİ kart desti (Loop 21)
  *
- * SAHİB DİREKTİVİ: „sənə uyğun insanlar yerinin apk və backend tərəfini
- * tam sıfırdan yarat … mesajlar bölməsinə girdikdə və ya sənə uyğun
- * insanlar yerində proqramın çökməsi problemini həll et“.
+ * SAHİB DİREKTİVİ (2026-12-01): „sənə uyğun insanlar yerini tinder
+ * stilində et“. Əvvəl: şaquli SİYAHI (PeopleCard sırası). İndi:
+ * KART DESTİ — dartma (drag) fizikası, fırlanma, KEÇ/MARAQLIYAM
+ * möhürləri, arxa dərinlik kartları, düymə ilə proqramatik swipe,
+ * match dialoqu → söhbətə keç.
  *
- * KÖK DÜZƏLİŞ (çökmə):
- *   1. Əvvəl siyahı LOKAL idi (dataSource.people — brend şəkillərlə);
- *      server məlumatı yox idi. Yeni: SERVER avtoriteti — people_for_you
- *      RPC (0010) — məsafə + ortaq maraqlar + uyğunluq skoru serverdə.
- *   2. Parse TAM MÜDAFİƏLİDİR: HƏR sahə optString/optInt/optDouble
- *      defaultlarla (D-203 — 22023 dərsi: jsonb-null/skalyar qiymət
- *      client-i çökdürürdü). Boş/corrupted cavab → BOŞ siyahı (crash YOX).
- *   3. Yükləmə coroutine-da runCatching ilə — xəta CARDDIR, proqram YOX.
- *
- * UI: kart siyahısı — foto (real URL + paket fallback), @username,
- * ad/yaş, şəhər/məsafə, uyğunluq %, ortaq maraq çipləri, Keç/Maraqlıyam
- * (record_swipe RPC — D-176 server avtoriteti), eşleşmə → söhbətə keç.
+ * Böyük layihə taktikaları (bu faylda):
+ *  • SOLO (single responsibility): məlumat qatı (parse/fetch — dəyişməz,
+ *    D-202 audit testləri ilə qorunur) ≠ jest/fizika qatı (SwipeCard)
+ *    ≠ vizual qat (CardFace) ≠ ekran orkestrasiyası (PeopleScreen).
+ *  • DESIGN TOKEN-ları: bütün rəng/şəkil/boşluqlar Q/T vahidlərindən;
+ *    magic number YOX (D-054 DPI-uyğun hədd dp-də).
+ *  • ANIMATABLE fizikası (snap/animateTo) — imperativ animasiya YOX;
+ *    uçuş tween(D2, ease), geri qayıdış springSpec (MatchScreen-in
+ *    sübut olunmuş pattern-i — U2.5/UI-15 dərsi).
+ *  • LƏĞV-TƏHLÜKƏSİZ: bütün RPC/lifted state korutinada; UI thread
+ *    heç vaxt bloklanmır (Loop 18 dərsi — swipe suspend).
  * ════════════════════════════════════════════════════════════════════
  */
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,19 +40,17 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -60,19 +62,30 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import az.qoshul.app.core.backend.SupabaseBackend
 import io.github.jan.supabase.postgrest.postgrest
 import az.qoshul.app.core.engine.AppEngine
+import az.qoshul.app.core.glass.GlassPill
+import az.qoshul.app.core.motion.Motion
+import az.qoshul.app.core.motion.PopIn
+import az.qoshul.app.core.motion.pressable
 import az.qoshul.app.core.ui.AvatarImage
 import az.qoshul.app.core.ui.EmptyState
 import az.qoshul.app.core.ui.NavState
+import az.qoshul.app.core.ui.PushScreenScaffold
+import az.qoshul.app.core.ui.SafetyNote
 import az.qoshul.app.core.theme.Q
 import az.qoshul.app.core.theme.T
-import az.qoshul.app.core.ui.PushScreenScaffold
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -80,13 +93,9 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.doubleOrNull
-import kotlinx.serialization.json.intOrNull
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
+import kotlin.math.abs
 
 /** Server tərəfli insan kartı — HƏR sahə defaultlu (D-203 crash-qoruması). */
 data class PeopleCardData(
@@ -132,7 +141,10 @@ internal fun parsePeopleCards(raw: JsonArray): List<PeopleCardData> {
         )
         if (card.id.isNotBlank()) out.add(card)
     }
-    return out
+    // Loop 21 (çökmə qoruması): server dublikat sətirləri (JOIN artığı) eyni
+    // id-ni iki dəfə qaytara bilər — dest kartları id ilə identiklikləşdirir,
+    // dublikat eyni kartı iki dəfə göstərirdi. distinctBy = zəmanətli unikal.
+    return out.distinctBy { it.id }
 }
 
 private fun JsonObject.str(k: String): String =
@@ -170,6 +182,11 @@ internal suspend fun fetchPeopleForYou(limit: Int = 20): List<PeopleCardData> =
         }.getOrDefault(emptyList())
     }
 
+/**
+ * Tinder-stili ekran: dartılabilir kart desti + fəaliyyət düymələri.
+ * Swipe → engine.swipe (server avtoriteti, D-176); match → dialoq →
+ * söhbət; maraq (match-siz) → D-187 qaydasıyla birbaşa söhbət.
+ */
 @Composable
 fun PeopleScreen(
     engine: AppEngine,
@@ -195,153 +212,419 @@ fun PeopleScreen(
     val st by engine.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
 
+    // görünən dəst: hələ keçilməmiş kartlar (top → swipe)
+    val deck = remember(cards, dismissed.size) {
+        cards.filter { it.id !in dismissed }
+    }
+    val top = deck.firstOrNull()
+
+    // match dialoqu — Söhbətə keç / Davam et
+    var matchDialog by remember { mutableStateOf<PeopleCardData?>(null) }
+    // maraq (match-siz) → uçuş animasiyası bitəndən sonra birbaşa söhbət
+    var likedOpen by remember { mutableStateOf<PeopleCardData?>(null) }
+    // düymə ilə proqramatik swipe: kart id → maraqlı? (null = jest gözlənir)
+    var buttonSwipe by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
+
+    LaunchedEffect(likedOpen) {
+        val p = likedOpen ?: return@LaunchedEffect
+        // uçuş tween (D2=250ms) bitməsinə imkan — dərhal keçid lag hissi verirdi
+        kotlinx.coroutines.delay(260)
+        likedOpen = null
+        nav.pop()
+        onOpenChat(p.id)
+    }
+
+    /** Ortak swipe nəticəsi: server avtoriteti + UI keçidi (jest də, düymə də). */
+    fun onSwiped(card: PeopleCardData, interested: Boolean) {
+        dismissed.add(card.id)
+        scope.launch {
+            // Loop 18: swipe suspend — main thread heç vaxt bloklanmır
+            val matched = engine.swipe(card.id, interested)
+            if (matched) {
+                matchDialog = card
+            } else if (interested) {
+                // D-187: maraq = söhbət başlanğıcı (match-siz də)
+                likedOpen = card
+            }
+        }
+    }
+
     PushScreenScaffold(
         title = "Sənə uyğun insanlar",
         onBack = { nav.pop() },
     ) { mod ->
         PullToRefreshBox(
             isRefreshing = loading,
-            onRefresh = { },
+            onRefresh = { scope.launch { reload() } },
             modifier = mod.fillMaxSize(),
         ) {
-            if (!loading && cards.none { it.id !in dismissed }) {
-                EmptyState(
-                    icon = Icons.Filled.Search,
-                    text = if (error == "EMPTY")
-                        "Yaxınlıqda yeni insan yoxdur.\nGörüşlərə qoşul, tanış ol!"
-                    else "Siyahı boşdur.",
-                )
-            } else {
-                LazyColumn(
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                        start = 16.dp, end = 16.dp, top = 14.dp, bottom = 24.dp,
-                    ),
-                    modifier = Modifier.fillMaxSize(),
+            if (!loading && top == null) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    EmptyState(
+                        icon = Icons.Filled.Search,
+                        text = if (error == "EMPTY")
+                            "Yaxınlıqda yeni insan yoxdur.\nGörüşlərə qoşul, tanış ol!"
+                        else "Siyahı boşdur.",
+                    )
+                }
+            } else if (top != null) {
+                Column(
+                    Modifier.fillMaxSize().padding(horizontal = 20.dp),
                 ) {
-                    items(cards.size, key = { cards[it].id }) { i ->
-                        val p = cards[i]
-                        if (p.id in dismissed) return@items
-                        PeopleCard(
-                            p = p,
+                    Spacer(Modifier.height(14.dp))
+                    // — dəst: arxa kartlar (dərinlik) + üst kart (dartma) —
+                    Box(Modifier.weight(1f)) {
+                        val visible = deck.take(3)
+                        visible.drop(1).reversed().forEachIndexed { i, p ->
+                            val depth = visible.size - 1 - i
+                            Box(
+                                Modifier
+                                    .fillMaxSize()
+                                    .graphicsLayer {
+                                        // D-054: dp əsaslı dərinlik ofseti (xam px YOX)
+                                        translationY = -12.dp.toPx() * depth
+                                        scaleX = 1f - 0.05f * depth
+                                        scaleY = 1f - 0.05f * depth
+                                    }
+                            ) {
+                                PeopleCardFace(p, showDistance = st.showDistance, showInfo = false)
+                            }
+                        }
+                        SwipeCard(
+                            card = top,
                             showDistance = st.showDistance,
-                            onPass = {
-                                // Loop 18: swipe artıq suspend — main thread
-                                // heç vaxt bloklanmır (əvvəl 5 s-ə qədər ANR)
-                                scope.launch { engine.swipe(p.id, false) }
-                                dismissed.add(p.id)
-                            },
-                            onLike = {
-                                dismissed.add(p.id)
-                                scope.launch {
-                                    val matched = engine.swipe(p.id, true)
-                                    if (matched) onOpenChat(p.id)
-                                }
-                            },
+                            buttonTrigger = buttonSwipe?.takeIf { it.first == top.id }?.second,
+                            onTriggerConsumed = { if (buttonSwipe?.first == top.id) buttonSwipe = null },
+                            onSwiped = { interested -> onSwiped(top, interested) },
                         )
                     }
+                    if (deck.size > 3) {
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            "...və daha ${deck.size - 3} insan növbəti kartlarda",
+                            textAlign = TextAlign.Center, style = T.meta,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    // — fəaliyyət düymələri: KEÇ / MARAQLIYAM —
+                    Row {
+                        GlassPill(modifier = Modifier.weight(1f), horizontal = 12.dp, vertical = 14.dp) {
+                            Row(
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.fillMaxWidth().pressable(
+                                    onClick = { buttonSwipe = top.id to false },
+                                ),
+                            ) {
+                                Icon(Icons.Filled.Close, null, tint = Q.foreground, modifier = Modifier.size(17.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("Keç", style = T.glassText(size = 13))
+                            }
+                        }
+                        Spacer(Modifier.width(10.dp))
+                        GlassPill(modifier = Modifier.weight(2f), horizontal = 12.dp, vertical = 14.dp) {
+                            Row(
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.fillMaxWidth().pressable(
+                                    onClick = { buttonSwipe = top.id to true },
+                                ),
+                            ) {
+                                Icon(Icons.Filled.Favorite, null, tint = Q.primaryText, modifier = Modifier.size(17.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("Maraqlıyam", style = T.glassText(size = 13))
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(14.dp))
+                    SafetyNote()
+                    Spacer(Modifier.height(16.dp))
                 }
             }
         }
     }
+
+    // — match dialoqu — Söhbətə keç / Davam et —
+    matchDialog?.let { p ->
+        AlertDialog(
+            onDismissRequest = { matchDialog = null },
+            text = {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    PopIn {
+                        Box(
+                            Modifier.size(68.dp).background(
+                                Q.secondary,
+                                androidx.compose.foundation.shape.CircleShape,
+                            ),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                Icons.Filled.Favorite, null,
+                                tint = Q.primaryText, modifier = Modifier.size(32.dp),
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(14.dp))
+                    Text("Match!", style = T.statSm)
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        "${p.displayName} də sənə maraq göstərdi. Söhbəti başla!",
+                        textAlign = TextAlign.Center,
+                        style = T.bodySm,
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { matchDialog = null; nav.pop(); onOpenChat(p.id) }) {
+                    Text("Söhbətə keç")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { matchDialog = null }) { Text("Davam et") }
+            },
+        )
+    }
 }
 
+/**
+ * Dartılabilir üst kart — tinder fizikası (MatchScreen SwipeCard pariteti):
+ *  • drag → translation + fırlanma (12° ~ hər 88dp);
+ *  • hədd (110dp DPI-uyğun) keçilsə → UÇUŞ (tween D2/ease, ekran eni ×1.4);
+ *  • keçməsə → yay ilə geri qayıdış (springSpec);
+ *  • [buttonTrigger] — düymə ilə eyni uçuşu tetikləyir (proqramatik swipe).
+ */
 @Composable
-private fun PeopleCard(
-    p: PeopleCardData,
+private fun SwipeCard(
+    card: PeopleCardData,
     showDistance: Boolean,
-    onPass: () -> Unit,
-    onLike: () -> Unit,
+    buttonTrigger: Boolean?,
+    onTriggerConsumed: () -> Unit,
+    onSwiped: (Boolean) -> Unit,
 ) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(Q.card, RoundedCornerShape(Q.rLg.dp))
-            .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
-            .padding(16.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            // Real istifadəçi fotosu (storage URL); boşdursa paket fallback
-            AvatarImage(
-                avatarKey = p.photoUrl.ifBlank { "friends" },
-                contentDescription = p.displayName,
-                modifier = Modifier.size(84.dp).clip(CircleShape),
-            )
-            Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f)) {
-                Text(p.displayName, style = T.titleLg, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (p.age > 0) {
-                    Spacer(Modifier.height(2.dp))
-                    Text("${p.age} yaşında", style = T.meta)
+    val dragX = remember { Animatable(0f) }
+    val dragY = remember { Animatable(0f) }
+    val scope = rememberCoroutineScope()
+    // D-054: DPI-uyğun hədd — 110dp hər ekranda eyni fiziki məsafə
+    val density = LocalDensity.current
+    val threshold = with(density) { 110.dp.toPx() }
+    // uçuş məsafəsi: ekran eni ×1.4 — PointerInputScope.size YALNIZ jest
+    // blokunda görünür; proqramatik (düymə) yolu üçün configuration eni
+    val flyWidthPx = with(density) {
+        androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp.toPx()
+    }
+
+    /** Ortak uçuş yolu — jest həddi və düymə eyni animasiyadan keçir. */
+    suspend fun flyOut(interested: Boolean) {
+        dragX.animateTo(
+            if (interested) flyWidthPx * 1.4f else -flyWidthPx * 1.4f,
+            tween(Motion.D2, easing = Motion.ease),
+        )
+        onSwiped(interested)
+        dragX.snapTo(0f); dragY.snapTo(0f)
+    }
+
+    // düymə ilə proqramatik swipe (KEÇ / MARAQLIYAM): eyni uçuş animasiyası
+    LaunchedEffect(buttonTrigger, card.id) {
+        val t = buttonTrigger ?: return@LaunchedEffect
+        onTriggerConsumed()
+        flyOut(t)
+    }
+
+    Box(
+        Modifier
+            .fillMaxSize()
+            .pointerInput(card.id) {
+                detectDragGestures(
+                    onDragEnd = {
+                        if (abs(dragX.value) > threshold) {
+                            scope.launch { flyOut(dragX.value > 0) }
+                        } else {
+                            // YAY ilə geri qayıdış (springSpec — bounce)
+                            scope.launch {
+                                dragX.animateTo(0f, animationSpec = Motion.springSpec)
+                                dragY.animateTo(0f, animationSpec = Motion.springSpec)
+                            }
+                        }
+                    },
+                    onDragCancel = {
+                        scope.launch {
+                            dragX.animateTo(0f, animationSpec = Motion.springSpec)
+                            dragY.animateTo(0f, animationSpec = Motion.springSpec)
+                        }
+                    },
+                ) { change, drag ->
+                    change.consume()
+                    scope.launch {
+                        dragX.snapTo(dragX.value + drag.x)
+                        dragY.snapTo(dragY.value + drag.y)
+                    }
                 }
+            }
+    ) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    translationX = dragX.value
+                    translationY = dragY.value
+                    // D-054: fırlanma DPI-uyğun — 12° ~ hər 88dp dartma
+                    rotationZ = (dragX.value * 12f / 88.dp.toPx()).coerceIn(-12f, 12f)
+                }
+        ) {
+            PeopleCardFace(
+                card, showDistance = showDistance, showInfo = true,
+                dragX = dragX.value, threshold = threshold,
+            )
+        }
+    }
+}
+
+/**
+ * Kart üzü — tam-ölçü foto + qradiyent + məlumat (D-025 səth dili).
+ * [showInfo]=false arxa dərinlik kartları üçün (yalnız foto).
+ */
+@Composable
+private fun PeopleCardFace(
+    card: PeopleCardData,
+    showDistance: Boolean,
+    showInfo: Boolean,
+    dragX: Float = 0f,
+    threshold: Float = 300f,
+) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(Q.card, RoundedCornerShape(Q.rXl.dp))
+            .border(1.dp, Q.border, RoundedCornerShape(Q.rXl.dp))
+    ) {
+        // Real istifadəçi fotosu (storage URL); boşdursa paket fallback
+        AvatarImage(
+            avatarKey = card.photoUrl.ifBlank { "friends" },
+            contentDescription = card.displayName,
+            modifier = Modifier.fillMaxSize(),
+        )
+        // aşağı qradiyent — mətn oxunaqlığı (D-025 photoShade dili)
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.verticalGradient(
+                    0f to Color.Transparent,
+                    0.42f to Color.Transparent,
+                    1.0f to Q.photoShade.copy(alpha = 0.94f),
+                )
+            )
+        )
+        // uyğunluq çipi (üst sağ) — opaq photoShade dili (UI-06)
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(12.dp)
+                .background(Q.photoShade.copy(alpha = 0.55f), RoundedCornerShape(Q.rPill))
+                .border(1.dp, Q.photoShade.copy(alpha = 0.7f), RoundedCornerShape(Q.rPill))
+                .padding(horizontal = 10.dp, vertical = 5.dp),
+        ) {
+            Text(
+                "%${card.matchPercent} uyğunluq",
+                style = T.badge.copy(fontWeight = FontWeight.W600, color = Q.photoFg),
+            )
+        }
+        // — tinder möhürləri — dartma istiqamətinə görə (D-025)
+        if (dragX > 12f) {
+            Text(
+                "MARAQLIYAM",
+                style = T.h3.copy(color = Q.primaryText),
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(start = 18.dp, top = 34.dp)
+                    .graphicsLayer { rotationZ = -10f }
+                    .border(2.5.dp, Q.primaryText, RoundedCornerShape(6.dp))
+                    .padding(horizontal = 10.dp, vertical = 5.dp),
+            )
+        } else if (dragX < -12f) {
+            Text(
+                "KEÇ",
+                style = T.h3.copy(color = Q.destructive),
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(end = 18.dp, top = 34.dp)
+                    .graphicsLayer { rotationZ = 10f }
+                    .border(2.5.dp, Q.destructive, RoundedCornerShape(6.dp))
+                    .padding(horizontal = 10.dp, vertical = 5.dp),
+            )
+        }
+        if (showInfo) {
+            // — məlumat qatı (alt) — ad, yaş, şəhər/məsafə, maraqlar, bio —
+            Column(
+                Modifier
+                    .align(Alignment.BottomStart)
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
+            ) {
+                Text(
+                    if (card.age > 0) "${card.displayName}, ${card.age}" else card.displayName,
+                    style = T.statSm.copy(color = Q.photoFg),
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
                 Spacer(Modifier.height(4.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.LocationOn, null, tint = Q.mutedFg, modifier = Modifier.size(14.dp))
+                    Icon(
+                        Icons.Filled.LocationOn, null,
+                        tint = Q.photoFg.copy(alpha = 0.7f), modifier = Modifier.size(11.dp),
+                    )
                     Spacer(Modifier.width(3.dp))
                     Text(
                         buildString {
-                            append(p.city.ifBlank { "—" })
-                            val d = p.distanceM
+                            append(card.city.ifBlank { "—" })
+                            val d = card.distanceM
                             if (showDistance && d != null) {
                                 append(" · ")
-                                append(if (d < 1000) "${d.toInt()} m" else "%.1f km".format(d / 1000))
+                                append(
+                                    if (d < 1000) "${d.toInt()} m"
+                                    else "%.1f km".format(d / 1000)
+                                )
                             }
+                            if (card.status.isNotBlank()) append(" · ${card.status}")
                         },
-                        style = T.meta, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        style = T.chipXs.copy(color = Q.photoFg.copy(alpha = 0.7f)),
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                 }
-                // Uyğunluq + status sətri
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    "%${p.matchPercent} uyğunluq" +
-                        (p.status.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""),
-                    style = T.badge.copy(color = Q.primaryFg),
-                    maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
-            }
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(40.dp)
-                    .background(Q.primary, CircleShape),
-            ) {
-                Text("${p.matchPercent}%", style = T.badge.copy(color = Q.primaryFg))
-            }
-        }
-
-        if (p.bio.isNotBlank()) {
-            Spacer(Modifier.height(10.dp))
-            Text(p.bio, style = T.body, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        }
-        if (p.commonInterests.isNotEmpty()) {
-            Spacer(Modifier.height(10.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                p.commonInterests.take(3).forEach { c ->
+                if (card.commonInterests.isNotEmpty()) {
+                    Spacer(Modifier.height(8.dp))
+                    Row {
+                        card.commonInterests.take(4).forEach { c ->
+                            Text(
+                                c,
+                                style = T.metaSm.copy(
+                                    fontWeight = FontWeight.W700, color = Q.photoFg,
+                                ),
+                                modifier = Modifier
+                                    .padding(end = 6.dp)
+                                    .background(
+                                        Q.primary.copy(alpha = 0.32f),
+                                        RoundedCornerShape(5.dp),
+                                    )
+                                    .border(
+                                        1.dp, Q.primary.copy(alpha = 0.65f),
+                                        RoundedCornerShape(5.dp),
+                                    )
+                                    .padding(horizontal = 9.dp, vertical = 5.dp),
+                            )
+                        }
+                    }
+                }
+                if (card.bio.isNotBlank()) {
+                    Spacer(Modifier.height(8.dp))
                     Text(
-                        c,
-                        style = T.badge,
-                        modifier = Modifier
-                            .background(Q.card, RoundedCornerShape(Q.rPill))
-                            .padding(horizontal = 10.dp, vertical = 4.dp),
+                        card.bio,
+                        style = T.chipXs.copy(color = Q.photoFg.copy(alpha = 0.8f)),
+                        maxLines = 2, overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
-        }
-        Spacer(Modifier.height(14.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            IconButton(
-                onClick = onPass,
-                modifier = Modifier
-                    .weight(1f)
-                    .background(Q.card, RoundedCornerShape(Q.rPill)),
-            ) { Icon(Icons.Filled.Close, "Keç", tint = Q.mutedFg) }
-            IconButton(
-                onClick = onLike,
-                modifier = Modifier
-                    .weight(1f)
-                    .background(Q.primary, RoundedCornerShape(Q.rPill)),
-            ) { Icon(Icons.Filled.Favorite, "Maraqlıyam", tint = Q.primaryFg) }
         }
     }
 }

@@ -605,7 +605,12 @@ private fun ChatView(
     val listState = rememberLazyListState()
 
     LaunchedEffect(messages.size) {
-        if (messages.isNotEmpty()) listState.animateScrollToItem(messages.size - 1)
+        // Loop 21 (çökmə qoruması): mesajlar siyahısı scroll zamanı boşala
+        // bilər (söhbət silinir eyni anda) → köhnə index ləğv olunmuş
+        // elementə işarə edir; animateScrollToItem müdafiə altında.
+        if (messages.isNotEmpty()) {
+            runCatching { listState.animateScrollToItem(messages.size - 1) }
+        }
     }
 
     /** Göndər — tez-cavab çipi və düymə üçün ortaq (taymer YOX). */
