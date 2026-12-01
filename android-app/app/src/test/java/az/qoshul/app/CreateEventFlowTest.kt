@@ -196,10 +196,15 @@ class CreateEventFlowTest {
         compose.waitForIdle()
 
         // BackHandler routu pop etdi: ana shell QAYITMALI (əks halda activity
-        // bitir və "Salam, Demo!" əsla görünməzdi)
+        // bitir və "Salam, Demo!" əsla görünməzdi). QEYD (D-205 CI dərsi):
+        // banner üçün feed sürüşdürüldü — pop-dan sonra feed SAXLANMIŞ scroll
+        // mövqeyi ilə bərpa olur və „Sənin üçün" tab zolağı kompozisiyada
+        // OLMAYA BİLƏR (LazyColumn). Shell identifikatoru = həmişə mövcud
+        // alt naviqasiya paneli (AdaptiveShellTest ilə eyni açar).
         compose.waitUntil(timeoutMillis = 10_000) {
             try {
-                compose.onNodeWithText("Sənin üçün").fetchSemanticsNode()
+                compose.onNodeWithContentDescription("Alt naviqasiya paneli")
+                    .fetchSemanticsNode()
                 true
             } catch (e: AssertionError) {
                 false
