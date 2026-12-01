@@ -1225,3 +1225,61 @@ defaultu 20/25/0 — readVenueXp ilə uyğun).
 - Real cihazda yoxlama: swipe ANR düzəlişi (yavaş şəbəkədə belə kart
   animasiyası donmır), test fırlatması crash düzəlişi (Onboarding
   şəxsiyyət testi açıqkən ekranı fırlatdırmaq).
+
+---
+
+## Loop 19 — KOD YOXLAMASI + APK-NIN REAL NƏTİCƏLƏRİNİN İZLƏNMƏSİ (2026-12-01) — v0.80.0 (89)
+
+**Tapşırıq (sahib direktivi):** „yenə eynisini et, bu dəfə həm də izlə
+proqramın yəni apknın nəticələrini“ — üçüncü keçid + APK-nın REAL işləmə
+nəticələrinin müşahidəsi (render, artefakt, tam test dəsti lokalda).
+
+### APK-nın real nəticələri — NEÇƏ İZLƏNDİ (mühit sübutu ilə)
+
+1. **Mühit**: KVM yoxdur → emulator mümkün deyil; Java 21 (JRE-only) +
+   cmdline-tools + platforms;android-37.0 + build-tools;36.0.0 lokal
+   quruldu; tam JDK 21 (Adoptium) əlavə edildi (javac yox idi).
+2. **APK artefakt yoxlaması (aapt2, real v0.79.0 APK)**: az.qoshul.app,
+   v88, compileSdk 37/targetSdk 36, icazələr minimal (INTERNET, location,
+   READ_MEDIA_IMAGES + legacy maxSdk=32, POST_NOTIFICATIONS, biometric),
+   MainActivity launchable, native: arm64-v8a + armeabi-v7a, 2 dex
+   (9.9MB + 261KB), locale: az — hamısı düzgün ✓
+3. **28 REAL RENDER** (ScreenshotTest, Robolectric NATIVE graphics,
+   412×915dp): lokal gradle işə salındı; daemon OOM (3.9GB RAM) üzündən
+   2 dəfə ölsə də, RAM azaldılmış (--no-daemon -Xmx600-700m) run HƏR 28
+   ekranı çatdırdı. Proqramlaşdırılmış yoxlama: hamısı açılır, heç biri
+   boş deyil (məzmun 45-100%), tünd tema 74-95% qaranlıq (düzgün), DPI
+   variantı (1260×2590) düzgün.
+4. **Piksel-stabillik sübutu** (Loop 18-19 dəyişikliklərim vizual OLmamalı
+   idi — 25 noyabr bazası ilə diff): quiz 0.01-0.55%, match 0.0%,
+   chat-friend 0.0%, xp-card 0.08% ✓ — vizual regressiya YOX. Böyük
+   fərqlər (home 32%) 6 günlük bazaya qarşıdır (14-16 loopların UI
+   işləri), 18-19 dəyişikliyi deyil.
+5. **TAM TEST DƏSTİ LOKALDA**: 441 test — 428 keçən, 0 xəta, 13
+   ötürülmüş, BUILD SUCCESSFUL (CI rəqəmləri ilə eyni). Lokal run öz
+   dəyərini isbat etdi: axtarış-paralel düzəlişimin İLK versiyası
+   deprecated top-level `async`-ə düşürdü (kompilyasiya xətası) — CI-ni
+   gözləmədən yaxalandı və düzəldildi.
+
+### Üçüncü keçid tapıntıları (yeni lövhələr: sızıntı/görünürlük/şəbəkə)
+
+1. **TypingIndicator KANAL SIZINTISI (CİDDİ)**: hər `broadcastTyping`
+   çağırışı `realtime.channel()` ilə YENİ kanal obyekti yaradıb client
+   reyestrində saxlayırdı (heç vaxt silinmir): 2 saniyəlik throttle ilə
+   30 dəq yazma ≈ 900 yığılmış kanal — hər socket hadisəsində O(n) emal,
+   yavaşlama + batareya. → chatKey başına kanal KEŞİ (ConcurrentHashMap).
+2. **TypingIndicator GÖRÜNÜRLÜK RACE**: `lastSeen`/`lastSent` HashMap —
+   Realtime callback thread-i yazır, main hər 500ms oxuyur (JMM görünürlük
+   zəmanəti YOXDUR) → ConcurrentHashMap.
+3. **ChatsScreen AXIŞ 2× RTT**: searchUsers + searchGroups ardıcıl RPC
+   idi → `coroutineScope { async × 2 }` — paralel (1× RTT).
+4. **Not olaraq saxlanıldı**: run_reminders mark-then-send (push xətasında
+   1 xatırlatma itir — spam qarşısı üçün qəbul edilən at-most-once);
+   jobs.rs iki select-in dublikatı şərti PATCH idempotensiyası ilə
+   təhlükəsizdir.
+
+### Loop 19 nəticəsi
+
+- **Release v0.80.0 (89)**; testlər lokal 428/0/13 + CI təsdiqi
+- 28 real render + diff sübutları `download/shots/` qovluğunda
+  (köhnə baza `shots_old_nov25/`)

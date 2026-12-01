@@ -1,6 +1,7 @@
 package az.qoshul.app.features.chats
 
 import androidx.activity.compose.BackHandler
+import kotlinx.coroutines.async
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -279,8 +280,18 @@ private fun ChatList(
         // debounce 350ms — hər klaviatura vuruşu sorğu YOX
         kotlinx.coroutines.delay(350)
         searchBusy = true
-        userResults = runCatching { engine.searchUsers(q) }.getOrDefault(emptyList())
-        groupResults = runCatching { engine.searchGroups(q) }.getOrDefault(emptyList())
+        // Loop 19: iki müstəqil RPC ardıcıl yox, PARALEL — yavaş şəbəkədə
+        // axtarış 2× RTT yerinə 1× RTT (users+groups eyni anda)
+        kotlinx.coroutines.coroutineScope {
+            val users = async {
+                runCatching { engine.searchUsers(q) }.getOrDefault(emptyList())
+            }
+            val groups = async {
+                runCatching { engine.searchGroups(q) }.getOrDefault(emptyList())
+            }
+            userResults = users.await()
+            groupResults = groups.await()
+        }
         searchBusy = false
     }
 
