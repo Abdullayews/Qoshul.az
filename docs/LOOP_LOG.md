@@ -1101,8 +1101,20 @@ FloatingTabBar (vendored, 27 funksiya), MaplibreCanvas GeoJSON yığımları
 (lpad 6) ilə uyğundur; Kotlin 4 rəqəmi YALNIZ JVM test mock-u üçündür
 (istehsalda kart serverdən gəlir) — runtime ziddiyyət yoxdur.
 
-### Loop 17 nəticəsi (metrikalar — CI sonrası yenilənəcək)
+### Loop 17 nəticəsi (metrikalar — REAL, CI 92e96fe)
 
+- **Release v0.78.0 (87)**: APK **17,541,294 bayt (16.7 MB)** — v0.77.0
+  (17,542,738) görə **−1,444 bayt (−0.008%)** — Loop 16 gözləntisinin əksinə
+  şəkil keşi + HTTP singleton-lar DEX-i böyütmədi (R8 strip etdi).
+  SHA-256: 008b8640fc5d74b75341c65be8e395bfd4e63a2a4b876c8846dbf6b3fa421906
+- **Testlər (CI artifact, real run)**: **428 keçən / 0 alınmayan / 13
+  ötürülməz — 441 ümumi** (42 JUnit fayl) — Loop 16 ilə eyni say (davranış
+  dəyişikliyi yoxdur; ölü kod silinməsi testləri pozmaz — DirectivesAudit
+  D-207 testləri hələ yaşıl)
 - SQL lint: OK — 0 xəbərdarlıq (12 fayl, 36 cədvəl, 182 funksiya)
-- APK ölçüsü / test sayı / Android lint / soyuq başlanğıc: CI + release
-  sonrası aşağıda yenilənir (ölçülməyənlər səbəbi ilə qeyd olunur)
+- Rust clippy: 0 xəbərdarlıq (Service job yaşıl — dəyişiklik yoxdur)
+- Android lint / soyuq başlanğıc / login vaxtı: ölçülmədi — CI-də Android
+  lint job yoxdur; real cihaz tələb olunur
+- CI: 3/3 job yaşıl (Native #294, Service, Self-host Supabase); ilk push
+  (4a88a83) 3 kompilyasiya xətası verdi — curly-quote string + lambda
+  receiver + init sırası — 92e96fe-də düzəldildi (tarix qorunur)
