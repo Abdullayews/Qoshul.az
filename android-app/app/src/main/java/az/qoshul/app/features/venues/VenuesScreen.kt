@@ -134,10 +134,12 @@ internal suspend fun fetchVenuesNearby(
         val root = c.postgrest.rpc(
             function = "venues_nearby",
             parameters = buildJsonObject {
-                lat?.let { put("p_lat", it) }
-                lng?.let { put("p_lng", it) }
-                if (!category.isNullOrBlank()) put("p_category", category)
-                put("p_limit", limit)
+                lat?.let { put("p_lat", kotlinx.serialization.json.JsonPrimitive(it)) }
+                lng?.let { put("p_lng", kotlinx.serialization.json.JsonPrimitive(it)) }
+                if (!category.isNullOrBlank()) {
+                    put("p_category", kotlinx.serialization.json.JsonPrimitive(category))
+                }
+                put("p_limit", kotlinx.serialization.json.JsonPrimitive(limit))
             },
         ).decodeAs<JsonElement>()
         val arr = (root as? JsonArray)

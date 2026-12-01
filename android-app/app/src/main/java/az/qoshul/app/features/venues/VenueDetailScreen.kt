@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.CircleShape
@@ -208,7 +209,7 @@ fun VenueDetailScreen(engine: AppEngine, nav: NavState, venueId: String,
                 androidx.compose.foundation.lazy.LazyRow(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    androidx.compose.foundation.lazy.itemsIndexed(
+                    itemsIndexed(
                         venue.photoUrls,
                         key = { i, _ -> i },
                     ) { i, item ->
@@ -473,8 +474,7 @@ fun ReserveSheet(engine: AppEngine, venue: Partner, onDismiss: () -> Unit) {
                         // daxil etməyib; istifadəçi başqa tarixə/axına baxır.
                         EmptyState(
                             icon = Icons.Filled.Schedule,
-                            text = "Bu məkan üçün saat slotları hələ daxil edilməyib.
-" +
+                            text = "Bu məkan üçün saat slotları hələ daxil edilməyib.\n" +
                                 "Partnyor təsdiqi gözlənilir — bir azdan yenidən yoxla.",
                         )
                     } else {
