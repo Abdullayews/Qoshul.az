@@ -37,8 +37,8 @@ android {
         // D-202..D-204 (Loop 15): v0.76.0 = 85 — RPC fel_isim rename (fn_→x, 0009;
         // profiles.role→app_role, group_members.role→group_role) + APK
         // optimallaşdırma (D-201: .so sıxışdırma + locale filter + rust LTO).
-        versionCode = 89
-        versionName = "0.80.0"
+        versionCode = 90
+        versionName = "0.81.0"
         // D-201 (APK ölçüsü): yalnız EN/AZ kitabxana lokalizasiyaları —
         // resources.arsc-dan onlarla artıq dil kəsilir (app stringləri
         // values/-da sabit Azərbaycan dilidir, toxunulmur).

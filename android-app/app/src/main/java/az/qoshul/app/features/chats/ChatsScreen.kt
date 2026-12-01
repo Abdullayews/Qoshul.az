@@ -280,19 +280,24 @@ private fun ChatList(
         // debounce 350ms — hər klaviatura vuruşu sorğu YOX
         kotlinx.coroutines.delay(350)
         searchBusy = true
-        // Loop 19: iki müstəqil RPC ardıcıl yox, PARALEL — yavaş şəbəkədə
-        // axtarış 2× RTT yerinə 1× RTT (users+groups eyni anda)
-        kotlinx.coroutines.coroutineScope {
-            val users = async {
-                runCatching { engine.searchUsers(q) }.getOrDefault(emptyList())
+        try {
+            // Loop 19: iki müstəqil RPC ardıcıl yox, PARALEL — yavaş şəbəkədə
+            // axtarış 2× RTT yerinə 1× RTT (users+groups eyni anda)
+            kotlinx.coroutines.coroutineScope {
+                val users = async {
+                    runCatching { engine.searchUsers(q) }.getOrDefault(emptyList())
+                }
+                val groups = async {
+                    runCatching { engine.searchGroups(q) }.getOrDefault(emptyList())
+                }
+                userResults = users.await()
+                groupResults = groups.await()
             }
-            val groups = async {
-                runCatching { engine.searchGroups(q) }.getOrDefault(emptyList())
-            }
-            userResults = users.await()
-            groupResults = groups.await()
+        } finally {
+            // Loop 20: sorğu ləğv olunsa belə (yeni yazış → LaunchedEffect
+            // yenidən başlayır) busy SÖNÜR — əvvəl ləğvdə ilişirdi
+            searchBusy = false
         }
-        searchBusy = false
     }
 
     // ═══ D-195: Qrup yaratma dialoqu ═══

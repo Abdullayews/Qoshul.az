@@ -47,12 +47,27 @@ object TypingIndicator {
      *  silinmirdi): hər 2 saniyəlik yazma yayını = +1 kanal; 30 dəq söhbət
      *  ≈ 900 yığılmış kanal — hər socket hadisəsində O(n) emal, yavaşlama
      *  + batareya. Artıq chatKey başına TƏK kanal yenidən istifadə olunur
-     *  (diskret söhbətlərin sayı ilə sərhədlənir). */
-    private val channels = java.util.concurrent.ConcurrentHashMap<String, io.github.jan.supabase.realtime.RealtimeChannel>()
+     *  (diskret söhbətlərin sayı ilə sərhədlənir).
+     *
+     *  Loop 20: abunəlik artıq canlı dinləyici ilə sərhədlənir — son
+     *  dinləyici çıxanda (söhbət bağlanır) kanal removeChannel ilə
+     *  qapatılır və keşdən silinir; uzun sessiyada açılmış N söhbət
+     *  N həmişə-abunə kanal buraxmır (batareya/trafik). */
+    private class TypingChannel(
+        val client: io.github.jan.supabase.SupabaseClient,
+        val channel: io.github.jan.supabase.realtime.RealtimeChannel,
+    )
+
+    private val channels = java.util.concurrent.ConcurrentHashMap<String, TypingChannel>()
+
+    /** Refcount: eyni chatKey üçün canlı dinləyici sayı. */
+    private val listeners = java.util.concurrent.ConcurrentHashMap<String, Int>()
 
     private fun channelFor(chatKey: String): io.github.jan.supabase.realtime.RealtimeChannel? {
         val c = SupabaseBackend.client ?: return null
-        return channels.getOrPut(chatKey) { c.realtime.channel("typing:chat:$chatKey") }
+        return channels.getOrPut(chatKey) {
+            TypingChannel(c, c.realtime.channel("typing:chat:$chatKey"))
+        }.channel
     }
 
     private const val SHOW_TTL_MS = 6000L
@@ -102,19 +117,38 @@ object TypingIndicator {
         }
     }
 
-    /** Qarşı tərəfdən typing hadisələrini dinlə (LaunchedEffect daxilində). */
+    /** Qarşı tərəfdən typing hadisələrini dinlə (LaunchedEffect daxilində).
+     *  Loop 20: refcount — son dinləyici çıxanda kanal QAPATILIR
+     *  (removeChannel + keş təmizliyi; NonCancellable: ləğv zamanı da). */
     private suspend fun listenTyping(chatKey: String) {
-        val ch = channelFor(chatKey) ?: return
-        runCatching { ch.subscribe(blockUntilSubscribed = true) }
-            .onFailure {
-                Safety.onCaught?.invoke("typing:subscribe", it)
-                return // kanal açılmadı — typing göstərilmir (səssiz false)
+        // əvvəlcə refcount — hər exit yolunda (xəta daxil) azalır
+        listeners.merge(chatKey, 1, Int::plus)
+        try {
+            val rec = channels[chatKey] ?: return
+            runCatching { rec.channel.subscribe(blockUntilSubscribed = true) }
+                .onFailure {
+                    Safety.onCaught?.invoke("typing:subscribe", it)
+                    return // kanal açılmadı — typing göstərilmir (səssiz false)
+                }
+            rec.channel.broadcastFlow<Map<String, String>>("typing").collect {
+                lastSeen[chatKey] = System.nanoTime() / 1_000_000
             }
-        // Loop 19: chat bağlananda (LaunchedEffect ləğvi) collect dayanır —
-        // kanal KEŞDƏ qalır (yenidən açılışda eyni obyekt yenidən istifadə
-        // olunur; abunəlik saxlanılır, yığılma YOXDUR)
-        ch.broadcastFlow<Map<String, String>>("typing").collect {
-            lastSeen[chatKey] = System.nanoTime() / 1_000_000
+        } finally {
+            val left = listeners.merge(chatKey, -1, Int::minus) ?: 0
+            if (left <= 0) {
+                listeners.remove(chatKey, 0)
+                val rec = channels.remove(chatKey)
+                lastSeen.remove(chatKey)
+                lastSent.remove(chatKey)
+                if (rec != null) {
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
+                        runCatching { rec.client.realtime.removeChannel(rec.channel) }
+                            .onFailure {
+                                Safety.onCaught?.invoke("typing:removeChannel", it)
+                            }
+                    }
+                }
+            }
         }
     }
 }

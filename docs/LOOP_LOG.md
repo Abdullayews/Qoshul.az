@@ -1296,3 +1296,39 @@ nəticələrinin müşahidəsi (render, artefakt, tam test dəsti lokalda).
 - **28 real render** `download/shots/` + köhnə baza `shots_old_nov25/`
   (piksel-diff sübutları hesabatda)
 - aapt2 artefakt yoxlaması: badging/permissions/dex/ABI/locale — hamısı düzgün
+
+---
+
+## Loop 20 — KOD YOXLAMASI, DÖRDÜNCÜ KEÇİD + APK NƏTİCƏLƏRİNİN İZLƏNMƏSİ (2026-12-01) — v0.81.0 (90)
+
+**Tapşırıq:** „yenə eynisini et, bu dəfə həm də izlə proqramın yəni apknın
+nəticələrini“ — dördüncü yoxlama keçidi + APK-nın REAL nəticələrinin
+izlənməsi (lokal tam dəst, renderlər, vizual yoxlama, aapt2 artefakt audit).
+
+### Dördüncü keçid — YENİ lövhələr
+
+1. **Loop 19 self-review**: TypingIndicator kanal keşinin özü yeni sızıntı
+   idi — abunəlik heç vaxta qayıtmırdı (uzun sessiyada N söhbət = N
+   həmişə-abunə websocket kanalı; batareya/trafik) → refcount + son
+   dinləyicidə `removeChannel` (NonCancellable finally) + keş/lastSeen/
+   lastSent təmizliyi.
+2. **Təhlükəsizlik**: manifest (allowBackup=false, yalnız launcher
+   exported, icazələr əsaslı, cleartext yox) ✓; APK-da sirr YOX (anon
+   açar = ictimai, by-design; service_role/Gemini YOX) ✓; canlı RLS —
+   bütün public cədvəllərdə aktiv ✓.
+3. **Compose düzgünlüyü**: 23/23 lazy `items(` key-li ✓; bütün `!!`
+   qorunmuş smart-cast workaround-dur ✓.
+4. **Xəta yolları**: HomeCache zədələnmiş fayl → null (runCatching) ✓;
+   axtarış stale-nəticə race-i yoxdur (LaunchedEffect ləğvi nəticəni
+   yazmır) — amma **searchBusy ləğvdə ilişirdi** → try/finally.
+
+### Düzəlişlər (2)
+
+1. TypingIndicator — refcount + removeChannel (yuxarıda).
+2. ChatsScreen — `searchBusy` try/finally (ləğvdə ilişirdi).
+
+### APK nəticələri (izləmə)
+
+- LOKAL tam dəst + debug APK build (Robolectric) — aşağıda metrikalar
+- 28+ ekran renderi `download/shots/` + VİZUAL yoxlama (gözlənilir)
+- aapt2 artefakt auditi — aşağıda
