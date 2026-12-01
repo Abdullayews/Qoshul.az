@@ -1457,3 +1457,123 @@ istifadə edir).
   düzəlişi ilə 3/3 job yaşıl
 - aapt2: versionCode 91 / 0.82.0, targetSdk 36 ✓; font audit lokal
   simulyasiya ilə təsdiqləndi (xarici simvol YOX)
+
+## Loop 22 — QEYDİYYAT + PROFİL ŞƏKLİ + AXTARIŞLI DROP-DOWN (2026-12-01) — v0.83.0 (92)
+
+**Tapşırıq (6 faza, sahib direktivi):** I. qeydiyyatda hüquqi şəffaflıq
+(consent + link + imtinas bəndi) · II. tək profil şəkli + məcburi pop-up
+redaktor · III. axtarışlı drop-down · IV. statusa bağlı dinamik sahələr ·
+V. universitet bazasının yenilənməsi (Qarabağ U. +, Qafqaz U. −) ·
+VI. şəxsiyyət testi qarşılanması (60 sual) + müsaitlik parametrləri.
+
+### 1. Faza I — qeydiyyatın sonu: MƏCBURİ consent
+
+- Checkbox mətni DƏQİQ tələb: „Məxfilik siyasəti və istifadə şərtlərini
+  **oxudum** və qəbul edirəm” — cümlə DAXİLİNDƏ „oxudum” sözü AKTİV
+  LİNK (altdüz xətt + primary rəng; annotation offset + tap gesturu —
+  versiya-müstəqil klassik həll).
+- Link (və „Daha ətraflı oxumaq üçün →”) scroll-olunan pop-up açır:
+  TermsContent — vahid hüquqi mənbə (D-209), Ayarlar ilə EYNİ.
+- Şərtlər mətninə MƏSULİYYƏT İMTİNASI bəndi sözbəsöz əlavə: „Platforma
+  daxilində təşkil olunan tədbirlərdə iştirakçılar arasında baş verə
+  biləcək hər hansı insidentə, fiziki və ya mənəvi zərərə, o cümlədən
+  münaqişələrə görə Qoşul.az platforması heç bir hüquqi və ya maddi
+  məsuliyyət daşımır.”
+- Consent işarətlənmədən „Qoshula başla” PASSİV (enabled = consent,
+  D-208 qorunur). Checkbox + cümlə PermissionStep-də — qeydiyyat axınının
+  SON addımında.
+
+### 2. Faza II — tək „Profil şəkli” + MƏCBURİ pop-up redaktor
+
+- Onboarding ProfileStep: 6-lıq şəkil SAYĞACI sahəsi TAM LƏĞV (D-203
+  axını ilə birgə) → tək „Profil şəkli” yükləmə qutusu (FormFieldX +
+  92dp dairəvi önizləmə + „Dəyiş”).
+- Şəkil seçilən AN ekranın MƏRKƏZİNDƏ məcburi pop-up redaktor açılır:
+  ProfilePhotoCropDialog (Dialog, dismissOnClickOutside=false) —
+  pinch-zoom (1×…6×) + pan + 90° fırlanma + iki-toxunuş böyütmə.
+- WYSIWYG kəsmə riyaziyyatı VAHİD MƏNBƏDƏ: CropMath.kt
+  (cropTransformed) — ImageEditorScreen və pop-up eyni transformu
+  paylaşır (əvvəl daxili funksiya idi).
+- „Yadda saxla” → kəs (900px, JPEG 85) → storage upload → set_avatar
+  → DB. Pop-up-da yadda saxlanana qədər „Davam et” TAM PASSİV
+  (enabled = !photoUploadEnabled || photoSaved; mətn „Profil şəkli
+  yüklə”). setProfileCreation(photos = yadda saxlanılıbsa 1).
+- Profil redaktəsi (D-112 səhifə): avatar seçimi də məcburi POP-UP-la;
+  „Şəkil əlavə et (maks 6)” qalereya sahəsi TAM LƏĞV (tək şəkil);
+  cover (D-187) ayrı saxlanılır — o, ləğv edilən çoxşəkilli sahə deyil.
+
+### 3. Faza III — AXTARIŞLI DROP-DOWN (SearchDropdown.kt, yeni)
+
+- SearchDropDown / MultiSearchDropDown / SearchPickSheet: sahəyə
+  toxun → menyu açılır → ƏN ÜSTDƏ axtarış çubuğu → yazdıqca siyahı
+  canlı filtrlənir (azSearchKey — İ→i düz kiçikləmə, D-181 dərsi).
+- Tətbiq sahələri: onboarding Şəhər (79) / Status / Universitet / Məktəb
+  / İş sahəsi; Profil redaktə: Şəhər, Status, Qrup ölçüsü, Büdcə,
+  Ana dil səviyyəsi, Dil seçimi (SearchPickSheet); Üstünlüklər:
+  müsaitlik (çoxseçim), qrup ölçüsü, büdcə.
+- Menyu SheetScaffold dili ilə MODAL SHEET kimi açılır (CityPicker /
+  CreateEvent pattern). ROBOLECTRIC DƏRSİ: AlertDialog + mətn sahəsi
+  JVM-də idle-a gətmir (AppNotIdle — biseksiya ilə sübut) → sheet +
+  yüngül BasicTextField (decorationBox app dili ilə) + scrollable
+  Column siyahı (sheet daxilində LazyColumn yalnız ~1 element
+  kompozisiya edirdi).
+- Qədim „aşağı açılan uzun və yorucu siyahı” formaları (PickChip
+  sütunları) ləğv; QRDropDown (D-184) Ui.kt-də qalır (digər
+  istifadəçilər + audit testi).
+
+### 4. Faza IV — statusa bağlı DİNAMİK sahələr (EducationWorkFields.kt)
+
+- statusEducationLabel/statusWorkLabel + StatusDependentFields —
+  vahid məntiq (onboarding + profil redaktəsi):
+  „Məktəbli” → YALNIZ „Məktəb adı” (Taxonomy.schools, axtarışlı);
+  „Tələbə” → YALNIZ „Universitet adı”; „İşləyirəm/İş axtarıram/
+  Frilanserəm” → „İş sahəsi”; „Sahibkaram” → „Fəaliyyət sahəsi”
+  (Taxonomy.workFields, axtarışlı); „Digər” → alt sahə YOX.
+- Məktəb/iş siyahıları: yalnız rəsmi mənbədən təsdiqlənən REAL adlar
+  (Bakı Təhsil İdarəsinin lisey/gimnaziya siyahıları + qəbul
+  elanları) — uydurma ad YOX.
+
+### 5. Faza V — universitet bazası (Taxonomy.kt)
+
+- 10 → 50 real müəssisə: ETN tabeliyində 21 (o cümlədən
+  **Qarabağ Universiteti** — nazirliyin rəsmi siyahısında var) +
+  digər qurumların tabeliyində 13 dövlət + 6 xüsusi təyinatlı
+  akademiya + özəl 8 (nazirliyin rəsmi siyahısı).
+- **Qafqaz Universiteti silindi** (1993–2017 bağlı; lisenziyası
+  ləğv edilib — bazasında BMEU yaranıb). Eynilə bağlı olanlar YOX:
+  Bakı Qızlar Universiteti (lisenziya 2026-07 ləğv), „Naxçıvan”
+  Universiteti (2024 bağlanıb), Təfəkkür, Bakı Asiya, Beynəlxalq.
+- Mənbələr (ikili təsdiq, 2026-12-01): edu.gov.az — „Tabeliyində olan
+  ali təhsil müəssisələri” + „Özəl ali təhsil müəssisələri”;
+  Wikipedia — „Azərbaycanın ali təhsil müəssisələrinin siyahısı”.
+  Server: university/work_field text/jsonb — whitelist YOX (0007),
+  yəni baza yalnız klient tərəfindədir, miqrasiya lazım deyil.
+
+### 6. Faza VI — şəxsiyyət testi + müsaitlik
+
+- Qarşılanma ekranı (PersonalityStep): „Şəxsiyyət testin 60 SUALDAN
+  ibarətdir — təxminən 5 dəqiqə” + 3 stat-kart (60 sual / 5 ölçü /
+  ~5 dəqiqə) + 5 ölçü siyahısı. Düymələr: „Testə başla” və „Sonraya
+  saxla / Keç” — ikisi ilə də proses davam edir.
+- Testin ÖZÜ artıq TAM 60 sualdır (əvvəl sürətli 12 idi; D-155-in
+  „12” variantı bu direktivlə əvəz olundu — intro 60 deyirsə, test
+  də 60-dır). Profildəki tam test (PersonalityQuizScreen) eyni 60.
+- Müsaitlik: GÜN × SAAT matrisi — 7 gün × 4 interval = 28 seçim
+  (əvvəl 5 kobud variant); qrup ölçüləri 4→6, büdcə limitləri 4→9 —
+  hamısı axtarışlı drop-down.
+
+### Metrikalar (lokal, CI ikili təsdiq üçün LOOP_LOG sonunda)
+
+- LOKAL tam dəst: **477 test: 464 keçən / 0 alınmayan / 13 ötürülmüş**
+  (Loop 21: 449 idi → +28; 13 skip = rust .so YOX — RustParityTest
+  CI-də host .so ilə TAM keçir)
+- DFA font-audit lokal simulyasiya: 77 main fayl / 122 kod nöqtəsi /
+  0 xarici (qoshul-fonts Rust auditinin birebir replikası)
+- **44 render** (35 əvvəlki + 9 yeni: 31-onb-profile-photo,
+  32-onb-about-ddl, 33-status-search-ddl, 34-about-student-university,
+  35-quiz-intro-60, 36-onb-consent, 37-terms-popup, 38-onb-preferences,
+  39-availability-search) — struktur-QA 44/44 dolu (non-white ≥ 0.55)
+
+### Loop 22 yekun metrikaları (REAL — release-dən sonra)
+
+- (push+CI+release: APK ölçüsü/sha256, CI nəticəsi — aşağıda tamamlanacaq)
