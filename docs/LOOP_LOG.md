@@ -1441,3 +1441,19 @@ istifadə edir).
   — struktur-QA 35/35 dolu
 - TokenAuditTest glass byudcəsi 7→9 (tinder düymələri = MatchScreen
   pariteti, sənədləşdirilib)
+
+### Loop 21 yekun metrikaları (REAL)
+
+- **Release v0.82.0 (91)**: APK **17,545,126 bayt (16.7 MB)** — v0.81.0 görə
+  **+940 bayt (+0.01%)**. SHA-256:
+  6e9e0be1c95fce86cc1ff6f64c38bf0c366ee9a8d55a97a01ec8894ffc0ae52f
+- **LOKAL tam dəst = CI İKİ TƏRƏFLİ**: 449 test / 436 keçən / 0 alınmayan /
+  13 ötürülmüş — hər ikisində EYNİ rəqəmlər (+8 yeni test: PeopleTinderTest
+  hostile-parse ×6 + render ×2)
+- **35 render** (33 təzə + 29-people-tinder + 30-partners-nearby) — struktur-QA
+  35/35 dolu və detallı
+- **CI**: ilk cəhd font-audit xətası (PartnersScreen şərhində düz dırnaq
+  DFA string-span balansını pozmuşdu — 87fc503 konvensiyası) → 2093ef2
+  düzəlişi ilə 3/3 job yaşıl
+- aapt2: versionCode 91 / 0.82.0, targetSdk 36 ✓; font audit lokal
+  simulyasiya ilə təsdiqləndi (xarici simvol YOX)
