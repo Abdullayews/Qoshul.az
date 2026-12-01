@@ -20,7 +20,6 @@ package az.qoshul.app.features.media
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.graphics.Matrix
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -125,30 +124,18 @@ fun ImageEditorScreen(
     val frameH = frameW * kind.ratio
 
     // ── Kəsilmə ixracı: UI transformu ilə EYNİ riyaziyyat (WYSIWYG) ──
-    fun cropBitmap(b: Bitmap): Bitmap {
-        val fw = frameW.value            // dp == frame vahidi (nisbət önəmlidir)
-        val fh = frameH.value
-        val f = minOf(fw / b.width, fh / b.height).coerceAtLeast(0.001f)
-        val s = f * zoom
-        val cx = fw / 2f + pan.x
-        val cy = fh / 2f + pan.y
-        val m = Matrix().apply {
-            setRotate(rot, b.width / 2f, b.height / 2f)
-            postScale(s, s)
-            postTranslate(cx - s * b.width / 2f, cy - s * b.height / 2f)
-        }
-        val k = kind.targetW / fw
-        m.postScale(k, k)
-        val outW = kind.targetW
-        val outH = (fh * k).toInt().coerceAtLeast(1)
-        val out = Bitmap.createBitmap(outW, outH, Bitmap.Config.ARGB_8888)
-        val canvas = android.graphics.Canvas(out)
-        canvas.drawColor(android.graphics.Color.WHITE) // şəffaf PNG qalıqları üçün zemin
-        canvas.drawBitmap(b, m, android.graphics.Paint().apply {
-            isAntiAlias = true; isFilterBitmap = true
-        })
-        return out
-    }
+    // Loop 22: riyaziyyat CropMath.kt-ə çıxarıldı (pop-up redaktor ilə
+    // paylaşılır) — bura yalnız parametrləri ötürür.
+    fun cropBitmap(b: Bitmap): Bitmap =
+        cropTransformed(
+            b = b,
+            frameWdp = frameW.value,
+            ratio = kind.ratio,
+            targetW = kind.targetW,
+            zoom = zoom,
+            pan = pan,
+            rot = rot,
+        )
 
     fun resetEdit() {
         zoom = 1f; pan = Offset.Zero; rot = 0f; preview = null

@@ -344,11 +344,124 @@ object Taxonomy {
         "school", "student", "working", "job_seeking", "entrepreneur", "freelancer", "other"
     )
 
+    /**
+     * Universitet bazası — Loop 22 (Faza V, sahib direktivi):
+     * „Azərbaycan ərazisində fəaliyyət göstərən bütün ali təhsil
+     * müəssisələrini əhatə edən universitet bazası yenilənməlidir“.
+     *
+     * Mənbələr (2026-12-01, ikili təsdiq):
+     *  - Elm və Təhsil Nazirliyi — „Tabeliyində olan ali təhsil
+     *    müəssisələri“ (21) + „Özəl ali təhsil müəssisələri“ (8):
+     *    edu.gov.az/higher-education/tehsil-nazirliyinin-tabeliyinde-olan-…,
+     *    edu.gov.az/ali-tehsil-muessiseleri/ozel-ali-tehsil-muessiseleri
+     *  - Wikipedia — „Azərbaycanın ali təhsil müəssisələrinin siyahısı“
+     *    (digər dövlət orqanlarının tabeliyindəki dövlət HEI-lər +
+     *    xüsusi təyinatlı akademiyalar üçün çarpaz yoxlama).
+     *
+     * XÜSUSİ ƏLAVƏ: „Qarabağ Universiteti“ (nazirliyin rəsmi siyahısında
+     * var) mütləq daxildir. XÜSUSİ ÇIXARILIŞ: fəaliyyətini dayandırmış
+     * „Qafqaz Universiteti“ (1993–2017, lisenziyası ləğv edilib; bazasında
+     * Bakı Mühəndislik Universiteti yaradılıb) siyahıdan birdəfəlik
+     * silinib. Eynilə bağlı olanlar: „Bakı Qızlar Universiteti“
+     * (lisenziyası 2026-07-da ləğv edilib), „Naxçıvan“ Universiteti
+     * (2024-da bağlanıb), „Təfəkkür“/„Bakı Asiya“ və s. — YOXDUR.
+     */
     val universities = listOf(
-        "Bakı Dövlət Universiteti", "ADA Universiteti",
-        "Azərbaycan Dövlət İqtisad Universiteti (UNEC)", "Azərbaycan Texniki Universiteti",
-        "Xəzər Universiteti", "Qafqaz Universiteti", "Bakı Mühəndislik Universiteti",
-        "Azərbaycan Dillər Universiteti", "Azərbaycan Tibb Universiteti", "Digər",
+        // ── Dövlət: Elm və Təhsil Nazirliyinin tabeliyində (21) ──
+        "Azərbaycan Dillər Universiteti",
+        "Azərbaycan Dövlət İqtisad Universiteti (UNEC)",
+        "Azərbaycan Dövlət Mədəniyyət və İncəsənət Universiteti",
+        "Azərbaycan Dövlət Neft və Sənaye Universiteti",
+        "Azərbaycan Dövlət Pedaqoji Universiteti",
+        "Azərbaycan Dövlət Rəssamlıq Akademiyası",
+        "Azərbaycan Memarlıq və İnşaat Universiteti",
+        "Azərbaycan Milli Konservatoriyası",
+        "Azərbaycan Texniki Universiteti",
+        "Azərbaycan Texnologiya Universiteti",
+        "Bakı Dövlət Universiteti",
+        "Bakı Mühəndislik Universiteti",
+        "Bakı Slavyan Universiteti",
+        "Gəncə Dövlət Universiteti",
+        "Lənkəran Dövlət Universiteti",
+        "Mingəçevir Dövlət Universiteti",
+        "Naxçıvan Dövlət Universiteti",
+        // XÜSUSİ ƏLAVƏ (Faza V): Qarabağ Universiteti — rəsmi siyahıdadır
+        "Qarabağ Universiteti",
+        "Sumqayıt Dövlət Universiteti",
+        "Türkiyə-Azərbaycan Universiteti",
+        "Üzeyir Hacıbəyli adına Bakı Musiqi Akademiyası",
+        // ── Dövlət: digər qurumların tabeliyində (13) ──
+        "ADA Universiteti",
+        "Azərbaycan Dövlət Aqrar Universiteti",
+        "Azərbaycan Dövlət Bədən Tərbiyəsi və İdman Akademiyası",
+        "Azərbaycan Dövlət Dəniz Akademiyası",
+        "Azərbaycan İlahiyyat İnstitutu",
+        "Azərbaycan Respublikasının Prezidenti yanında Dövlət İdarəçilik Akademiyası",
+        "Azərbaycan Tibb Universiteti",
+        "Azərbaycan Turizm və Menecment Universiteti",
+        "Azərbaycan-Fransız Universiteti (UFAZ)",
+        "Bakı Ali Neft Məktəbi",
+        "Bakı Xoreoqrafiya Akademiyası",
+        "İ.M.Seçenov adına Birinci Moskva Dövlət Tibb Universitetinin Bakı filialı",
+        "M.V.Lomonosov adına Moskva Dövlət Universitetinin Bakı filialı",
+        "Milli Aviasiya Akademiyası",
+        // ── Xüsusi təyinatlı dövlət akademiyaları (6) ──
+        "Daxili İşlər Nazirliyinin Polis Akademiyası",
+        "Dövlət Gömrük Komitəsinin Akademiyası",
+        "Dövlət Təhlükəsizliyi Xidmətinin Heydər Əliyev adına Akademiyası",
+        "Ədliyyə Akademiyası",
+        "Fövqəladə Hallar Nazirliyinin Akademiyası",
+        "Milli Müdafiə Universiteti",
+        // ── Özəl (nazirliyin rəsmi siyahısı, 8) ──
+        "Azərbaycan Əmək və Sosial Münasibətlər Akademiyası",
+        "Azərbaycan Kooperasiya Universiteti",
+        "Azərbaycan Universiteti",
+        "Bakı Avrasiya Universiteti",
+        "Bakı Biznes Universiteti",
+        "Odlar Yurdu Universiteti",
+        "Qərbi Kaspi Universiteti",
+        "Xəzər Universiteti",
+        // Siyahıda olmayan məktəb/kollec üçün çıxış yolu
+        "Digər",
+    )
+
+    /**
+     * Məktəb adları (Loop 22, Faza IV): „Məktəbli“ statusu seçildikdə
+     * növbəti sahə YALNIZ bu siyahını (axtarışlı drop-down) göstərir.
+     * Yalnız rəsmi mənbədən təsdiqlənən real məktəblər (Bakı şəhəri
+     * üzrə Təhsil İdarəsinin lisey/gimnaziya siyahıları + qəbul
+     * elanlarında adı çəkilən məktəblər) — uydurma ad YOX.
+     */
+    val schools = listOf(
+        "Fizika, riyaziyyat və informatika təmayüllü Respublika liseyi (Bakı)",
+        "S.C.Pişəvəri adına humanitar fənlər gimnaziyası (Bakı)",
+        "A.S.Makarenko adına humanitar fənlər təmayüllü gimnaziya (Bakı)",
+        "Səttar Bəhlulzadə adına xarici dillər təmayüllü gimnaziya (Bakı)",
+        "2 nömrəli texniki-humanitar lisey (Bakı)",
+        "16 nömrəli texniki-humanitar lisey (Bakı)",
+        "147 nömrəli texniki-humanitar lisey (Bakı)",
+        "20 saylı məktəb-lisey (Bakı)",
+        "53 saylı tam orta məktəb (Bakı)",
+        "245 saylı tam orta məktəb (Bakı)",
+        "Heydər Əliyev adına lisey (Bakı)",
+        "Beynəlxalq məktəb (Bakı)",
+        "Texniki, humanitar və təbiət təmayüllü lisey (Şamaxı)",
+        "Fizika-riyaziyyat və humanitar təmayüllü lisey (Şirvan)",
+        "Digər",
+    )
+
+    /**
+     * İş sahələri (Loop 22, Faza III/IV): „İşləyirəm“, „İş axtarıram“,
+     * „Sahibkaram“, „Frilanserəm“ statusları üçün axtarışlı drop-down.
+     */
+    val workFields = listOf(
+        "IT və Proqramlaşdırma", "Maliyyə və Uçot", "Marketinq və PR", "Satış",
+        "İnsan Resursları", "Təhsil", "Səhiyyə", "Hüquq",
+        "Memarlıq və İnşaat", "Mühəndislik", "Logistika və Nəqliyyat",
+        "İstehsalat", "Pərakəndə Satış (Retail)", "Turizm və Qonaqpərvərlik",
+        "Media və Dizayn", "Kənd Təsərrüfatı", "Dövlət Qulluğu",
+        "Elmi Tədqiqat", "İdman və Fitness", "Gözəllik və Kosmetologiya",
+        "Avtomobil Xidməti", "Mədəniyyət və İncəsənət", "Digər",
     )
     val languageOptions = listOf(
         "Azərbaycan dili", "İngilis dili", "Rus dili", "Türk dili", "Alman dili",
@@ -361,14 +474,36 @@ object Taxonomy {
         "Hobbi qrupu", "Birlikdə öyrənmək", "Səyahət yoldaşı", "Könüllülük",
         "Şəhəri kəşf etmək", "Startap komandası",
     )
-    val availabilityOptions = listOf(
-        "Həftəiçi səhər", "Həftəiçi gündüz", "Həftəiçi axşam", "Şənbə", "Bazar",
+    /**
+     * Müsaitlik — Loop 22 (Faza VI): „Nə vaxt, necə?“ bloku GÜN + SAAT
+     * matrisinə genişləndirilir (7 gün × 4 saat intervalı = 28 seçim,
+     * əvvəl 5 kobud variant idi) və axtarışlı drop-down ilə seçilir.
+     * Köhnə yadda saxlanmış dəyərlər („Həftəiçi axşam“ və s.) DB-də
+     * qalır — yalnız yeni seçimlər bu formatda yazılır.
+     */
+    val availabilityDays = listOf(
+        "Bazar ertəsi", "Çərşənbə axşamı", "Çərşənbə", "Cümə axşamı",
+        "Cümə", "Şənbə", "Bazar",
     )
+    val availabilitySlots = listOf(
+        "səhər (08:00–12:00)", "gündüz (12:00–17:00)",
+        "axşam (17:00–22:00)", "gecə (22:00-dən sonra)",
+    )
+    val availabilityOptions: List<String> = buildList {
+        for (d in availabilityDays) for (s in availabilitySlots) add("$d — $s")
+    }
+
+    /** Qrup ölçüləri — Loop 22: daha geniş seçim (Faza VI). */
     val groupSizes = listOf(
-        "Təkbətək", "Kiçik qrup (3–6)", "Orta qrup (7–15)", "Böyük qrup (15+)"
+        "Təkbətək", "2–3 nəfər", "Kiçik qrup (3–6)", "Orta qrup (7–15)",
+        "Böyük qrup (15+)", "Nə qədər çox, o qədər yaxşı (30+)",
     )
+
+    /** Büdcə limitləri — Loop 22: daha geniş seçim (Faza VI). */
     val budgets = listOf(
-        "Yalnız pulsuz", "10 AZN-ə qədər", "30 AZN-ə qədər", "Fərq etmir"
+        "Yalnız pulsuz", "5 AZN-ə qədər", "10 AZN-ə qədər", "20 AZN-ə qədər",
+        "30 AZN-ə qədər", "50 AZN-ə qədər", "100 AZN-ə qədər",
+        "150 AZN-ə qədər", "Fərq etmir",
     )
 
     val traitLabels: Map<String, String> = mapOf(

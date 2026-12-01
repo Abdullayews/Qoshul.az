@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -13,6 +14,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import az.qoshul.app.core.engine.AppEngine
 import az.qoshul.app.core.theme.QoshulTheme
 import az.qoshul.app.core.ui.MapFocusState
@@ -447,8 +449,10 @@ class ScreenshotTest {
         settle()
         shot("16-quiz-question")
 
-        // 10 sualı "Razıyam" ilə keç → nəticə görünüşü
-        repeat(10) { compose.onNodeWithText("Razıyam").performClick() }
+        // Loop 22: tam test 60 sualdır — HƏMİSİNİ „Razıyam” ilə keç → nəticə
+        repeat(engine.dataSource.personalityQuestions.size) {
+            compose.onNodeWithText("Razıyam").performClick()
+        }
         settle()
         shot("17-quiz-result")
     }
@@ -495,5 +499,77 @@ class ScreenshotTest {
         compose.onNodeWithText("Rəşad Əliyev").performClick()
         settle()
         shot("20-chat-friend")
+    }
+
+    // ═══════════════ 11. Loop 22 — qeydiyyat fazaları (axtarışlı DDL,
+    // tək şəkil qutusu, məcburi consent, 60 sual qarşılanması) ═══════════════
+
+    @Test
+    fun `loop22 onboarding profili — tək şəkil qutusu + passiv davam`() {
+        val engine = newEngine()
+        compose.setContent {
+            QoshulTheme { az.qoshul.app.features.onboarding.ProfileStep(engine, onNext = {}) }
+        }
+        settle()
+        shot("31-onb-profile-photo")
+    }
+
+    @Test
+    fun `loop22 about — axtarışlı drop-down + statusa bağlı universitet sahəsi`() {
+        val engine = newEngine()
+        compose.setContent {
+            QoshulTheme { az.qoshul.app.features.onboarding.AboutStep(engine, onNext = {}) }
+        }
+        settle()
+        shot("32-onb-about-ddl")
+        // statusu axtarışla seç: „Tələbə” → statusa bağlı „Universitet adı” açılır
+        compose.onNodeWithText("Status seç").performClick()
+        settle()
+        shot("33-status-search-ddl")
+        compose.onNode(hasSetTextAction()).performTextInput("tələbə")
+        settle()
+        compose.onNodeWithText("Tələbə").performClick()
+        settle()
+        shot("34-about-student-university")
+    }
+
+    @Test
+    fun `loop22 şəxsiyyət testi qarşılanması — 60 sual vurğusu`() {
+        val engine = newEngine()
+        compose.setContent {
+            QoshulTheme { az.qoshul.app.features.onboarding.PersonalityStep(engine, onNext = {}) }
+        }
+        settle()
+        shot("35-quiz-intro-60")
+    }
+
+    @Test
+    fun `loop22 icazələr — məcburi consent + şərtlər pop-up`() {
+        val engine = newEngine()
+        compose.setContent {
+            QoshulTheme { az.qoshul.app.features.onboarding.PermissionsStep(engine) }
+        }
+        settle()
+        shot("36-onb-consent")
+        // „Daha ətraflı oxumaq üçün” → scroll-olunan tam mətn pop-up
+        compose.onNodeWithText("Daha ətraflı oxumaq üçün →").performClick()
+        settle()
+        shot("37-terms-popup")
+    }
+
+    @Test
+    fun `loop22 üstünlüklər — müsaitlik gün×saat axtarışlı DDL`() {
+        val engine = newEngine()
+        compose.setContent {
+            QoshulTheme { az.qoshul.app.features.onboarding.PreferencesStep(engine, onNext = {}) }
+        }
+        settle()
+        shot("38-onb-preferences")
+        // müsaitlik menyusu: axtarış çubuğu + gün×saat matrisi
+        compose.onNodeWithText("Seçilməyib").performClick()
+        settle()
+        compose.onNode(hasSetTextAction()).performTextInput("şənbə")
+        settle()
+        shot("39-availability-search")
     }
 }

@@ -80,6 +80,21 @@ fun TermsContent(modifier: Modifier = Modifier) {
                 "komandası 24 saat ərzində baxır.",
             style = T.bodyXs.copy(lineHeight = 16.sp),
         )
+        Spacer(Modifier.height(12.dp))
+        // Loop 22 (Faza I, sahib direktivi): MƏSULİYYƏT İMTİNASI BƏNDİ —
+        // sözbəsöz tələb olunan mətn, şərtlər pop-up-ında mütləq var.
+        Text("Məsuliyyət imtinası", style = T.bodyBold)
+        Spacer(Modifier.height(6.dp))
+        Text(
+            "Platforma daxilində təşkil olunan tədbirlərdə iştirakçılar " +
+                "arasında baş verə biləcək hər hansı insidentə, fiziki və " +
+                "ya mənəvi zərərə, o cümlədən münaqişələrə görə Qoşul.az " +
+                "platforması heç bir hüquqi və ya maddi məsuliyyət daşımır. " +
+                "Tədbirlər iştirakçıların öz təşəbbüsü ilə qurulur; " +
+                "görüşlərdə təhlükəsizlik qaydalarına əməl edin, şübhəli " +
+                "halda təşkilatçı və moderasiya komandasına müraciət edin.",
+            style = T.bodyXs.copy(lineHeight = 16.sp),
+        )
     }
 }
 

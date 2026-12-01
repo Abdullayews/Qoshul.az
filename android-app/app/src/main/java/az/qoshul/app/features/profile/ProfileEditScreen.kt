@@ -53,7 +53,9 @@ import az.qoshul.app.core.theme.T
 import az.qoshul.app.core.ui.NavState
 import az.qoshul.app.core.ui.Route
 import az.qoshul.app.core.ui.PushScreenScaffold
-import az.qoshul.app.core.ui.QRDropDown
+import az.qoshul.app.core.ui.SearchDropDown
+import az.qoshul.app.core.ui.StatusDependentFields
+import az.qoshul.app.core.ui.SearchPickSheet
 import az.qoshul.app.core.ui.imagePaint
 import az.qoshul.app.features.auth.QoshulTextField
 
@@ -101,6 +103,12 @@ fun ProfileEditScreen(engine: AppEngine, nav: NavState) {
     var groupSize by rememberSaveable { mutableStateOf(st.groupSize) }
     var budget by rememberSaveable { mutableStateOf(st.budget) }
     var level by rememberSaveable { mutableStateOf(st.languages.firstOrNull { it.endsWith("(Ana dili)") }?.let { l -> l.removeSuffix(" (Ana dili)") } ?: "") }
+    // Loop 22 (Faza III/IV): şəhər + təhsil/iş sahələri — axtarışlı
+    // drop-down + statusa bağlı dinamik sahələr (D-207: bu məlumatlar
+    // yalnız Profili redaktə et bölməsində qalır)
+    var city by rememberSaveable { mutableStateOf(st.city) }
+    var university by rememberSaveable { mutableStateOf(st.university) }
+    var workField by rememberSaveable { mutableStateOf(st.workField) }
 
     // „Öz aralığım“ büdcə sahələri (yalnız custom rejim aktiv olanda görsənir)
     var budgetCustom by rememberSaveable { mutableStateOf(false) }
@@ -124,27 +132,25 @@ fun ProfileEditScreen(engine: AppEngine, nav: NavState) {
     var photoError by remember { mutableStateOf<String?>(null) }
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val uiScope = rememberCoroutineScope()
+    // Loop 22 (Faza II): profil şəkli seçildiyi an MƏCBURİ MƏRKƏZİ POP-UP
+    // redaktor açılır (zoom/sürüşdür/kəs → yadda saxla → set_avatar).
+    // Əvvəlki tam-ekran ImageEditor push-u avatar üçün ləğv; „Şəkil əlavə
+    // et (maks 6)” qalereya sahəsi isə Faza II ilə TAM LƏĞV EDİLDİ
+    // (tək „Profil şəkli” qutusu qaldı).
+    var avatarEditUri by remember { mutableStateOf<String?>(null) }
     val photoPicker = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia(),
     ) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        // D-203 (Loop 15): SEÇ → EDİTOR (kəs/zoom/rotate) → TƏSDİQ →
-        // KAYD ET (set_avatar RPC → DB). Birbaşa yükləmə YOX.
-        nav.push(Route.ImageEditor("AVATAR", uri.toString()))
+        if (uri != null) avatarEditUri = uri.toString()
     }
 
-    // D-203: cover + qalereya seçiciləri — hər ikisi EDITOR-a ötürür
+    // D-203: cover seçicisi — EDITOR-a ötürür (cover ayrı xüsusiyyətdir:
+    // profil başlığının uzun şəkli — Faza II-nin „profil şəkli” deyil)
     val coverPicker = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia(),
     ) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         nav.push(Route.ImageEditor("COVER", uri.toString()))
-    }
-    val galleryPicker = androidx.activity.compose.rememberLauncherForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia(),
-    ) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        nav.push(Route.ImageEditor("PROFILE_PHOTO", uri.toString()))
     }
 
     PushScreenScaffold(
@@ -209,8 +215,22 @@ fun ProfileEditScreen(engine: AppEngine, nav: NavState) {
                     )
                 }
             }
+            // Loop 22 (Faza II): şəkil seçilib təsdiq edilən AN məcburi
+            // pop-up redaktor (zoom/sürüşdür/kəs → yadda saxla → set_avatar).
+            avatarEditUri?.let { uri ->
+                az.qoshul.app.features.media.ProfilePhotoCropDialog(
+                    uri = uri,
+                    engine = engine,
+                    onSaved = { url ->
+                        avatar = url
+                        avatarEditUri = null
+                    },
+                    onDismiss = { avatarEditUri = null },
+                )
+            }
             Spacer(Modifier.height(10.dp))
-            // D-203: COVER seçimi — şəkil editoru ilə (set_cover → DB)
+            // — D-203 cover: profil başlığının uzun şəkli (ayrı xüsusiyyət —
+            // Faza II-nin ləğv etdiyi çoxşəkilli qalereya sahəsi DEYİL) —
             androidx.compose.material3.OutlinedButton(
                 onClick = {
                     coverPicker.launch(
@@ -223,21 +243,6 @@ fun ProfileEditScreen(engine: AppEngine, nav: NavState) {
                 Icon(Icons.Filled.AddPhotoAlternate, null, modifier = Modifier.size(17.dp))
                 Spacer(Modifier.width(7.dp))
                 Text("Cover şəkli yüklə")
-            }
-            Spacer(Modifier.height(10.dp))
-            // D-203: profil şəkil QALEREYASI (add_profile_photo → DB, 6-dək)
-            androidx.compose.material3.OutlinedButton(
-                onClick = {
-                    galleryPicker.launch(
-                        androidx.activity.result.PickVisualMediaRequest(
-                            androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly,
-                        ))
-                },
-                enabled = !photoUploading,
-            ) {
-                Icon(Icons.Filled.AddPhotoAlternate, null, modifier = Modifier.size(17.dp))
-                Spacer(Modifier.width(7.dp))
-                Text("Şəkil əlavə et (maks 6)")
             }
             Spacer(Modifier.height(18.dp))
             // — profil şəkli: alternativ brend avatarları (yükləmə üstündə) —
@@ -382,29 +387,49 @@ fun ProfileEditScreen(engine: AppEngine, nav: NavState) {
 
             // ═══ D-184 (6.4): PROFİL TƏFƏRRÜATLARI ═══
 
+            // — Loop 22 (Faza III): ŞƏHƏR — axtarışlı drop-down (79 şəhər
+            // uzun siyahı deyil — axtarış çubuğu ilə seçilir) —
+            Spacer(Modifier.height(22.dp))
+            SearchDropDown(
+                label = "Şəhər",
+                options = Taxonomy.cities.map { it.name },
+                selected = city,
+                allowEmpty = true,
+                emptyLabel = "Seçilməyib",
+            ) { city = it }
+
             // — STATUS (D-207: Ayarlar-dan buraya KÖÇÜRÜLDÜ — sahib direktivi:
             // „bu məlumatlar yalnız və yalnız Profili redaktə et bölməsində
-            // qalmalıdır“) — kod → etiket xəritəsi (Taxonomy.statusLabels) —
-            Spacer(Modifier.height(22.dp))
-            run {
-                val statusPairs = Taxonomy.statuses.map { code ->
-                    code to (Taxonomy.statusLabels[code] ?: code)
-                }
-                val currentLabel = statusPairs.firstOrNull { it.first == st.status }?.second ?: ""
-                QRDropDown(
-                    label = "Status",
-                    options = statusPairs.map { it.second },
-                    selected = currentLabel,
-                    emptyLabel = "Seçilməyib",
-                ) { picked ->
-                    val code = statusPairs.firstOrNull { it.second == picked }?.first ?: ""
-                    engine.setStatus(code)
-                }
+            // qalmalıdır“) — Loop 22 (Faza III): axtarışlı drop-down —
+            Spacer(Modifier.height(14.dp))
+            SearchDropDown(
+                label = "Status",
+                options = Taxonomy.statuses.map { Taxonomy.statusLabel(it) },
+                selected = Taxonomy.statusLabel(st.status),
+                allowEmpty = true,
+                emptyLabel = "Seçilməyib",
+            ) { picked ->
+                val code = Taxonomy.statuses.firstOrNull {
+                    Taxonomy.statusLabel(it) == picked
+                } ?: ""
+                engine.setStatus(code)
             }
+
+            // — Loop 22 (Faza IV): STATUSA BAĞLI dinamik sahələr —
+            // „Məktəbli” → Məktəb adı, „Tələbə” → Universitet adı,
+            // iş statusları → İş sahəsi (axtarışlı drop-down) —
+            Spacer(Modifier.height(14.dp))
+            StatusDependentFields(
+                status = st.status,
+                education = university,
+                work = workField,
+                onEducation = { university = it },
+                onWork = { workField = it },
+            )
 
             // — QRUP ÖLÇÜSÜ („Heç nə“ = DB NULL) —
             Spacer(Modifier.height(22.dp))
-            QRDropDown(
+            SearchDropDown(
                 label = "Qrup ölçüsü",
                 options = Taxonomy.groupSizes,
                 selected = groupSize,
@@ -415,10 +440,12 @@ fun ProfileEditScreen(engine: AppEngine, nav: NavState) {
             // — BÜDCƏ („Fərq etmir“ + „Öz aralığım“) —
             Spacer(Modifier.height(16.dp))
             if (!budgetCustom) {
-                QRDropDown(
+                SearchDropDown(
                     label = "Büdcə",
                     options = Taxonomy.budgets,
                     selected = budget,
+                    allowEmpty = true,
+                    emptyLabel = "Seçilməyib",
                 ) { pick ->
                     if (pick == "Öz aralığım") {
                         // custom rejimə keç — hazırki dəyərdən min/max törət
@@ -470,10 +497,12 @@ fun ProfileEditScreen(engine: AppEngine, nav: NavState) {
 
             // — SƏVİYYƏ (ana dil səviyyəsi) —
             Spacer(Modifier.height(16.dp))
-            QRDropDown(
+            SearchDropDown(
                 label = "Ana dil səviyyəsi",
                 options = Taxonomy.languageLevels,
                 selected = level,
+                allowEmpty = true,
+                emptyLabel = "Seçilməyib",
             ) { level = it }
 
             // — DİLLƏR: bilənlər + öyrəndiklərim —
@@ -538,6 +567,11 @@ fun ProfileEditScreen(engine: AppEngine, nav: NavState) {
                     engine.setAvatar(avatar)
                     // D-187: cover seçimi serverə yazılır (set_cover)
                     engine.setCover(cover)
+                    // Loop 22 (Faza III/IV): şəhər + statusa bağlı təhsil/iş
+                    // sahələri də profildən idarə olunur (axtarışlı DDL)
+                    engine.setCity(city)
+                    engine.setUniversity(university)
+                    engine.setWorkField(workField)
                     // D-184: qrup ölçüsü — „Heç nə“ → DB NULL (boş string
                     // p_group_size=null kimi ötürülür — server coalesce
                     // saxlayır, amma bizim RPC yeni parametrlə NULL
@@ -591,74 +625,48 @@ fun ProfileEditScreen(engine: AppEngine, nav: NavState) {
     }
 
     // ═══ Dil əlavə et dialoqları (iki mərhələ: dil → səviyyə) ═══
+    // Loop 22 (Faza III): dil seçimi də AXTARIŞLI drop-down dialoqudur
+    // (14 dil — axtarış çubuğu ilə filtrlənir).
     if (addLangOpen) {
-        LangPickDialog(
+        SearchPickSheet(
             title = "Dil seç",
             options = Taxonomy.languageOptions.filter { l ->
                 // artıq əlavə olunmuş dili gizlət
                 langsKnown.none { it.startsWith(l) }
             },
-        ) { lang ->
-            addLangOpen = false
-            if (lang != null) {
-                pendingLang = lang
-                addLangLevelOpen = true
-            }
-        }
+            selected = "",
+            searchHint = "Dil axtar…",
+            onPick = { lang ->
+                addLangOpen = false
+                pendingLang = lang.ifBlank { null }
+                if (pendingLang != null) addLangLevelOpen = true
+            },
+            onDismiss = { addLangOpen = false },
+        )
     }
     if (addLangLevelOpen && pendingLang != null) {
-        LangPickDialog(
-            title = "Səviyyə — ${pendingLang}",
+        SearchPickSheet(
+            title = "Səviyyə — $pendingLang",
             options = Taxonomy.languageLevels,
-        ) { lvl ->
-            addLangLevelOpen = false
-            if (lvl != null && pendingLang != null) {
-                langsKnown = langsKnown + "${pendingLang} ($lvl)"
-                pendingLang = null
-            }
-        }
+            selected = "",
+            searchHint = "Səviyyə axtar…",
+            onPick = { lvl ->
+                addLangLevelOpen = false
+                val lang = pendingLang
+                if (lvl.isNotBlank() && lang != null) {
+                    langsKnown = langsKnown + "$lang ($lvl)"
+                    pendingLang = null
+                }
+            },
+            onDismiss = { addLangLevelOpen = false },
+        )
     }
 }
 
-/**
- * D-184: dil/səviyyə seçim dialoqu — SettingsScreen OptionDialog
- * üslubunda (sıra-sıra seçim; boş seçim = ləğv). Yenidən istifadə
- * olunmur (yalnız bu ekranda), ona görə privatdır.
- */
 // Loop 17 (kod yoxlaması): username Regex-ləri fayl səviyyəsində bir dəfə
 // yığılır — əvvəl hər klaviatura vuruşunda yenidən compile olunurdu.
 private val usernameSanitizeRegex = Regex("[^a-z0-9.]")
 private val usernameValidRegex = Regex("^[a-z0-9]([a-z0-9.]{0,28}[a-z0-9])?$")
-
-@Composable
-private fun LangPickDialog(
-    title: String,
-    options: List<String>,
-    onPick: (String?) -> Unit,
-) {
-    androidx.compose.material3.AlertDialog(
-        onDismissRequest = { onPick(null) },
-        title = { Text(title) },
-        text = {
-            Column {
-                options.forEach { opt ->
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .androidxLangRow { onPick(opt) }
-                            .padding(vertical = 12.dp, horizontal = 4.dp),
-                    ) { Text(opt, style = T.bodySm) }
-                }
-            }
-        },
-        confirmButton = {},
-        dismissButton = {},
-    )
-}
-
-private fun Modifier.androidxLangRow(onClick: () -> Unit): Modifier =
-    this.then(Modifier.clickable(onClick = onClick))
 
 /** Seçilə bilən avatar kartı fonu: seçili secondary + primary kontur. */
 private fun Modifier.androidxAvatarPick(

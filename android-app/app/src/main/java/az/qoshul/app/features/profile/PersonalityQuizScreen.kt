@@ -142,7 +142,12 @@ private fun Intro(questionCount: Int, onStart: () -> Unit) {
             ) {
                 Icon(Icons.Filled.Psychology, null, tint = Q.primaryText, modifier = Modifier.height(56.dp))
                 Spacer(Modifier.height(20.dp))
-                Text("$questionCount sual · 10 dəqiqə", style = T.h1.copy(textAlign = TextAlign.Center))
+                // Loop 22 (Faza VI): 60 sual AYDIN vurğulanır (tam test —
+                // onboarding qarşılanma ekranı ilə eyni rəqəm)
+                Text(
+                    "$questionCount sual · ~10 dəqiqə",
+                    style = T.h1.copy(textAlign = TextAlign.Center),
+                )
                 Spacer(Modifier.height(10.dp))
                 Text(
                     "Cavablarına görə dominant cəhətini tapırıq. Nəticə yalnız sənin " +

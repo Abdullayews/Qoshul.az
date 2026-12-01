@@ -77,6 +77,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+// Loop 22 (Faza I): consent cümləsində „oxodum” aktiv linki üçün
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withStyle
 import az.qoshul.app.core.engine.AppEngine
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import az.qoshul.app.core.theme.Q
@@ -88,7 +97,6 @@ import az.qoshul.app.core.motion.pressable
 import az.qoshul.app.core.theme.OpenSans
 import az.qoshul.app.core.theme.T
 import az.qoshul.app.core.ui.CommunityBanner
-import az.qoshul.app.core.ui.Route
 import az.qoshul.app.core.ui.FormFieldX
 import az.qoshul.app.core.ui.LogoMark
 import az.qoshul.app.core.ui.Wordmark
@@ -103,9 +111,20 @@ import kotlinx.coroutines.launch
 /**
  * Onboarding — Flutter onboarding_screen.dart portu (ROL B):
  * 0) 3 slaydlıq tanışlıq (Kəşf et / Qoşul / Qazan) + "Keç"
- * 1) Profil: ad, doğum tarixi (18+), cins (ist.), şəkil 1–6, bio 150
- * 2) Maraqlar: 9 kateqoriya, min 3, maks 8
- * 3) İcazələr: məkan + bildirişlər (rdd mümkün) → finishOnboarding (+50 Qoşa Coin)
+ * 1) Profil: ad, doğum tarixi (18+), cins (ist.), TƏK „Profil şəkli”
+ *    (Loop 22 / Faza II: 6-lıq sayğac sahəsi ləğv — məcburi pop-up
+ *    zoom/crop redaktoru; şəkil yadda saxlanmadan davam PASSİVDİR)
+ * 2) Maraqlar: 9 kateqoriya, min 3, maks yoxdur
+ * 3) Şəhər/status/təhsil-iş (Loop 22 / Faza III-IV: AXTARIŞLI drop-down
+ *    + statusa bağlı dinamik sahələr: Məktəbli→Məktəb, Tələbə→Universitet)
+ * 4) Dillər, 5) Hədəflər
+ * 6) Şəxsiyyət testi (Loop 22 / Faza VI: qarşılanma ekranı — 60 sual
+ *    vurğusu + „Testə başla” / „Sonraya saxla / Keç”; testin özü 60 sualdır)
+ * 7) Üstünlüklər (Loop 22 / Faza VI: müsaitlik gün×saat matrisi — 28 seçim,
+ *    qrup ölçüsü və büdcə — hamısı axtarışlı drop-down)
+ * 8) İcazələr + HÜQUQİ ŞƏFFAFLIQ (Loop 22 / Faza I: məcburi consent
+ *    checkbox — cümlə daxilində „oxudum” AKTİV LİNK, scroll-olunan
+ *    pop-up tam mətn + məsuliyyət imtinası bəndi) → finishOnboarding (+50 Qoşa Coin)
  */
 @Composable
 fun OnboardingScreen(engine: AppEngine, nav: az.qoshul.app.core.ui.NavState) {
@@ -129,7 +148,7 @@ fun OnboardingScreen(engine: AppEngine, nav: az.qoshul.app.core.ui.NavState) {
     ) { s ->
         when (s) {
             0 -> WelcomeStep(onNext = { step = 1 })
-            1 -> ProfileStep(engine, nav, onNext = { step = 2 })
+            1 -> ProfileStep(engine, onNext = { step = 2 })
             2 -> InterestsStep(engine, onNext = { step = 3 })
             // 0009 (sahib direktivi: „databasedə olan hər field proqramda
             // istifadə olunmalıdır, qeydiyyat hissəsini genişləndir“):
@@ -250,7 +269,7 @@ private fun Modifier.androidxStatusPadding(): Modifier = this.statusBarsPadding(
 // ───────────────────────── Addım 1: profil ─────────────────────────
 
 @Composable
-private fun ProfileStep(engine: AppEngine, nav: az.qoshul.app.core.ui.NavState, onNext: () -> Unit) {
+internal fun ProfileStep(engine: AppEngine, onNext: () -> Unit) {
     // U2.2 (UI-02): forma sahələri saveable (LocalDate — Serializable)
     // D-167: initial ad PROFİLDƏN — Google girişində 0008 triggeri adı
     // profiles.first_name-ə yazır; ad artıq məlum olanda təkrar
@@ -266,8 +285,22 @@ private fun ProfileStep(engine: AppEngine, nav: az.qoshul.app.core.ui.NavState, 
     var bio by rememberSaveable { mutableStateOf("") }
     var birth by rememberSaveable { mutableStateOf<LocalDate?>(null) }
     var gender by rememberSaveable { mutableStateOf("") }
-    var photos by rememberSaveable { mutableStateOf(1) }
     var error by remember { mutableStateOf<String?>(null) }
+
+    // ── Loop 22 (Faza II): TƏK „Profil şəkli“ + MƏCBURİ pop-up redaktor ──
+    // 6-lıq sayğac sahəsi TAM LƏĞV EDİLDİ. Şəkil seçilən kimi ekranın
+    // mərkəzində məcburi redaktor açılır (zoom + sürüşdürmə + fırlat);
+    // orada „Yadda saxla“ basılmadan „Davam et” düyməsi PASSİVDİR.
+    val photoUploadEnabled = az.qoshul.app.core.backend.BackendConfig.photoUploadEnabled
+    var photoSaved by rememberSaveable { mutableStateOf(false) }
+    var photoUrl by rememberSaveable { mutableStateOf("") }
+    var editUri by remember { mutableStateOf<String?>(null) }
+    val photoPicker = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia(),
+    ) { uri ->
+        // Məcburi redaktor: seçim təsdiqləndiyi AN pop-up açılır
+        if (uri != null) editUri = uri.toString()
+    }
 
     Column(
         Modifier
@@ -330,63 +363,97 @@ private fun ProfileStep(engine: AppEngine, nav: az.qoshul.app.core.ui.NavState, 
             }
         }
         // D-177 (ikinci dalğa): şəkil yükləmə backendi (0011 avatars bucket)
-        // hələ AKTİV DEYİL — PHOTO_UPLOAD_ENABLED=false olanda bu addım
-        // GİZLİDİR (yarımçıq "şəkil seç" UI göstərilmir; istifadəçi brend
-        // avatara düşür, real yükləmə gələndə addım qayıdır).
-        if (az.qoshul.app.core.backend.BackendConfig.photoUploadEnabled) {
-            // D-203 (Loop 15): HƏQİQƏTƏN şəkil seçmə — Photo Picker →
-            // ŞƏKİL EDİTORU (kəs → təsdiq → kayd et → add_profile_photo →
-            // DB). Yalnız sayğac deyil (əvvəl photos = i idi).
-            val onbPicker = androidx.activity.compose.rememberLauncherForActivityResult(
-                androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia(),
-            ) { uri ->
-                if (uri != null) {
-                    nav.push(Route.ImageEditor("PROFILE_PHOTO", uri.toString()))
-                }
-            }
-            androidx.compose.material3.OutlinedButton(
-                onClick = {
-                    onbPicker.launch(
-                        androidx.activity.result.PickVisualMediaRequest(
-                            androidx.activity.result.contract.ActivityResultContracts
-                                .PickVisualMedia.ImageOnly,
-                        ))
-                },
-                modifier = Modifier.fillMaxWidth(),
+        // AKTİVDİRsə tək „Profil şəkli” qutusu göstərilir (Loop 22 / Faza II:
+        // əvvəlki 6-lıq sahə ləğv — məcburi pop-up redaktor axını).
+        if (photoUploadEnabled) {
+            FormFieldX(
+                "Profil şəkli",
+                hint = "Məcburidir — pop-up redaktorda kəsib yadda saxla",
             ) {
-                androidx.compose.material3.Icon(
-                    Icons.Filled.AddPhotoAlternate,
-                    null, modifier = Modifier.size(17.dp),
-                )
-                Spacer(Modifier.width(7.dp))
-                Text("Şəkil seç və kəs")
-            }
-            FormFieldX("Şəkil ($photos/${XpRules.MAX_PHOTOS})", hint = "Azı 1 şəkil məcburidir — yüklənəndə moderasiyaya düşür") {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    (1..XpRules.MAX_PHOTOS).forEach { i ->
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    if (photoSaved && photoUrl.isNotBlank()) {
+                        // Yadda saxlanmış şəkil: dairəvi önizləmə + „Dəyiş”
                         Box(
                             Modifier
-                                .size(46.dp)
-                                .background(
-                                    if (i <= photos) Q.secondary else Q.card,
-                                    RoundedCornerShape(Q.rMd.dp),
-                                )
-                                .border(
-                                    1.4.dp.takeIf { i <= photos } ?: 1.dp,
-                                    if (i <= photos) Q.primaryText else Q.border,
-                                    RoundedCornerShape(Q.rMd.dp),
-                                )
-                                .clickable { photos = i },
-                            contentAlignment = Alignment.Center,
+                                .size(92.dp)
+                                .background(Q.card, CircleShape)
+                                .border(2.dp, Q.primaryText, CircleShape),
+                        ) {
+                            az.qoshul.app.core.ui.AvatarImage(
+                                avatarKey = photoUrl,
+                                contentDescription = "Profil şəkli",
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                            Icon(
+                                Icons.Filled.CheckCircle, null,
+                                tint = Q.primaryText,
+                                modifier = Modifier
+                                    .align(Alignment.BottomEnd)
+                                    .size(26.dp)
+                                    .background(Q.background, CircleShape)
+                                    .padding(3.dp),
+                            )
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            "Şəkil yadda saxlanılıb",
+                            style = T.chipXs.copy(color = Q.primaryText),
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        TextButton(onClick = {
+                            photoPicker.launch(
+                                androidx.activity.result.PickVisualMediaRequest(
+                                    androidx.activity.result.contract.ActivityResultContracts
+                                        .PickVisualMedia.ImageOnly,
+                                ))
+                        }) { Text("Dəyiş", style = T.button) }
+                    } else {
+                        // Tək yükləmə qutusu — seçim → MƏCBURİ pop-up redaktor
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .androidxPhotoBox()
+                                .clickable {
+                                    photoPicker.launch(
+                                        androidx.activity.result.PickVisualMediaRequest(
+                                            androidx.activity.result.contract.ActivityResultContracts
+                                                .PickVisualMedia.ImageOnly,
+                                        ))
+                                }
+                                .padding(vertical = 22.dp),
                         ) {
                             Icon(
-                                if (i <= photos) Icons.Filled.Check else Icons.Filled.AddPhotoAlternate,
-                                null, tint = if (i <= photos) Q.primaryText else Q.mutedFg,
-                                modifier = Modifier.size(19.dp),
+                                Icons.Filled.AddPhotoAlternate, null,
+                                tint = Q.primaryText, modifier = Modifier.size(30.dp),
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            Text("Şəkil seç", style = T.bodyBold)
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                "Kəsmə redaktoru avtomatik açılacaq (zoom + sürüşdür + fırlat)",
+                                style = T.chipXs.copy(color = Q.mutedFg),
                             )
                         }
                     }
                 }
+            }
+            // MƏCBURİ POP-UP REDAKTOR (Faza II): zoom + sürüşdürmə + fırlat;
+            // „Yadda saxla” → storage + set_avatar → davam düyməsi AÇILIR.
+            editUri?.let { uri ->
+                az.qoshul.app.features.media.ProfilePhotoCropDialog(
+                    uri = uri,
+                    engine = engine,
+                    onSaved = { url ->
+                        photoUrl = url
+                        photoSaved = true
+                        editUri = null
+                    },
+                    onDismiss = { editUri = null },
+                )
             }
         }
         FormFieldX("Qısa bio (${bio.length}/${XpRules.BIO_LIMIT})") {
@@ -399,6 +466,8 @@ private fun ProfileStep(engine: AppEngine, nav: az.qoshul.app.core.ui.NavState, 
                 style = T.bodySm)
         }
         Spacer(Modifier.height(18.dp))
+        // Loop 22 (Faza II): şəkil pop-up-da tənzimlənib YADDA SAXLANMAYAN
+        // kimi „Davam et” TAM PASİVDİR (enabled = false, muted rənglər).
         Button(
             onClick = {
                 when {
@@ -417,17 +486,57 @@ private fun ProfileStep(engine: AppEngine, nav: az.qoshul.app.core.ui.NavState, 
                             birth = b,
                             gdr = gender,
                             bioText = bio.trim(),
-                            photos = photos,
+                            // Loop 22: tək profil şəkli (pop-up redaktorda
+                            // yadda saxlanılıbsa 1, yoxsa 0)
+                            photos = if (photoSaved) 1 else 0,
                         )
                         onNext()
                     }
                 }
             },
+            // Faza II: pop-up redaktorundan keçmədən davam YOXDUR
+            enabled = !photoUploadEnabled || photoSaved,
             modifier = Modifier.fillMaxWidth().height(52.dp),
             shape = RoundedCornerShape(Q.rPill),
-            colors = ButtonDefaults.buttonColors(containerColor = Q.primary, contentColor = Q.primaryFg),
-        ) { Text("Davam et", style = T.button) }
+            colors = ButtonDefaults.buttonColors(
+                containerColor = Q.primary, contentColor = Q.primaryFg,
+                disabledContainerColor = Q.muted, disabledContentColor = Q.mutedFg,
+            ),
+        ) {
+            Text(
+                if (photoUploadEnabled && !photoSaved) "Profil şəkli yüklə"
+                else "Davam et",
+                style = T.button,
+            )
+        }
         Spacer(Modifier.height(24.dp))
+    }
+}
+
+/** Faza II: tək „Profil şəkli” yükləmə qutusu — kart üslublu çərçivə. */
+private fun Modifier.androidxPhotoBox(): Modifier = this
+    .background(Q.card, RoundedCornerShape(Q.rLg.dp))
+    .border(1.4.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
+
+/** Faza I: consent cümləsində „oxudum” LİNKİ üçün annotation teqi. */
+private const val TERMS_LINK_TAG = "TERMS"
+
+/**
+ * Faza I: annotated string daxilindəki link spanına toxunma — versiyadan
+ * asılı olmayan klassik həll (annotation offset + tap gesturu).
+ */
+private fun Modifier.androidxLinkTap(
+    annotated: AnnotatedString,
+    layout: TextLayoutResult?,
+    onLinkTap: () -> Unit,
+): Modifier = this.pointerInput(annotated, layout) {
+    detectTapGestures { pos ->
+        val offset = layout?.getOffsetForPosition(pos)
+        if (offset != null &&
+            annotated.getStringAnnotations(TERMS_LINK_TAG, offset, offset).isNotEmpty()
+        ) {
+            onLinkTap()
+        }
     }
 }
 
@@ -554,7 +663,7 @@ private fun InterestsStep(engine: AppEngine, onNext: () -> Unit) {
 // ───────────────────────── Addım 3: icazələr ─────────────────────────
 
 @Composable
-private fun PermissionsStep(engine: AppEngine) {
+internal fun PermissionsStep(engine: AppEngine) {
     // D-129 (direktiv 2026-11-11: „istifadəçidən lokasiya, şəkil, saxlama
     // icazələri al“): SAXTA keçidlər (kartı basanda lokal boolean true edirdi,
     // heç bir sistem dialoqu açılmırdı) → REAL runtime sorğuları.
@@ -669,10 +778,34 @@ private fun PermissionsStep(engine: AppEngine) {
                     checked = consent,
                     onCheckedChange = { consent = it },
                 )
+                // Loop 22 (Faza I, sahib direktivi): DƏQİQ tələb olunan
+                // cümlə — „Məxfilik siyasəti və istifadə şərtlərini oxudum
+                // və qəbul edirəm”. Cümlə daxilində „oxudum” sözü AKTİV
+                // LİNK kimi formatlanıb (altdüz xətt + vurğu rəngi) —
+                // toxunanda tam mətnin yer aldığı scroll-olunan pop-up
+                // açılır (aşağıdakı AlertDialog, TermsContent).
+                val consentText = remember {
+                    buildAnnotatedString {
+                        append("Məxfilik siyasəti və istifadə şərtlərini ")
+                        pushStringAnnotation(tag = TERMS_LINK_TAG, annotation = TERMS_LINK_TAG)
+                        withStyle(
+                            SpanStyle(
+                                color = Q.primaryText,
+                                textDecoration = TextDecoration.Underline,
+                            ),
+                        ) { append("oxudum") }
+                        pop()
+                        append(" və qəbul edirəm")
+                    }
+                }
+                var consentLayout by remember { mutableStateOf<TextLayoutResult?>(null) }
                 Text(
-                    "Şərtləri oxudum və qəbul edirəm (məcburi)",
+                    text = consentText,
                     style = T.chipXs,
-                    modifier = Modifier.weight(1f),
+                    onTextLayout = { consentLayout = it },
+                    modifier = Modifier
+                        .weight(1f)
+                        .androidxLinkTap(consentText, consentLayout) { showTerms = true },
                 )
             }
         }
@@ -836,63 +969,78 @@ private fun OnbStepScaffold(title: String, subtitle: String, content: @Composabl
     }
 }
 
+/** Faza VI: qarşılanma ekranının statistika kartı (60 sual vurğusu). */
 @Composable
-private fun AboutStep(engine: AppEngine, onNext: () -> Unit) {
+private fun OnbStatCard(value: String, caption: String, modifier: Modifier = Modifier) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier
+            .background(Q.secondary, RoundedCornerShape(Q.rLg.dp))
+            .border(1.dp, Q.primaryText, RoundedCornerShape(Q.rLg.dp))
+            .padding(vertical = 12.dp),
+    ) {
+        Text(
+            value,
+            style = T.statSm.copy(color = Q.primaryText, fontWeight = FontWeight.W800),
+        )
+        Spacer(Modifier.height(2.dp))
+        Text(caption, style = T.chipXs.copy(color = Q.mutedFg))
+    }
+}
+
+@Composable
+internal fun AboutStep(engine: AppEngine, onNext: () -> Unit) {
     val st by engine.state.collectAsStateWithLifecycle()
     var city by rememberSaveable(st.city) { mutableStateOf(st.city) }
     var status by rememberSaveable(st.status) { mutableStateOf(st.status) }
     var university by rememberSaveable(st.university) { mutableStateOf(st.university) }
     var workField by rememberSaveable(st.workField) { mutableStateOf(st.workField) }
     val ok = city.isNotBlank() && status.isNotBlank()
-    val studyStatus = status in listOf("school", "student")
-    val workStatus = status in listOf("working", "job_seeking", "entrepreneur", "freelancer")
 
     OnbStepScaffold(
         "Səni harada tapaq?",
         "Şəhərin və məşğuliyyətin — doğru insanları və tədbirləri göstərməyimiz üçün lazımdır.",
     ) {
-        FormFieldX("Şəhər") {
-            Column {
-                engine.dataSource.cities.forEach { c ->
-                    PickChip(c.name, city == c.name) { city = if (city == c.name) "" else c.name }
-                }
-            }
+        // Loop 22 (Faza III): uzun çip siyahıları → AXTARIŞLI drop-down.
+        // 79 şəhər artıq „aşağı açılan uzun və yorucu siyahı” deyil —
+        // sahəyə toxunanda menyu açılır, üstdə AKTİV axtarış çubuğu,
+        // yazdıqca siyahı canlı filtrlənir.
+        az.qoshul.app.core.ui.SearchDropDown(
+            label = "Şəhər",
+            options = engine.dataSource.cities.map { it.name },
+            selected = city,
+            emptyLabel = "Şəhər seç",
+        ) { picked -> city = picked }
+        Spacer(Modifier.height(12.dp))
+        az.qoshul.app.core.ui.SearchDropDown(
+            label = "Status",
+            options = engine.dataSource.statuses.map { engine.statusLabel(it) },
+            selected = engine.statusLabel(status),
+            emptyLabel = "Status seç",
+        ) { picked ->
+            status = engine.dataSource.statuses
+                .firstOrNull { engine.statusLabel(it) == picked } ?: ""
         }
-        Spacer(Modifier.height(10.dp))
-        FormFieldX("Status") {
-            Column {
-                engine.dataSource.statuses.forEach { s ->
-                    PickChip(engine.statusLabel(s), status == s) { status = if (status == s) "" else s }
-                }
-            }
-        }
-        if (studyStatus) {
-            Spacer(Modifier.height(10.dp))
-            FormFieldX("Universitet") {
-                Column {
-                    engine.dataSource.universities.forEach { u ->
-                        PickChip(u, university == u) { university = if (university == u) "" else u }
-                    }
-                }
-            }
-        }
-        if (workStatus) {
-            Spacer(Modifier.height(10.dp))
-            FormFieldX("İş sahəsi") {
-                QoshulTextField(
-                    value = workField,
-                    onValueChange = { if (it.length <= 60) workField = it },
-                    hint = "Məs: marketinq, mühasibatlıq, IT…",
-                )
-            }
-        }
+        // Loop 22 (Faza IV): STATUSA BAĞLI dinamik sahələr — „Məktəbli”
+        // → YALNIZ „Məktəb adı” (axtarışlı), „Tələbə” → YALNIZ
+        // „Universitet adı”, iş statusları → „İş sahəsi”, digər → yox.
+        Spacer(Modifier.height(12.dp))
+        az.qoshul.app.core.ui.StatusDependentFields(
+            status = status,
+            education = university,
+            work = workField,
+            onEducation = { university = it },
+            onWork = { workField = it },
+        )
         Spacer(Modifier.height(14.dp))
         Button(
             onClick = {
                 engine.setCity(city)
                 engine.setStatus(status)
-                engine.setUniversity(if (studyStatus) university else "")
-                engine.setWorkField(if (workStatus) workField else "")
+                val isStudy = az.qoshul.app.core.ui.statusEducationLabel(status) != null
+                val isWork = az.qoshul.app.core.ui.statusWorkLabel(status) != null
+                engine.setUniversity(if (isStudy) university else "")
+                engine.setWorkField(if (isWork) workField else "")
                 onNext()
             },
             enabled = ok,
@@ -1041,22 +1189,22 @@ private fun GoalsStep(engine: AppEngine, onNext: () -> Unit) {
     }
 }
 
-// ═══════════════════ Addım 6: şəxsiyyət testi — sürətli (0009) ═══════════════════
+// ═══════════════════ Addım 6: şəxsiyyət testi — 60 SUAL (0009 + Loop 22) ═══════════════════
 
 /**
- * Sürətli 12 suallıq versiya (hər 5-ci sual — 5 ölcü bərabər örtülür; tam
- * 60 suallıq test profildə qalır — D-155). Nəticə serverdə personality
- * jsonb-ə yazılır (computeResult — PersonalityQuizScreen ilə eyni funksiya).
+ * Loop 22 (Faza VI, sahib direktivi): qarşılanma ekranı testin 60 SUALDAN
+ * ibarət olduğunu aydın vurğulayır; „Testə başla” tam testi (60 sual)
+ * başladır. İstifadəçiyə seçim azadlığı var — „Sonraya saxla / Keç” ilə
+ * proses hər halda davam edir. (D-155-in „sürətli 12” variantı bu direktiv
+ * ilə əvəz olundu: intro 60 deyirsə, test də 60-dır.) Nəticə serverdə
+ * personality jsonb-ə yazılır (computeResult — PersonalityQuizScreen ilə
+ * eyni funksiya).
  */
 @Composable
-private fun PersonalityStep(engine: AppEngine, onNext: () -> Unit) {
-    // Loop 17: sual dəsti bir dəfə yadda saxlanılır (əvvəl hər
-    // recomposition-da yenidən filterIndexed yığılırdı)
-    val questions = remember {
-        engine.dataSource.personalityQuestions
-            .filterIndexed { i, _ -> i % 5 == 0 }
-            .take(12)
-    }
+internal fun PersonalityStep(engine: AppEngine, onNext: () -> Unit) {
+    // Loop 17: sual dəsti bir dəfə yadda saxlanılır; Loop 22: TAM dəst —
+    // 60 sual (5 ölçü × 12), filterIndexed yoxdur.
+    val questions = remember { engine.dataSource.personalityQuestions }
     val traitLabels = engine.dataSource.traitLabels
     var q by rememberSaveable { mutableStateOf(-1) }
     // Loop 18: SnapshotStateList Bundle-ə yazıla BİLMİR (Parcelable/
@@ -1086,14 +1234,26 @@ private fun PersonalityStep(engine: AppEngine, onNext: () -> Unit) {
         Wordmark(fontSize = 22)
         Spacer(Modifier.height(14.dp))
         if (q < 0) {
+            // ── Loop 22 (Faza VI): QARŞILANMA EKRANI — 60 sual vurğusu ──
             Text("Şəxsiyyət testi", style = T.h1)
             Spacer(Modifier.height(4.dp))
             Text(
-                "12 sual — təxminən 1 dəqiqə. 5 ölçü: " +
-                    traitLabels.values.joinToString(", ") + ". Nəticən uyğun insanları tapmağımıza kömək edir.",
+                "Şəxsiyyət testin 60 SUALDAN ibarətdir — təxminən 5 dəqiqə çəkir. " +
+                    "5 ölçü: " + traitLabels.values.joinToString(", ") + ". " +
+                    "Nəticən uyğun insanları tapmağımıza kömək edir.",
                 style = T.subtitle,
             )
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(12.dp))
+            // 60 sual vurğusu — aydın statistika kartı
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                OnbStatCard("60", "sual", Modifier.weight(1f))
+                OnbStatCard("5", "ölçü", Modifier.weight(1f))
+                OnbStatCard("~5", "dəqiqə", Modifier.weight(1f))
+            }
+            Spacer(Modifier.height(14.dp))
             traitLabels.values.forEach { tr ->
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -1120,7 +1280,7 @@ private fun PersonalityStep(engine: AppEngine, onNext: () -> Unit) {
                 modifier = Modifier.fillMaxWidth().height(44.dp),
                 shape = RoundedCornerShape(Q.rPill),
                 colors = ButtonDefaults.buttonColors(containerColor = Q.card, contentColor = Q.foreground),
-            ) { Text("Sonra keç", style = T.button) }
+            ) { Text("Sonraya saxla / Keç", style = T.button) }
         } else if (q < questions.size) {
             val (text, _) = questions[q]
             Text("${q + 1}/${questions.size}", style = T.button.copy(color = Q.primaryText, fontWeight = FontWeight.W800))
@@ -1144,7 +1304,11 @@ private fun PersonalityStep(engine: AppEngine, onNext: () -> Unit) {
             androidx.compose.runtime.LaunchedEffect(result) { engine.setPersonality(result) }
             Text("Test tamamlandı!", style = T.h1)
             Spacer(Modifier.height(4.dp))
-            Text("Nəticən profildə saxlanıldı — istədiyin vaxt tam 60 suallıq versiyanı profildən keçə bilərsən.", style = T.subtitle)
+            Text(
+                "60 sualın nəticəsi profildə saxlanıldı — istədiyin vaxt " +
+                    "profildən yenidən keçə bilərsən.",
+                style = T.subtitle,
+            )
             Spacer(Modifier.height(18.dp))
             result.traits.forEach { (tr, pct) ->
                 Row(
@@ -1170,10 +1334,16 @@ private fun PersonalityStep(engine: AppEngine, onNext: () -> Unit) {
     }
 }
 
-// ═══════════════════ Addım 7: üstünlüklər (0009) ═══════════════════
+// ═══════════════════ Addım 7: üstünlüklər (0009 + Loop 22) ═══════════════════
 
+/**
+ * Loop 22 (Faza VI, sahib direktivi): „Nə vaxt, necə?” bölməsindəki BÜTÜN
+ * seçim parametrləri — müsaitlik günləri VƏ saatları (7 gün × 4 interval =
+ * 28 seçim), qrup ölçüləri, büdcə limitləri — daha geniş seçim təqdim edən
+ * AXTARIŞLI drop-down menyulara çevrildi (əvvəl: qısa çip siyahıları idi).
+ */
 @Composable
-private fun PreferencesStep(engine: AppEngine, onNext: () -> Unit) {
+internal fun PreferencesStep(engine: AppEngine, onNext: () -> Unit) {
     val st by engine.state.collectAsStateWithLifecycle()
     var availability by rememberSaveable(st.availability) { mutableStateOf(st.availability.toSet()) }
     var groupSize by rememberSaveable(st.groupSize) { mutableStateOf(st.groupSize) }
@@ -1182,33 +1352,32 @@ private fun PreferencesStep(engine: AppEngine, onNext: () -> Unit) {
 
     OnbStepScaffold(
         "Nə vaxt, necə?",
-        "Müsaitliyin və üstünlüklərin — tədbir tövsiyələri və qrup tapmaq üçün.",
+        "Müsaitliyin və üstünlüklərin — tədbir tövsiyələri və qrup tapmaq üçün. " +
+            "Gün və saat intervallarını axtarışla seç (məs: „Şənbə”).",
     ) {
-        FormFieldX("Nə vaxt müsait olursan?") {
-            Column {
-                engine.dataSource.availabilityOptions.forEach { a ->
-                    PickChip(a, a in availability) {
-                        availability = if (a in availability) availability - a else availability + a
-                    }
-                }
-            }
-        }
-        Spacer(Modifier.height(10.dp))
-        FormFieldX("Qrup ölçüsü") {
-            Column {
-                engine.dataSource.groupSizes.forEach { g ->
-                    PickChip(g, groupSize == g) { groupSize = if (groupSize == g) "" else g }
-                }
-            }
-        }
-        Spacer(Modifier.height(10.dp))
-        FormFieldX("Büdcə") {
-            Column {
-                engine.dataSource.budgets.forEach { b ->
-                    PickChip(b, budget == b) { budget = if (budget == b) "" else b }
-                }
-            }
-        }
+        // Müsaitlik — gün × saat matrisi (28 seçim), çox-seçimli axtarışlı DDL
+        az.qoshul.app.core.ui.MultiSearchDropDown(
+            label = "Nə vaxt müsait olursan?",
+            options = engine.dataSource.availabilityOptions,
+            selected = availability.toList(),
+            searchHint = "Gün və ya saat axtar…",
+        ) { picked -> availability = picked.toSet() }
+        Spacer(Modifier.height(12.dp))
+        az.qoshul.app.core.ui.SearchDropDown(
+            label = "Qrup ölçüsü",
+            options = engine.dataSource.groupSizes,
+            selected = groupSize,
+            allowEmpty = true,
+            emptyLabel = "Heç nə",
+        ) { groupSize = it }
+        Spacer(Modifier.height(12.dp))
+        az.qoshul.app.core.ui.SearchDropDown(
+            label = "Büdcə",
+            options = engine.dataSource.budgets,
+            selected = budget,
+            allowEmpty = true,
+            emptyLabel = "Heç nə",
+        ) { budget = it }
         Spacer(Modifier.height(14.dp))
         Button(
             onClick = {

@@ -1573,12 +1573,30 @@ class DirectivesAuditTest {
     @Test
     fun `D203 hər şəkil sistemi istifadəçi seçiminə açıqdır`() {
         val pe = read("$main/features/profile/ProfileEditScreen.kt")
-        assertTrue("avatar → editor", pe.contains("Route.ImageEditor(\"AVATAR\""))
+        // Loop 22 (Faza II) sahib direktivi: avatar seçimi MƏCBURİ MƏRKƏZİ
+        // POP-UP redaktorla (zoom/kəs → yadda saxla → set_avatar). D-203-ün
+        // MƏQSƏDİ qorunur — hər şəkil seçimi redaktordan keçərək DB-yə yazılır;
+        // Route.ImageEditor("AVATAR") push-u və 6-lıq qalereya sahəsi
+        // ("Şəkil əlavə et (maks 6)") Faza II ilə ləğv edilib (tək şəkil).
+        assertTrue(
+            "avatar → MƏCBURİ pop-up redaktor",
+            pe.contains("ProfilePhotoCropDialog("),
+        )
+        val ppd = read("$main/features/media/ProfilePhotoCropDialog.kt")
+        assertTrue(
+            "pop-up redaktor zoom/kəs/fırlanma verir",
+            ppd.contains("transformable") && ppd.contains("cropTransformed"),
+        )
+        assertTrue(
+            "pop-up → set_avatar → DB",
+            ppd.contains("engine.setAvatar(u)"),
+        )
         assertTrue("cover → editor", pe.contains("Route.ImageEditor(\"COVER\""))
-        assertTrue("qalereya → editor", pe.contains("Route.ImageEditor(\"PROFILE_PHOTO\""))
         val onb = read("$main/features/onboarding/OnboardingScreen.kt")
-        assertTrue("onboarding real şəkil seçimi → editor",
-            onb.contains("Route.ImageEditor(\"PROFILE_PHOTO\""))
+        assertTrue(
+            "onboarding real şəkil seçimi → məcburi pop-up redaktor",
+            onb.contains("ProfilePhotoCropDialog("),
+        )
         val ed = read("$main/features/events/EventDetailSheet.kt")
         assertTrue("tədbir şəkli → editor", ed.contains("Route.ImageEditor("))
         assertTrue("tədbir şəkli EVENT rejimi", ed.contains("\"EVENT\""))
@@ -1707,11 +1725,34 @@ class DirectivesAuditTest {
     fun `D208 qeydiyyatda məcburi consent checkbox`() {
         val ob = read("$main/features/onboarding/OnboardingScreen.kt")
         assertTrue("consent state", ob.contains("var consent by rememberSaveable"))
-        assertTrue("checkbox məcburi etiketi", ob.contains("Şərtləri oxudum və qəbul edirəm (məcburi)"))
+        // Loop 22 (Faza I) sahib direktivi ilə mətn DƏQİQ formada:
+        // „Məxfilik siyasəti və istifadə şərtlərini oxudum və qəbul edirəm“
+        assertTrue(
+            "Loop 22 dəqiq consent mətni",
+            ob.contains("Məxfilik siyasəti və istifadə şərtlərini "),
+        )
+        assertTrue(
+            "cümlədaxili „oxudum” AKTİV LİNK (annotation + tap)",
+            ob.contains("pushStringAnnotation(tag = TERMS_LINK_TAG") &&
+                ob.contains("androidxLinkTap"),
+        )
         assertTrue("Daha ətraflı oxumaq linki", ob.contains("Daha ətraflı oxumaq üçün"))
         assertTrue("düymə consent ilə məhdud (enabled = consent)",
             ob.contains("enabled = consent"))
         assertTrue("qısa xülasə bölməsi", ob.contains("Məxfilik və istifadə şərtləri"))
+    }
+
+    @Test
+    fun `Loop22 Faza I məsuliyyət imtinası bəndi şərtlərdə`() {
+        val tc = read("$main/core/ui/TermsContent.kt")
+        assertTrue(
+            "Məsuliyyət imtinası başlığı",
+            tc.contains("Məsuliyyət imtinası"),
+        )
+        assertTrue(
+            "imtinas bəndinin dəqiq mətni",
+            tc.contains("heç bir hüquqi və ya maddi məsuliyyət daşımır"),
+        )
     }
 
     @Test
