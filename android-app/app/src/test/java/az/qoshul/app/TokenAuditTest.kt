@@ -80,14 +80,15 @@ class TokenAuditTest {
         // MapScreen sayğac (1) + MapScreen GPS status çipi (1 — D-182/P0.1:
         // „Dəqiq mövqe axtarılır/Lokasiya söndürülüb“ göstəricisi) +
         // MatchScreen Keç/Maraqlıyam (2) = 7 çağırış.
-        // Loop 21 (sahib direktivi: „sənə uyğun insanlar yerini tinder
-        // stilində et“): PeopleScreen tinder desti Keç/Maraqlıyam (2) —
-        // MatchScreen-in EYNİ fəaliyyət-dili pariteti. Ümumi = 9.
+        // Loop 21: PeopleScreen tinder desti Keç/Maraqlıyam (2 GlassPill) əlavə
+        // olunmuşdu → 9. Loop 24 (sahib direktivi: „iOS orijinal proqramlarının
+        // stilində olmalıdır“): PeopleScreen iOS dairəvi hərəkət düymələrinə
+        // keçdi — GlassPill ləğv, şüşə deyil (IosCircleButton, Q token dili) → 7.
         // Səth TİPİ sayı dəyişməz (rail = naviqasiya səthinin şaquli forması,
         // D-096 "5 icazəli səth" dili pozulmur — status çipi keçici overlaydir).
         assertEquals(
             "glass səthləri: ${uses.joinToString("; ")}",
-            9,
+            7,
             uses.size,
         )
     }
