@@ -443,7 +443,7 @@ private fun IosCircleButton(
 private fun SwipeCard(
     card: PeopleCardData,
     showDistance: Boolean,
-    buttonTrigger: Boolean?,
+    buttonTrigger: Pair<String, Boolean>?,
     onTriggerConsumed: () -> Unit,
     onSwiped: (Boolean) -> Unit,
 ) {
@@ -475,7 +475,7 @@ private fun SwipeCard(
     LaunchedEffect(buttonTrigger, card.id) {
         val t = buttonTrigger ?: return@LaunchedEffect
         if (t.first != card.id) { onTriggerConsumed(); return@LaunchedEffect }
-        flyOut(t)
+        flyOut(t.second)
         // Loop 25: consume SONRA — əvvəl state yazılırdı, key dəyişib
         // flyOut-u bir kadrda ləğv edirdi (düymələr ÖLÜ idi, swipe getmirdi)
         onTriggerConsumed()

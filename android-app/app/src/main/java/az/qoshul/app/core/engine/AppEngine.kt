@@ -810,14 +810,14 @@ class AppEngine(
                 // initial state" klassik ANR səbəbidir (network yolu ilə
                 // eyni quruluş: IO oxu → Default parse).
                 runCatching {
-                    val uid = withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    val uid = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                         az.qoshul.app.core.backend.SupabaseBackend.currentUserId()
                     }
-                    val raw = withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    val raw = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                         az.qoshul.app.core.backend.HomeCache.load(uid)
                     }
                     raw?.let { r ->
-                        withContext(kotlinx.coroutines.Dispatchers.Default) {
+                        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
                             az.qoshul.app.core.backend.SupabaseReader.fromHomeJson(r, now())
                         }?.let { applyServerData(it, fromCache = true) }
                     }
