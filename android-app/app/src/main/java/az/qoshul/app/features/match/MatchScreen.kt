@@ -170,7 +170,8 @@ fun MatchScreen(engine: AppEngine, nav: NavState, onOpenChat: (Person) -> Unit =
                                 val matched = engine.swipe(top.id, interested)
                                 if (matched) {
                                     matchDialog = top
-                                } else if (interested) {
+                                } else if (interested && !engine.lastSwipeFailed) {
+                                    // Loop 25: ERROR halında keçid YOX (maraq çatmayıb)
                                     // D-187 (sahib direktivi: „maraqlanıram
                                     // dedikdə onunla chat açılmalıdır“): match
                                     // OLMASA DA maraq = söhbət başlanğıcı —
@@ -303,11 +304,33 @@ private fun SwipeCard(
     onSwiped: (Boolean) -> Unit,
     onReport: () -> Unit,
 ) {
-    val dragX = remember { androidx.compose.animation.core.Animatable(0f) }
-    val dragY = remember { androidx.compose.animation.core.Animatable(0f) }
+    // Loop 25: kart açarlı (benchmark review B) — köhnə dragX yeni karta
+    // ofset/fırlanma kimi keçirdi; barmaq dartması əsnasında kart dəyişəndə
+    // onDragCancel çağırılmır, ofset donmuş qalırdı
+    val dragX = remember(person.id) { androidx.compose.animation.core.Animatable(0f) }
+    val dragY = remember(person.id) { androidx.compose.animation.core.Animatable(0f) }
     val scope = rememberCoroutineScope()
     // D-054: DPI-uyğun hədd — 110dp hər ekranda eyni fiziki məsafə.
     val threshold = with(LocalDensity.current) { 110.dp.toPx() }
+    val flyWidthPx = with(LocalDensity.current) {
+        androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp.toPx()
+    }
+    // Loop 25: düymə (KEÇ/MARAQLIYAM) + jest eyni uçuş yolundan keçir
+    suspend fun flyOut(interested: Boolean) {
+        dragX.animateTo(
+            if (interested) flyWidthPx * 1.4f else -flyWidthPx * 1.4f,
+            tween(Motion.D2, easing = Motion.ease),
+        )
+        onSwiped(interested)
+        dragX.snapTo(0f); dragY.snapTo(0f)
+    }
+    var buttonSwipe by remember { androidx.compose.runtime.mutableStateOf<Pair<String, Boolean>?>(null) }
+    androidx.compose.runtime.LaunchedEffect(buttonSwipe, person.id) {
+        val t = buttonSwipe ?: return@LaunchedEffect
+        if (t.first != person.id) { buttonSwipe = null; return@LaunchedEffect }
+        flyOut(t.second)
+        buttonSwipe = null
+    }
 
     Box(
         Modifier
@@ -316,15 +339,8 @@ private fun SwipeCard(
                 detectDragGestures(
                     onDragEnd = {
                         if (abs(dragX.value) > threshold) {
-                            // UÇUŞ: kənara, sonra növbəti kart
-                            scope.launch {
-                                dragX.animateTo(
-                                    if (dragX.value > 0) size.width * 1.4f else -size.width * 1.4f,
-                                    tween(Motion.D2, easing = Motion.ease),
-                                )
-                                onSwiped(dragX.value > 0)
-                                dragX.snapTo(0f); dragY.snapTo(0f)
-                            }
+                            // UÇUŞ: kənara, sonra növbəti kart (Loop 25: ortaq flyOut)
+                            scope.launch { flyOut(dragX.value > 0) }
                         } else {
                             // YAY ilə geri qayıdış (springSpec — bounce)
                             scope.launch {
@@ -360,7 +376,10 @@ private fun SwipeCard(
         ) {
             CardFace(
                 person = person, engine = engine, showActions = true,
-                onReport = onReport, onPass = { onSwiped(false) }, onInterested = { onSwiped(true) },
+                onReport = onReport,
+                // Loop 25: düymələr birbaşa onSwiped YOX — eyni uçuş animasiyası
+                onPass = { buttonSwipe = person.id to false },
+                onInterested = { buttonSwipe = person.id to true },
                 dragX = dragX.value, threshold = threshold,
             )
         }

@@ -431,14 +431,67 @@ class AppEngine(
      * syncErrorV-ə yazılır (Snackbar UI-da göstərir).
      */
     fun reportFailure(tag: String, err: Throwable) {
-        // XP rollback: gözləmədə olan mükafatlar geri alınır
-        if (pendingXpAwards.isNotEmpty()) {
-            pendingXpAwards.values.forEach { xpV -= it }
-            pendingXpAwards.clear()
+        // Loop 25 (Telegram rollback pariteti): əvvəl HƏR HANSI RPC xətası
+        // (update_location kimi metadata daxil) BÜTÜN pending XP-ləri silirdi
+        // və açarlar xpEventIds-də qalırdı (XP sessiya sonunadək itkin).
+        // İndi: rollback YALNIZ həmin intent-ə aid açarlara; açarlar da
+        // xpEventIds-dən silinir (istifadəçi retry edib yenidən qazana bilər).
+        val fn = tag.removePrefix("sync:")
+        val keys = xpAwardKeysFor(fn)
+        if (keys.isNotEmpty()) {
+            keys.forEach { k ->
+                val amount = pendingXpAwards.remove(k)
+                if (amount != null) xpV -= amount
+                xpEventIds.remove(k)
+            }
             syncErrorV = "Sinxronizasiya xətası — dəyişikliklər geri alındı (${err.message?.take(80) ?: err::class.simpleName})"
             emit()
         }
+        // Loop 25 (Telegram markAsError pariteti): mesaj göndərmə RPC-i
+        // alınmadı → optimistic mesajlar „göndərilmədi“ kimi qalır (İTİRMƏ YOX)
+        if (fn == "send_message") markPendingMessagesFailed()
         az.qoshul.app.core.safety.Safety.onCaught?.invoke(tag, err)
+    }
+
+    /**
+     * Loop 25: XP rollback korrelyasiyası — uğursuz RPC fn-i → həmin intent-ə
+     * aid optimistic XP açarları (award() açar prefiksləri birmənalıdır).
+     * Metadata RPC-lər (update_location, set_notif_pref, save_prefs, …)
+     * BOŞ siyahı qaytarır → heç bir XP geri alınmır.
+     */
+    private fun xpAwardKeysFor(fn: String): List<String> = when (fn) {
+        "save_profile" -> pendingXpAwards.keys.filter {
+            it == "registration" || it == "profile-full" || it == "personality-set" ||
+                it == "invite" || it == "phone-verify"
+        }
+        "daily_login" -> pendingXpAwards.keys.filter {
+            it.startsWith("login-") || it.startsWith("streak-7-")
+        }
+        "join_event" -> pendingXpAwards.keys.filter { it.startsWith("join-") }
+        "check_in_event" -> pendingXpAwards.keys.filter { it.startsWith("checkin-") }
+        "create_event" -> pendingXpAwards.keys.filter { it.startsWith("hosting-") }
+        "add_review" -> pendingXpAwards.keys.filter { it.startsWith("review-") }
+        "record_swipe" -> pendingXpAwards.keys.filter { it.startsWith("match-") }
+        "use_reservation" -> pendingXpAwards.keys.filter { it.startsWith("resv-") }
+        else -> emptyList()
+    }
+
+    /** Loop 25: göndərilməmiş optimistic mesajlar „göndərilmədi“ işarəsi alır. */
+    private fun markPendingMessagesFailed() {
+        var changed = false
+        for (store in listOf(eventMessagesV, friendMessagesV, groupMessagesV)) {
+            for (k in store.keys.toList()) {
+                val list = store[k] ?: continue
+                for (i in list.indices) {
+                    val m = list[i]
+                    if (m.mine && m.pending) {
+                        list[i] = m.copy(pending = false, failed = true)
+                        changed = true
+                    }
+                }
+            }
+        }
+        if (changed) emit()
     }
 
     /**
@@ -492,7 +545,8 @@ class AppEngine(
         // obyekt kimi düşür (0008: typeof 'object' qoruması).
         report(SyncEvent.SaveProfileIntent(personality = result.traits))
         // D-155 TaskCenter: 16P testi tapşırığı (Novice tier)
-        award("personality-set", XpRules.PHONE_VERIFY_XP)
+        // Loop 25: PHONE_VERIFY_XP „borc“ götürülmüşdü — ayrı sabit (UI +40)
+        award("personality-set", XpRules.PERSONALITY_QUIZ_XP)
         completeProfileFull()
     }
 
@@ -565,7 +619,10 @@ class AppEngine(
      * refresh zamanı çağırılır. Demo data mənbəyi YOXDUR: bütün listlər
      * serverdən gəlir, boş qalırsa UI empty state göstərir.
      */
-    fun applyServerData(d: az.qoshul.app.core.backend.SupabaseReader.ServerData) {
+    fun applyServerData(
+        d: az.qoshul.app.core.backend.SupabaseReader.ServerData,
+        fromCache: Boolean = false,
+    ) {
         // I.2 (D-170): aktiv XP kartı SERVERDƏN (CSPRNG nonce) —
         // regenerateXpCard sonrası refresh-də bərpa olunur
         d.xpCard?.let { card ->
@@ -602,7 +659,18 @@ class AppEngine(
                 .filter { it.isNotBlank() }.joinToString(" ")
             cityV = me.city.ifBlank { cityV }
             bioV = me.bio
-            xpV = me.xp
+            // Loop 25 (XP rollback pariteti): CANLI server datası avtoritativdir
+            // (intent RPC-ləri XP-ni serverdə verir) → pending optimistic
+            // mükafatlar təsdiqləndi/etibarsızdır — rollback siyahısı təmizlənir
+            // (əks halda sonrakı uzaq RPC xətası köhnə məbləği İKİDƏFƏ çıxırdı).
+            // Keş (fromCache) datası isə pending-dən ƏVVƏLKI ola bilər → XP
+            // üzərinə yazılmır (optimistic artım görsel itirmirdi), pending qalır.
+            if (!fromCache) {
+                xpV = me.xp
+                pendingXpAwards.clear()
+            } else if (pendingXpAwards.isEmpty()) {
+                xpV = me.xp
+            }
             onboardedV = me.onboarded
             photoCountV = me.photoCount
             if (me.gender.isNotBlank()) genderV = me.gender
@@ -679,10 +747,17 @@ class AppEngine(
         aiScoresV = d.aiRecommendations
         // D-178: öz məkan rəylərim (dialoq birdəfəlik)
         myVenueReviewsV.clear(); myVenueReviewsV.putAll(d.myVenueReviews)
+        // Loop 25 (Telegram local echo pariteti): təsdiqlənməmiş öz mesajlarımız
+        // (pending=„göndərilir“ / failed=„göndərilmədi“) server siyahısında
+        // eyni mətn görünməyibsə siyahının sonunda QALIR — refresh/keş artıq
+        // mesajı səssizcə silmir (əvvəl applyServerData wholesale əvəz edirdi).
+        val oldEventMsgs = eventMessagesV.toMap()
+        val oldFriendMsgs = friendMessagesV.toMap()
+        val oldGroupMsgs = groupMessagesV.toMap()
         eventMessagesV.clear()
-        d.eventMessages.forEach { (k, v) -> eventMessagesV[k] = v.toMutableList() }
+        d.eventMessages.forEach { (k, v) -> eventMessagesV[k] = mergeMessages(v, oldEventMsgs[k]) }
         friendMessagesV.clear()
-        d.friendMessagePeople.forEach { (k, v) -> friendMessagesV[k] = v.toMutableList() }
+        d.friendMessagePeople.forEach { (k, v) -> friendMessagesV[k] = mergeMessages(v, oldFriendMsgs[k]) }
         notificationsV.clear(); notificationsV.addAll(d.notifications)
         couponsV.clear(); couponsV.addAll(d.coupons)
         reservationsV.clear(); reservationsV.addAll(d.reservations)
@@ -690,8 +765,22 @@ class AppEngine(
         // D-195: qruplar + qrup söhbətləri (eventlərdən AYRI sistem)
         groupsV.clear(); groupsV.addAll(d.groups)
         groupMessagesV.clear()
-        d.groupMessages.forEach { (k, v) -> groupMessagesV[k] = v.toMutableList() }
+        d.groupMessages.forEach { (k, v) -> groupMessagesV[k] = mergeMessages(v, oldGroupMsgs[k]) }
         emit()
+    }
+
+    /** Loop 25: server siyahısı + təsdiqlənməmiş lokal mesajların birləşməsi. */
+    private fun mergeMessages(
+        server: List<ChatMessage>,
+        oldLocal: List<ChatMessage>?,
+    ): MutableList<ChatMessage> {
+        val out = server.toMutableList()
+        if (oldLocal != null) {
+            oldLocal
+                .filter { it.mine && (it.pending || it.failed) && server.none { s -> s.mine && s.body == it.body } }
+                .forEach { out.add(it) }
+        }
+        return out
     }
 
     /**
@@ -716,12 +805,21 @@ class AppEngine(
                 // eyni istifadəçinin keşə yazılmış son uğurlu datası
                 // şəbəkə gözləmədən tətbiq olunur (0 RTT), SONRA arxa
                 // planda canlı refresh (load_home) gəlir və üstün olur.
+                // Loop 25: keş oxu (disk I/O) + parse (CPU) artıq main-də
+                // DEYİL — Android ANR sənədi: "disk reads while deriving
+                // initial state" klassik ANR səbəbidir (network yolu ilə
+                // eyni quruluş: IO oxu → Default parse).
                 runCatching {
-                    val uid = az.qoshul.app.core.backend.SupabaseBackend
-                        .currentUserId()
-                    az.qoshul.app.core.backend.HomeCache.load(uid)?.let { raw ->
-                        az.qoshul.app.core.backend.SupabaseReader.fromHomeJson(raw, now())
-                            ?.let { applyServerData(it) }
+                    val uid = withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        az.qoshul.app.core.backend.SupabaseBackend.currentUserId()
+                    }
+                    val raw = withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        az.qoshul.app.core.backend.HomeCache.load(uid)
+                    }
+                    raw?.let { r ->
+                        withContext(kotlinx.coroutines.Dispatchers.Default) {
+                            az.qoshul.app.core.backend.SupabaseReader.fromHomeJson(r, now())
+                        }?.let { applyServerData(it, fromCache = true) }
                     }
                 }
                 runCatching {
@@ -1163,7 +1261,9 @@ class AppEngine(
      */
     fun addReview(eventId: String, rating: Int, comment: String, today: LocalDate = now().toLocalDate()): Boolean {
         if (eventById(eventId) == null) return false
-        report(SyncEvent.AddReviewIntent(eventId, rating, comment))
+        // Loop 25 (benchmark review C-T8): report əvvəl dedup-yoxlamadan ÖNCƏ
+        // gedirdi — eyni tədbirə ikinci rəy serverə QƏBUL olunurdu (yalnız XP
+        // idempotent idi). İndi: report yalnız dedup keçəndən sonra.
         val key = weekKey(today)
         if (key != reviewXpWeekKey) {
             reviewXpWeekKey = key
@@ -1171,6 +1271,7 @@ class AppEngine(
         }
         if (xpEventIds.contains("review-$eventId")) return false // N3: təkrar — slot yanmır
         if (reviewXpThisWeek >= XpRules.REVIEW_XP_WEEKLY_CAP) return false
+        report(SyncEvent.AddReviewIntent(eventId, rating, comment))
         if (!award("review-$eventId", XpRules.REVIEW_XP)) return false
         reviewXpThisWeek++
         emit()
@@ -1211,6 +1312,8 @@ class AppEngine(
      *  ilə çağırır; kart uçuş animasiyası + nəticə UX-u eyni qalır. */
     suspend fun swipe(personId: String, interested: Boolean): Boolean {
         if (swipesV.containsKey(personId) || blockedV.contains(personId)) return false
+        // Loop 25: hər swipe başlanğıcında xəta bayrağı sıfırlanır (aşağıda)
+        lastSwipeFailedV = false
         swipesV[personId] = interested
         if (!interested) {
             report(SyncEvent.SwipeIntent(personId, interested = false, matched = false))
@@ -1233,6 +1336,7 @@ class AppEngine(
             SwipeOutcome.ERROR -> {
                 // D-176: RPC xətası — KART GERİ QAYIDIR + xəta görünür
                 swipesV.remove(personId)
+                lastSwipeFailedV = true
                 syncErrorV = "Swipe göndərilə bilmədi — kart geri qayıtdı, yenidən cəhd et"
                 emit()
                 return false
@@ -1284,6 +1388,15 @@ class AppEngine(
      */
     private var lastLikedPersonIdV: String? = null
 
+    /** Loop 25: son swipe RPC XƏTASI — UI (likedOpen/chat keçidi) yoxlayır:
+     *  ERROR halında maraq serverə ÇATMAYIB → söhbətə keçid YOX (itkin like
+     *  qarşısı). Boolean swipe() ERROR-u NOT_MATCHED-dən ayırmadığı üçün ayrı
+     *  bayraq lazımdır (imza testlərlə sabitdir). */
+    private var lastSwipeFailedV = false
+
+    /** Loop 25: son swipe RPC xətası (PeopleScreen/MatchScreen oxuyur). */
+    val lastSwipeFailed: Boolean get() = lastSwipeFailedV
+
     /** D-187: son maraq bildirilən şəxs (match olsun-olmasın) — UI keçidi üçün. */
     fun consumeLastLiked(): String? {
         val v = lastLikedPersonIdV
@@ -1308,18 +1421,29 @@ class AppEngine(
         val call = az.qoshul.app.core.backend.SupabaseSync.mapEvent(
             SyncEvent.SwipeIntent(personId, interested = true, matched = false),
         ) ?: return SwipeOutcome.ERROR
-        return kotlinx.coroutines.withTimeoutOrNull(SWIPE_RPC_TIMEOUT_MS) {
+        // Loop 25 (Android offline-first sənədi — "retry with backoff"):
+        // əvvəl TƏK cəhd idi — keçici şəbəkə flutter-i (QR/MTU/DNS) birbaşa
+        // ERROR verib kartı geri qaytarırdı. İndi ERROR halında 1 retry
+        // (300ms backoff); biznes cavabı (MATCHED/NOT_MATCHED) alınan kimi
+        // dayanır (record_swipe idempotentdir — (swiper,target) unikal).
+        var last: SwipeOutcome = SwipeOutcome.ERROR
+        repeat(2) { attempt ->
+            if (attempt == 1) kotlinx.coroutines.delay(300)
+            last = kotlinx.coroutines.withTimeoutOrNull(SWIPE_RPC_TIMEOUT_MS) {
                 val r = az.qoshul.app.core.backend.SupabaseBackend.rpcNow(call).getOrNull()
                 // record_swipe → [{"matched": true, "awarded_xp": true}]
                 val arr = r as? kotlinx.serialization.json.JsonArray
                 val obj = arr?.firstOrNull() as? kotlinx.serialization.json.JsonObject
                 val prim = obj?.get("matched") as? kotlinx.serialization.json.JsonPrimitive
-            when (prim?.content) {
-                "true" -> SwipeOutcome.MATCHED
-                "false" -> SwipeOutcome.NOT_MATCHED
-                else -> SwipeOutcome.ERROR
-            }
-        } ?: SwipeOutcome.ERROR // timeout
+                when (prim?.content) {
+                    "true" -> SwipeOutcome.MATCHED
+                    "false" -> SwipeOutcome.NOT_MATCHED
+                    else -> SwipeOutcome.ERROR
+                }
+            } ?: SwipeOutcome.ERROR // timeout
+            if (last != SwipeOutcome.ERROR) return last
+        }
+        return last
     }
 
     /** D-176: swipe RPC gözləmə həddi (kart animasiyası ~300ms; ANR qoruması). */
@@ -1351,7 +1475,24 @@ class AppEngine(
         if (couponCode != null) {
             coupon = couponsV.firstOrNull { it.code == couponCode }
             if (coupon == null || !coupon.isActive(now()) || coupon.venueId != venue.id) return null
+            // Loop 25 (Yelp/Airbnb idempotensiya pariteti — server 0004-də
+            // kupon create_reservation ANINDA USED olur): kupon başqa PENDING/
+            // CONFIRMED rezervə bağlısa İKİNCİ dəfə istifadə OLUNMUR.
+            if (coupon.used) return null
+            val attached = reservationsV.any { r ->
+                r.couponCode == coupon.code &&
+                    (r.status == ResvStatus.PENDING || r.status == ResvStatus.CONFIRMED)
+            }
+            if (attached) return null
         }
+        // Loop 25 (Stripe idempotensiya pariteti): eyni məkan+tarix+saat üçün
+        // ikili toxunuş = bir rezerv — mövcud PENDING/CONFIRMED qaytarılır.
+        reservationsV
+            .firstOrNull { r ->
+                r.venueId == venue.id && r.date == date && r.time == time &&
+                    (r.status == ResvStatus.PENDING || r.status == ResvStatus.CONFIRMED)
+            }
+            ?.let { return it }
         val id = "local-${reservationsV.size + 1}"
         val resv = Reservation(
             id = id, venueId = venue.id, venueName = venue.name, venueImage = venue.image,
@@ -1365,6 +1506,11 @@ class AppEngine(
             status = if (venue.autoAccept) ResvStatus.CONFIRMED else ResvStatus.PENDING,
         )
         reservationsV.add(0, resv)
+        // Loop 25: kupon REZERV ANINDA istifadə olunmuş kimi işarələnir —
+        // server create_reservation eynini edir (0004: status='USED');
+        // əvvəl yalnız checkInReservation işarələyirdi → kupon „Kupon seç“
+        // siyahısında qalırdı və ikinci rezervə yapışdırıla bilirdi.
+        if (coupon != null) coupon.used = true
         // M1: QR/share token serverdə yaranır (N1/N8) — bu görüntü yalnız lokal
         report(
             SyncEvent.CreateReservationIntent(
@@ -1737,14 +1883,16 @@ class AppEngine(
     fun sendEventMessage(eventId: String, text: String) {
         report(SyncEvent.MessageIntent("EVENT", eventId, null, text))
         val list = eventMessagesV.getOrPut(eventId) { mutableListOf() }
-        list.add(ChatMessage("Sən", text, mine = true))
+        // Loop 25: optimistic echo + pending (server RPC cavabı gələnədək)
+        list.add(ChatMessage("Sən", text, mine = true, pending = true))
         emit()
     }
 
     fun sendFriendMessage(personId: String, text: String) {
         report(SyncEvent.MessageIntent("PERSONAL", null, personId, text))
         val list = friendMessagesV.getOrPut(personId) { mutableListOf() }
-        list.add(ChatMessage("Sən", text, mine = true))
+        // Loop 25: optimistic echo + pending (server RPC cavabı gələnədək)
+        list.add(ChatMessage("Sən", text, mine = true, pending = true))
         emit()
     }
 
@@ -1754,7 +1902,8 @@ class AppEngine(
     fun sendGroupMessage(groupId: String, text: String) {
         report(SyncEvent.MessageIntent("GROUP", null, null, text, groupId))
         val list = groupMessagesV.getOrPut(groupId) { mutableListOf() }
-        list.add(ChatMessage("Sən", text, mine = true))
+        // Loop 25: optimistic echo + pending (server RPC cavabı gələnədək)
+        list.add(ChatMessage("Sən", text, mine = true, pending = true))
         emit()
     }
 

@@ -68,7 +68,9 @@ private fun cityIn(city: String): String {
 
 @Composable
 fun AssistantScreen(engine: AppEngine, nav: NavState, onOpenCreate: () -> Unit) {
-    var text by remember { mutableStateOf("") }
+    // Loop 25 (benchmark review A): saveable — fırlanmada/proses ölümündə
+    // yazılmış sual itmir (ChatsScreen U2.2 pariteti)
+    var text by rememberSaveable { mutableStateOf("") }
     val st by engine.state.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
 
@@ -88,7 +90,8 @@ fun AssistantScreen(engine: AppEngine, nav: NavState, onOpenCreate: () -> Unit) 
         proposal = lastAi?.let { parseAssistantEvent(it.body).proposal }
     }
     LaunchedEffect(st.assistantMsgs.size, st.assistantBusy) {
-        if (st.assistantMsgs.isNotEmpty()) listState.animateScrollToItem(st.assistantMsgs.size - 1)
+        if (st.assistantMsgs.isNotEmpty() && !listState.canScrollForward)
+            listState.animateScrollToItem(st.assistantMsgs.size - 1)
     }
 
     PushScreenScaffold(title = "Qoşa — köməkçi", onBack = { nav.pop() }) { mod ->

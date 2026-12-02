@@ -64,6 +64,7 @@ fun CouponsScreen(engine: AppEngine, nav: NavState) {
     var tab by remember { mutableIntStateOf(0) }
     var qrCoupon by remember { mutableStateOf<az.qoshul.app.core.model.UserCoupon?>(null) }
     // N2 (M0): kupon alışı uğursuzluğu SƏBƏBİ İLƏ görünəndir (səssiz-null yox)
+    var buying by remember { androidx.compose.runtime.mutableStateOf(false) }
     var buyError by remember { mutableStateOf<String?>(null) }
     val st by engine.state.collectAsStateWithLifecycle()
 
@@ -122,7 +123,11 @@ fun CouponsScreen(engine: AppEngine, nav: NavState) {
                                         {
                                             Button(
                                                 onClick = {
+                                                    // Loop 25 (Stripe idempotensiya pariteti): cüt-toxunuş = bir alış
+                                                    if (buying) return@Button
+                                                    buying = true
                                                     val r = engine.buyCoupon(o.id)
+                                                    buying = false
                                                     buyError = (r as? CouponPurchase.Failure)
                                                         ?.let { buyErrorText(it.error, o) }
                                                 },
