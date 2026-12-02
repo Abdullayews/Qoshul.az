@@ -381,7 +381,7 @@ fun ProfileEditScreen(engine: AppEngine, nav: NavState) {
             if (!usernameValid) {
                 Text(
                     "Yalnız kiçik hərf, rəqəm və nöqtə — 3-30 simvol",
-                    style = T.bodySm.copy(color = androidx.compose.ui.graphics.Color(0xFFE5484D)),
+                    style = T.bodySm.copy(color = Q.destructive),
                 )
             }
 
