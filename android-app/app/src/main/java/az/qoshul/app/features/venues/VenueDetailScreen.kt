@@ -109,7 +109,9 @@ fun VenueDetailScreen(engine: AppEngine, nav: NavState, venueId: String,
     var reserveOpen by remember { mutableStateOf(false) }
     // D-178: rəy yazma dialoqu (ulduz + mətn → server)
     var reviewOpen by remember { mutableStateOf(false) }
-    val hour = remember { engine.now().hour } // A2: vahid clock
+    // Loop 25 (benchmark review C-T13): hər kompozisiyada cari saat —
+    // remember açıq qalan ekranda saat sınırını keçəndə köhnəlirdi
+    val hour = engine.now().hour
     val openNow = venue.isOpenAt(hour)
     val reviews = engine.venueReviews(venue.id)
 

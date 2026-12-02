@@ -201,7 +201,7 @@ object QoshulLocation {
                 StreamFix(
                     lat = location.latitude, lng = location.longitude,
                     accuracyM = location.accuracy,
-                    bearing = location.bearing.takeIf { it != 0f },
+                    bearing = if (location.hasBearing()) location.bearing else null,
                     atMs = location.time,
                 )
             )

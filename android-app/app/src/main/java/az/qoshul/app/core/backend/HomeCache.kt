@@ -46,7 +46,12 @@ object HomeCache {
                 put("payload", Json.parseToJsonElement(json))
             }
             ctx.filesDir.mkdirs()
-            ctx.filesDir.resolve(FILE_NAME).writeText(wrapper.toString())
+            // Loop 25: atomik yazılış — tmp + rename (yazma ortasında proses
+            // ölümü yarımçıq JSON buraxmır)
+            val target = ctx.filesDir.resolve(FILE_NAME)
+            val tmp = ctx.filesDir.resolve("$FILE_NAME.tmp")
+            tmp.writeText(wrapper.toString())
+            if (!tmp.renameTo(target)) target.writeText(wrapper.toString())
         }
     }
 

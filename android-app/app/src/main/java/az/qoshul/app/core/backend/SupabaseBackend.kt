@@ -345,7 +345,7 @@ object SupabaseBackend {
         }
         // P0.3: cache hələ isti olanda şəbəkəyə GETMƏ
         if (googleConfigCachedAtMs > 0 &&
-            System.currentTimeMillis() - googleConfigCachedAtMs < GOOGLE_CONFIG_TTL_MS &&
+            System.nanoTime() / 1_000_000 - googleConfigCachedAtMs < GOOGLE_CONFIG_TTL_MS &&
             BackendConfig.googleWebClientId != null
         ) return true
         // Loop 17: paylaşılan storageHttp — əvvəl hər fetch yeni klient açırdı
@@ -359,7 +359,7 @@ object SupabaseBackend {
                 BackendConfig.adoptGoogleWebClientId(webId)
                 val ok = BackendConfig.googleWebClientId != null
                 if (ok) {
-                    googleConfigCachedAtMs = System.currentTimeMillis()
+                    googleConfigCachedAtMs = System.nanoTime() / 1_000_000
                     // D-190: disk keşinə yaz (offline fallback)
                     BackendConfig.googleWebClientId?.let { storeWebId(it) }
                 }

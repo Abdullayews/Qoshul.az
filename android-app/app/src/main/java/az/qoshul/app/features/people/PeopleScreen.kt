@@ -224,8 +224,9 @@ fun PeopleScreen(
     val scope = rememberCoroutineScope()
 
     // görünən dəst: hələ keçilməmiş kartlar (top → swipe)
-    val deck = remember(cards, dismissed.size) {
-        cards.filter { it.id !in dismissed }
+    // Loop 25: server pariteti — engine.swipes (ERROR halında kart qayıdır)
+    val deck = remember(cards, dismissed.size, st.swipes.size) {
+        cards.filter { it.id !in dismissed && !st.swipes.containsKey(it.id) }
     }
     val top = deck.firstOrNull()
 
@@ -253,8 +254,9 @@ fun PeopleScreen(
             val matched = engine.swipe(card.id, interested)
             if (matched) {
                 matchDialog = card
-            } else if (interested) {
-                // D-187: maraq = söhbət başlanğıcı (match-siz də)
+            } else if (interested && !engine.lastSwipeFailed) {
+                // D-187: maraq = söhbət başlanğıcı (match-siz də).
+                // Loop 25: ERROR halında maraq serverə ÇATMAYIB — keçid YOX
                 likedOpen = card
             }
         }
@@ -304,8 +306,8 @@ fun PeopleScreen(
                         SwipeCard(
                             card = top,
                             showDistance = st.showDistance,
-                            buttonTrigger = buttonSwipe?.takeIf { it.first == top.id }?.second,
-                            onTriggerConsumed = { if (buttonSwipe?.first == top.id) buttonSwipe = null },
+                            buttonTrigger = buttonSwipe,
+                            onTriggerConsumed = { buttonSwipe = null },
                             onSwiped = { interested -> onSwiped(top, interested) },
                         )
                     }
@@ -445,8 +447,10 @@ private fun SwipeCard(
     onTriggerConsumed: () -> Unit,
     onSwiped: (Boolean) -> Unit,
 ) {
-    val dragX = remember { Animatable(0f) }
-    val dragY = remember { Animatable(0f) }
+    // Loop 25 (benchmark review B): kart açarlı — dest dəyişəndə köhnə
+    // dragX/dragY YENİ karta keçmirdi (kart ofsetli/fırlanmış donurdu)
+    val dragX = remember(card.id) { Animatable(0f) }
+    val dragY = remember(card.id) { Animatable(0f) }
     val scope = rememberCoroutineScope()
     // D-054: DPI-uyğun hədd — 110dp hər ekranda eyni fiziki məsafə
     val density = LocalDensity.current
@@ -470,8 +474,11 @@ private fun SwipeCard(
     // düymə ilə proqramatik swipe (KEÇ / MARAQLIYAM): eyni uçuş animasiyası
     LaunchedEffect(buttonTrigger, card.id) {
         val t = buttonTrigger ?: return@LaunchedEffect
-        onTriggerConsumed()
+        if (t.first != card.id) { onTriggerConsumed(); return@LaunchedEffect }
         flyOut(t)
+        // Loop 25: consume SONRA — əvvəl state yazılırdı, key dəyişib
+        // flyOut-u bir kadrda ləğv edirdi (düymələr ÖLÜ idi, swipe getmirdi)
+        onTriggerConsumed()
     }
 
     Box(

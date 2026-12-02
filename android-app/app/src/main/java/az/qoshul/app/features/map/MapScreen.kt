@@ -103,8 +103,10 @@ import az.qoshul.app.features.venues.ReserveSheet
 @Composable
 fun MapScreen(engine: AppEngine, nav: NavState, focus: MapFocusState) {
     val st by engine.state.collectAsStateWithLifecycle()
-    var category by remember { mutableStateOf("Hamısı") }
-    var distanceKm by remember { mutableStateOf(10) }
+    // Loop 25 (benchmark review D): tab keçidi MapScreen-i dispose edir —
+    // filtrlər saveable (istifadəçi seçimi itmir)
+    var category by rememberSaveable { mutableStateOf("Hamısı") }
+    var distanceKm by rememberSaveable { mutableStateOf(10) }
     var openNow by remember { mutableStateOf(false) }
     var withDiscount by remember { mutableStateOf(false) }
     // D-155 (master-spec §8): müstəqil lay sistemi — İnsanlar/Hadisələr/Məkanlar.
@@ -179,8 +181,8 @@ fun MapScreen(engine: AppEngine, nav: NavState, focus: MapFocusState) {
     // QoshulLocation (framework LocationManager, mock fix RƏDD). Fix
     // yoxdursa seçilmiş şəhərin mərkəzi ilə davam (əvvəlki demo dəyəri
     // FALLBACK kimi qalır — kamera buna uçmur, yalnız dot kənar halda).
-    var myRealLat by remember { mutableStateOf<Double?>(null) }
-    var myRealLng by remember { mutableStateOf<Double?>(null) }
+    var myRealLat by rememberSaveable { mutableStateOf<Double?>(null) }
+    var myRealLng by rememberSaveable { mutableStateOf<Double?>(null) }
     var locating by remember { mutableStateOf(false) }
     // G.2 (D-170): dəqiqlik dairəsi + istiqamət + stale izləmə
     var myAccuracyM by remember { mutableStateOf<Float?>(null) }
@@ -327,6 +329,9 @@ fun MapScreen(engine: AppEngine, nav: NavState, focus: MapFocusState) {
 
     // — pinlər (filtrlərlə, D-027 görünüş rejimi) —
     val venuePins = engine.partners.filter { v ->
+        // Loop 25 (benchmark review D-P0): geo-suz məkanlar (0,0)
+        // "okeanda" yığılırdı — yalnız insanlara tətbiq olunurdu
+        !(v.lat == 0.0 && v.lng == 0.0) &&
         (st.city.isBlank() || v.city == st.city) && (category == "Hamısı" || v.category == category) &&
             (!openNow || v.isOpenAt(hour)) && (!withDiscount || v.hasDiscount)
     }.map { MapPin.Venue(it) }

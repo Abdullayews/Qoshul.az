@@ -61,6 +61,7 @@ import androidx.compose.ui.unit.sp
 import az.qoshul.app.core.engine.AppEngine
 import az.qoshul.app.core.theme.Q
 import az.qoshul.app.core.model.badgeDefs
+import az.qoshul.app.core.model.XpRules
 import az.qoshul.app.core.motion.Motion
 import az.qoshul.app.core.motion.PopIn
 import az.qoshul.app.core.motion.countUpAsState
@@ -242,7 +243,7 @@ fun ProfileScreen(
                 CommunityBanner(
                     icon = Icons.Filled.Psychology,
                     title = "Şəxsiyyət testi",
-                    subtitle = "60 sual · psixometrik model. Nəticə profilində görünür, şəkil+bio+maraqlar varsa +30 Qoşa Coin.",
+                    subtitle = "60 sual · psixometrik model. Nəticə profilində görünür, şəkil+bio+maraqlar varsa +${XpRules.PERSONALITY_QUIZ_XP} Qoşa Coin.",
                     onClick = { nav.push(Route.Quiz) },
                     trailing = { Icon(Icons.Filled.NorthEast, null, tint = Q.primaryText, modifier = Modifier.height(20.dp)) },
                 )

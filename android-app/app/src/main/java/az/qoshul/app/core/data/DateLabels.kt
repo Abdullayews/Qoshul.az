@@ -65,7 +65,11 @@ fun dateLabelToIso(label: String, today: LocalDate): String? {
             val mi = MONTHS.indexOfFirst { it.equals(m.groupValues[1], ignoreCase = true) }
             if (mi < 0) return null
             val day = m.groupValues[2].toIntOrNull() ?: return null
-            runCatching { LocalDate.of(today.year, mi + 1, day).toString() }.getOrNull()
+            runCatching { LocalDate.of(
+            // Loop 25 (benchmark review C-T3): il-dönüşü bug-ı — dekabrın
+            // son həftəsində "Yan 2" keçmiş ilin yanvarına düşürdü
+            if (mi + 1 < today.monthValue) today.year + 1 else today.year,
+            mi + 1, day).toString() }.getOrNull()
         }
     }
 }

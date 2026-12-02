@@ -119,19 +119,39 @@ object TypingIndicator {
 
     /** Qarşı tərəfdən typing hadisələrini dinlə (LaunchedEffect daxilində).
      *  Loop 20: refcount — son dinləyici çıxanda kanal QAPATILIR
-     *  (removeChannel + keş təmizliyi; NonCancellable: ləğv zamanı da). */
+     *  (removeChannel + keş təmizliyi; NonCancellable: ləğv zamanı da).
+     *
+     *  Loop 25 (Telegram MessagesController pariteti — benchmark review A/F):
+     *  əvvəl `channels[chatKey] ?: return` idi — kanal YALNIZ yazan tərəfdə
+     *  (broadcastTyping) yaradılırdı → alıcı çatı açanda kanal yox idi,
+     *  dinləyici abunə OLmurdu və typing HƏR VAXT işləmirdi. İndi:
+     *  dinləyici özü channelFor ilə kanalı yaradır. */
     private suspend fun listenTyping(chatKey: String) {
         // əvvəlcə refcount — hər exit yolunda (xəta daxil) azalır
         listeners.merge(chatKey, 1, Int::plus)
         try {
-            val rec = channels[chatKey] ?: return
-            runCatching { rec.channel.subscribe(blockUntilSubscribed = true) }
+            val ch = channelFor(chatKey) ?: return
+            runCatching { ch.subscribe(blockUntilSubscribed = true) }
                 .onFailure {
                     Safety.onCaught?.invoke("typing:subscribe", it)
-                    return // kanal açılmadı — typing göstərilmir (səssiz false)
+                    // abunə alınmadı — kanal keşdə qalmasın (növbəti açılış
+                    // yenidən cəhd etsin; sızıntı yox)
+                    channels.remove(chatKey)
+                    return // typing göstərilmir (səssiz false)
                 }
-            rec.channel.broadcastFlow<Map<String, String>>("typing").collect {
-                lastSeen[chatKey] = System.nanoTime() / 1_000_000
+            try {
+                ch.broadcastFlow<Map<String, String>>("typing").collect { payload ->
+                    // Loop 25: kanal adı toqquşa bilər (aynı başlıqlı çatlar) —
+                    // gələn payload-dakı açar BİZİM chatKey-dirsə qəbul et
+                    if (payload["chat"] == chatKey) {
+                        lastSeen[chatKey] = System.nanoTime() / 1_000_000
+                    }
+                }
+            } catch (c: kotlinx.coroutines.CancellationException) {
+                throw c // ləğv normal həyat dövrüdür — udulmur
+            } catch (t: Throwable) {
+                // pozulmuş payload/deserializasiya xətası tətbiqi çökdürməsin
+                Safety.onCaught?.invoke("typing:listen", t)
             }
         } finally {
             val left = listeners.merge(chatKey, -1, Int::minus) ?: 0

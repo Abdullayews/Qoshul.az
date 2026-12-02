@@ -138,10 +138,13 @@ fun QoshulApp(engineOverride: AppEngine? = null) {
     // I.4 (D-170): RPC xətaları → engine rollback + istifadəçiyə xəta
     // (D-188: artıq yuxarıdakı engineOverride blokunda qurulmur — burada
     // qalır, çünki həm istehsal, həm test engine-i üçün işləməlidir)
-    androidx.compose.runtime.LaunchedEffect(engine) {
+    // Loop 25 (benchmark review F): DisposableEffect — Activity məhv olanda
+    // statik callback təmizlənir (əvvəl ölü engine referansı sızırdı)
+    androidx.compose.runtime.DisposableEffect(engine) {
         az.qoshul.app.core.backend.SupabaseBackend.onRpcError = { fn, t ->
             engine.reportFailure("sync:$fn", t)
         }
+        onDispose { az.qoshul.app.core.backend.SupabaseBackend.onRpcError = null }
     }
     val st by engine.state.collectAsStateWithLifecycle()
 

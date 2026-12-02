@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import az.qoshul.app.core.engine.AppEngine
 import az.qoshul.app.core.model.PersonalityResult
+import az.qoshul.app.core.model.XpRules
 import az.qoshul.app.core.motion.Motion
 import az.qoshul.app.core.motion.PopIn
 import az.qoshul.app.core.motion.StaggerIn
@@ -156,7 +157,7 @@ private fun Intro(questionCount: Int, onStart: () -> Unit) {
                 )
                 Spacer(Modifier.height(10.dp))
                 Text(
-                    "Nəticə profili tamamlayır: şəkil + bio + maraqlar varsa +30 Qoşa Coin.",
+                    "Nəticə profili tamamlayır: şəkil + bio + maraqlar varsa +${XpRules.PERSONALITY_QUIZ_XP} Qoşa Coin.",
                     style = T.meta.copy(textAlign = TextAlign.Center),
                 )
                 Spacer(Modifier.height(28.dp))

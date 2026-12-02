@@ -18,6 +18,15 @@ class QoshulApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // Loop 25 (Android ANR sənədi — StrictMode tövsiyəsi): dev
+        // build-lərdə main-thread disk/şəbəkə pozuntuları dərhal görünür
+        if (BuildConfig.DEBUG) {
+            android.os.StrictMode.setThreadPolicy(
+                android.os.StrictMode.ThreadPolicy.Builder()
+                    .detectDiskReads().detectDiskWrites().detectNetwork()
+                    .penaltyLog().build()
+            )
+        }
         instance = this
         // D-061: xəritə log qapısı — MapLibre tile/stil retry sellənməsini
         // (ofiayn şəbəkədə "dayanmayan" error axını) rate-limit ilə kəsir.

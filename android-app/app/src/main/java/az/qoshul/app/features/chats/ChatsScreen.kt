@@ -77,6 +77,7 @@ import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
@@ -158,6 +159,25 @@ fun ChatsScreen(engine: AppEngine, chatFocus: ChatFocusState? = null) {
     val activeFriend = activeFriendId?.let { engine.personById(it) }
     val activeGroup = activeGroupId?.let { engine.groupById(it) }
 
+    // Loop 25 (Telegram MediaDataController drafts pariteti): qaralama HƏR
+    // söhbət üçün ayrıca saxlanılır və söhbətlər arası keçiddə İTİRMİR
+    // (əvvəl rememberSaveable yalnız proses ölümündən qoruyurdu — back
+    // naviqasiyasında tərk edilirdi; Telegram: draft hər dialoga ayrıdır).
+    val drafts = rememberSaveable { mutableStateOf(mapOf<String, String>()) }
+    // Loop 25 (benchmark review A-CRITICAL): typing kanalı başlıq (title) ilə
+    // deyil, SABİT açarla açılır — əvvəl A→B və B→A fərqli kanalarda idi
+    // (DM typing heç vaxt işləmirdi) və eyni başlıqlı çatlar bir-birinin
+    // typing-ini alırdı. DM açarı: hər iki tərəf üçün eyni (sorted cütlük).
+    val myId = remember { az.qoshul.app.core.backend.SupabaseBackend.currentUserId() }
+    val chatKey = when {
+        activeGroup != null -> "gr-${activeGroup.id}"
+        activeEvent != null -> "ev-${activeEvent.id}"
+        activeFriend != null ->
+            if (myId != null) "dm-${listOf(myId, activeFriend.id).sorted().joinToString("-")}"
+            else "dm-${activeFriend.id}"
+        else -> ""
+    }
+
     // U1.1 (UI-03): açıq söhbətdə sistem GERİ app-i yox, söhbəti bağlayır
     BackHandler(enabled = activeEventId != null || activeFriendId != null || activeGroupId != null) {
         activeEventId = null
@@ -168,6 +188,12 @@ fun ChatsScreen(engine: AppEngine, chatFocus: ChatFocusState? = null) {
     if (activeGroup != null) {
         // D-195: QRUP söhbəti — eventlərdən asılı deyil, üzvlük RLS ilə qorunur
         ChatView(
+chatKey = chatKey,
+            initialText = drafts.value[chatKey] ?: "",
+            onDraftChange = { t ->
+                drafts.value = if (t.isBlank()) drafts.value - chatKey
+                    else drafts.value + (chatKey to t)
+            },
             title = activeGroup.name,
             subtitle = "@${activeGroup.username} · ${activeGroup.memberCount} üzv",
             imageKey = "",
@@ -182,6 +208,12 @@ fun ChatsScreen(engine: AppEngine, chatFocus: ChatFocusState? = null) {
         )
     } else if (activeEvent != null) {
         ChatView(
+chatKey = chatKey,
+            initialText = drafts.value[chatKey] ?: "",
+            onDraftChange = { t ->
+                drafts.value = if (t.isBlank()) drafts.value - chatKey
+                    else drafts.value + (chatKey to t)
+            },
             title = activeEvent.title,
             subtitle = "${activeEvent.participants} iştirakçı",
             imageKey = activeEvent.image,
@@ -191,6 +223,12 @@ fun ChatsScreen(engine: AppEngine, chatFocus: ChatFocusState? = null) {
         )
     } else if (activeFriend != null) {
         ChatView(
+chatKey = chatKey,
+            initialText = drafts.value[chatKey] ?: "",
+            onDraftChange = { t ->
+                drafts.value = if (t.isBlank()) drafts.value - chatKey
+                    else drafts.value + (chatKey to t)
+            },
             title = activeFriend.handle,
             subtitle = "Şəxsi söhbət",
             imageKey = activeFriend.image,
@@ -706,6 +744,10 @@ private fun ChatView(
     messages: List<ChatMessage>,
     onSend: (String) -> Unit,
     onBack: () -> Unit,
+    // Loop 25: sabit typing kanal açarı + chat-a xas qaralama (Telegram)
+    chatKey: String = "",
+    initialText: String = "",
+    onDraftChange: (String) -> Unit = {},
     friendActions: Boolean = false,
     quickReplies: List<String> = emptyList(),
     onBlock: () -> Unit = {},
@@ -717,18 +759,27 @@ private fun ChatView(
     onLeaveGroup: () -> Unit = {},
 ) {
     // U2.2 (UI-02): yazılmamış mesaj qaralaması proses ölümündən sağ qalır
-    var text by rememberSaveable { mutableStateOf("") }
+    var text by rememberSaveable(chatKey) { mutableStateOf(initialText) }
     // D-175: „yazır...“ YALNIZ Supabase Realtime-dan (chatKey = title —
     // köhnə 1400ms saxta taymer ləğv olunub, məntiq eynidir).
-    val typing = az.qoshul.app.core.backend.TypingIndicator.rememberTyping(title)
+    val typing = az.qoshul.app.core.backend.TypingIndicator.rememberTyping(chatKey)
     var menuOpen by remember { mutableStateOf(false) }
+    var jumpedToEnd by rememberSaveable(chatKey) { mutableStateOf(false) }
+    var lastQuickAt by remember { mutableStateOf(0L) }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val listState = rememberLazyListState()
 
     LaunchedEffect(messages.size) {
         // Loop 21 (çökmə qoruması): scroll zamanı siyahı boşala bilər →
         // köhnə index ləğv olunmuş elementə işarə edir; müdafiə altında.
-        if (messages.isNotEmpty()) {
+        if (messages.isEmpty()) return@LaunchedEffect
+        if (!jumpedToEnd) {
+            // ilk açılış: dərhal sona (Telegram ChatActivity davranışı)
+            runCatching { listState.scrollToItem(messages.size - 1) }
+            jumpedToEnd = true
+        } else if (!listState.canScrollForward) {
+            // Loop 25 (benchmark review A): yalnız istifadəçi AŞAĞIDA olanda
+            // yeni mesaj onu dartır — yuxarıda köhnələri oxuyarkən YOX
             runCatching { listState.animateScrollToItem(messages.size - 1) }
         }
     }
@@ -738,6 +789,7 @@ private fun ChatView(
         if (body.isBlank()) return
         onSend(body.trim())
         text = ""
+        onDraftChange("")
     }
 
     Column(Modifier.fillMaxSize()) {
@@ -852,9 +904,12 @@ private fun ChatView(
                                 sender = m.sender, body = m.body, mine = m.mine,
                                 showSender = !m.mine && !prevSame,
                                 tailBottom = !nextSame,
-                                showStatus = i == lastMine,
-                                status = if (m.mine && i == messages.size - 1 && typing)
-                                    "çatdırıldı" else if (m.mine) "oxundu" else null,
+                                showStatus = m.pending || m.failed,
+                                status = when {
+                                    m.pending -> "göndərilir"
+                                    m.failed -> "göndərilmədi"
+                                    else -> null
+                                },
                             )
                         }
                     }
@@ -883,7 +938,13 @@ private fun ChatView(
                             style = T.label.copy(color = Q.primaryText),
                             modifier = Modifier
                                 .padding(end = 8.dp)
-                                .pressable { sendAction(qr) }
+                                .pressable {
+                                    // Loop 25: cüt-toxunuş qoruması (benchmark A)
+                                    if (System.currentTimeMillis() - lastQuickAt > 500) {
+                                        lastQuickAt = System.currentTimeMillis()
+                                        sendAction(qr)
+                                    }
+                                }
                                 .background(Q.secondary, RoundedCornerShape(Q.rPill))
                                 .padding(horizontal = 16.dp, vertical = 9.dp),
                         )
@@ -900,8 +961,9 @@ private fun ChatView(
                     value = text,
                     onValueChange = {
                         text = it
+                        onDraftChange(it)
                         // D-175: qarşı tərəfə typing broadcast (throttle 2s)
-                        az.qoshul.app.core.backend.TypingIndicator.broadcastTyping(title, scope)
+                        az.qoshul.app.core.backend.TypingIndicator.broadcastTyping(chatKey, scope)
                     },
                     onSend = { sendAction(text) },
                     modifier = Modifier.weight(1f),
@@ -979,9 +1041,9 @@ private fun IosMessageBubble(
                 modifier = Modifier.padding(top = 3.dp, end = 4.dp),
             ) {
                 Icon(
-                    if (status == "oxundu") Icons.Filled.DoneAll else Icons.Filled.Done,
+                    if (status == "göndərilmədi") Icons.Filled.Close else Icons.Filled.Schedule,
                     null,
-                    tint = if (status == "oxundu") Q.primaryText else Q.mutedFg,
+                    tint = if (status == "göndərilmədi") Q.destructive else Q.mutedFg,
                     modifier = Modifier.size(12.dp),
                 )
                 Spacer(Modifier.width(3.dp))

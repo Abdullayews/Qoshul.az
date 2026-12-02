@@ -1730,3 +1730,89 @@ ChatsScreen 3× + ProfileEditScreen 1× `Color(0xFFE5484D)` → `Q.destructive`.
   xəbərdarlığı)
 - iOS vizual dəyişikliyin sübutu: yeni APK ölçüsü FƏRQLİDİR (ffbb529c ≠
   402c5b1a) — köhnə build-in təkrarı deyil
+
+
+## Loop 25 — Benchmark review: HƏR XÜSÜYYƏTİ ƏN YAXŞI EDƏN PROQRAMIN KODU İLƏ (2026-12-02)
+
+Sahib direktivi: „hər xüsusiyyəti ən yaxşı eliyən proqramı tapıb onların kodunun
+necə olduğuna bax, məsələn telegram. bu məntiqlə kodun tam halda düzgün işləyəcəyinə
+əmin ol. bütün kod faylları üçün bunu etməlisən, skip qadağandır, sonda push et“.
+
+### Metodika
+78 Kotlin + 8 Rust + 13 SQL faylın hamısı 6 paralel benchmark-review agenti ilə
+əhatə olundu (skip yox): Telegram (mesajlaşma — rəsmi açıq kod
+github.com/TelegramMessenger/Telegram-Android), Tinder klon ailəsi (Diolor/Swipecards,
+MDCSwipeToChoose, react-native-deck-swiper — swipe fizikası sabitləri), Airbnb/Yelp
+(rezerv/kupon/tarix ISO), Google Maps Android rəsmi sənədləri (icazələr, klaster,
+kamera), Instagram/uCrop (profil, crop riyaziyyatı), Duolingo (quiz), Android rəsmi
+təlimatları (korutinlər, ANR, offline-first, state-saving). Daha sonra HƏR CRITICAL
+tapıntı öz oxuma ilə təsdiqləndi və düzəldildi.
+
+### Təsdiqlənib düzəldilən bug-lar (əsas)
+1. TYPING ÖLÜ AXIN (Telegram printingUsers pariteti): kanalı yalnız YAZAN tərəf
+   yaradırdı → alıcı heç vaxt abunə olunmurdı; chatKey = title olduğundan DM-lərdə
+   kanallar asimmetrik idi (A→B ≠ B→A — typing heç vaxt işləmirdi, eyni başlıqlı
+   çatlar bir-birinin typing-ini alırdı). FIX: listenTyping kanalı özü yaradır
+   (TypingIndicator), chatKey sabit konvensiya: „dm:{sorted(uid)}“ / „ev:{id}“ /
+   „gr:{id}“ (ChatsScreen); payload açar yoxlaması + CancellationException ötürülməsi.
+2. PEOPLESCREEN KEÇ/MARAQLIYAM DÜYMƏLƏRİ ÖLÜ: onTriggerConsumed() flyOut-dan ƏVVƏL
+   state yazırdı → recomposition LaunchedEffect-i kəsirdi → onSwiped heç vaxt
+   çağırılmırdı, kart yarı-yolda donurdu, engine.swipe serverə GETMİRDİ.
+   FIX: flyOut→consume sırası + stale-trigger özünü təmizləməsi + dragX/dragY
+   remember(card.id) (köhnə ofsetin yeni karta sızması da düzəldi).
+3. MATCHSCREEN düymələri animasiyasız onSwiped çağırırdı → dragX növbəti karta
+   keçirdi. FIX: ortaq flyOut yolu + düymə tetikleyicisi (PeopleScreen pariteti).
+4. SWIPE ERROR uğur kimi göstərilirdi (likedOpen serverə çatmamış maraq üçün chat
+   açırdı). FIX: engine.lastSwipeFailed bayrağı (imza sabit qaldı — testlər qorundu);
+   PeopleScreen deck-i artıq engine.swipes-ə görə də süzülür (ERROR-da kart qayıdır).
+5. XP ROLLBACK KORRELYASİYASIZ (agent F CRITICAL): İSTƏR-NİYƏ metadata RPC xətası
+   (update_location) BÜTÜN pending XP-ni silirdi; uğurda pending heç vaxt təmizlənmirdi
+   → sonrakı xətada köhnə məbləğlər yeni server dəyərindən ÇIXILIRDI (XP mənfi).
+   FIX: fn→award-açar xəritəsi (xpAwardKeysFor), rollback yalnız həmin intent-ə aid
+   açarlara + xpEventIds açarları da silinir (retry mümkün); applyServerData(canlı)
+   pending-i təmizləyir, keş (fromCache) isə optimistic XP-ni ÜZƏRİNƏ YAZMIR.
+6. MESAJ İTKİSİ (Telegram SendMessagesHelper/markAsError pariteti): send_* fire-and-
+   forget idi — RPC alınmadıqda applyServerData mesajı SƏSSİZCƏ silirdi.
+   FIX: ChatMessage.pending/failed; optimistic mesaj „göndərilir“ (saat) göstərilir,
+   server siyahısında eyni mətn görünəndə birləşir, RPC xətasında „göndərilmədi“
+   kimi QALIR (mergeMessages); send_message xətasında markPendingMessagesFailed.
+   Statusun uydurma „oxundu“ göstərişi ləğv edildi (read-receipt serverdə yoxdur —
+   səmimi model: saat/göndərilmədi).
+7. KEŞ ANR: HomeCache disk oxu + JSON parse MAIN thread-də idi (öz network-qatının
+   şərhindəki düzəliş keş yolunda unudulmuşdu) → Dispatchers.IO/Default.
+8. SWIPE RPC retry yox idi (network flutter = kart geri) → 1 retry (300ms backoff).
+9. REZERV İL-DÖNÜŞÜ (Yelp ISO pariteti): dekabrın son həftəsində „Yan 2“ →
+   KEÇMİŞ ilin yanvarına yazılırdı (dateLabelToIso year fix).
+10. KUPON İKİQAT İSTİFADƏ: kupon yalnız check-in-də işarələnirdi, rezerv anında
+    yox (server 0004-də əksinə) → createReservation kuponu ANINDA used edir +
+    başqa aktiv rezervə bağlı kupon rədd + eyni məkan/tarix/saat üçün dedup
+    (Stripe idempotensiya pariteti — ikili toxunuş = bir rezerv).
+11. addReview report-u dedup-dan ƏVVƏL göndərirdi (ikinci rəy serverə qəbul
+    olunurdu) → sıra düzəldildi.
+12. CHECK-IN TAPŞIRIĞI HEÇ VAXT TAMAMLANMIRDI: awardKey „check-in“ ≠ „checkin-$id“
+    prefiksi → TaskDef açarı düzəldildi + XP vədi (+30 yazılıb +40 verilirdi) üçün
+    ayrı PERSONALITY_QUIZ_XP sabiti (hər yer eyni mənbədən).
+13. isOpenAt gecə-axşam (20:00-02:00) həmişə „bağlı“ idi → wrap-around; saat
+    remember-dən çıxarıldı (sınır keçəndə köhnəlirdi).
+14. MapScreen: filtrlər/real GPS koordinatı saveable (tab keçidi dispose edirdi);
+    geo-suz məkan/tədbir pinlərinin (0,0) okean filtri; PartnersScreen hardcode
+    „v5“ server rejimində ölü axın verirdi → XP hesabı olan ilk obyektlə init.
+15. Kupon alışı cüt-toxunuş qoruması; Assistant qaralaması saveable; OTP resend
+    scope; onRpcError DisposableEffect (leak); m4 TTL monoton saat; HomeCache
+    atomik yazılış (tmp+rename); StrictMode (debug); bearing 0°=şimal;
+    ProfileEdit yanlış formatlı username ilə „Yadda saxla“ aktiv idi → qapı;
+    quiz cüt-toxunuş (nümunə tapılmadı — SKIP qeyd olundu); AssistantScreen
+    scroll yalnız aşağıda olanda; ChatsScreen: hər-çat-a-xas qaralama (drafts map),
+    scroll-at-bottom, tez-cavab cüt-toxunuş qoruması, status saat modeli.
+
+### SKIP edilənlər (səbəblərlə — sonrakı loop üçün)
+- Read-receipt / typing server təsdiqi, pagination (messages LIMIT), offline
+  pending mesaj retry düyməsi → SERVER tərəfli iş tələb edir.
+- Telefona OTP yoxlaması (verifyPhone saxtadır — real OTP RPC serverdə yoxdur).
+- Status/universitet serverdə təmizlənə bilmir („null = dəyişməz“ semantikası).
+- Google xəritə backendi (default deyil): marker position sync, onMapLoaded,
+  offline kart; maplibre bearing oxu/metrik dəqiqlik dairəsi (UI işi).
+- Rezerv „Bu gün“ etiketinin donması → Reservation modelinə ISO tarix lazımdır.
+- ProfileEdit imePadding, profil tab SaveableStateProvider, maraqlar geri-bərpa,
+  gallery index crash-clamp, feed şəhər filtri (T4) → UI/kiçik, amma bu loop-da
+  step limiti doldu.

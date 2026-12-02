@@ -336,7 +336,11 @@ fun PartnerCard(
 @Composable
 fun BusinessModeSheet(engine: AppEngine, onDismiss: () -> Unit) {
     var step by remember { mutableIntStateOf(0) }
-    var venueId by remember { mutableStateOf("v5") }
+    // Loop 25 (benchmark review C-T7): hardcode "v5" server rejimində ölü
+    // axın verirdi — XP hesabı olan İLK obyektlə başlayır
+    var venueId by remember { mutableStateOf(
+        engine.partners.firstOrNull { engine.venueXp[it.id] != null }?.id ?: ""
+    ) }
     var scanFailed by remember { mutableStateOf(false) }
     var bill by remember { mutableStateOf("") }
     var xpSpend by remember { mutableStateOf("100") }

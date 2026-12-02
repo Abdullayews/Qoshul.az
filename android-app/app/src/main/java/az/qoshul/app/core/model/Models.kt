@@ -143,7 +143,11 @@ data class Partner(
     val maxDiscountPercent: Int = 25,
     val minBillAzn: Int = 0,
 ) {
-    fun isOpenAt(hour: Int): Boolean = hour >= openFrom && hour < openTo
+    // Loop 25 (Yelp open_now pariteti): gecə-axşam (openFrom > openTo,
+    // məs. 20:00-02:00) halında "həmişə bağlı" idi — wrap-around düzgündür
+    fun isOpenAt(hour: Int): Boolean =
+        if (openFrom <= openTo) hour >= openFrom && hour < openTo
+        else hour >= openFrom || hour < openTo
     val hasDiscount: Boolean get() = discountPercent > 0
 }
 
@@ -197,15 +201,25 @@ data class ChatMessage(
     val body: String,
     val mine: Boolean = false,
     /**
-     * M4 (audit v0.49): mesaj identikliyi — LazyColumn key-i. Əvvəl
+     * M4 (audit v0.49): mesaj identikliyi — LazyColumn key-i. əvvəl
      * "index-hashCode(body)" kompoziti işlədilirdi; yazı simulyasiyası
      * (typing effect) body-ni hər 24ms-də dəyişdiyindən key də dəyişir,
      * item silinib yenidən yaradılırdı (state/animasiya pozulurdu).
      * Defolt: unikal sayğac; typing .copy(body=…) ilə yayır → id qalır.
      * Bərabərlik eşitimən id DAHİL DEYİL (aşağıda override) — testlərdə
      * və eyni məzmunlu mesajlarda semantik bərabərlik qorunur.
+     *
+     * Loop 25 (Telegram SendMessagesHelper pariteti): göndərilən mesajlar
+     * OPTIMISTIC local echo-dur — server RPC hələ cavab verməyib:
+     *  • [pending] = „göndərilir“ (saat ikonu); server siyahısında eyni
+     *    mətn göründükdə birləşmə zamanı silinir (təsdiq);
+     *  • [failed]  = „göndərilmədi“ (RPC xətası — reportFailure
+     *    işarələyir); istifadəçiyə itirmə YOXDUR, mesaj siyahıda qalır.
+     * Server mesajları üçün hər ikisi false-dur.
      */
     val id: String = "m${counter.incrementAndGet()}",
+    val pending: Boolean = false,
+    val failed: Boolean = false,
 ) {
     override fun equals(other: Any?): Boolean =
         other is ChatMessage && other.sender == sender && other.body == body && other.mine == mine
@@ -236,6 +250,10 @@ object XpRules {
     const val REGISTRATION_XP = 50
     const val PROFILE_COMPLETE_XP = 30
     const val PHONE_VERIFY_XP = 40
+    // Loop 25 (benchmark review E): 16P testi XP-i — əvvəl PHONE_VERIFY_XP
+    // „borc“ alınmışdı (kopya-paste); UI mətnləri (+30) motorla (+40) zidd
+    // idi. Ayrı sabit: hər yer eyni mənbədən oxuyur.
+    const val PERSONALITY_QUIZ_XP = 40
     const val DAILY_LOGIN_XP = 5
     const val STREAK_BONUS_XP = 30
     const val MATCH_XP = 10
@@ -375,14 +393,17 @@ val taskDefs = listOf(
     // ── Novice: profil doldurulması (+50 planı spec-də; bizim iqtisadiyyatda
     //    qeydiyyat+profil ayrı-ayrı verilir — spec ilə uyğunlaşdırılmış) ──
     TaskDef("profile-photo", TaskTier.NOVICE, "Profil şəklini yüklə", XpRules.PROFILE_COMPLETE_XP, "profile-full"),
-    TaskDef("test-16p", TaskTier.NOVICE, "16Personalities testini keç", XpRules.PHONE_VERIFY_XP, "personality-set"),
+    TaskDef("test-16p", TaskTier.NOVICE, "16Personalities testini keç", XpRules.PERSONALITY_QUIZ_XP, "personality-set"),
     // ── Daily: gündəlik aktivlik (+10 planı; login+streak sistemi birləşdirilir) ──
     TaskDef("daily-login", TaskTier.DAILY, "Hər gün proqrama daxil ol", XpRules.DAILY_LOGIN_XP, "login"),
     TaskDef("streak-7", TaskTier.DAILY, "7 günlük seriya tamamla", XpRules.STREAK_BONUS_XP, "streak-7"),
     TaskDef("browse-event", TaskTier.DAILY, "Bir tədbirə bax və qoşul", XpRules.JOIN_XP, "join"),
     // ── Advanced: yüksək sosial aktivlik (+100 planı; təşkilatçılıq) ──
     TaskDef("host-event", TaskTier.ADVANCED, "Həftədə 2 tədbir təşkil et", XpRules.HOSTING_XP, "hosting"),
-    TaskDef("checkin-event", TaskTier.ADVANCED, "Real tədbir iştirakını təsdiqlə", XpRules.CHECK_IN_XP, "check-in"),
+    // Loop 25 (benchmark review C): awardKey motorun award() prefiksi ilə DÜZ
+    // uyğun olmalıdır — „check-in“ yazılışı „checkin-$id“ açarına tutuşmurdu
+    // (tapşırıq heç vaxt tamamlanmırdı; TaskCenter „done.any{startsWith}“).
+    TaskDef("checkin-event", TaskTier.ADVANCED, "Real tədbir iştirakını təsdiqlə", XpRules.CHECK_IN_XP, "checkin"),
     TaskDef("invite-friend", TaskTier.ADVANCED, "Dostunu dəvət et", XpRules.INVITE_XP, "invite"),
 )
 
