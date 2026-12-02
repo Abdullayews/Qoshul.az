@@ -118,10 +118,9 @@ fun ProfileEditScreen(engine: AppEngine, nav: NavState) {
     val avatarOptions = listOf("coffee", "padel", "tech", "friends_baku")
     // D-187: cover seçimləri — uzun (cover) brend şəkilləri
     val coverOptions = listOf("night_city", "friends_baku", "coffee", "padel", "tech")
-    // Loop 25 (Telegram username pattern-i):yanlış formatlı username ilə
-    // "Yadda saxla" aktiv idi — klik SƏSSİZ saxlamadan keçirdi. İndi qapalı.
-    val canSave = first.isNotBlank() &&
-        (username.isBlank() || username.matches(usernameValidRegex))
+    // Loop 25 qeydi: username format qapısı onClick səviyyəsindədir (burada
+    // local `username` hələ declare olunmayıb — Kotlin lokal düzülüşü pozur)
+    val canSave = first.isNotBlank()
 
     /** Dil əlavə dialoqu („+“ düyməsi) — dil + səviyyə seçimi. */
     var addLangOpen by remember { mutableStateOf(false) }
