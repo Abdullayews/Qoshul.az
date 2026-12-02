@@ -1638,3 +1638,10 @@ VI. şəxsiyyət testi qarşılanması (60 sual) + müsaitlik parametrləri.
   bayraq) → 93 release-in hamısı indi prerelease; `published_at` tarixləri
   DƏYİŞMƏDİ (nümunə: v0.77.0 2026-12-01T06:55:44Z → eyni qaldı) — zaman
   ardıcıllığı qorundu
+- Qeyd: hamısı prerelease olduqda GitHub `/releases/latest` 404 verir və
+  „Latest" nişanı görünmür (API: „Latest release cannot be draft or prerelease"
+  — make_latest keçidi rədd olundu). Releases səhifəsində ən yuxarıda
+  v0.83.0-beta „Pre-release" etiketi ilə durur, birbaşa tag/download
+  linkləri işləyir; koddan heç bir yer /releases/latest istifadə etmir
+  (yoxlanıb — yalnız LOOP_LOG-da birbaşa releases/tag linkləri var) →
+  funksional təsir yoxdur
