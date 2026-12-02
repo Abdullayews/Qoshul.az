@@ -1574,6 +1574,67 @@ VI. şəxsiyyət testi qarşılanması (60 sual) + müsaitlik parametrləri.
   35-quiz-intro-60, 36-onb-consent, 37-terms-popup, 38-onb-preferences,
   39-availability-search) — struktur-QA 44/44 dolu (non-white ≥ 0.55)
 
-### Loop 22 yekun metrikaları (REAL — release-dən sonra)
+### Loop 22 yekun metrikaları (REAL — 2026-12-02-ci Loop 23-də tamamlanır)
 
-- (push+CI+release: APK ölçüsü/sha256, CI nəticəsi — aşağıda tamamlanacaq)
+- **Push**: 7a80488 → origin/main ✓ (altı faza I–VI tam — v0.83.0, versionCode 92)
+- **CI**: success (Native workflow, run 46772046288 @ 7a80488 — birinci cəhddə)
+- **APK** (CI build `app-release.apk`, run 46772046288): **17 567 298 bayt = 16.8 MB**
+  · sha256 `402c5b1a9eeccbd2b7c03af5b9ea09e88dc8f14580bae5eb8c6c63b9ad2162e9`
+  · v0.82.0-beta release APK-sına (17 545 126 B) görə **+22 172 B ≈ +21.7 KB (+0.13%)**
+- **CI testləri** (native-test-results artifact, 44 JUnit XML): **477 ümumi / 464 keçən /
+  0 alınmayan / 13 ötürülməz** — Loop22 LOCAL dəstəsi ilə birbibar eyni (kross-təsdiq ✓)
+- **Release**: v0.83.0 GitHub release başlanmadı (tag + release yoxdur; son release
+  v0.82.0-beta) — başlanması növbəti sessiyanın birinci addımıdır
+- Soyuq başlanğıc / login vaxtı: ölçülmədi — real cihaz tələb olunur
+
+## Loop 23 — P4 metrik loopu (2026-12-02, cron 553775)
+
+- **P0 statusu: TAMAM — kod səviyyəsində yoxlanıb (bu loop-da yenidən təsdiq):**
+  GPS mock rəddi (`Location.isMock` API 31+ / `isFromMockProvider` fallback,
+  QoshulLocation.kt:105-117) + dəqiqlik qapısı `accuracy <= MAX_ACCURACY_M` +
+  `STALE_MS` köhnəlmiş məkan rəddi; 15 saniyə auth timeout (`AUTH_TIMEOUT_MS =
+  15_000L`, AuthScreen.kt:75 — 3 istifadə nöqtəsi: 123, 219, 511); Google login
+  düzgün hesaba (AuthManager + SupabaseBackend idToken axını); Mesajlar çökmə
+  qorumaları (Loop 21 üç kök həll — ChatsScreen.kt:608 scroll-race qoruması yerində).
+  CI @ 7a80488 success. → Optimizasiya bloku YOX; bu loop yalnız metrik loopudur,
+  optimizasiya keçidi Loop 24-də.
+- **Metrikalar (± əvvəlki loop-la):**
+  - APK: Loop22 CI build **16.8 MB** (17 567 298 B) vs v0.82.0 release **16.7 MB**
+    (17 545 126 B) → **± +21.7 KB (+0.13%)** (altı fazanın yeni komponentləri:
+    crop redaktoru, 50 universitet bazası, 60 sual testi)
+  - Testlər: **477 ümumi / 464 keçən / 0 alınmayan / 13 ötürülməz** (CI real run,
+    lokal ilə eyni) — Loop21: 449 ümumi → **± +28 test**, alınmayan 0 (dəyişməz)
+  - Android lint: ölçülmədi (səbəb: sandbox recycle-dan sonra lokal Gradle keşi
+    boşdur + SDK-da build-tools yoxdur; CI-də lint job yoxdur) · SQL lint: OK — 0 ·
+    clippy: 0 (CI `-D warnings` yaşıl)
+  - Soyuq başlanğıc / login vaxtı: ölçülmədi (səbəb: real cihaz/emulator yoxdur)
+- **Qaydalar:** push QADAĞADIR (istifadəçinin məkanı xəritədə təsdiqlənməyib) —
+  bu loop-un LOOP_LOG dəyişikliyi yalnız LOKAL commit + my-project backup köpyası;
+  release və push növbəti sessiyada məkan təsdiqindən sonra. İrəliləyiş qaydası:
+  Loop21→23 irəliləyiş VAR (test +28, altı faza push+CI success) → loop davam edir.
+
+### Metrik qeydi — 2026-12-02 05:05 (avtomatik)
+
+- Release: v0.82.0-beta · APK 17545126 bayt (16.7 MB) · əvvəlki v0.81.0-beta (16.7 MB) → ± +1 KB
+- CI (main, 7a80488): success
+- Testlər (CI artifact, real run): 464 keçən / 0 alınmayan / 13 ötürülməz — 477 ümumi (44 JUnit fayl; @Test grep sayı: 477)
+- Android lint: ölçülmədi (səbəb: CI-də Android lint job yoxdur; lokal Gradle keşi boşdur — assembleDebug/lintDebug bu mühitdə mümkün deyil) · SQL lint: OK — 0 xəbərdarlıq (13 fayl, 36 cədvəl, 186 funksiya) · Rust clippy: 0 xəbərdarlıq (CI-də -D warnings — 7a80488 yaşılırsa təsdiq)
+- Soyuq başlanğıc / login vaxtı: ölçülmədi — real cihaz tələb olunur
+
+
+### Loop 23 (devam) — v0.83.0 release + prerelease keçidi (2026-12-02, istifadəçi təlimatı)
+
+- Sandbox recycle: repo silindi → yenidən klon (main @ 7a80488); LOOP_LOG Loop23
+  qeydi backup-dan bərpa olundu (my-project/scripts/loop23/) — məzmunu itirilmiş
+  lokal 1ee0c9a commiti ilə eyni (46+/2−)
+- **v0.83.0 release BAŞLANDI və TAMAMLANDI** (make_release.py patterni):
+  tag `v0.83.0-beta` @ 7a80488 → release id 466507146 (prerelease) +
+  `Qoshul.az-v0.83.0-demo.apk` (17 567 298 B, sha256 `402c5b1a…` — Loop22 CI
+  build-i ilə eyni); tag CI run-u 46914168907: **success** — 4 job yaşıl
+  (Service, Self-host, Native, Release) → release job-u əsas APK assetini
+  yüklədi: `Qoshul.az-v0.83.0.apk` (17 567 298 B) → release 2 asset ilə TAMAM
+- **Bütün releaselər prerelease-ə keçirildi** (istifadəçi təlimatı): 43 release
+  (v0.45.0-beta → v0.77.0 arası) `prerelease=False → True` (PATCH API — yalnız
+  bayraq) → 93 release-in hamısı indi prerelease; `published_at` tarixləri
+  DƏYİŞMƏDİ (nümunə: v0.77.0 2026-12-01T06:55:44Z → eyni qaldı) — zaman
+  ardıcıllığı qorundu
