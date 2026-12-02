@@ -1708,3 +1708,25 @@ ChatsScreen 3× + ProfileEditScreen 1× `Color(0xFFE5484D)` → `Q.destructive`.
 
 - Versiya: 0.84.0 (versionCode 93) · push → CI → release izləniləcək (bu loop)
 - Sandbox recycle: repo 2× yenidən klonlandı (Loop 23 qeydi backup-dan bərpa)
+
+### Loop 24 — yekun metrikalar (REAL — release tamamlandı)
+
+- **CI (main, 0e5685f)**: success — 3 uğursuz cəhddən sonra (2 kompilyasiya:
+  `Icons.Filled.Add` + `foundation.border` itkin importları — lokal Gradle keşi
+  olmadığından yalnız CI-də yaxalanır; 1 test: TokenAuditTest glass sayı
+  9→7 — iOS düymələr GlassPill ləğv etdi, gözlənti tarixçəsi ilə yeniləndi)
+- **CI testləri** (native-test-results artifact, 44 JUnit XML): **477 ümumi /
+  464 keçən / 0 alınmayan / 13 ötürülməz** — Loop 22/23 pariteti
+- **v0.84.0-beta release**: tag @ 0e5685f → CI 46927975258 **success 4/4 job**
+  (Native + Service + Self-host + Release) → 2 asset: `Qoshul.az-v0.84.0.apk` +
+  `-demo.apk`, hər biri **17 571 050 bayt (16.7 MB)** · sha256
+  `ffbb529c9a15bd5bbdf944c23bf246a8ffcb3f2d8fc8356007327de8b0efbc5f`
+- APK delta: v0.83.0 (17 567 298 B) → **+3 752 B (+0.02%)**
+- **HADİSƏ + düzəliş**: make_release.py `branch=main` API filtri KÖHNƏ
+  indeks qaytardı (12-02 main run-larını görmədi) → v0.84.0 demo asset-i
+  yanlışlıqla köhnə APK (402c5b1a…) yükləndi → asset silinib DÜZGÜN APK
+  yükləndi + release body düzəldildi; skript sağlamlaşdırıldı (filtrsiz sorğu +
+  client-side `head_branch=="main"` filtri + main HEAD sha üst-üstə düşmə
+  xəbərdarlığı)
+- iOS vizual dəyişikliyin sübutu: yeni APK ölçüsü FƏRQLİDİR (ffbb529c ≠
+  402c5b1a) — köhnə build-in təkrarı deyil

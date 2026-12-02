@@ -49,12 +49,24 @@ def main() -> int:
     tok = token()
 
     # 1) son uğurlu run (main)
-    runs = api("GET", f"/repos/{REPO}/actions/runs?branch=main&per_page=10", tok=tok)
+    #    QEYD (Loop 24): `branch=main` sorğu parametri API-də KÖHNE İNDEKS
+    #    qaytara bilir (12-02 hadisəsi: yeni main run-ları görmədi, köhnə
+    #    run-dan APK götürdü). Buna görə: filtrsiz sorğu + CLIENT-SIDE
+    #    `head_branch == "main"` filtri + main HEAD sha ilə üst-üstə düşmə
+    #    yoxlaması (tag həmişə cari kodun APK-sını daşımalıdır).
+    head = api("GET", f"/repos/{REPO}/git/ref/heads/main", tok=tok)
+    head_sha = head["object"]["sha"]
+    runs = api("GET", f"/repos/{REPO}/actions/runs?per_page=30", tok=tok)
     ok_run = next((r for r in runs["workflow_runs"]
-                   if r["conclusion"] == "success"), None)
+                   if r["conclusion"] == "success" and r["head_branch"] == "main"), None)
     if not ok_run:
         print("UĞURLU RUN YOXDUR")
         return 1
+    if not ok_run["head_sha"].startswith(head_sha):
+        # son uğurlu main run HEAD-dən geri qalırsa — xəbər ver (release
+        # köhnə APK ola bilər), amma davama icazə ver (docs-only push halı)
+        print(f"XƏBƏRDARLIQ: son uğurlu run {ok_run['head_sha'][:7]} ≠ main HEAD "
+              f"{head_sha[:7]} — APK HEAD kodunu əks etdirməyə bilər")
     artifacts = api("GET", f"/repos/{REPO}/actions/runs/{ok_run['id']}/artifacts", tok=tok)
     art = next((a for a in artifacts["artifacts"] if a["name"] == "qoshul-native-apk"), None)
     if not art:
