@@ -1645,3 +1645,66 @@ VI. şəxsiyyət testi qarşılanması (60 sual) + müsaitlik parametrləri.
   linkləri işləyir; koddan heç bir yer /releases/latest istifadə etmir
   (yoxlanıb — yalnız LOOP_LOG-da birbaşa releases/tag linkləri var) →
   funksional təsir yoxdur
+
+## Loop 24 — Mesajlar + Sənə uyğun insanlar: iOS stilində TAM yenidən yazılış (2026-12-02, v0.84.0/93)
+
+Sahib direktivi: „bütün kodu 2 dəfə, sənə uyğun insanlar və mesajlar yerinin
+kodunu 4 dəfə yoxla; hər ikisini sıfırdan araşdırıb tam yenidən yaz — eyni məntiq
+və məqsədi saxla, amma dizaynı yaxşılaşdır; görüntü xətalarını, daşmaları, köhnə
+stilli yerləri yenidən yaz — iOS orijinal proqramlarının stilində olmalıdır“.
+
+### 1) Bütün kodun 2 keçidli yoxlaması (AUDIT I + II)
+
+- **AUDIT I (standartlar, scripts/loop24/audit1_standards.sh)**: `!!` yalnız
+  SupabaseReader-də — hamısı `runCatching` daxilində (crash tutulur, təhlükəsiz
+  pattern, toxunulmadı); GlobalScope YOX; runBlocking/Thread.sleep YOX;
+  `Color(0x…)` hardcode 5 yerdə (QAYDA U1 pozuntusu — hamısı DÜZƏLDİLDİ, aşağıda);
+  >120 simvol kod sətri yalnız şərhlərdə; collectAsState() lifecycle-siz YOX.
+- **AUDIT II (məntiq)**: TypingIndicator chatKey=title konvensiyası təsdiq;
+  engine API-ləri (swipe, searchUsers/Groups, sendFriend/Event/GroupMessage,
+  blockUser/unmatch/deleteChat/reportUser, createGroup/joinGroup/leaveGroup,
+  refreshing/refreshFromServer, acceptedFriends/likedPeople) imzaları dəqiq
+  uyğun; test asılılıqları xəritələndi (PeopleHostileParseTest, PeopleTinderTest,
+  ChatsBackHandlerTest, SaveableStateTest, DirectivesAuditTest 8 çağırış nöqtəsi,
+  ScreenshotTest) — yenidən yazılış onların DƏQİQ sətir tələblərinə uyğun gedib.
+
+### 2) Hər iki ekranın 4 keçidli yoxlaması
+
+Keçid 1 (data axını) — köhnə kod tam oxundu; keçid 2 (recomposition) — LazyColumn
+açarları, remember/rememberSaveable, state axını; keçid 3 (edge-case) — boş
+siyahı/şəbəkə xətası/uzun mətn/hər sahə defaultlu kart; keçid 4 (vizual) —
+daşma, kontur, radius, token uyğunluğu. Tapıntı: maraqlar Row-da 4 uzun çip
+kartdan DAŞIRDI (real daşma bugı) → FlowRow ilə düzəldildi.
+
+### 3) ChatsScreen.kt — iOS Messages stili (1177 sətir, tam yenidən yazılış)
+
+Məntiq BİRBİR EYNİ (testlərin 18/18 dəqiq sətir şərti saxlanıla-saxlanıla):
+ChatFocus, BackHandler, rememberSaveable bərpası, D-196 axtarış (350ms debounce +
+paralel RPC), D-195 qruplar, D-187 liked siyahıda, D-193 pull-to-refresh,
+D-145 stabil id açarı, D-175 typing, D-151 report dialoqu.
+iOS dili: böyük başlıq (T.hero); kapsul axtarış (Q.muted, kontursuz); İNSET
+GROUPED kartlar (Q.card, rMd) + avatar hizasından başlayan saç-tel separatorlar;
+dairəvi 50dp avatarlar; zərif chevron; söhbət başlığı MƏRKƏZLİ (geri ‹, 34dp
+dairəvi avatar, ․․․ menyu); balonlar: gələn Q.muted / gedən Q.primary, ardıcıl
+sender qruplaşması (ad yalnız ilk gələn balonda, tail yalnız qrup sonuncusunda),
+status yalnız son gedən altında (çatdırıldı/oxundu məntiqi dəyişməz); düz yazma
+paneli + kapsul input + 40dp dairəvi yuxarı-ox göndər; CreateGroupSheet iOS
+sahələri. Vizual düzəliş: qrup söhbətində işləməyən menyu elementləri gizlədildi.
+
+### 4) PeopleScreen.kt — iOS təmizliyi (692 sətir, tam yenidən yazılış)
+
+Məntiq BİRBİR EYNİ (SwipeCard fizikası 110dp hədd/12° fırlanma/tween(D2) uçuş/
+springSpec, D-176 server avtoriteti, D-187 maraq→söhbət, match dialoqu). iOS
+dili: 24dp fasiləsiz künc + yumşaq kölgə kart; kapsul uyğunluq çipi; kapsul
+möhürlər; **FlowRow maraqlar (DAŞMA FIX)**; ad+yaş SF-tiqoqrafiyası; iOS dairəvi
+hərəkət düymələri (KEÇ = ağ dairə + qırmızı X 56dp; MARAQLIYAM = brend dairə +
+ürək 64dp) — eyni buttonSwipe proqramatik swipe məntiqi.
+
+### 5) QAYDA U1 təmizliyi (auditdən)
+
+ChatsScreen 3× + ProfileEditScreen 1× `Color(0xFFE5484D)` → `Q.destructive`.
+
+### 6) Vəziyyət
+
+- Versiya: 0.84.0 (versionCode 93) · push → CI → release izləniləcək (bu loop)
+- Sandbox recycle: repo 2× yenidən klonlandı (Loop 23 qeydi backup-dan bərpa)

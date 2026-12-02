@@ -37,8 +37,12 @@ android {
         // D-202..D-204 (Loop 15): v0.76.0 = 85 — RPC fel_isim rename (fn_→x, 0009;
         // profiles.role→app_role, group_members.role→group_role) + APK
         // optimallaşdırma (D-201: .so sıxışdırma + locale filter + rust LTO).
-        versionCode = 92
-        versionName = "0.83.0"
+        // Loop 24: v0.84.0 = 93 — Mesajlar (iOS Messages stili: inset grouped
+        // kartlar, dairəvi avatarlar, kapsul axtarış, mərkəzli söhbət başlığı,
+        // tail-li balonlar, iOS yazma paneli) + Sənə uyğun insanlar (iOS dairəvi
+        // hərəkət düymələri, FlowRow maraq daşması fix) — məntiq BİRBİİR EYNİ.
+        versionCode = 93
+        versionName = "0.84.0"
         // D-201 (APK ölçüsü): yalnız EN/AZ kitabxana lokalizasiyaları —
         // resources.arsc-dan onlarla artıq dil kəsilir (app stringləri
         // values/-da sabit Azərbaycan dilidir, toxunulmur).
