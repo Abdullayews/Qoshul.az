@@ -36,6 +36,12 @@ import az.qoshul.app.core.model.AdminResvSource
 import az.qoshul.app.core.model.AdminZone
 import az.qoshul.app.core.model.AdminZoneStatus
 import az.qoshul.app.core.model.AdminZoneType
+import az.qoshul.app.core.model.EventModStatus
+import az.qoshul.app.core.model.EventSource
+import az.qoshul.app.core.model.Tour
+import az.qoshul.app.core.model.TourOperator
+import az.qoshul.app.core.model.TourStage
+import az.qoshul.app.core.model.TourStageKind
 import az.qoshul.app.core.model.Reservation
 import az.qoshul.app.core.model.SpendError
 import az.qoshul.app.core.model.SpendPreview
@@ -259,6 +265,21 @@ class AppEngine(
     private val adminOffersV = mutableListOf<AdminOffer>()
     private var adminPinV = ""
     private var adminUnlockedV = false
+
+    // Loop 30 (sahib direktivi): TUR SİSTEMİ — operator müraciəti (eyni
+    // mərhələli axın: forma → kod → PIN), turlar (mərhələləri event kimi),
+    // gözləmə siyahıları (event + tur) və report/moderasiya.
+    private var tourOpV: TourOperator? = null
+    private val toursV = mutableListOf<Tour>()
+    private var tourPinV = ""
+    private var tourUnlockedV = false
+    /** EventId / TourId → gözləmə siyahısı (adlar, sırayla). */
+    private val waitlistV = mutableMapOf<String, MutableList<String>>()
+    /** 4.2: məzmun (event/tur) reportları — id → səbəb (ROL I-in reportsV
+     *  istifadəçi-report sayğacından FƏRQLİ ad: contentReportsV). */
+    private val contentReportsV = mutableMapOf<String, String>()
+    /** 3.1: mənim qoşulduğum turlar (UI vəziyyəti: Qoşuldun / Çıx). */
+    private val tourJoinedV = mutableSetOf<String>()
     private var couponSeq = 1
 
     // — ROL H: bildirişlər —
@@ -353,6 +374,14 @@ class AppEngine(
         adminOffers = adminOffersV.toList(),
         adminPin = adminPinV,
         adminUnlocked = adminUnlockedV,
+        // Loop 30: tur sistemi
+        tourOperator = tourOpV,
+        tours = toursV.toList(),
+        tourPin = tourPinV,
+        tourUnlocked = tourUnlockedV,
+        waitlists = waitlistV.mapValues { it.value.toList() },
+        reports = contentReportsV.toMap(),
+        myTours = tourJoinedV.toSet(),
     )
 
     private fun emit() {
@@ -873,7 +902,7 @@ class AppEngine(
                     emit()
                 }.onFailure {
                     az.qoshul.app.core.safety.Safety.onCaught?.invoke("refresh", it)
-                    // C: xəta İSTİFADƏÇİYƏ AYDIN görünür (səssiz udmа yoxdur)
+                    // C: xəta İSTİFADƏÇİYƏ AYDIN görünür (səssiz udma yoxdur)
                     profileLoadedV = false
                     syncErrorV = it.message?.take(160) ?: "Şəbəkə xətası — yenidən cəhd et"
                     emit()
@@ -1230,7 +1259,48 @@ class AppEngine(
         report(SyncEvent.LeaveEventIntent(id))
         joinedV.remove(id)
         pendingV.remove(id)
+        // Loop 30 (direktiv 2.2b): yer açıldı — gözləmə siyahısındakı İLK
+        // şəxs avtomatik keçir + mərkəzi bildiriş alır.
+        val e = eventById(id)
+        if (e != null && !e.past && !e.isFull) {
+            promoteFromWaitlist(id)
+        }
         emit()
+    }
+
+    /** Loop 30 (direktiv 2.2b): event DOLUDURSA gözləmə siyahısına yazıl. */
+    fun joinOrWaitlist(id: String): String? {
+        val e = eventById(id) ?: return null
+        if (e.past || joinedV.contains(id) || pendingV.contains(id)) return null
+        if (e.modStatus == EventModStatus.CANCELLED) return null
+        if (e.isFull) {
+            val name = profileNameV.ifBlank { "İstifadəçi" }
+            val list = waitlistV.getOrPut(id) { mutableListOf() }
+            if (list.contains(name)) return null
+            list.add(name)
+            notify(
+                NotifType.EVENT_JOIN,
+                "Gözləmə siyahısına yazıldın",
+                "„${'$'}{e.title}“ doludur — yer açılarsa ilk növbə sənə xəbər verəcəyik.",
+            )
+            emit()
+            return "WAITLIST"
+        }
+        return if (join(id)) "JOINED" else null
+    }
+
+    /** Gözləmədən ilk şəxsi iştirakçıya keçir + bildiriş. */
+    private fun promoteFromWaitlist(id: String) {
+        val list = waitlistV[id] ?: return
+        val next = list.firstOrNull() ?: return
+        list.removeAt(0)
+        if (list.isEmpty()) waitlistV.remove(id)
+        val e = eventById(id) ?: return
+        notify(
+            NotifType.EVENT_JOIN,
+            "Yer açıldı — gözləmədən keçdin",
+            "„${'$'}{e.title}“ üçün yer boşaldı, ilk növbə sənə verildi.",
+        )
     }
 
     fun toggleSave(id: String) {
@@ -1274,6 +1344,11 @@ class AppEngine(
         // D-206 (Loop 16, sahib direktivi): tədbir yaratma sheetində
         // tərəfdaş məkan seçilərsə — events.venue_id serverdə qeyd olunur
         venueId: String? = null,
+        // Loop 30 (direktiv 1.1): vahid event mühərriki — mənbə, tur bağı,
+        // qısa qaydalar (istifadəçi eventi, partnyor tədbiri, tur aktivliyi)
+        source: EventSource = EventSource.USER,
+        tourId: String? = null,
+        rules: String = "",
     ) {
         val c = dataSource.findCity(city) // D-050: naməlum şəhər → Bakı mərkəzi
         val id = "c${eventsV.size + 1}-${now().nano / 1_000_000 % 100000}"
@@ -1294,6 +1369,11 @@ class AppEngine(
                 price = if (price > 0) price else null,
                 ageLimit = ageLimit, language = language, level = level,
                 format = format, approval = approval, recurring = recurring, tags = tags,
+                // Loop 30 (direktiv 1.3): partnyor məkan bağı lokal eventdə də
+                // qeyd olunur (bağlı rezervasiya/görüş nöqtəsi — D-206-ın
+                // server tərəfinə əlavə lokal tərəf)
+                venueId = venueId,
+                source = source, tourId = tourId, rules = rules,
             ),
         )
         joinedV.add(id)
@@ -1641,6 +1721,254 @@ class AppEngine(
         emit()
         return true
     }
+
+    // ═════════════════════════════════════════════════════════════════
+    // Loop 30 (sahib direktivi 2026-12-03): TUR ŞİRKƏTİ SİSTEMİ + VAHİD
+    // EVENT MÜHƏRRİKİ (tur mərhələləri = eventlər)
+    // ═════════════════════════════════════════════════════════════════
+
+    /** Direktiv 3.3: operator müraciəti — eyni mərhələli axın. */
+    fun submitTourOperatorApplication(op: TourOperator): TourOperator {
+        val code = "%06d".format((100000..999999).random())
+        op.status = AdminApplyStatus.PENDING
+        op.verifyCode = code
+        tourOpV = op
+        notify(
+            NotifType.SYSTEM,
+            "Tur müraciəti göndərildi",
+            "„${'$'}{op.companyName}“ müraciəti təsdiq gözləyir — komanda e-poçtla əlaqə saxlayacaq.",
+        )
+        emit()
+        return op
+    }
+
+    fun tourOperatorVerifyCode(code: String): Boolean {
+        val op = tourOpV ?: return false
+        if (op.status != AdminApplyStatus.PENDING || code != op.verifyCode) return false
+        op.status = AdminApplyStatus.ACTIVE
+        notify(NotifType.TOUR, "Tur paneli aktivləşdi", "„${'$'}{op.companyName}“ tur paneli açıldı.")
+        emit()
+        return true
+    }
+
+    fun setTourPin(pin: String) {
+        require(pin.length in 4..6 && pin.all { it.isDigit() }) { "PIN 4-6 rəqəmdən ibarət olmalıdır" }
+        tourPinV = pin
+        tourUnlockedV = true
+        emit()
+    }
+
+    fun tourUnlock(pin: String): Boolean {
+        if (tourPinV.isEmpty() || pin != tourPinV) return false
+        tourUnlockedV = true
+        emit()
+        return true
+    }
+
+    fun tourLock() {
+        tourUnlockedV = false
+        emit()
+    }
+
+    fun tourById(id: String): Tour? = toursV.firstOrNull { it.id == id }
+
+    /** Direktiv 3.3: tur yaratma (yalnız AKTİV operator). */
+    fun tourCreate(
+        title: String, category: String, description: String,
+        priceAzn: Int, depositAzn: Int, capacity: Int,
+        startDate: String, epochDay: Int, time: String, startPoint: String,
+        lat: Double, lng: Double, phone: String, whatsapp: String,
+    ): Tour? {
+        val op = tourOpV ?: return null
+        if (op.status != AdminApplyStatus.ACTIVE) return null
+        val t = Tour(
+            id = "tour-${'$'}{toursV.size + 1}", title = title, category = category,
+            company = op.companyName, description = description,
+            priceAzn = priceAzn, depositAzn = depositAzn, capacity = capacity,
+            participants = 0, startDate = startDate, epochDay = epochDay,
+            time = time, startPoint = startPoint, lat = lat, lng = lng,
+            phone = phone, whatsapp = whatsapp,
+        )
+        toursV.add(0, t)
+        notify(
+            NotifType.TOUR,
+            "Yeni tur yayımlandı",
+            "„${'$'}{t.title}“ — ${'$'}{t.startDate}, ${'$'}{t.capacity} yer. İndi qoşulmaq mümkündür.",
+        )
+        emit()
+        return t
+    }
+
+    /**
+     * Direktiv 1.2: tur mərhələsi — EYNİ ANDA ardıcıl EVENT kimi qeyd
+     * olunur (vahid event mühərriki: source = TUR, tourId bağı ilə).
+     * İstifadəçi həm bütöv tura, həm ayrılıqda event cədvəlinə baxır.
+     */
+    fun tourAddStage(
+        tourId: String, title: String, kind: TourStageKind,
+        epochDay: Int, time: String, location: String,
+        lat: Double, lng: Double, durationMin: Int, stageCapacity: Int,
+    ): TourStage? {
+        val t = tourById(tourId) ?: return null
+        val stage = TourStage(
+            id = "st-${'$'}{t.stages.size + 1}", title = title, kind = kind,
+            date = dateLabelFor(epochDay.toLong(), today()),
+            epochDay = epochDay, time = time, location = location,
+            lat = lat, lng = lng, durationMin = durationMin,
+            capacity = stageCapacity,
+        )
+        // VAHİD MÜHƏRRİK: mərhələ EVENT kimi yaranır (eventlər siyahısında +
+        // xəritədə avtomatik görünür). Yaradıcı (operator) avtomatik qoşulur.
+        createEvent(
+            title = title, category = t.category, city = cityV.ifBlank { "Bakı" },
+            location = location, date = stage.date, time = time,
+            capacity = if (stageCapacity > 0) stageCapacity else t.capacity,
+            description = "„${'$'}{t.title}“ turu · ${'$'}{kind.label}\n${'$'}{t.description}",
+            epochDay = epochDay, price = 0, format = "Oflayn",
+            approval = false, lat = lat, lng = lng,
+            source = EventSource.TUR, tourId = tourId, rules = "",
+        )
+        val linked = eventsV.firstOrNull { it.tourId == tourId && it.title == title }
+        t.stages.add(stage.copy(linkedEventId = linked?.id))
+        emit()
+        return t.stages.last()
+    }
+
+    fun tourCancel(tourId: String) {
+        val t = tourById(tourId) ?: return
+        t.cancelled = true
+        // Tur yenilənməsi — mərkəzi bildiriş (direktiv 4.1)
+        notify(NotifType.TOUR, "Tur ləğv edildi", "„${'$'}{t.title}“ turu ləğv edildi — iştirakçılara xəbər verildi.")
+        // Mərhələ-eventlər də LƏĞV statusuna keçir (4.2 etiketləri)
+        eventsV.filter { it.tourId == tourId }.forEach {
+            it.modStatus = EventModStatus.CANCELLED
+        }
+        emit()
+    }
+
+    fun tourDelete(tourId: String) {
+        toursV.removeAll { it.id == tourId }
+        eventsV.removeAll { it.tourId == tourId }
+        waitlistV.remove(tourId)
+        contentReportsV.remove(tourId)
+        emit()
+    }
+
+    /** Direktiv 2.2b: tura qoşul — doludursa gözləmə siyahısı. */
+    fun tourJoin(tourId: String): String? {
+        val t = tourById(tourId) ?: return null
+        if (t.cancelled) return null
+        if (t.isFull) {
+            val name = profileNameV.ifBlank { "İstifadəçi" }
+            val list = waitlistV.getOrPut(tourId) { mutableListOf() }
+            if (list.contains(name)) return null
+            list.add(name)
+            notify(
+                NotifType.TOUR,
+                "Gözləmə siyahısında",
+                "„${'$'}{t.title}“ turu doludur — yer açılarsa xəbər verəcəyik.",
+            )
+            emit()
+            return "WAITLIST"
+        }
+        t.participants += 1
+        tourJoinedV.add(tourId)
+        notify(NotifType.TOUR, "Tura qoşuldun", "„${'$'}{t.title}“ — ${'$'}{t.startDate}, ${'$'}{t.startPoint}.")
+        emit()
+        return "JOINED"
+    }
+
+    fun tourLeave(tourId: String) {
+        val t = tourById(tourId) ?: return
+        tourJoinedV.remove(tourId)
+        t.participants = (t.participants - 1).coerceAtLeast(0)
+        // yer açıldı — gözləmədən ilk şəxs keçir (2.2b)
+        if (!t.isFull) promoteTourWaitlist(t)
+        emit()
+    }
+
+    private fun promoteTourWaitlist(t: Tour) {
+        val list = waitlistV[t.id] ?: return
+        val next = list.firstOrNull() ?: return
+        list.removeAt(0)
+        if (list.isEmpty()) waitlistV.remove(t.id)
+        t.participants += 1
+        notify(
+            NotifType.TOUR,
+            "Yer açıldı — tura keçdin",
+            "„${'$'}{t.title}“ üçün yer boşaldı, ilk növbə sənə verildi.",
+        )
+    }
+
+    /** Direktiv 4.2: istifadəçi eventi / partnyor-tur paylaşımına şikayət. */
+    fun reportEvent(id: String, reason: String): Boolean {
+        val e = eventById(id) ?: return false
+        contentReportsV[id] = reason
+        e.modStatus = EventModStatus.PENDING_MOD
+        notify(
+            NotifType.SYSTEM,
+            "Şikayət göndərildi",
+            "„${'$'}{e.title}“ moderasiyaya göndərildi — tezliklə baxılacaq.",
+        )
+        emit()
+        return true
+    }
+
+    fun reportTour(id: String, reason: String): Boolean {
+        val t = tourById(id) ?: return false
+        contentReportsV[id] = reason
+        t.reported = true
+        notify(
+            NotifType.SYSTEM,
+            "Şikayət göndərildi",
+            "„${'$'}{t.title}“ turu moderasiyaya göndərildi.",
+        )
+        emit()
+        return true
+    }
+
+    /** Moderasiya qərarı: təsdiqlə (məlumat təsdiqlənməsi — 4.2). */
+    fun modApproveEvent(id: String) {
+        val e = eventById(id) ?: return
+        e.modStatus = EventModStatus.APPROVED
+        contentReportsV.remove(id)
+        notify(NotifType.SYSTEM, "Moderasiya: təsdiqləndi", "„${'$'}{e.title}“ yayımda qalır.")
+        emit()
+    }
+
+    /** Moderasiya qərarı: ləğv et (4.2 status etiketi: LƏĞV EDİLİB). */
+    fun modCancelEvent(id: String) {
+        val e = eventById(id) ?: return
+        e.modStatus = EventModStatus.CANCELLED
+        contentReportsV.remove(id)
+        notify(NotifType.SYSTEM, "Moderasiya: ləğv edildi", "„${'$'}{e.title}“ ləğv olundu.")
+        emit()
+    }
+
+    fun modApproveTour(id: String) {
+        val t = tourById(id) ?: return
+        t.reported = false
+        contentReportsV.remove(id)
+        notify(NotifType.SYSTEM, "Moderasiya: təsdiqləndi", "„${'$'}{t.title}“ turu yayımda qalır.")
+        emit()
+    }
+
+    fun modCancelTour(id: String) {
+        modCancelEventHelper(id)
+    }
+
+    private fun modCancelEventHelper(id: String) {
+        val t = tourById(id) ?: return
+        t.cancelled = true
+        t.reported = false
+        contentReportsV.remove(id)
+        eventsV.filter { it.tourId == id }.forEach { it.modStatus = EventModStatus.CANCELLED }
+        notify(NotifType.SYSTEM, "Moderasiya: ləğv edildi", "„${'$'}{t.title}“ turu ləğv olundu.")
+        emit()
+    }
+
+    /** Loop 30 (direktiv 1.1b): eventin gözləmə sırası. */
+    fun waitlistFor(id: String): List<String> = waitlistV[id] ?: emptyList()
 
     // ═════════════════════════════════════════════════════════════════
     // Loop 29 (sahib direktivi 2026-12-03): ŞİRKƏT HESABI / ADMIN PANEL
@@ -2621,6 +2949,15 @@ data class AppUiState(
     val adminOffers: List<AdminOffer> = emptyList(),
     val adminPin: String = "",
     val adminUnlocked: Boolean = false,
+    // Loop 30 (sahib direktivi): tur sistemi + gözləmə + moderasiya
+    val tourOperator: TourOperator? = null,
+    val tours: List<Tour> = emptyList(),
+    val tourPin: String = "",
+    val tourUnlocked: Boolean = false,
+    val waitlists: Map<String, List<String>> = emptyMap(),
+    val reports: Map<String, String> = emptyMap(),
+    /** Loop 30: mənim qoşulduğum turların ID-ləri. */
+    val myTours: Set<String> = emptySet(),
 ) {
     val rankIndex: Int get() = XpRules.rankIndexForXp(xp)
     val rank: String get() = XpRules.rankForXp(xp)

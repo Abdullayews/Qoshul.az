@@ -40,6 +40,15 @@ data class QoshulEvent(
     val tags: List<String> = emptyList(),
     /** D-026 (L.3): bitirmə axını üçün partnyor obyekt id-si. */
     val venueId: String? = null,
+    // ══ Loop 30 (sahib direktivi 2026-12-03): VAHİD EVENT MÜHƏRRİKİ ══
+    /** Direktiv 1.1a: eventin mənbəyi — istifadəçi / partnyor / tur. */
+    val source: EventSource = EventSource.USER,
+    /** Direktiv 1.2: tur mərhələsi kimi yaradılıbsa bağlı turun ID-si. */
+    val tourId: String? = null,
+    /** Direktiv 1.1b: qısa qaydalar (iştirak şərtləri mətni). */
+    val rules: String = "",
+    /** Direktiv 4.2: moderasiya status etiketi (təsdiqlənib/gözləmədə/ləğv). */
+    var modStatus: EventModStatus = EventModStatus.APPROVED,
 ) {
     val spotsLeft: Int get() = (capacity - participants).coerceAtLeast(0)
     val isFull: Boolean get() = participants >= capacity

@@ -22,6 +22,8 @@ import androidx.compose.material.icons.filled.AddPhotoAlternate
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Event
+import androidx.compose.material.icons.filled.Flag
+import androidx.compose.material.icons.filled.Gavel
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.HourglassEmpty
@@ -42,6 +44,9 @@ import androidx.compose.material.icons.filled.ChatBubbleOutline
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material3.Button
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
@@ -95,6 +100,8 @@ fun EventDetailSheet(
     var comment by remember { mutableStateOf("") }
     var reviewSent by remember { mutableStateOf(false) }
     var reminded by remember { mutableStateOf(false) }
+    // Loop 30 (4.2): şikayət dialoqu
+    var reportOpen by remember { mutableStateOf(false) }
     val st by engine.state.collectAsStateWithLifecycle()
     val isJoined = event.id in st.joined
     val isPending = event.id in st.pending
@@ -144,6 +151,29 @@ fun EventDetailSheet(
             }
             Spacer(Modifier.height(16.dp))
             Text(event.title, style = T.h2)
+            // Loop 30 (direktiv 4.2 + 1.1a): aydın status etiketləri —
+            // təsdiqlənib / gözləmədə (moderasiya) / ləğv edilib / doludur
+            // + eventin mənbəyi (istifadəçi / partnyor / tur aktivliyi)
+            Spacer(Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (event.modStatus != az.qoshul.app.core.model.EventModStatus.APPROVED || event.isFull) {
+                    Text(
+                        when {
+                            event.modStatus == az.qoshul.app.core.model.EventModStatus.CANCELLED -> "LƏĞV EDİLİB"
+                            event.modStatus == az.qoshul.app.core.model.EventModStatus.PENDING_MOD -> "GÖZLƏMƏDƏ"
+                            else -> "DOLUDUR"
+                        },
+                        style = T.metaSm.copy(
+                            fontWeight = FontWeight.W800,
+                            color = if (event.modStatus == az.qoshul.app.core.model.EventModStatus.APPROVED) Q.primaryText else Q.destructive,
+                        ),
+                    )
+                }
+                Text(
+                    event.source.label,
+                    style = T.metaSm.copy(color = Q.mutedFg),
+                )
+            }
             Spacer(Modifier.height(6.dp))
             Text(
                 "${event.host} tərəfindən təşkil olunur" +
@@ -318,6 +348,15 @@ fun EventDetailSheet(
                     Text("Tədbirdən çıx", style = T.button)
                 }
             }
+            // Loop 30 (direktiv 4.2): şikayət / moderasiya
+            if (!event.past) {
+                Spacer(Modifier.height(8.dp))
+                TextButton(onClick = { reportOpen = true }, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Filled.Flag, null, tint = Q.destructive, modifier = Modifier.size(14.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Şikayət et (moderasiya)", style = T.metaSm.copy(color = Q.mutedFg))
+                }
+            }
             if (!event.past) {
                 Spacer(Modifier.height(8.dp))
                 if (isJoined || isPending) {
@@ -335,18 +374,37 @@ fun EventDetailSheet(
                         Text("Qrup söhbətinə bax", style = T.button)
                     }
                 } else {
-                    Button(
-                        onClick = { engine.join(event.id) },
-                        enabled = !event.isFull,
-                        modifier = Modifier.fillMaxWidth().height(52.dp),
-                        shape = RoundedCornerShape(Q.rPill),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Q.primary, contentColor = Q.primaryFg,
-                            disabledContainerColor = Q.secondary, disabledContentColor = Q.primary),
-                    ) {
-                        if (event.isFull) {
-                            Text("Yer yoxdur", style = T.button)
+                    // Loop 30 (direktiv 2.2b): boş yer QALMADIQDA avtomatik
+                    // „doludur / yer bitib“ + GÖZLƏMƏ SİYAHISI düyməsi — yer
+                    // açılan kimi ilk gözləyən keçir + bildiriş alır.
+                    val inWaitlist = event.id in st.waitlists.keys &&
+                        engine.waitlistFor(event.id).contains(st.profileName.ifBlank { "İstifadəçi" })
+                    if (event.isFull) {
+                        if (inWaitlist) {
+                            Text(
+                                "Doludur — gözləmə siyahısındasan, yer açılarsa bildiriş gələcək.",
+                                style = T.meta.copy(color = Q.primaryText, fontWeight = FontWeight.W600),
+                            )
                         } else {
+                            Button(
+                                onClick = { engine.joinOrWaitlist(event.id) },
+                                modifier = Modifier.fillMaxWidth().height(52.dp),
+                                shape = RoundedCornerShape(Q.rPill),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = Q.secondary, contentColor = Q.primaryText),
+                            ) {
+                                Text("Doludur — gözləmə siyahısına yazıl", style = T.button)
+                            }
+                        }
+                    } else {
+                        Button(
+                            onClick = { engine.join(event.id) },
+                            modifier = Modifier.fillMaxWidth().height(52.dp),
+                            shape = RoundedCornerShape(Q.rPill),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Q.primary, contentColor = Q.primaryFg,
+                                disabledContainerColor = Q.secondary, disabledContentColor = Q.primary),
+                        ) {
                             Icon(Icons.Filled.NorthEast, null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(8.dp))
                             Text(
@@ -359,6 +417,43 @@ fun EventDetailSheet(
             }
             Spacer(Modifier.height(24.dp))
         }
+    }
+
+    // Loop 30 (direktiv 4.2): şikayət — moderasiya komandasına
+    if (reportOpen) {
+        var reason by remember { mutableStateOf(az.qoshul.app.core.model.reportReasons.first()) }
+        AlertDialog(
+            onDismissRequest = { reportOpen = false },
+            title = { Text("Şikayət — ${event.title}") },
+            text = {
+                Column {
+                    Text(
+                        "Şikayətin moderasiya komandasına göndərilir; tədbir " +
+                            "„gözləmədə“ statusuna keçib yoxlanılır.",
+                        style = T.meta.copy(color = Q.mutedFg),
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    az.qoshul.app.core.model.reportReasons.forEach { r ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                        ) {
+                            RadioButton(selected = reason == r, onClick = { reason = r })
+                            Text(r, style = T.bodySm)
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    engine.reportEvent(event.id, reason)
+                    reportOpen = false
+                }) { Text("Göndər", style = T.button) }
+            },
+            dismissButton = {
+                TextButton(onClick = { reportOpen = false }) { Text("Bağla", style = T.button) }
+            },
+        )
     }
 }
 
@@ -373,10 +468,12 @@ private fun Modifier.androidxDetailClip(): Modifier =
 private fun FactsGrid(e: QoshulEvent) {
     val rows = buildList {
         add(Icons.Filled.Event to "${e.date}, ${e.time}")
-        add(Icons.Filled.Group to "${e.spotsLeft} boş yer")
+        add(Icons.Filled.Group to (if (e.isFull) "DOLUDUR — yer bitib" else "${e.spotsLeft} boş yer"))
         add(Icons.Filled.LocationOn to e.location)
         add(Icons.Filled.EmojiEvents to "+${XpRules.JOIN_XP} Qoşul Coin qoşulma")
         add(Icons.Filled.Payments to (e.price?.let { "$it AZN" } ?: "Pulsuz"))
+        // Loop 30 (direktiv 1.1b): qısa qaydalar (iştirak şərtləri)
+        if (e.rules.isNotBlank()) add(Icons.Filled.Gavel to e.rules)
         e.level?.let { add(Icons.Filled.SignalCellularAlt to it) }
         e.language?.let { add(Icons.Filled.Translate to it) }
         // D-056: modeldə olan, amma göstərilməyən faktlar

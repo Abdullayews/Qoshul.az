@@ -21,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Hiking
 import androidx.compose.material.icons.filled.BusinessCenter
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ChevronRight
@@ -348,6 +349,25 @@ fun SettingsScreen(engine: AppEngine, nav: NavState) {
                     Icon(Icons.Filled.BusinessCenter, null, modifier = Modifier.height(16.dp))
                     Spacer(Modifier.padding(4.dp))
                     Text("Şirkət hesabına keç", style = T.button)
+                }
+            }
+            item {
+                // Loop 30 (direktiv 3.3): tur şirkəti girişi — EYNİ mərhələli
+                // təsdiq/aktivləşmə axını (forma → kod → ayrı PIN → panel)
+                Spacer(Modifier.height(10.dp))
+                OutlinedButton(
+                    onClick = {
+                        // tək ekran özü mərhələni seçir: forma → status → PIN → panel
+                        nav.push(Route.TourCompany)
+                    },
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    shape = RoundedCornerShape(Q.rPill),
+                    colors = ButtonDefaults.outlinedButtonColors(containerColor = Q.card, contentColor = Q.primaryText),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Q.primaryText),
+                ) {
+                    Icon(Icons.Filled.Hiking, null, modifier = Modifier.height(16.dp))
+                    Spacer(Modifier.padding(4.dp))
+                    Text("Tur şirkəti kimi keç", style = T.button)
                 }
             }
             item {

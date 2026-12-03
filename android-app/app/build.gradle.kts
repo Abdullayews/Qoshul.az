@@ -53,8 +53,12 @@ android {
         // forması (xəritə pin, kateqoriya, tutum, şəkillər), təsdiq kodu +
         // müstəqil admin PIN, zonalar (Açıq/Bağlı/Məşğul), kənar rezerv,
         // depozit qaydaları, təklif/kupon/Coin idarəetməsi, statistika.
-        versionCode = 96
-        versionName = "0.87.0"
+        // Loop 30: v0.88.0 = 97 — Vahid arxitektura: partnyor məkanlar +
+        // tur şirkətləri/turlar + istifadəçi eventləri eyni mexanizmlər
+        // üzərində (vahid Event mühərriki, xəritə layları, gözləmə
+        // siyahıları, mərkəzi bildirişlər, şikayət/moderasiya).
+        versionCode = 97
+        versionName = "0.88.0"
         // D-201 (APK ölçüsü): yalnız EN/AZ kitabxana lokalizasiyaları —
         // resources.arsc-dan onlarla artıq dil kəsilir (app stringləri
         // values/-da sabit Azərbaycan dilidir, toxunulmur).

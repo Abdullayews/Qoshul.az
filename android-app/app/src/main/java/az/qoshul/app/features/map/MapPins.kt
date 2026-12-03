@@ -29,6 +29,12 @@ sealed interface MapPin {
         override val lat = p.mapLat
         override val lng = p.mapLng
     }
+
+    /** Loop 30 (direktiv 2.1): tur başlanğıc nöqtəsi — xəritədə „Turlar“ layı. */
+    data class Tour(val t: az.qoshul.app.core.model.Tour) : MapPin {
+        override val lat = t.lat
+        override val lng = t.lng
+    }
 }
 
 /** Qat kliklərində pini tapmaq üçün stabil açar (backend-agnostik, D-108). */
@@ -36,6 +42,7 @@ fun MapPin.key(): String = when (this) {
     is MapPin.Venue -> "v${v.id}"
     is MapPin.Event -> "e${e.id}"
     is MapPin.PersonP -> "p${p.id}"
+    is MapPin.Tour -> "t${t.id}"
 }
 
 /**

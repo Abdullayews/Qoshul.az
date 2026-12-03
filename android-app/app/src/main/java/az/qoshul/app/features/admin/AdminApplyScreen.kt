@@ -2,19 +2,8 @@ package az.qoshul.app.features.admin
 
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.sp
-import com.google.android.gms.maps.model.CameraPosition
-import com.google.android.gms.maps.model.LatLng
-import com.google.maps.android.compose.GoogleMap
-import com.google.maps.android.compose.MapProperties
-import com.google.maps.android.compose.MapType
-import com.google.maps.android.compose.MapUiSettings
-import com.google.maps.android.compose.Marker
-import com.google.maps.android.compose.rememberCameraPositionState
-import com.google.maps.android.compose.rememberMarkerState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -69,19 +58,18 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import az.qoshul.app.BuildConfig
 import az.qoshul.app.core.engine.AppEngine
 import az.qoshul.app.core.model.AdminApplyStatus
 import az.qoshul.app.core.theme.Q
 import az.qoshul.app.core.theme.T
 import az.qoshul.app.core.ui.CategoryChip
 import az.qoshul.app.core.ui.FormFieldX
+import az.qoshul.app.core.ui.MapLocationPicker
 import az.qoshul.app.core.ui.NavState
 import az.qoshul.app.core.ui.QoshulLogo
 import az.qoshul.app.core.ui.QRDropDown
 import az.qoshul.app.core.ui.Route
 import az.qoshul.app.core.ui.ViewHeading
-import az.qoshul.app.features.map.resolveMapBackend
 
 /**
  * ŞİRKƏT QEYDİYYATI / MÜRACİƏT FORMASI — Loop 29 (sahib direktivi,
@@ -242,7 +230,7 @@ private fun ApplyForm(engine: AppEngine, onSent: () -> Unit, onOpenWorker: () ->
             label = "Xəritədə məkanın yeri",
             hint = "Xəritəyə toxun və ya pini sürüşdür — istifadəçilər məkanı elə orada görəcək.",
         ) {
-            AdminMapPicker(lat = lat, lng = lng, onPick = { la, ln -> lat = la; lng = ln; mapTouched = true })
+            MapLocationPicker(lat = lat, lng = lng, onPick = { la, ln -> lat = la; lng = ln; mapTouched = true })
         }
         FormFieldX(label = "Ünvan təsdiqi", hint = "Pinin üzərinə açıq ünvan yaz — küçə, bina, istiqamət.") {
             QTextInput(value = address, onValueChange = { address = it }, hint = "məs. Nərimanov r-nu, Ə. Haqverdiyev pr. 12")
@@ -631,87 +619,3 @@ private fun AsyncThumb(uri: String, modifier: Modifier = Modifier) {
         Icon(Icons.Filled.Image, uri, tint = Q.primaryText, modifier = Modifier.size(20.dp))
     }
 }
-
-/** Xəritə seçici — Robolectric/JVM-də və açar olmadıqda əl koordinatı fallback. */
-@Composable
-private fun AdminMapPicker(lat: Double, lng: Double, onPick: (Double, Double) -> Unit) {
-    val isJvmTest = remember { Build.FINGERPRINT.contains("robolectric", ignoreCase = true) }
-    val backend = remember {
-        resolveMapBackend(BuildConfig.MAP_BACKEND, BuildConfig.MAPS_KEY_PRESENT)
-    }
-    Column {
-        Text(
-            "Konum: ${"%.5f".format(lat)}, ${"%.5f".format(lng)}",
-            style = T.metaSm.copy(color = Q.mutedFg),
-        )
-        Spacer(Modifier.height(8.dp))
-        if (!isJvmTest && backend == "google") {
-            AdminGoogleMapPicker(lat = lat, lng = lng, onPick = onPick)
-        } else {
-            // Fallback (test/acsiz): mərkəzə pin qoyma düyməsi — real pin
-            // interaktiv xəritədədir (CI-də Robolectric xəritəni çəkmir)
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .height(160.dp)
-                    .background(Q.secondary, RoundedCornerShape(Q.rLg.dp))
-                    .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp)),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                Icon(Icons.Filled.LocationOn, null, tint = Q.primaryText, modifier = Modifier.size(30.dp))
-                Spacer(Modifier.height(6.dp))
-                Text("Bu quruluşda xəritə mövcud deyil", style = T.meta, color = Q.mutedFg)
-                Spacer(Modifier.height(8.dp))
-                OutlinedButton(
-                    onClick = { onPick(40.4093, 49.8671) },
-                    shape = RoundedCornerShape(Q.rPill),
-                ) { Text("Mərkəzə pin qoy", style = T.button) }
-            }
-        }
-    }
-}
-
-/**
- * maps-compose 9.0.1 — xəritədə dəqiq konum seçimi (direktiv 1.2c):
- * xəritəyə toxun / uzun basış pin qoyur; pin sonradan sürüşdürülə bilər
- * (onMarkerDragEnd) — hər dəyişiklikdə konum yuxarıdakı forma state-inə
- * düşür və „ünvan təsdiqi“ məcburi olur.
- */
-@Composable
-private fun AdminGoogleMapPicker(lat: Double, lng: Double, onPick: (Double, Double) -> Unit) {
-    val cameraState = rememberCameraPositionState {
-        position = CameraPosition.fromLatLngZoom(LatLng(lat, lng), 14f)
-    }
-    var pin by remember { mutableStateOf(LatLng(lat, lng)) }
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .height(180.dp)
-            .background(Q.card, RoundedCornerShape(Q.rLg.dp))
-            .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
-            .clip(RoundedCornerShape(Q.rLg.dp)),
-    ) {
-        GoogleMap(
-            cameraPositionState = cameraState,
-            properties = MapProperties(mapType = MapType.NORMAL),
-            uiSettings = MapUiSettings(zoomControlsEnabled = true),
-            onMapClick = {
-                pin = it
-                onPick(it.latitude, it.longitude)
-            },
-            onMapLongClick = {
-                pin = it
-                onPick(it.latitude, it.longitude)
-            },
-        ) {
-            // maps-compose 9.0.1: Marker drag callback-ləri yoxdur — pin
-            // xəritəyə toxunuş/uzun basışla qoyulur (onMapClick/y onMapLongClick)
-            Marker(
-                state = rememberMarkerState(position = pin),
-                title = "Məkanın yeri",
-            )
-        }
-    }
-}
-

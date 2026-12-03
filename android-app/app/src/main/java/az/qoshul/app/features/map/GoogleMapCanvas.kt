@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Event
+import androidx.compose.material.icons.filled.Hiking
 import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -288,6 +289,7 @@ private fun MapPin.label(): String = when (this) {
     is MapPin.Venue -> v.name
     is MapPin.Event -> e.title
     is MapPin.PersonP -> p.fullName
+    is MapPin.Tour -> t.title
 }
 
 /**
@@ -300,6 +302,7 @@ private fun PinVisual(pin: MapPin) {
         is MapPin.Venue -> Q.primary
         is MapPin.Event -> Q.accent
         is MapPin.PersonP -> Q.foreground
+        is MapPin.Tour -> Q.primaryText
     }
     Box(
         contentAlignment = Alignment.Center,
@@ -322,6 +325,11 @@ private fun PinVisual(pin: MapPin) {
                 color = Q.mapPin,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.W600,
+            )
+            // Loop 30: tur pini — Hiking ikonu
+            is MapPin.Tour -> Icon(
+                Icons.Filled.Hiking, null, tint = Q.mapPin,
+                modifier = Modifier.size(16.dp),
             )
         }
     }

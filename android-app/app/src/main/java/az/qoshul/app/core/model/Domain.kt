@@ -115,7 +115,9 @@ enum class NotifType(val label: String) {
     NEARBY_EVENT("Yaxınlıqda tədbir"),
     MARKETING("Yeniliklər və təkliflər"),
     /** Loop 29: admin panel / şirkət hesabı bildirişləri. */
-    SYSTEM("Sistem");
+    SYSTEM("Sistem"),
+    /** Loop 30: tur yenilənmələri və gözləmə siyahısı bildirişləri. */
+    TOUR("Tur yeniliyi");
 
     val isMarketing: Boolean get() = this == MARKETING
 }

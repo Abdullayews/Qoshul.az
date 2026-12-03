@@ -5,6 +5,9 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
@@ -14,6 +17,8 @@ import az.qoshul.app.core.ui.NavState
 import az.qoshul.app.core.ui.QoshulLogo
 import az.qoshul.app.features.admin.AdminApplyScreen
 import az.qoshul.app.features.admin.AdminPanelScreen
+import az.qoshul.app.features.tours.TourCompanyPanelScreen
+import az.qoshul.app.features.tours.TourDetailScreen
 import az.qoshul.app.features.auth.AuthScreen
 import az.qoshul.app.features.shell.AppShell
 import kotlinx.coroutines.CoroutineScope
@@ -110,6 +115,61 @@ class UiSmokeTest {
         compose.waitForIdle()
         // 6.2: aydın xəbərdarlıq (viewporta görə scroll lazımdır — assertExists)
         compose.onNodeWithText("Məkanın adını yaz.").assertExists()
+    }
+
+    @Test
+    fun `tur sirketi paneli merheleli axinla acilir`() {
+        // Loop 30 (direktiv 3.3): „Tur şirkəti kimi keç“ → forma → kod → PIN
+        val engine = newEngine()
+        engine.signIn()
+        compose.setContent {
+            QoshulTheme { TourCompanyPanelScreen(engine = engine, nav = NavState()) }
+        }
+        compose.onNodeWithText("Tur şirkəti qeydiyyatı").assertIsDisplayed()
+        compose.onNodeWithText("Şirkətin adı").assertExists()
+        compose.onNodeWithText("Kateqoriya").assertExists()
+        compose.onNodeWithText("Xəritədə ofis / başlanğıc nöqtəsi").assertExists()
+    }
+
+    @Test
+    fun `tur detayi marşrut ve elaqe goruntulenir`() {
+        // Loop 30 (direktiv 3.1/1.2): tur detayı — marşrut timeline + əlaqə
+        val engine = newEngine()
+        engine.signIn()
+        // operator aktivləşdir + tur + mərhələ yarat
+        val op = az.qoshul.app.core.model.TourOperator(
+            id = "op-1", companyName = "Xəzər Travel", phone = "+99450", email = "t@t.az",
+            category = "Gəzinti turları", lat = 40.4, lng = 49.8,
+            address = "Bakı", submittedAt = engine.now(),
+        )
+        engine.submitTourOperatorApplication(op)
+        engine.tourOperatorVerifyCode(op.verifyCode)
+        val t = engine.tourCreate(
+            title = "Şəki turu", category = "Tarixi-kultural", description = "1 günlük",
+            priceAzn = 40, depositAzn = 10, capacity = 4,
+            startDate = "Dek 10", epochDay = engine.today().toEpochDay().toInt() + 5,
+            time = "08:00", startPoint = "Şəki", lat = 41.1, lng = 47.0,
+            phone = "+99450", whatsapp = "99450",
+        )!!
+        engine.tourAddStage(
+            tourId = t.id, title = "Toplanış", kind = az.qoshul.app.core.model.TourStageKind.MEETUP,
+            epochDay = t.epochDay, time = "08:00", location = "Şəki avtovağzal",
+            lat = 41.1, lng = 47.0, durationMin = 30, stageCapacity = 0,
+        )
+        compose.setContent {
+            QoshulTheme { TourDetailScreen(engine = engine, nav = NavState(), tourId = t.id) }
+        }
+        compose.onNodeWithText("Şəki turu").assertIsDisplayed()
+        // LazyColumn-də aşağıdakı bloklar fold altındadır — performScrollToNode
+        // hələ kompozisiya olunmamış lazy elementləri də tapır
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Əlaqə və müraciət"))
+        compose.onNodeWithText("Əlaqə və müraciət").assertExists()
+        // marşrut bölməsi: mərhələ sətri („Toplanış“) timeline-da görünür —
+        // marşrut başlığı ilə eyni item blokudur
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Toplanış"))
+        compose.onNodeWithText("Toplanış").assertExists()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Tura qoşul"))
+        compose.onNodeWithText("Tura qoşul").assertExists()
     }
 
     @Test

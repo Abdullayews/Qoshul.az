@@ -2055,3 +2055,72 @@ simulyasiyası (font_audit_sim.py — CI məntiqinin birebir portu + fontTools
 charmap sübutu) 5/5 subset fontda 123 istifadə simvolunun hamısını təsdiqlədi.
 
 **Versiya:** v0.87.0 / versionCode 96. Push + CI + v0.87.0-beta APK release.
+
+## Loop 30 — VAHİD ARXİTEKTURA: PARTNYOR + TUR + EVENT (2026-12-03, v0.88.0/97)
+
+**Sahib direktivi (2026-12-03):** Partnyor Məkanlar, Tur Şirkətləri/Turlar və
+İstifadəçi Eventləri üzrə vahid arxitektura və ortaq sistem məntiqi — hamısı
+eyni təməl mexanizmlərdə (məkan/xəritə, vaxt/tutum, iştirak/rezervasiya,
+bildirişlər, moderasiya).
+
+**İCRA (bənd-bənd):**
+
+1. **Vahid Event mühərriki (1.1-1.3):** QoshulEvent-ə `source` (USER/PARTNER/
+   TUR), `tourId` (mərhələ→tur bağı), `rules` (qısa qaydalar), `modStatus`
+   (TƏSDİQLƏNİB/GÖZLƏMƏDƏ/LƏĞV EDİLİB) sahələri — defaultlarla (heç bir
+   istifadə yeri qırılmır). Modeldə artıq var idi: başlıq, kateqoriya, vaxt,
+   konum (xəritə/p-artnyor venueId), capacity/isFull/spotsLeft, price
+   (ödəniş/ödənişsiz), qoşulma düyməsi. createEvent: source/tourId/rules/
+   venueId (lokal eventə də) parametrləri.
+2. **Tur + Event əlaqəsi (1.2):** `tourCreate` (başlıq, kateqoriya, təsvir,
+   qiymət+depozit/ödənişsiz, tutum, başlanğıc tarix/saat/nöqtə, əlaqə tel/
+   WhatsApp) + `tourAddStage` — hər mərhələ (TOPLANIŞ/MARŞRUT/FAASİLƏ/
+   DÜŞƏRGƏ/AKTİVLİK) eyni anda EYNİ event cədvəlinə EVENT kimi düşür
+   (source=TUR, tourId bağı ilə); istifadəçi həm bütöv tura, həm ayrı
+   mərhələ-eventlərə baxır/qoşulur.
+3. **Xəritə sinxronu (2.1):** MapLayer.TOURS („Turlar“ lay çipi) + MapPin.Tour
+   + tur başlanğıc pinləri (Google + maplibre kanvasları) + alt kartda tur
+   məlumatı → Route.TourDetail. Feed-də „Turlar“ bloku (TourFeedCard:
+   DOLUDUR/qiymət/ödənişsiz etiketləri).
+4. **Tutum/gözləmə (2.2):** məkan zonaları (Loop 29) qorunur; turlar və
+   eventlərdə maksimum iştirakçı + avtomatik DOLUDUR/„yer bitib“ +
+   GÖZLƏMƏ SİYAHISI: tourJoin/joinOrWaitlist → WAITLIST; yer açılan kimi
+   İLK gözləyən keçir + mərkəzi bildiriş (promoteFromWaitlist/
+   promoteTourWaitlist). EventDetailSheet-də „Doludur — gözləmə siyahısına
+   yazıl“ düyməsi.
+5. **Tur şirkəti paneli (3.3):** EYNİ mərhələli axın — qeydiyyat formu
+   (şirkət adı, drop-down kateqoriya, xəritə konumu — paylaşılan
+   MapLocationPicker, həcm, əlaqə e-poçtu) → Qoşul-a göndəriş
+   (turs@qoshul.az intenti + TƏSDİQ GÖZLƏYİR) → kod aktivləşmə → AYRI PIN
+   (hər girişdə qapı, çıxanda kilid) → panel 4 tab: Turlarım (mərhələ
+   idarəsi + ləğv/sil), Tur yarat (tam forma), Müraciətlər (iştirakçı +
+   gözləmə siyahıları), Statistika (performans izləmə).
+6. **İstifadəçi axını (3.1):** TourDetailScreen — status etiketləri
+   (DOLUDUR — yer bitib / TƏSDİQLƏNİB / qiymət / ödənişsiz / depozit),
+   marşrut TİMELAYNI (mərhələ-eventlərə ayrıca qoşulma vəziyyəti ilə),
+   Tura qoşul/gözləmə/çıx, ƏLAQƏ: zəng (ACTION_DIAL) + WhatsApp (wa.me) +
+   tətbiqdaxili söhbət (Assistant), şikayət dialoqu. Feed + xəritə + event
+   cədvəli — hamısı vahid interfeysdə.
+7. **Bildirişlər (4.1):** NotifType.TOUR („Tur yeniliyi“) + tur
+   yayımlanması/qoşulma/gözləmə/yenilənmə bildirişləri — mərkəzi
+   bildirişlər panelində (rezerv/event/kupon/moderasiya ilə birgə).
+8. **Moderasiya (4.2):** reportEvent/reportTour (şikayət dialoqları —
+   eventdə və turda) → GÖZLƏMƏDƏ statusu + moderasiya qərar funksiyaları
+   (modApprove/Cancel) + aydın status etiketləri (təsdiqlənib, gözləmədə,
+   doludur, ləğv edilib) event detalında və tur detallarında.
+9. **UI/UX (4.3):** brend Q tokenləri, təbii AZ dili, paylaşılan
+   MapLocationPicker (core/ui — partnyor + tur formları eyni xəritə dili).
+
+**Texniki:** Tour.kt (Tour/TourStage/TourOperator/TourStageKind/
+EventSource/EventModStatus); AppEngine-də 20+ tur/waitlist/moderasiya
+funksiyası; reportsV ad konflikti (ROL I) → contentReportsV; modStatus
+val→var; MapPicker.kt-ə ekstraksiya; MainActivity/Nav/Settings wiring
+(„Tur şirkəti kimi keç“).
+
+**Testlər:** TourEngineTest (8 funksional: operator axını, mərhələ=event,
+tur/event gözləmə, şikayət/moderasiya, bildiriş, venueId+rules, çoxmərhələ)
++ 11 Loop30 audit + 2 smoke; Loop29 audit testi MapLocationPicker-ə
+uyğunlaşdırıldı. **Lokol: 511 ümumi / 498 keçən / 0 alınmayan / 13
+ötürülmüş.**
+
+**Versiya:** v0.88.0 / versionCode 97. Push + CI + v0.88.0-beta APK release.

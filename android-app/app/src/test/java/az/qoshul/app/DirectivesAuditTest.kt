@@ -1848,7 +1848,10 @@ class DirectivesAuditTest {
         assertTrue(apply.contains("Əlaqə telefonu"))
         assertTrue(apply.contains("Rəsmi e-poçt ünvanı"))
         assertTrue(apply.contains("QRDropDown")) // kateqoriya/alt-kateqoriya drop-down
-        assertTrue(apply.contains("AdminMapPicker")) // xəritədə dəqiq konum
+        // Loop 30: seçici paylaşıldı (core/ui/MapPicker.kt — MapLocationPicker)
+        assertTrue(
+            apply.contains("MapLocationPicker") || apply.contains("AdminMapPicker"),
+        ) // xəritədə dəqiq konum
         assertTrue(apply.contains("Ünvan təsdiqi"))
         assertTrue(apply.contains("Ümumi tutum"))
         assertTrue(apply.contains("Sahəsi (m²)"))
@@ -1983,5 +1986,145 @@ class DirectivesAuditTest {
             "Aktiv müraciət Partner olur (xəritə + feed)",
             engine.contains("listOfNotNull(adminPartnerOrNull())"),
         )
+    }
+
+    // ═══════════ Loop 30 — VAHİD ARXİTEKTURA: PARTNYOR + TUR + EVENT (2026-12-03) ═══════════
+
+    @Test
+    fun `Loop30 vahid event muherriki uc menbe uzre isleyir`() {
+        // Direktiv 1.1a: tur aktivlikləri + partnyor tədbirləri + istifadəçi
+        // eventləri EYNİ Event modeli üzərində
+        val models = read("$main/core/model/Models.kt")
+        val tour = read("$main/core/model/Tour.kt")
+        assertTrue("EventSource enumı (USER/PARTNER/TUR)", tour.contains("enum class EventSource"))
+        assertTrue("QoshulEvent.source sahəsi", models.contains("val source: EventSource"))
+        assertTrue("QoshulEvent.tourId bağı (mərhələ → tur)", models.contains("val tourId: String?"))
+        assertTrue("QoshulEvent.rules (qısa qaydalar)", models.contains("val rules: String"))
+        assertTrue("modStatus status etiketi", tour.contains("enum class EventModStatus"))
+    }
+
+    @Test
+    fun `Loop30 tur merheleleri ardicil event kimi qeyd olunur`() {
+        // Direktiv 1.2: toplanış/marşrut/fasilə/düşərgə/aktivlik — event
+        // cədvəlinə düşür; istifadəçi həm tura, həm ayrı eventə baxır
+        val engine = read("$main/core/engine/AppEngine.kt")
+        val detail = read("$main/features/tours/TourDetailScreen.kt")
+        assertTrue("tourAddStage funksiyası", engine.contains("fun tourAddStage"))
+        assertTrue("Mərhələ EVENT kimi yaranır (source=TUR)", engine.contains("source = EventSource.TUR"))
+        assertTrue("TurStageKind — 5 mərhələ növü", read("$main/core/model/Tour.kt").contains("MEETUP") &&
+            read("$main/core/model/Tour.kt").contains("ROUTE") && read("$main/core/model/Tour.kt").contains("CAMP"))
+        assertTrue("Tur detallarında marşrut timeline", detail.contains("Marşrut — mərhələlər (event cədvəli)"))
+    }
+
+    @Test
+    fun `Loop30 istifadeci eventi mekana ve ya xeriteye baglanir`() {
+        // Direktiv 1.3: partnyor məkan seçimi VƏ YA açıq/xəritə konumu
+        val engine = read("$main/core/engine/AppEngine.kt")
+        val vd = read("$main/features/venues/VenueDetailScreen.kt")
+        assertTrue("createEvent venueId parametri (bağlı görüş nöqtəsi)", engine.contains("venueId: String? = null"))
+        assertTrue("ReserveSheet zonalarla işləyir (məkan bağlantısı)", vd.contains("zoneId"))
+    }
+
+    @Test
+    fun `Loop30 xeritede turlar layi ve pinleri var`() {
+        // Direktiv 2.1: partnyor məkanlar + tur başlanğıc nöqtələri + eventlər
+        // konum/kateqoriya üzrə xəritədə
+        val map = read("$main/features/map/MapScreen.kt")
+        val pins = read("$main/features/map/MapPins.kt")
+        val gcanvas = read("$main/features/map/GoogleMapCanvas.kt")
+        assertTrue("MapLayer.TOURS („Turlar“ layı)", map.contains("TOURS(\"Turlar\")"))
+        assertTrue("turPins qurulur", map.contains("val tourPins"))
+        assertTrue("MapPin.Tour pin tipi", pins.contains("data class Tour(val t:"))
+        assertTrue("Xəritə pin ikonu (Hiking)", gcanvas.contains("is MapPin.Tour -> Icon"))
+        assertTrue("Alt kartda tur Ətraflı düyməsi", map.contains("onTourDetail"))
+    }
+
+    @Test
+    fun `Loop30 mekan zonalar sistemi qorunur`() {
+        // Direktiv 2.2a: Loop 29-un zona sistemi (açıq/bağlı/məşğul +
+        // canlı rezerv + depozitlər) vahid arxitekturada qalır
+        val engine = read("$main/core/engine/AppEngine.kt")
+        assertTrue("adminSetZoneStatus", engine.contains("fun adminSetZoneStatus"))
+        assertTrue("adminSetZoneDeposit", engine.contains("fun adminSetZoneDeposit"))
+        assertTrue("Kənar rezerv → zona MƏŞĞUL", engine.contains("zone.status = AdminZoneStatus.BUSY"))
+    }
+
+    @Test
+    fun `Loop30 doludur ve gozleme siyahisi mentiqi`() {
+        // Direktiv 2.2b: maksimum iştirakçı → doludur/yer bitib + gözləmə
+        val engine = read("$main/core/engine/AppEngine.kt")
+        val detail = read("$main/features/tours/TourDetailScreen.kt")
+        val edetail = read("$main/features/events/EventDetailSheet.kt")
+        assertTrue("joinOrWaitlist funksiyası", engine.contains("fun joinOrWaitlist"))
+        assertTrue("Tur DOLUDUR avtomatik", read("$main/core/model/Tour.kt").contains("val isFull: Boolean get() = participants >= capacity"))
+        assertTrue("Tur detalında DOLUDUR etiketi", detail.contains("DOLUDUR — yer bitib"))
+        assertTrue("Event detalında gözləmə düyməsi", edetail.contains("gözləmə siyahısına yazıl"))
+        assertTrue("Gözləmədən terfi + bildiriş", engine.contains("promoteFromWaitlist") && engine.contains("promoteTourWaitlist"))
+    }
+
+    @Test
+    fun `Loop30 tur sirketi paneli eyni merheleli axindadir`() {
+        // Direktiv 3.3: forma → göndəriş → kod → ayrı PIN → panel (tur
+        // yaratma, mərhələ planlama, qrup/tarix, müraciət/əlaqə, performans)
+        val engine = read("$main/core/engine/AppEngine.kt")
+        val panel = read("$main/features/tours/TourCompanyPanelScreen.kt")
+        val settings = read("$main/features/settings/SettingsScreen.kt")
+        assertTrue("submitTourOperatorApplication", engine.contains("fun submitTourOperatorApplication"))
+        assertTrue("tourOperatorVerifyCode (kod aktivləşmə)", engine.contains("fun tourOperatorVerifyCode"))
+        assertTrue("setTourPin (ayrı PIN)", engine.contains("fun setTourPin"))
+        assertTrue("Panel tabları (Turlarım/Tur yarat/Müraciətlər/Statistika)",
+            panel.contains("\"Turlarım\"") && panel.contains("\"Tur yarat\"") &&
+                panel.contains("\"Müraciətlər\"") && panel.contains("\"Statistika\""))
+        assertTrue("Mərhələ planlama dialoqu", panel.contains("Mərhələ əlavə et"))
+        assertTrue("Performans izləmə", panel.contains("Performans izləmə"))
+        assertTrue("Settings girişi („Tur şirkəti kimi keç“)", settings.contains("Tur şirkəti kimi keç"))
+    }
+
+    @Test
+    fun `Loop30 istifadeci tur baxis ve elaqe axini`() {
+        // Direktiv 3.1: tur baxışı + əlaqə (zəng, WhatsApp, tətbiqdaxili) —
+        // vahid interfeysdə (feed + xəritə + detay)
+        val detail = read("$main/features/tours/TourDetailScreen.kt")
+        val feed = read("$main/features/feed/FeedScreen.kt")
+        assertTrue("Zəng (ACTION_DIAL)", detail.contains("ACTION_DIAL"))
+        assertTrue("WhatsApp (wa.me)", detail.contains("wa.me"))
+        assertTrue("Tətbiqdaxili söhbət", detail.contains("Route.Assistant"))
+        assertTrue("Feed-də Turlar bloku", feed.contains("title = \"Turlar\""))
+        assertTrue("Qoşulma düyməsi + DOLUDUR/gözləmə", detail.contains("Tura qoşul"))
+    }
+
+    @Test
+    fun `Loop30 merkezi bildirisler standarti`() {
+        // Direktiv 4.1: rezerv, event, tur yenilənməsi, kupon/coin,
+        // moderasiya — hamısı bildirişlər panelində
+        val domain = read("$main/core/model/Domain.kt")
+        val notif = read("$main/features/notifications/NotificationsScreen.kt")
+        assertTrue("NotifType.TOUR", domain.contains("TOUR(\"Tur yeniliyi\")"))
+        assertTrue("Bildiriş ikonu TOUR üçün", notif.contains("NotifType.TOUR -> Icons.Filled.Hiking"))
+    }
+
+    @Test
+    fun `Loop30 sikayet ve moderasiya standarti`() {
+        // Direktiv 4.2: istifadəçi eventləri + partnyor/tur paylaşımları üçün
+        // şikayət + məlumat təsdiqi + aydın status etiketləri
+        val engine = read("$main/core/engine/AppEngine.kt")
+        val edetail = read("$main/features/events/EventDetailSheet.kt")
+        val tdetail = read("$main/features/tours/TourDetailScreen.kt")
+        assertTrue("reportEvent", engine.contains("fun reportEvent"))
+        assertTrue("reportTour", engine.contains("fun reportTour"))
+        assertTrue("Moderasiya qərarı (təsdiq)", engine.contains("fun modApproveEvent") && engine.contains("fun modApproveTour"))
+        assertTrue("Event şikayət dialoqu", edetail.contains("Şikayət et (moderasiya)"))
+        assertTrue("Tur şikayəti", tdetail.contains("Şikayət et (moderasiya)"))
+        assertTrue("Status etiketləri (TƏSDİQLƏNİB/GÖZLƏMƏDƏ/LƏĞV)", edetail.contains("LƏĞV EDİLİB") && edetail.contains("GÖZLƏMƏDƏ"))
+    }
+
+    @Test
+    fun `Loop30 dizayn ve dil standarti`() {
+        // Direktiv 4.3: brend vizuallığı (Q token) + təbii AZ dili
+        val panel = read("$main/features/tours/TourCompanyPanelScreen.kt")
+        val feed = read("$main/features/feed/FeedScreen.kt")
+        assertTrue("Brend Q tokenləri", panel.contains("Q.primary") && panel.contains("Q.rPill"))
+        assertTrue("Təbii AZ dili (qoşul/gözləmə/yayımla)",
+            panel.contains("Turu yayımla") && feed.contains("yer qalıb"))
     }
 }

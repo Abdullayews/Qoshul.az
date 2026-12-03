@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Group
+import androidx.compose.material.icons.filled.Hiking
 import androidx.compose.material.icons.filled.LocalCafe
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.NearMe
@@ -342,6 +343,8 @@ fun MapScreen(engine: AppEngine, nav: NavState, focus: MapFocusState) {
         (category == "Hamısı" || engine.dataSource.groupOf(it.category) == category) &&
             it.distance <= distanceKm
     }.map { MapPin.Event(it) }
+    // Loop 30 (direktiv 2.1): turların başlanğıc nöqtələri — ləğv edilməyənlər
+    val tourPins = st.tours.filter { !it.cancelled }.map { MapPin.Tour(it) }
     val peoplePins = engine.matchCandidates
         .filter { it.distanceKm <= distanceKm }
         // D-151 (spec 4.2): bloklanmış istifadəçilər xəritədə görünmür
@@ -361,6 +364,7 @@ fun MapScreen(engine: AppEngine, nav: NavState, focus: MapFocusState) {
         if (layerActive(layers, MapLayer.VENUES)) addAll(venuePins)
         if (layerActive(layers, MapLayer.EVENTS)) addAll(eventPins)
         if (layerActive(layers, MapLayer.PEOPLE)) addAll(peoplePins)
+        if (layerActive(layers, MapLayer.TOURS)) addAll(tourPins)
     }
 
     // D-206: alt-filtrlər seçilən laylara görə görünür (boş dəst = hamısı)
@@ -522,6 +526,7 @@ fun MapScreen(engine: AppEngine, nav: NavState, focus: MapFocusState) {
                                     MapLayer.PEOPLE -> Icons.Filled.Groups
                                     MapLayer.EVENTS -> Icons.Filled.Event
                                     MapLayer.VENUES -> Icons.Filled.Storefront
+                                    MapLayer.TOURS -> Icons.Filled.Hiking
                                     MapLayer.ALL -> Icons.Filled.Public
                                 },
                                 // D-206: çoxseçimli — çip aktivliyi dəst üzvlüyüdür
@@ -655,6 +660,10 @@ fun MapScreen(engine: AppEngine, nav: NavState, focus: MapFocusState) {
                     onReserve = { reserveVenue = it },
                     onEventDetail = { detailEvent = it },
                     onMeetPerson = { nav.push(Route.Match); selected = null },
+                    onTourDetail = { t ->
+                        selected = null
+                        nav.push(Route.TourDetail(t.id))
+                    },
                 )
             }
         }
@@ -681,6 +690,7 @@ private fun BottomCardContent(
     onReserve: (Partner) -> Unit,
     onEventDetail: (QoshulEvent) -> Unit,
     onMeetPerson: () -> Unit,
+    onTourDetail: (az.qoshul.app.core.model.Tour) -> Unit = {},
 ) {
     when (pin) {
         is MapPin.Venue -> {
@@ -725,6 +735,26 @@ private fun BottomCardContent(
                 Text("${e.category} · ${e.date}, ${e.time} · ~${e.distance} km", style = T.meta)
                 Spacer(Modifier.height(12.dp))
                 BottomCardButton("Ətraflı", primary = true, onClick = { onEventDetail(e) }, fill = true)
+            }
+        }
+        is MapPin.Tour -> {
+            // Loop 30: tur pininə toxunma — alt kart + Ətraflı → tur detayı
+            val t = pin.t
+            Column(Modifier.padding(14.dp)) {
+                Text(t.title, style = T.glassText(size = 14))
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "${t.company} · ${t.startDate} · ${t.startPoint}",
+                    style = T.meta,
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "${t.participants}/${t.capacity} iştirakçı" +
+                        (if (t.priceAzn > 0) " · ${t.priceAzn} ₼" else " · ödənişsiz"),
+                    style = T.metaSm,
+                )
+                Spacer(Modifier.height(12.dp))
+                BottomCardButton("Ətraflı", primary = true, onClick = { onTourDetail(t) }, fill = true)
             }
         }
         is MapPin.PersonP -> {
@@ -802,6 +832,8 @@ enum class MapLayer(val label: String) {
     PEOPLE("İnsanlar"),
     EVENTS("Hadisələr"),
     VENUES("Məkanlar"),
+    /** Loop 30 (direktiv 2.1): turların başlanğıc nöqtələri. */
+    TOURS("Turlar"),
 }
 
 // ── D-206: ÇOXSEÇİMLİ lay məntiqi — təmiz funksiyalar (test olunur) ──
