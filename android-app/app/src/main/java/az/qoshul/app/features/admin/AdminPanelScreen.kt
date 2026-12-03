@@ -1109,11 +1109,19 @@ private fun ProfileMediaTab(engine: AppEngine) {
             ) { Text("Profili saxla", style = T.button) }
             if (saved) {
                 Spacer(Modifier.height(6.dp))
-                // 6.2: aydın təsdiq bildirişi
-                Text(
-                    "✓ Profil yeniləndi — dəyişikliklər tətbiqdə görünür.",
-                    style = T.metaSm.copy(color = Q.primaryText, fontWeight = FontWeight.W600),
-                )
+                // 6.2: aydın təsdiq bildirişi (✓ simvolu YOX — subset fontda
+                // qlifi yoxdur; CheckCircle ikonu ilə eyni vizual dil)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        Icons.Filled.CheckCircle, "Yadda saxlanıldı",
+                        tint = Q.primaryText, modifier = Modifier.size(14.dp),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        "Profil yeniləndi — dəyişikliklər tətbiqdə görünür.",
+                        style = T.metaSm.copy(color = Q.primaryText, fontWeight = FontWeight.W600),
+                    )
+                }
             }
         }
         item {
