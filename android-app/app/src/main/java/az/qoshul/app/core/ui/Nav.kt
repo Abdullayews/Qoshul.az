@@ -97,6 +97,10 @@ sealed interface Route {
     data object AdminApply : Route
     /** Loop 29 (direktiv 2.2–5): admin panel — PIN qapısı ilə. */
     data object AdminPanel : Route
+    /** Loop 30 (direktiv 3.3): tur şirkəti paneli — eyni mərhələli axın (forma→kod→PIN). */
+    data object TourCompany : Route
+    /** Loop 30 (direktiv 3.1): tur detayı — marşrut + mərhələ-eventlər + əlaqə. */
+    data class TourDetail(val tourId: String) : Route
     data class VenueDetail(val venueId: String) : Route
 }
 

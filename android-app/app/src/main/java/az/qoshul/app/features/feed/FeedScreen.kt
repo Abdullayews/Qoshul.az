@@ -42,6 +42,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.Hiking
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.NorthEast
 import androidx.compose.material.icons.filled.Percent
@@ -247,6 +248,12 @@ private fun ForYouView(
     val offersByVenue = remember(st.version) {
         engine.visibleOffers.groupBy { it.venueId }
     }
+    // Loop 30: turlar — ləğv edilməyənlər + axtarış filtri
+    val tours = remember(search, st.version) {
+        st.tours.filter { !it.cancelled && (search.isEmpty() ||
+            "${'$'}{it.title} ${'$'}{it.company} ${'$'}{it.category} ${'$'}{it.startPoint}".lowercase()
+                .contains(search.lowercase())) }
+    }
     // D-202: SERVER tərəfli insan kartları (0010 people_for_you) —
     // Feed sırası üçün ilk 10; boş/xəta → lokal fallback (crash YOX)
     var feedPeople by remember { mutableStateOf(
@@ -435,6 +442,24 @@ private fun ForYouView(
                         }
                     }
                     // D-063: 20→16dp (vahid ritm)
+                    Spacer(Modifier.height(16.dp))
+                }
+            }
+            // — Loop 30 (direktiv 3.1): TURLAR bloku — vahid interfeysdə
+            // tur baxışı (marşrut + mərhələ-eventlər + qoşulma + əlaqə)
+            if (tours.isNotEmpty()) {
+                item {
+                    SectionHeading(
+                        title = "Turlar", icon = Icons.Filled.Hiking,
+                        // (xəritə layları Maps tabında — „Turlar“ layı)
+                    )
+                }
+                item {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        items(tours, key = { it.id }, contentType = { "tour" }) { t ->
+                            TourFeedCard(tour = t, onClick = { nav.push(Route.TourDetail(t.id)) })
+                        }
+                    }
                     Spacer(Modifier.height(16.dp))
                 }
             }
@@ -726,3 +751,58 @@ private fun Modifier.androidxTap(
 
 private fun Modifier.androidxBorder(): Modifier =
     this.then(Modifier.border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp)))
+
+/**
+ * Loop 30 (direktiv 3.1): tur kartı — feed-də „Turlar“ blokunda.
+ * Status etiketləri 4.2 (DOLUDUR / qiymət / ödənişsiz).
+ */
+@Composable
+private fun TourFeedCard(tour: az.qoshul.app.core.model.Tour, onClick: () -> Unit) {
+    Column(
+        Modifier
+            .width(232.dp)
+            .background(Q.card, RoundedCornerShape(Q.rLg.dp))
+            .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
+            .clickable { onClick() }
+            .padding(13.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                Icons.Filled.Hiking, null,
+                tint = Q.primaryText, modifier = Modifier.size(17.dp),
+            )
+            Spacer(Modifier.width(7.dp))
+            Text(
+                tour.title,
+                style = T.bodySm.copy(fontWeight = FontWeight.W700),
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+        }
+        Spacer(Modifier.height(5.dp))
+        Text(
+            "${'$'}{tour.company} · ${'$'}{tour.startDate}",
+            style = T.metaSm.copy(color = Q.mutedFg),
+            maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+        )
+        Spacer(Modifier.height(3.dp))
+        Text(tour.startPoint, style = T.metaSm.copy(color = Q.mutedFg), maxLines = 1)
+        Spacer(Modifier.height(8.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                if (tour.isFull) "DOLUDUR" else "${'$'}{tour.spotsLeft} yer qalıb",
+                style = T.metaSm.copy(
+                    fontWeight = FontWeight.W800,
+                    color = if (tour.isFull) Q.primaryText else Q.mutedFg,
+                ),
+            )
+            Spacer(Modifier.weight(1f))
+            Text(
+                if (tour.priceAzn > 0) "${'$'}{tour.priceAzn} ₼" else "Ödənişsiz",
+                style = T.metaSm.copy(color = Q.primaryText, fontWeight = FontWeight.W700),
+            )
+        }
+    }
+}

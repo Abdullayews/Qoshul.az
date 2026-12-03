@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Campaign
+import androidx.compose.material.icons.filled.Hiking
 import androidx.compose.material.icons.filled.BusinessCenter
 import androidx.compose.material.icons.filled.CheckCircleOutline
 import androidx.compose.material.icons.filled.ChatBubbleOutline
@@ -166,6 +167,8 @@ private fun PrefsView(engine: AppEngine, mod: Modifier) {
 private fun notifIcon(t: NotifType): ImageVector = when (t) {
     // Loop 29: admin panel / şirkət hesabı bildirişləri
     NotifType.SYSTEM -> Icons.Filled.BusinessCenter
+    // Loop 30: tur yenilənmələri
+    NotifType.TOUR -> Icons.Filled.Hiking
     NotifType.MATCH -> Icons.Filled.Favorite
     NotifType.MESSAGE -> Icons.Filled.ChatBubbleOutline
     NotifType.EVENT_JOIN -> Icons.Filled.GroupAdd
