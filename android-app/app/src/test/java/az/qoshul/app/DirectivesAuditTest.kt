@@ -149,10 +149,27 @@ class DirectivesAuditTest {
 
     @Test
     fun `D131 ayarlarda şirkət dialoqu biznesi açır`() {
+        // Loop 29 (direktiv 1.1): D-115 şirkət dialoqu LƏĞV — düymə birbaşa
+        // müraciət formasını açır. İşçi (biznes) rejimi girişi itmir:
+        // AdminApplyScreen-in altındakı keçid + admin panelin Ayarlar tabı.
         val s = read("$main/features/settings/SettingsScreen.kt")
+        val apply = read("$main/features/admin/AdminApplyScreen.kt")
+        val panel = read("$main/features/admin/AdminPanelScreen.kt")
         assertTrue(
-            "Settings-də Biznes rejimi açılışı olmalıdır",
+            "Loop 29: Settings düyməsi müraciət formasına gedir",
+            s.contains("Route.AdminApply"),
+        )
+        assertFalse(
+            "Loop 29: köhnə dialoq dili qalmamalıdır",
             s.contains("Biznes rejimini aç"),
+        )
+        assertTrue(
+            "D-131 işçi rejimi girişi QORUNUR — müraciət formasından",
+            apply.contains("Biznes (işçi) rejimini aç"),
+        )
+        assertTrue(
+            "D-131 işçi rejimi girişi — admin panelin Ayarlar tabından da",
+            panel.contains("Biznes (işçi) rejimi"),
         )
     }
 
@@ -1797,5 +1814,174 @@ class DirectivesAuditTest {
         val ob = read("$main/features/onboarding/OnboardingScreen.kt")
         assertTrue("Onboarding TermsContent istifadə edir",
             ob.contains("az.qoshul.app.core.ui.TermsContent()"))
+    }
+
+    // ═══════════ Loop 29 — ŞİRKƏT QEYDİYYATI + ADMIN PANEL (2026-12-03) ═══════════
+
+    @Test
+    fun `Loop29 sirket hesabina kec muraciet formasini acir`() {
+        // Direktiv 1.1: düymə birbaşa admin panelə KEÇMİR — əvvəlcə məkan
+        // qeydiyyatı/müraciət forması açılır (köhnə D-115 dialoqu ləğv)
+        val settings = read("$main/features/settings/SettingsScreen.kt")
+        assertFalse(
+            "Köhnə şirkət dialoqu (showCompany) ləğv edilməlidir",
+            settings.contains("showCompany"),
+        )
+        assertTrue(
+            "Düymə Route.AdminApply-a gedir (müraciət forması)",
+            settings.contains("Route.AdminApply"),
+        )
+        val apply = read("$main/features/admin/AdminApplyScreen.kt")
+        assertTrue(
+            "Forma mövcuddur — ekrana keçid yoxdur, MÜRACİƏT formasıdur",
+            apply.contains("Məkan qeydiyyatı"),
+        )
+    }
+
+    @Test
+    fun `Loop29 muraciet formasinin butun meydanlari var`() {
+        // Direktiv 1.2a-d: ad, telefon, e-poçt, kateqoriya/alt-kateqoriya
+        // (drop-down), xəritə pin + ünvan təsdiqi, tutum, sahə, iş saatları,
+        // xüsusiyyətlər, şəkillər
+        val apply = read("$main/features/admin/AdminApplyScreen.kt")
+        assertTrue(apply.contains("Məkanın adı"))
+        assertTrue(apply.contains("Əlaqə telefonu"))
+        assertTrue(apply.contains("Rəsmi e-poçt ünvanı"))
+        assertTrue(apply.contains("QRDropDown")) // kateqoriya/alt-kateqoriya drop-down
+        assertTrue(apply.contains("AdminMapPicker")) // xəritədə dəqiq konum
+        assertTrue(apply.contains("Ünvan təsdiqi"))
+        assertTrue(apply.contains("Ümumi tutum"))
+        assertTrue(apply.contains("Sahəsi (m²)"))
+        assertTrue(apply.contains("Açılış saatı"))
+        assertTrue(apply.contains("Wi-Fi")) // xüsusiyyətlər
+        assertTrue(apply.contains("Əsas şəkillər"))
+    }
+
+    @Test
+    fun `Loop29 gonder axini tesdiq gozleyir statusu`() {
+        // Direktiv 1.3: „Göndər“ → rəsmi e-poçta yönləndirilir + status
+        val apply = read("$main/features/admin/AdminApplyScreen.kt")
+        val engine = read("$main/core/engine/AppEngine.kt")
+        assertTrue(apply.contains("Göndər — müraciəti tamamla"))
+        assertTrue(apply.contains("partners@qoshul.az")) // rəsmi e-poçt
+        assertTrue(apply.contains("Təsdiq gözləyir")) // status görünüşü
+        assertTrue(engine.contains("AdminApplyStatus.PENDING"))
+    }
+
+    @Test
+    fun `Loop29 kod aktivlesdirme ve musteqil pin qapisi`() {
+        // Direktiv 2.1-2.3: kod daxiletmə → panel aktiv; SONRAKI HƏR
+        // girişdə müstəqil admin PIN
+        val engine = read("$main/core/engine/AppEngine.kt")
+        val panel = read("$main/features/admin/AdminPanelScreen.kt")
+        assertTrue("Kod yoxlaması var", engine.contains("fun adminVerifyCode"))
+        assertTrue("Müstəqil PIN qurulur", engine.contains("fun setAdminPin"))
+        assertTrue("PIN qapısı hər girişdə", engine.contains("fun adminUnlock"))
+        assertTrue("Paneldən çıxanda kilid", panel.contains("engine.adminLock()"))
+        assertTrue("PIN qapısı UI var", panel.contains("AdminPinGate"))
+    }
+
+    @Test
+    fun `Loop29 zonalar resurslari ve aciq-bagli-mesgul idaresi`() {
+        // Direktiv 3.1/3.2a: ad + tutum + tip; hər zona üçün status
+        val model = read("$main/core/model/Admin.kt")
+        val engine = read("$main/core/engine/AppEngine.kt")
+        val panel = read("$main/features/admin/AdminPanelScreen.kt")
+        assertTrue(model.contains("AdminZoneType"))
+        assertTrue(model.contains("AdminZoneStatus"))
+        assertTrue("Zona əlavə etmə funksiyası", engine.contains("fun adminAddZone"))
+        assertTrue("Zona status idarəsi", engine.contains("fun adminSetZoneStatus"))
+        assertTrue("Panel zonalar tabı", panel.contains("Zonalar"))
+        assertTrue("Üç status çipi: AÇIQ/MƏŞĞUL/BAĞLI", panel.contains("AdminZoneStatus.entries.forEach"))
+    }
+
+    @Test
+    fun `Loop29 istifadeci yalniz aciq zonalar gorur`() {
+        // Direktiv 3.2c: yalnız həmin an boş və açıq olan yerlər görünür
+        val vd = read("$main/features/venues/VenueDetailScreen.kt")
+        val engine = read("$main/core/engine/AppEngine.kt")
+        assertTrue(
+            "Rezerv sheet yalnız AÇIQ zonaları göstərir",
+            vd.contains("st.adminZones.filter { it.status == AdminZoneStatus.OPEN }"),
+        )
+        assertTrue(
+            "createReservation zonasız/ bağlı zonaya icazə vermir",
+            engine.contains("adminZone.status != AdminZoneStatus.OPEN"),
+        )
+    }
+
+    @Test
+    fun `Loop29 kenar rezerv zona derhal baglanir`() {
+        // Direktiv 3.2b: telefon/WhatsApp/yerində rezerv → zona MƏŞĞUL
+        val engine = read("$main/core/engine/AppEngine.kt")
+        val panel = read("$main/features/admin/AdminPanelScreen.kt")
+        assertTrue(engine.contains("fun adminAddExternalReservation"))
+        assertTrue(
+            "Kənar rezerv zonanı MƏŞĞUL edir",
+            engine.contains("zone.status = AdminZoneStatus.BUSY"),
+        )
+        assertTrue(
+            "Kənar rezerv dialoqu (mənbə seçimi ilə)",
+            panel.contains("Kənar rezervasiya əlavə et") && panel.contains("AdminResvSource"),
+        )
+    }
+
+    @Test
+    fun `Loop29 rezervasiya siyahisi statuslarla gorunur`() {
+        // Direktiv 3.3: müştəri + zona + tarix/saat + status idarəsi
+        val panel = read("$main/features/admin/AdminPanelScreen.kt")
+        assertTrue(panel.contains("Gələn rezervasiyalar"))
+        assertTrue(panel.contains("r.status.label")) // status etiketi
+        assertTrue(panel.contains("Təsdiqlə")) // status əməliyyatı
+        assertTrue(panel.contains("Tamamlandı"))
+        assertTrue(panel.contains("Ləğv et"))
+    }
+
+    @Test
+    fun `Loop29 zona uzre depozit qaydalari idare olunur`() {
+        // Direktiv 4.1/4.2: hər zona üçün ayrıca depozit (məbləğ, saat
+        // aralığı, həftəsonu, qısa qeyd)
+        val model = read("$main/core/model/Admin.kt")
+        val engine = read("$main/core/engine/AppEngine.kt")
+        val panel = read("$main/features/admin/AdminPanelScreen.kt")
+        assertTrue("AdminDeposit modeli", model.contains("data class AdminDeposit"))
+        assertTrue(model.contains("fromHour"))
+        assertTrue(model.contains("weekendOnly"))
+        assertTrue(model.contains("note: String"))
+        assertTrue("Depozit qaydası funksiyası", engine.contains("fun adminSetZoneDeposit"))
+        assertTrue("Depozit dialoqu", panel.contains("Məcburi depozit aktiv"))
+    }
+
+    @Test
+    fun `Loop29 idareetme bolmelerinin hamisi var`() {
+        // Direktiv 5.1-5.5: profil/media, təkliflər, kupon/Coin,
+        // statistika, təhlükəsizlik/ayarlar
+        val panel = read("$main/features/admin/AdminPanelScreen.kt")
+        val engine = read("$main/core/engine/AppEngine.kt")
+        assertTrue("5.1 profil + fotoqalereya", panel.contains("Profil & Media") && panel.contains("Fotoqalereya"))
+        assertTrue("5.1 profil yeniləmə", engine.contains("fun adminUpdateProfile"))
+        assertTrue("5.2 təkliflər tabı", panel.contains("Təkliflər"))
+        assertTrue("5.2 aktiv/passiv idarə", panel.contains("adminSetOfferActive"))
+        assertTrue("5.3 kupon yoxlama", panel.contains("Kupon yoxlama") && engine.contains("fun adminLookupCoupon"))
+        assertTrue("5.3 Coin yoxlama", engine.contains("fun adminVerifyXpCard"))
+        assertTrue("5.3 istifadə statusu", engine.contains("fun adminMarkCouponUsed"))
+        assertTrue("5.4 statistika tabı", panel.contains("Statistika") && panel.contains("Doluluq"))
+        assertTrue("5.5 PIN dəyişmə", panel.contains("Admin PIN-i dəyiş"))
+        assertTrue("5.5 dəstək əlaqəsi", panel.contains("support@qoshul.az"))
+    }
+
+    @Test
+    fun `Loop29 teklifler partnyor endirimlerine dusecek`() {
+        // Direktiv 5.2: admin təklifləri „Partnyor endirimləri“ blokunda
+        // görünür + aktiv məkan Partner kimi feed-də/xəritədə
+        val engine = read("$main/core/engine/AppEngine.kt")
+        assertTrue(
+            "Aktiv təkliflər visibleOffers-a qoşulur",
+            engine.contains("adminOffersActive().map"),
+        )
+        assertTrue(
+            "Aktiv müraciət Partner olur (xəritə + feed)",
+            engine.contains("listOfNotNull(adminPartnerOrNull())"),
+        )
     }
 }

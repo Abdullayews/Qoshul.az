@@ -113,7 +113,9 @@ enum class NotifType(val label: String) {
     LEVEL_UP("XP və səviyyə"),
     COUPON_EXPIRING("Kupon vaxtı"),
     NEARBY_EVENT("Yaxınlıqda tədbir"),
-    MARKETING("Yeniliklər və təkliflər");
+    MARKETING("Yeniliklər və təkliflər"),
+    /** Loop 29: admin panel / şirkət hesabı bildirişləri. */
+    SYSTEM("Sistem");
 
     val isMarketing: Boolean get() = this == MARKETING
 }

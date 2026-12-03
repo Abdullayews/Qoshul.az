@@ -72,6 +72,8 @@ import androidx.compose.ui.unit.sp
 import az.qoshul.app.core.data.nextDateLabels
 import az.qoshul.app.core.engine.AppEngine
 import az.qoshul.app.core.model.Partner
+import az.qoshul.app.core.model.ADMIN_VENUE_ID
+import az.qoshul.app.core.model.AdminZoneStatus
 import az.qoshul.app.core.theme.Q
 import az.qoshul.app.core.model.XpRules
 import az.qoshul.app.core.motion.Motion
@@ -420,6 +422,9 @@ fun ReserveSheet(engine: AppEngine, venue: Partner, onDismiss: () -> Unit) {
     var date by rememberSaveable { mutableStateOf<String?>(null) }
     var time by rememberSaveable { mutableStateOf<String?>(null) }
     var party by rememberSaveable { mutableIntStateOf(2) }
+    // Loop 29 (direktiv 3.2c): admin məkanında zona seçimi — yalnız
+    // HAZIRDA AÇIQ olan zonalar göstərilir/seçilir
+    var zoneId by rememberSaveable { mutableStateOf<String?>(null) }
     var note by rememberSaveable { mutableStateOf("") }
     var couponCode by rememberSaveable { mutableStateOf<String?>(null) }
     var result by remember { mutableStateOf<az.qoshul.app.core.model.Reservation?>(null) }
@@ -433,8 +438,17 @@ fun ReserveSheet(engine: AppEngine, venue: Partner, onDismiss: () -> Unit) {
     }
     val dates = remember { nextDateLabels(today = engine.today()) } // A2: vahid clock
     val slots = engine.venueSlots(venue.id)
+    // Loop 29: admin məkanı — yalnız açıq zonalar (BAĞLI/MƏŞĞUL gizli)
+    val isAdminVenue = venue.id == ADMIN_VENUE_ID
+    val openZones = remember(st.version) {
+        if (isAdminVenue) st.adminZones.filter { it.status == AdminZoneStatus.OPEN } else emptyList()
+    }
+    val zonesRequired = isAdminVenue && st.adminZones.isNotEmpty()
+    val selectedZone = openZones.firstOrNull { it.id == zoneId }
     val myCoupons = engine.activeCouponsFor(venue.id)
-    val canConfirm = date != null && time != null
+    val canConfirm = date != null && time != null &&
+        // Loop 29: zonaları olan admin məkanında zonasız təsdiq YOX
+        (!zonesRequired || zoneId != null)
 
     SheetScaffold(onDismiss = onDismiss) {
         Column(Modifier.padding(horizontal = 20.dp)) {
@@ -467,6 +481,63 @@ fun ReserveSheet(engine: AppEngine, venue: Partner, onDismiss: () -> Unit) {
                     }
                 }
                 1 -> {
+                    // Loop 29 (direktiv 3.2c): admin məkanı — əvvəlcə ZONA:
+                    // istifadəçi yalnız boş və açıq olan yerləri görür
+                    if (zonesRequired) {
+                        SectionTitle("Zona seç")
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            "Yalnız hazırda boş və açıq olan yerlər görünür — " +
+                                "partnyor canlı idarə edir.",
+                            style = T.meta,
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        if (openZones.isEmpty()) {
+                            EmptyState(
+                                icon = Icons.Filled.TableRestaurant,
+                                text = "Hazırda bütün zonalar məşğuldur.\n" +
+                                    "Başqa tarixə bax və ya bir azdan yenidən yoxla.",
+                            )
+                        } else {
+                            Column {
+                                openZones.chunked(2).forEach { row ->
+                                    Row {
+                                        row.forEach { z ->
+                                            Box(Modifier.padding(end = 8.dp, bottom = 8.dp)) {
+                                                CategoryChip(
+                                                    label = "${z.name} (${z.capacity} nəfər)",
+                                                    icon = Icons.Filled.TableRestaurant,
+                                                    active = zoneId == z.id,
+                                                ) { zoneId = z.id }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            // Loop 29 (direktiv 4.1/4.2): seçilən zonanın depozit şərti
+                            selectedZone?.let { z ->
+                                val d = z.deposit
+                                if (d != null) {
+                                    val dep = buildString {
+                                        append("Depozit: ${d.amount} ₼ · saat ${d.fromHour}:00–${d.toHour}:00")
+                                        if (d.weekendOnly) append(" · yalnız həftəsonu")
+                                        if (d.note.isNotBlank()) append(" · ${d.note}")
+                                    }
+                                    Text(
+                                        dep,
+                                        style = T.metaSm.copy(color = Q.primaryText, fontWeight = FontWeight.W600),
+                                    )
+                                    Spacer(Modifier.height(8.dp))
+                                } else {
+                                    Text(
+                                        "Depozit tələb olunmur.",
+                                        style = T.metaSm.copy(color = Q.mutedFg),
+                                    )
+                                }
+                            }
+                        }
+                        Spacer(Modifier.height(6.dp))
+                    }
                     SectionTitle("Saat slotu seç")
                     Spacer(Modifier.height(10.dp))
                     if (slots.isEmpty()) {
@@ -563,6 +634,7 @@ fun ReserveSheet(engine: AppEngine, venue: Partner, onDismiss: () -> Unit) {
                             val r = engine.createReservation(
                                 venue = venue, date = d, time = t, party = party,
                                 note = note.trim(), couponCode = couponCode,
+                                zoneId = zoneId, // Loop 29: admin zonası
                             )
                             if (r == null) {
                                 onDismiss()

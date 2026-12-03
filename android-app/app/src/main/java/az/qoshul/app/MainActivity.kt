@@ -393,6 +393,8 @@ private fun RouteScreen(
         Route.Quiz -> PersonalityQuizScreen(engine, nav) // D-056
         Route.TaskCenter -> TaskCenterScreen(engine, nav) // D-155
         Route.MyCoupons -> az.qoshul.app.features.coupons.MyCouponsScreen(engine, nav) // Loop 28
+        Route.AdminApply -> az.qoshul.app.features.admin.AdminApplyScreen(engine, nav) // Loop 29
+        Route.AdminPanel -> az.qoshul.app.features.admin.AdminPanelScreen(engine, nav) // Loop 29
         Route.ProfileEdit -> ProfileEditScreen(engine, nav) // D-112
         is Route.VenueDetail -> VenueDetailScreen(engine, nav, route.venueId, focus)
     }
