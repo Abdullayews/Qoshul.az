@@ -138,8 +138,8 @@ fun PartnersScreen(engine: AppEngine, nav: NavState, onOpenCreateAtVenue: (az.qo
                 item {
                     CommunityBanner(
                         icon = Icons.Filled.Handshake,
-                        title = "Görüş təşkil et — Qoşa Coin qazan",
-                        subtitle = "Tərəfdaş məkanda tədbir yarat: qoşulma +10, check-in +40 Qoşa Coin.",
+                        title = "Görüş təşkil et — Qoşul Coin qazan",
+                        subtitle = "Tərəfdaş məkanda tədbir yarat: qoşulma +10, check-in +40 Qoşul Coin.",
                         onClick = { onOpenCreateAtVenue(firstVenue) },
                         trailing = { Icon(Icons.Filled.NorthEast, null, tint = Q.primaryText, modifier = Modifier.height(20.dp)) },
                     )
@@ -395,7 +395,7 @@ fun BusinessModeSheet(engine: AppEngine, onDismiss: () -> Unit) {
                                 Spacer(Modifier.width(8.dp))
                                 Text(
                                     "Kod oxunmadı: müştərinin XP kartı bu obyekt üçün etibarlı " +
-                                        "deyil və ya vaxtı bitib. Müştəri „Profil → Qoşa kartım“ səhifəsindən " +
+                                        "deyil və ya vaxtı bitib. Müştəri „Profil → XP kartım“ səhifəsindən " +
                                         "bu obyekt üçün yeni kod almalıdır (60 saniyəlik, tək istifadəlik).",
                                     style = T.chipXs.copy(color = Q.destructive),
                                 )
@@ -440,7 +440,7 @@ fun BusinessModeSheet(engine: AppEngine, onDismiss: () -> Unit) {
                             }
                             val bal = countUpAsState(acct.balance)
                             Column(horizontalAlignment = Alignment.End) {
-                                Text("$bal Qoşa Coin", style = T.titleLg.copy(color = Q.primaryText))
+                                Text("$bal Qoşul Coin", style = T.titleLg.copy(color = Q.primaryText))
                                 Text("balans", style = T.metaSm)
                             }
                         }
@@ -471,7 +471,7 @@ fun BusinessModeSheet(engine: AppEngine, onDismiss: () -> Unit) {
                     // A1 (M0): xətalar TYPED — "hesap" tipo-orfoqrafiyası
                     // səssiz udulurdu; indi hər yolun öz izahatı var.
                     val errText = when (p.error) {
-                        SpendError.INSUFFICIENT_BALANCE -> "Balansda kifayət qədər Qoşa Coin yoxdur — " +
+                        SpendError.INSUFFICIENT_BALANCE -> "Balansda kifayət qədər Qoşul Coin yoxdur — " +
                             "yalnız hesabda olan qədər istifadə oluna bilər."
                         SpendError.BILL_BELOW_MIN -> "Hesab minimum ${acct.config.minBillAzn} ₼ olmalıdır (obyekt qaydası)."
                         SpendError.CAP_EXCEEDED -> "Endirim hesabın ${acct.config.maxDiscountPercent}%-i həddini aşır — " +
@@ -582,8 +582,8 @@ fun BusinessModeSheet(engine: AppEngine, onDismiss: () -> Unit) {
                             )
                             Spacer(Modifier.height(16.dp))
                             if (last != null) {
-                                ReceiptRow("İştirak edən Coin", "${last.amount} Qoşa Coin")
-                                ReceiptRow("Qalıq balans", "${last.balanceAfter} Qoşa Coin")
+                                ReceiptRow("İştirak edən Coin", "${last.amount} Qoşul Coin")
+                                ReceiptRow("Qalıq balans", "${last.balanceAfter} Qoşul Coin")
                                 ReceiptRow("Ledger qeydi", last.id)
                             }
                             Spacer(Modifier.height(16.dp))

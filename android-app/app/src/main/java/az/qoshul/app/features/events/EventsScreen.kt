@@ -319,7 +319,7 @@ fun EventsScreen(
                                 if (okJoin) scope.launch {
                                     snackbar.showSnackbar(
                                         if (e.approval) "Sorğun təşkilatçıya göndərildi."
-                                        else "Tədbirə qoşuldun! +${XpRules.JOIN_XP} Qoşa Coin"
+                                        else "Tədbirə qoşuldun! +${XpRules.JOIN_XP} Qoşul Coin"
                                     )
                                 }
                             },
@@ -355,7 +355,7 @@ fun EventsScreen(
                             if (okJoin) scope.launch {
                                 snackbar.showSnackbar(
                                     if (e.approval) "Sorğun təşkilatçıya göndərildi."
-                                    else "Tədbirə qoşuldun! +${XpRules.JOIN_XP} Qoşa Coin"
+                                    else "Tədbirə qoşuldun! +${XpRules.JOIN_XP} Qoşul Coin"
                                 )
                             }
                         },
@@ -367,7 +367,7 @@ fun EventsScreen(
                         CommunityBanner(
                             icon = Icons.Filled.TableRestaurant,
                             title = "Tədbir yoxdur? Məkan rezerv et",
-                            subtitle = "Partnyor məkanlarda stol ayır, QR al və iştirakla Qoşa Coin qazan.",
+                            subtitle = "Partnyor məkanlarda stol ayır, QR al və iştirakla Qoşul Coin qazan.",
                             onClick = { nav.push(Route.Partners) },
                             trailing = { Icon(Icons.Filled.NorthEast, null, tint = Q.primaryText, modifier = Modifier.height(20.dp)) },
                         )

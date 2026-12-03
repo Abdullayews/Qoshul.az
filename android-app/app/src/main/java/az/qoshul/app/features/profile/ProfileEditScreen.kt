@@ -110,6 +110,13 @@ fun ProfileEditScreen(engine: AppEngine, nav: NavState) {
     var university by rememberSaveable { mutableStateOf(st.university) }
     var workField by rememberSaveable { mutableStateOf(st.workField) }
 
+    // 0014 (Loop 27): boy/çəki — Information bloku (xam mətn kimi saxlanılır:
+    // "" = boş; yalnız rəqəm qəbul edilir; sm/kq vahidi etiketdə)
+    var heightText by rememberSaveable { mutableStateOf(st.heightCm?.toString() ?: "") }
+    var weightText by rememberSaveable { mutableStateOf(st.weightKg?.toString() ?: "") }
+    val heightValid = heightText.isBlank() || (heightText.toIntOrNull() in 120..250)
+    val weightValid = weightText.isBlank() || (weightText.toIntOrNull() in 30..300)
+
     // „Öz aralığım“ büdcə sahələri (yalnız custom rejim aktiv olanda görsənir)
     var budgetCustom by rememberSaveable { mutableStateOf(false) }
     var budgetMin by rememberSaveable { mutableStateOf("") }
@@ -429,6 +436,41 @@ fun ProfileEditScreen(engine: AppEngine, nav: NavState) {
                 onWork = { workField = it },
             )
 
+            // — 0014 (Loop 27): BOY / ÇƏKİ — Information bloku —
+            Spacer(Modifier.height(22.dp))
+            Text("Boy (sm)", style = T.label)
+            Spacer(Modifier.height(7.dp))
+            QoshulTextField(
+                value = heightText,
+                onValueChange = { if (it.all(Char::isDigit) && it.length <= 3) heightText = it },
+                hint = "məs: 175",
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                    keyboardType = androidx.compose.ui.text.input.KeyboardType.Number,
+                ),
+            )
+            if (!heightValid) {
+                Text(
+                    "Boy 120-250 sm aralığında olmalıdır",
+                    style = T.chipXs.copy(color = Q.destructive),
+                )
+            }
+            Text("Çəki (kq)", style = T.label)
+            Spacer(Modifier.height(7.dp))
+            QoshulTextField(
+                value = weightText,
+                onValueChange = { if (it.all(Char::isDigit) && it.length <= 3) weightText = it },
+                hint = "məs: 68",
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                    keyboardType = androidx.compose.ui.text.input.KeyboardType.Number,
+                ),
+            )
+            if (!weightValid) {
+                Text(
+                    "Çəki 30-300 kq aralığında olmalıdır",
+                    style = T.chipXs.copy(color = Q.destructive),
+                )
+            }
+
             // — QRUP ÖLÇÜSÜ („Heç nə“ = DB NULL) —
             Spacer(Modifier.height(22.dp))
             SearchDropDown(
@@ -574,6 +616,9 @@ fun ProfileEditScreen(engine: AppEngine, nav: NavState) {
                     engine.setCity(city)
                     engine.setUniversity(university)
                     engine.setWorkField(workField)
+                    // 0014 (Loop 27): boy/çəki — boş = sil (DB NULL),
+                    // dolu = dəyər; ilk ikisi dolu olanda +15 (body-info)
+                    engine.setBodyInfo(heightText.toIntOrNull(), weightText.toIntOrNull())
                     // D-184: qrup ölçüsü — „Heç nə“ → DB NULL (boş string
                     // p_group_size=null kimi ötürülür — server coalesce
                     // saxlayır, amma bizim RPC yeni parametrlə NULL
@@ -599,8 +644,9 @@ fun ProfileEditScreen(engine: AppEngine, nav: NavState) {
                     engine.setLanguages(langList)
                     nav.pop()
                 },
-                // custom büdcə rejimində min>max olanda saxlama bloklanır
-                enabled = canSave && !(budgetCustom && run {
+                // custom büdcə rejimində min>max olanda saxlama bloklanır;
+                // boy/çəki aralıq xarici olanda da bloklanır (0014)
+                enabled = canSave && heightValid && weightValid && !(budgetCustom && run {
                     val mn = budgetMin.toIntOrNull(); val mx = budgetMax.toIntOrNull()
                     mn != null && mx != null && mn > mx
                 }),

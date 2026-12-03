@@ -236,7 +236,7 @@ fun SettingsScreen(engine: AppEngine, nav: NavState) {
                     RowItem(Icons.Filled.WorkspacePremium, "Səviyyə", st.rank)
                     DividerLine()
                     // D-056: dost dəvəti — INVITE_XP (+100) əvvəl heç bir UI-a bağlı deyildi
-                    NavRow(Icons.Filled.People, "Dostunu dəvət et", value = "+${XpRules.INVITE_XP} Qoşa Coin") {
+                    NavRow(Icons.Filled.People, "Dostunu dəvət et", value = "+${XpRules.INVITE_XP} Qoşul Coin") {
                         inviteOpen = true
                     }
                     // D-167 (direktiv: „ayarlarda user ilə əlaqəsiz məlumat
@@ -246,7 +246,7 @@ fun SettingsScreen(engine: AppEngine, nav: NavState) {
                     DividerLine()
                     NavRow(
                         Icons.Filled.VerifiedUser, "Hesabı təsdiqlə (telefon)",
-                        if (st.phoneVerified) "Təsdiqlənmiş (+${XpRules.PHONE_VERIFY_XP} Qoşa Coin)"
+                        if (st.phoneVerified) "Təsdiqlənmiş (+${XpRules.PHONE_VERIFY_XP} Qoşul Coin)"
                         else "Təsdiq edilməyib",
                         valueColor = if (st.phoneVerified) Q.primaryText else androidx.compose.ui.graphics.Color.Unspecified,
                     ) { if (!st.phoneVerified) showPhone = true }
@@ -267,7 +267,7 @@ fun SettingsScreen(engine: AppEngine, nav: NavState) {
             item {
                 Text(
                     "Dəqiq koordinatın heç kimə göstərilmir — yalnız təxmini məsafə. " +
-                        "Qoşa Coin-in müddəti yoxdur — balans = qazanma − xərcləmə.",
+                        "Qoşul Coin-in müddəti yoxdur — balans = qazanma − xərcləmə.",
                     style = T.chipXs.copy(color = Q.mutedFg),
                     modifier = Modifier.padding(bottom = 6.dp),
                 )
@@ -553,7 +553,7 @@ fun SettingsScreen(engine: AppEngine, nav: NavState) {
                 Column {
                     Text(
                         "Telefon nömrəni əlavə et və SMS kodunu yaz. Təsdiq " +
-                            "„Təsdiqlənmiş“ nişanı + ${XpRules.PHONE_VERIFY_XP} Qoşa Coin verir.",
+                            "„Təsdiqlənmiş“ nişanı + ${XpRules.PHONE_VERIFY_XP} Qoşul Coin verir.",
                         style = T.bodySm,
                     )
                     Spacer(Modifier.height(12.dp))
@@ -588,7 +588,7 @@ fun SettingsScreen(engine: AppEngine, nav: NavState) {
             title = { Text("Hesabı silmək?") },
             text = {
                 Text(
-                    "Bütün məlumatların (profil, tədbirlər, söhbətlər, Qoşa Coin və kuponlar) " +
+                    "Bütün məlumatların (profil, tədbirlər, söhbətlər, Qoşul Coin və kuponlar) " +
                         "GDPR və yerli qanunvericiliyə əsasən silinəcək. Bu əməliyyat geri " +
                         "qaytarıla bilməz. Hesab silinəndə sessiya ləğv olunur və bütün " +
                         "lokal məlumatlar təmizlənir.",
@@ -701,10 +701,10 @@ fun SettingsScreen(engine: AppEngine, nav: NavState) {
             text = {
                 Text(
                     if (invited)
-                        "Dəvət göndərildi (+${XpRules.INVITE_XP} Qoşa Coin hesabına düşdü. " +
+                        "Dəvət göndərildi (+${XpRules.INVITE_XP} Qoşul Coin hesabına düşdü. " +
                             "Dostun qoşulanda tədbirləri birlikdə planlayın!"
                     else
-                        "Qoshul.az-ı dostlarınla bölüş — hər dəvət sənə +${XpRules.INVITE_XP} Qoşa Coin " +
+                        "Qoshul.az-ı dostlarınla bölüş — hər dəvət sənə +${XpRules.INVITE_XP} Qoşul Coin " +
                             "gətirir (bir dəfə). Paylaş:\n\n\"Qoshul.az — Bakıda və bütün Azərbaycanda " +
                             "maraq görüşləri, endirim Coin-ləri və yeni tanışlıqlar.\"",
                     style = T.subtitle.copy(lineHeight = 21.sp),
@@ -721,7 +721,7 @@ fun SettingsScreen(engine: AppEngine, nav: NavState) {
                         },
                         colors = ButtonDefaults.buttonColors(
                             containerColor = Q.primary, contentColor = Q.primaryFg),
-                    ) { Text("Paylaş (+${XpRules.INVITE_XP} Qoşa Coin)", style = T.button) }
+                    ) { Text("Paylaş (+${XpRules.INVITE_XP} Qoşul Coin)", style = T.button) }
                 }
             },
             dismissButton = {

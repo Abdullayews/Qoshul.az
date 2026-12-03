@@ -112,7 +112,7 @@ fun CouponsScreen(engine: AppEngine, nav: NavState) {
                                     label = o.label,
                                     requirement = if (o.autoByLevel)
                                         "Səviyyə: ${XpRules.rankNames[o.minRankIndex]}+ (avtomatik aktiv)"
-                                    else "${o.xpPrice} Qoşa Coin · balansın: ${st.venueXp[o.venueId]?.balance ?: 0} Qoşa Coin",
+                                    else "${o.xpPrice} Qoşul Coin · balansın: ${st.venueXp[o.venueId]?.balance ?: 0} Qoşul Coin",
                                     autoByLevel = o.autoByLevel,
                                     unlocked = o.unlockedFor(st.rankIndex),
                                     action = if (o.autoByLevel) {
@@ -139,7 +139,7 @@ fun CouponsScreen(engine: AppEngine, nav: NavState) {
                                                 colors = ButtonDefaults.buttonColors(
                                                     containerColor = Q.primary, contentColor = Q.primaryFg,
                                                     disabledContainerColor = Q.muted, disabledContentColor = Q.mutedFg),
-                                            ) { Text("Qoşa Coin ilə al", style = T.button) }
+                                            ) { Text("Qoşul Coin ilə al", style = T.button) }
                                         }
                                     },
                                 )
@@ -151,7 +151,7 @@ fun CouponsScreen(engine: AppEngine, nav: NavState) {
                         item {
                             EmptyState(
                                 icon = Icons.Filled.ConfirmationNumber,
-                                text = "Hələ kuponun yoxdur.\n„Endirimlər“ siyahısından Qoşa Coin ilə al.",
+                                text = "Hələ kuponun yoxdur.\n„Endirimlər“ siyahısından Qoşul Coin ilə al.",
                             )
                         }
                     } else {
@@ -200,7 +200,7 @@ fun CouponsScreen(engine: AppEngine, nav: NavState) {
                 item {
                     Spacer(Modifier.height(10.dp))
                     Text(
-                        "Vaxtı bitən istifadə olunmamış kupon üçün Qoşa Coin geri qaytarılmır.",
+                        "Vaxtı bitən istifadə olunmamış kupon üçün Qoşul Coin geri qaytarılmır.",
                         textAlign = TextAlign.Center, style = T.meta,
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -235,12 +235,12 @@ private fun Modifier.androidxBannerBg(): Modifier = this.then(
 /** N2 (M0): typed alış xətasının istifadəçiyə görünən mətni. */
 private fun buyErrorText(error: SpendError, offer: CouponOffer): String = when (error) {
     SpendError.OFFER_NOT_FOUND -> "Təklif tapılmadı."
-    SpendError.AUTO_ONLY -> "Bu endirim səviyyə ilə avtomatik açılır — Qoşa Coin ilə alınmır."
+    SpendError.AUTO_ONLY -> "Bu endirim səviyyə ilə avtomatik açılır — Qoşul Coin ilə alınmır."
     SpendError.LEVEL_LOCKED ->
         "Bu endirim üçün səviyyə çatmır — ${XpRules.rankNames[offer.minRankIndex]}+ lazımdır."
     SpendError.NO_ACCOUNT -> "Bu obyektin Coin hesabı tapılmadı."
     SpendError.INSUFFICIENT_BALANCE ->
-        "Balansda kifayət qədər Qoşa Coin yoxdur — yalnız hesabda olan qədər istifadə oluna bilər."
+        "Balansda kifayət qədər Qoşul Coin yoxdur — yalnız hesabda olan qədər istifadə oluna bilər."
     else -> "Kupon alınmadı."
 }
 

@@ -41,8 +41,12 @@ android {
         // kartlar, dairəvi avatarlar, kapsul axtarış, mərkəzli söhbət başlığı,
         // tail-li balonlar, iOS yazma paneli) + Sənə uyğun insanlar (iOS dairəvi
         // hərəkət düymələri, FlowRow maraq daşması fix) — məntiq BİRBİİR EYNİ.
-        versionCode = 93
-        versionName = "0.84.0"
+        // Loop 27: v0.85.0 = 94 — profil yenidənqurması (7 bəndlik direktiv):
+        // dinamik status + başlıqda nişanlar, Sugo maraq teqləri + idarəetmə,
+        // 16 tip şəxsiyyət testi, Information bloku (boy/çəki, 0014), vahid
+        // alt panel, Dostlar tabı (dəvət/sil), Tapşırıqlar 8→14, Qoşul Coin.
+        versionCode = 94
+        versionName = "0.85.0"
         // D-201 (APK ölçüsü): yalnız EN/AZ kitabxana lokalizasiyaları —
         // resources.arsc-dan onlarla artıq dil kəsilir (app stringləri
         // values/-da sabit Azərbaycan dilidir, toxunulmur).

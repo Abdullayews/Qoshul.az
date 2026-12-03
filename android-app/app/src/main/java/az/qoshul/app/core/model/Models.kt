@@ -239,6 +239,42 @@ data class PersonalityResult(
     val traits: Map<String, Int>,
 )
 
+/**
+ * Loop 27 (sahib direktivi: „testin sonunda 16 şəxsiyyət tipindən birinin
+ * dəqiq və birmənalı deyilməsi“): 4 ox (E/I · N/S · F/T · J/P) → 16 tip.
+ * 5-ci cəhət (emosional sabitlik) 16personalities paritetindəki kimi
+ * -A (Qətiyyətli) / -T (Həyəcanlı) şəkilçisidir — 16-lıq dəstin İÇİNƏ
+ * DAXİL DEYİL, nəticəni dəqiqləşdirir.
+ */
+data class PersonalityType(
+    /** 4 hərfli kod — „ENFP“ (şəkilçisiz). */
+    val code: String,
+    /** Azərbaycanca ad — „Kampaniyaçı“. */
+    val name: String,
+    /** Bir cümləlik xarakteristika. */
+    val description: String,
+)
+
+/** 16 şəxsiyyət tipi — kod → tip (deterministik, birmənalı). */
+val personalityTypes: Map<String, PersonalityType> = listOf(
+    PersonalityType("INTJ", "Memar", "Strategik və müstəqil — hər addımı planlaşdırır."),
+    PersonalityType("INTP", "Mütəfəkkir", "Maraqlı və analitik — ideyalar aləmində yaşayır."),
+    PersonalityType("ENTJ", "Komandir", "Qətiyyətli lider — məqsədə birbaşa gedir."),
+    PersonalityType("ENTP", "Müzakirəçi", "Kəşfindən zövq alan debatçı — yeni ideyalar adamı."),
+    PersonalityType("INFJ", "Müdafiəçi", "Sakit, prinsipial idealist — dərin mənalara üstünlük verir."),
+    PersonalityType("INFP", "Arzuçu", "Yumşaq, yaradıcı xəyallar adamı — dəyərlərinə sadiqdir."),
+    PersonalityType("ENFJ", "Protagonist", "İnsanları ruhlandıran təbii lider — hamını birləşdirir."),
+    PersonalityType("ENFP", "Kampaniyaçı", "Həvəsli və dostcanlı ruh — hər günü macəraya çevirir."),
+    PersonalityType("ISTJ", "Loqistikçi", "Etibarlı və məsuliyyətli — sözü söz, işi işdir."),
+    PersonalityType("ISFJ", "Qoruyucu", "Sədaqətli və qayğıkeş — yaxınlarını əsirgəyir."),
+    PersonalityType("ESTJ", "İcraçı", "Praktik təşkilatçı — qayda-quruluşu ilə nəticə alır."),
+    PersonalityType("ESFJ", "Konsul", "Sosial və diqqətcil — icmanın bağlayıcı qüvvəsidir."),
+    PersonalityType("ISTP", "Virtuoz", "Səbirli sənətkar — əllərilə həll edir, sərbəst yaşayır."),
+    PersonalityType("ISFP", "Macəraçı", "Estetik və sərbəst ruh — anın dadını çıxarır."),
+    PersonalityType("ESTP", "Təşəbbüskar", "Enerjili və praktik — hərəkət edərək öyrənir."),
+    PersonalityType("ESFP", "Əyləncəçi", "Şən və səmimi — hər məclisin ürəyidir."),
+).associateBy { it.code }
+
 // ═════════════════════════ XP qaydaları (ROL F) ═════════════════════════
 
 /**
@@ -263,6 +299,12 @@ object XpRules {
     const val RESERVATION_XP = 30
     const val REVIEW_XP = 15
     const val INVITE_XP = 100
+    // 0014 (Loop 27): Tapşırıqlar Mərkəzi genişləndirməsi — yeni award
+    // açarları. Server (0014 miqrasiyası) EYNİ məbləğlər verir (idempotent);
+    // buradakı dəyərlər optimistic güzgüdür — award() mirror.
+    const val BODY_INFO_XP = 15
+    const val COVER_XP = 15
+    const val FIRST_FRIEND_XP = 20
 
     // limitlər
     const val MATCH_XP_DAILY_CAP = 3
@@ -371,7 +413,7 @@ data class BadgeDef(val id: String, val name: String, val description: String)
 /**
  * Vizual Tapşırıqlar Mərkəzi — 3 dərəcəli iyerarxiya:
  *   Novice (onboarding) · Daily (gündəlik) · Advanced (irəli).
- * Mükafatlar „Qoşa Coin“ (XP) ilə — XpRules dəyərləri ilə sinxron.
+ * Mükafatlar „Qoşul Coin“ (XP) ilə — XpRules dəyərləri ilə sinxron.
  */
 enum class TaskTier(val label: String, val hint: String) {
     NOVICE("Novice — Başlanğıc", "Onboarding və profil doldurulması"),
@@ -388,16 +430,27 @@ data class TaskDef(
     val awardKey: String,
 )
 
-/** Tapşırıq kataloqu — mükafatlar XpRules sabitləridir (spec cədvəli). */
+/** Tapşırıq kataloqu — mükafatlar XpRules sabitləridir (spec cədvəli).
+ *
+ * Loop 27 (sahib direktivi: „daha çox və müxtəlif tapşırıqlar, hamısı real
+ * Qoşul Coin inteqrasiyası ilə“): 8 → 14 tapşırıq. HƏR BİRİNİN awardKey
+ * prefiksi motorun award() çağırışlarına BİRBİRƏ-BİR uyğundur (AppEngine
+ * award() call-saytları + 0014 server RPC-ləri) — ölü/kəşfiyyi tapşırıq YOX. */
 val taskDefs = listOf(
     // ── Novice: profil doldurulması (+50 planı spec-də; bizim iqtisadiyyatda
     //    qeydiyyat+profil ayrı-ayrı verilir — spec ilə uyğunlaşdırılmış) ──
     TaskDef("profile-photo", TaskTier.NOVICE, "Profil şəklini yüklə", XpRules.PROFILE_COMPLETE_XP, "profile-full"),
     TaskDef("test-16p", TaskTier.NOVICE, "16Personalities testini keç", XpRules.PERSONALITY_QUIZ_XP, "personality-set"),
+    // 0014 (Loop 27): yeni Novice tapşırıqları — server award-ları ilə sinxron
+    TaskDef("body-info", TaskTier.NOVICE, "Boy və çəkini doldur", XpRules.BODY_INFO_XP, "body-info"),
+    TaskDef("cover-set", TaskTier.NOVICE, "Cover şəkli yüklə", XpRules.COVER_XP, "cover-set"),
+    TaskDef("phone-verify", TaskTier.NOVICE, "Telefonunu təsdiqlə", XpRules.PHONE_VERIFY_XP, "phone-verify"),
     // ── Daily: gündəlik aktivlik (+10 planı; login+streak sistemi birləşdirilir) ──
     TaskDef("daily-login", TaskTier.DAILY, "Hər gün proqrama daxil ol", XpRules.DAILY_LOGIN_XP, "login"),
     TaskDef("streak-7", TaskTier.DAILY, "7 günlük seriya tamamla", XpRules.STREAK_BONUS_XP, "streak-7"),
     TaskDef("browse-event", TaskTier.DAILY, "Bir tədbirə bax və qoşul", XpRules.JOIN_XP, "join"),
+    TaskDef("match-first", TaskTier.DAILY, "Yeni matç qazan", XpRules.MATCH_XP, "match-"),
+    TaskDef("venue-review", TaskTier.DAILY, "Tədbirə rəy yaz", XpRules.REVIEW_XP, "review-"),
     // ── Advanced: yüksək sosial aktivlik (+100 planı; təşkilatçılıq) ──
     TaskDef("host-event", TaskTier.ADVANCED, "Həftədə 2 tədbir təşkil et", XpRules.HOSTING_XP, "hosting"),
     // Loop 25 (benchmark review C): awardKey motorun award() prefiksi ilə DÜZ
@@ -405,6 +458,9 @@ val taskDefs = listOf(
     // (tapşırıq heç vaxt tamamlanmırdı; TaskCenter „done.any{startsWith}“).
     TaskDef("checkin-event", TaskTier.ADVANCED, "Real tədbir iştirakını təsdiqlə", XpRules.CHECK_IN_XP, "checkin"),
     TaskDef("invite-friend", TaskTier.ADVANCED, "Dostunu dəvət et", XpRules.INVITE_XP, "invite"),
+    // 0014 (Loop 27): yeni Advanced tapşırıqları
+    TaskDef("first-friend", TaskTier.ADVANCED, "İlk dostluq sorğunuzu göndərin", XpRules.FIRST_FRIEND_XP, "first-friend"),
+    TaskDef("first-resv", TaskTier.ADVANCED, "Rezervini məkanda istifadə et", XpRules.RESERVATION_XP, "resv-"),
 )
 
 /**

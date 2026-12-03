@@ -124,7 +124,7 @@ import kotlinx.coroutines.launch
  *    qrup ölçüsü və büdcə — hamısı axtarışlı drop-down)
  * 8) İcazələr + HÜQUQİ ŞƏFFAFLIQ (Loop 22 / Faza I: məcburi consent
  *    checkbox — cümlə daxilində „oxudum” AKTİV LİNK, scroll-olunan
- *    pop-up tam mətn + məsuliyyət imtinası bəndi) → finishOnboarding (+50 Qoşa Coin)
+ *    pop-up tam mətn + məsuliyyət imtinası bəndi) → finishOnboarding (+50 Qoşul Coin)
  */
 @Composable
 fun OnboardingScreen(engine: AppEngine, nav: az.qoshul.app.core.ui.NavState) {
@@ -175,7 +175,7 @@ private fun WelcomeStep(onNext: () -> Unit) {
         Triple(Icons.Filled.GroupAdd, "Qoşul",
             "Tədbirlərə qoşul, stol rezerv et, qrup söhbətlərində tanış olduğun insanlarla plan et."),
         Triple(Icons.Filled.EmojiEvents, "Qazan",
-            "Hər addımda Qoşa Coin qazan. Qoşa Coin ilə səviyyə qalx və partnyor məkanlarda endirim kuponları al."),
+            "Hər addımda Qoşul Coin qazan. Qoşul Coin ilə səviyyə qalx və partnyor məkanlarda endirim kuponları al."),
     )
     val pager = rememberPagerState { slides.size }
     val scope = rememberCoroutineScope()
@@ -735,8 +735,8 @@ internal fun PermissionsStep(engine: AppEngine) {
         CommunityBanner(
             icon = Icons.Filled.EmojiEvents,
             title = "Hazırsan!",
-            subtitle = "Qeydiyyatı tamamladıqda +${XpRules.REGISTRATION_XP} Qoşa Coin qazanacaqsan. " +
-                "Sonra profilini 100% doldurub əlavə +${XpRules.PROFILE_COMPLETE_XP} Qoşa Coin qazana bilərsən.",
+            subtitle = "Qeydiyyatı tamamladıqda +${XpRules.REGISTRATION_XP} Qoşul Coin qazanacaqsan. " +
+                "Sonra profilini 100% doldurub əlavə +${XpRules.PROFILE_COMPLETE_XP} Qoşul Coin qazana bilərsən.",
         )
 
         // ── D-208 (Loop 16, sahib direktivi): HÜQUQİ ŞƏFFAFLIQ ──

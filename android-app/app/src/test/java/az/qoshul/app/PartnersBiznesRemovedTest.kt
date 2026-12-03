@@ -62,7 +62,7 @@ class PartnersBiznesRemovedTest {
         }
         settle()
         // qalanlar: məkan siyahısı + istifadəçi (host) axını
-        compose.onNodeWithText("Görüş təşkil et — Qoşa Coin qazan").assertIsDisplayed()
+        compose.onNodeWithText("Görüş təşkil et — Qoşul Coin qazan").assertIsDisplayed()
         compose.onNodeWithText("Sevdiyin məkanlar").assertIsDisplayed()
         // ləğv edilənlər: biznes CTA kartları
         assertEquals(
