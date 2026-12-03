@@ -2047,4 +2047,11 @@ qırılması düzəldildi (fold-altı asertlər + iki-scrollable performScrollTo
 **Lokol: testDebugUnitTest BUILD SUCCESSFUL — 490 ümumi / 477 keçən / 0
 alınmayan / 13 ötürülmüş.**
 
+**CI font audit düzəlişi:** ilk push-da Font AUDİT (M3, D-081) iflas etdi —
+Loop 29 mətninə yazılan „✓“ (U+2713) simvolu whitelist-də olsa da, committed
+subset fontlarda qlifi yox idi (yeni simvol = yeni qlif ehtiyacı). Həll: simvol
+əvəzinə CheckCircle İKONU (eyni vizual dil, font ehtiyacı YOX); lokal audit
+simulyasiyası (font_audit_sim.py — CI məntiqinin birebir portu + fontTools
+charmap sübutu) 5/5 subset fontda 123 istifadə simvolunun hamısını təsdiqlədi.
+
 **Versiya:** v0.87.0 / versionCode 96. Push + CI + v0.87.0-beta APK release.
