@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -1029,11 +1030,27 @@ fun LogoMark(size: Dp = 56.dp) {
     )
 }
 
-/** "Qoshul.az" wordmark (D-144: böyük hərflə başlayır) — ad yaşıl, .az tünd. */
+/**
+ * Loop 28 (sahib direktivi: „sol küncdə dairəvi çərçivə daxilində Qoşul loqosu
+ * yerləşdirilir; tətbiqin adı (Qoşul.az / .az uzantısı) tamamilə silinir“):
+ * brend loqosu DAİRƏVİ ÇƏRÇİVƏ daxilində — Wordmark (ad mətni) tam ləğv.
+ * [ring]=true — dairəvi kontur (header dili); false — sadə dairəvi klip.
+ */
 @Composable
-fun Wordmark(fontSize: Int = 25) {
-    Text("Qoshul", style = T.brand(fontSize.toDouble(), Q.primaryText))
-    Text(".az", style = T.brand(fontSize.toDouble(), Q.foreground))
+fun QoshulLogo(size: Dp = 36.dp, ring: Boolean = true) {
+    Box(
+        Modifier
+            .size(size)
+            .clip(CircleShape)
+            .then(if (ring) Modifier.border(1.dp, Q.border, CircleShape) else Modifier)
+    ) {
+        Image(
+            painter = painterResource(R.drawable.brand_mark),
+            contentDescription = "Qoşul loqosu",
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize(),
+        )
+    }
 }
 
 // ═══════════════════ D-184: vahid dropdown (QRDropDown) ═══════════════════

@@ -46,11 +46,18 @@ class DirectivesAuditTest {
 
     @Test
     fun `D126 ana menyu axtarışı şəhər nəticələri göstərir`() {
+        // Loop 28 (direktiv 1.3): axtarış çubuğu ÜST PANELİN MƏRKƏZİNƏ keçdi
+        // (AppShell Header) — şəhər nəticələri (cityHits) Feed-də qalır.
         val feed = read("$main/features/feed/FeedScreen.kt")
+        val shell = read("$main/features/shell/AppShell.kt")
         assertTrue("FeedScreen-də cityHits olmalıdır", feed.contains("cityHits"))
         assertTrue(
-            "axtarış hint-i şəhəri də əhatə etməlidir",
-            feed.contains("Məkan, insan və ya şəhər axtar"),
+            "Loop 28: axtarış hint-i üst paneldə (Header) — şəhəri də əhatə edir",
+            shell.contains("Məkan, insan və ya şəhər axtar"),
+        )
+        assertTrue(
+            "Loop 28: Header-də SearchBarField (axtarış çubuğu mərkəzdə)",
+            shell.contains("SearchBarField("),
         )
     }
 
@@ -353,9 +360,26 @@ class DirectivesAuditTest {
             "Wordmark 'qoshul' kiçik hərflə başlamamalıdır",
             ui.contains("\"qoshul\""),
         )
+        // Loop 28 (direktiv: „tətbiqin adı (Qoşul.az / .az uzantısı) tamamilə
+        // silinir“): Wordmark komponenti LƏĞV — brend artıq YALNIZ dairəvi
+        // loqo ilə təmsil olunur (QoshulLogo); Ui.kt-də ad mətni QALMAMALIDIR
         assertTrue(
-            "Wordmark 'Qoshul' olmalıdır",
-            ui.contains("\"Qoshul\""),
+            "Loop 28: QoshulLogo komponenti mövcuddur (Wordmark-ın əvəzi)",
+            ui.contains("fun QoshulLogo("),
+        )
+        assertFalse(
+            "Loop 28: Wordmark (ad mətni) tamamilə silinməlidir",
+            ui.contains("fun Wordmark(") || ui.contains("\".az\""),
+        )
+        // Header-də də ad yoxdur — yalnız loqo (Loop 28 direktivi 1.1/1.2)
+        val shell = read("$main/features/shell/AppShell.kt")
+        assertFalse(
+            "Loop 28: header-də Wordmark qalmamalıdır",
+            shell.contains("Wordmark("),
+        )
+        assertTrue(
+            "Loop 28: header sol küncdə dairəvi loqo (QoshulLogo)",
+            shell.contains("QoshulLogo("),
         )
     }
 
@@ -1634,12 +1658,20 @@ class DirectivesAuditTest {
     @Test
     fun `Loop21 məkanlar ƏVVƏLKİ yerdə — header ikonu, tab-4 YOX`() {
         // Sahib direktivi (Loop 21): „məkanlar yerini əvvəlki yerə qaytar“ —
-        // D-205-in yerləşdirməsi LƏĞV (məzmunu Tərəfdaşlar ekranında qalır)
+        // D-205-in yerləşdirməsi LƏĞV (məzmunu Tərəfdaşlar ekranında qalır).
+        // Loop 28 (sahib direktivi 2.1: „əsas səhifədəki ayrı tərəfdaşlar
+        // ikonu ləğv edilir“): header Storefront ikonu LƏĞV — Tərəfdaşlar
+        // girişi əsas səhifənin vahid „Partnyor endirimləri“ blokundan
+        // („Hamısı“ linki, direktiv 2.3) keçir. Regressiya qorunması:
+        // Partners YENİ DƏ QATILIR + tab-4 yenə YOX.
         val shell = read("$main/features/shell/AppShell.kt")
-        assertTrue("Header Storefront ikonu BƏRPA (onPartners)",
-            shell.contains("onPartners = { nav.push(Route.Partners) }"))
-        assertTrue("Header-də Storefront ikon düyməsi",
-            shell.contains("Icon(Icons.Filled.Storefront, \"Tərəfdaşlar\""))
+        val feed = read("$main/features/feed/FeedScreen.kt")
+        assertTrue("Loop 28: header-də tərəfdaşlar ikonu YOXDUR (ləğv)",
+            !shell.contains("Icon(Icons.Filled.Storefront"))
+        assertTrue("Loop 28: Tərəfdaşlar girişi Feed-in vahid blokundan",
+            feed.contains("Route.Partners"))
+        assertTrue("Loop 28: vahid „Partnyor endirimləri“ bloku",
+            feed.contains("Partnyor endirimləri"))
         assertTrue("tab-4 slotu YOX (key=4 ləğv)", !shell.contains("key = 4,"))
         assertTrue("AnimatedContent-də VenuesScreen YOX",
             !shell.contains("4 -> VenuesScreen(engine, nav)"))

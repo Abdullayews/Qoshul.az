@@ -91,6 +91,8 @@ sealed interface Route {
     data object ProfileEdit : Route
     /** D-155 (master-spec §9): Tapşırıqlar Mərkəzi — Novice/Daily/Advanced. */
     data object TaskCenter : Route
+    /** Loop 28 (direktiv 3): Kuponlarım — Qoşul Coin idarəetməsi + aktiv kuponlar. */
+    data object MyCoupons : Route
     data class VenueDetail(val venueId: String) : Route
 }
 

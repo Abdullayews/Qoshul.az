@@ -7,10 +7,11 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.unit.dp
 import az.qoshul.app.core.engine.AppEngine
 import az.qoshul.app.core.theme.QoshulTheme
 import az.qoshul.app.core.ui.NavState
-import az.qoshul.app.core.ui.Wordmark
+import az.qoshul.app.core.ui.QoshulLogo
 import az.qoshul.app.features.auth.AuthScreen
 import az.qoshul.app.features.shell.AppShell
 import kotlinx.coroutines.CoroutineScope
@@ -43,10 +44,10 @@ class UiSmokeTest {
 
     @Test
     fun `brend wordmark render olunur`() {
-        compose.setContent { QoshulTheme { Wordmark(fontSize = 25) } }
-        // D-144: ad böyük hərflə başlayır (əvvəl "qoshul" idi)
-        compose.onNodeWithText("Qoshul").assertIsDisplayed()
-        compose.onNodeWithText(".az").assertIsDisplayed()
+        // Loop 28 (direktiv: ad mətni tamamilə silinir — dairəvi loqo əvəz):
+        // QoshulLogo render olunur; Wordmark (Qoshul/.az mətni) ARTIQ YOXDUR
+        compose.setContent { QoshulTheme { QoshulLogo(size = 36.dp) } }
+        compose.onNodeWithContentDescription("Qoşul loqosu").assertIsDisplayed()
     }
 
     @Test

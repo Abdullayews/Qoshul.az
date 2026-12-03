@@ -99,7 +99,6 @@ import az.qoshul.app.core.theme.T
 import az.qoshul.app.core.ui.CommunityBanner
 import az.qoshul.app.core.ui.FormFieldX
 import az.qoshul.app.core.ui.LogoMark
-import az.qoshul.app.core.ui.Wordmark
 import az.qoshul.app.features.auth.QoshulTextField
 import az.qoshul.app.core.model.PersonalityResult
 import az.qoshul.app.features.profile.computeResult
@@ -318,7 +317,7 @@ internal fun ProfileStep(engine: AppEngine, onNext: () -> Unit) {
             .imePadding()
     ) {
         Spacer(Modifier.height(18.dp))
-        Wordmark(fontSize = 22)
+        LogoMark(size = 34.dp)
         Spacer(Modifier.height(14.dp))
         Text("Profilini yarad", style = T.h1)
         Spacer(Modifier.height(4.dp))
@@ -586,7 +585,7 @@ private fun InterestsStep(engine: AppEngine, onNext: () -> Unit) {
             .imePadding()
     ) {
         Spacer(Modifier.height(18.dp))
-        Wordmark(fontSize = 22)
+        LogoMark(size = 34.dp)
         Spacer(Modifier.height(14.dp))
         Text("Maraqlarını seç", style = T.h1)
         Spacer(Modifier.height(4.dp))
@@ -714,7 +713,7 @@ internal fun PermissionsStep(engine: AppEngine) {
             .imePadding()
     ) {
         Spacer(Modifier.height(18.dp))
-        Wordmark(fontSize = 22)
+        LogoMark(size = 34.dp)
         Spacer(Modifier.height(14.dp))
         Text("İcazələr", style = T.h1)
         Spacer(Modifier.height(4.dp))
@@ -958,7 +957,7 @@ private fun OnbStepScaffold(title: String, subtitle: String, content: @Composabl
             .imePadding()
     ) {
         Spacer(Modifier.height(18.dp))
-        Wordmark(fontSize = 22)
+        LogoMark(size = 34.dp)
         Spacer(Modifier.height(14.dp))
         Text(title, style = T.h1)
         Spacer(Modifier.height(4.dp))
@@ -1231,7 +1230,7 @@ internal fun PersonalityStep(engine: AppEngine, onNext: () -> Unit) {
             .padding(horizontal = 24.dp)
     ) {
         Spacer(Modifier.height(18.dp))
-        Wordmark(fontSize = 22)
+        LogoMark(size = 34.dp)
         Spacer(Modifier.height(14.dp))
         if (q < 0) {
             // ── Loop 22 (Faza VI): QARŞILANMA EKRANI — 60 sual vurğusu ──
