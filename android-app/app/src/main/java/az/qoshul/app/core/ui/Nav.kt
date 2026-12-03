@@ -93,6 +93,10 @@ sealed interface Route {
     data object TaskCenter : Route
     /** Loop 28 (direktiv 3): Kuponlarım — Qoşul Coin idarəetməsi + aktiv kuponlar. */
     data object MyCoupons : Route
+    /** Loop 29 (direktiv 1.1): məkan qeydiyyatı/müraciət forması — „Şirkət hesabına keç“. */
+    data object AdminApply : Route
+    /** Loop 29 (direktiv 2.2–5): admin panel — PIN qapısı ilə. */
+    data object AdminPanel : Route
     data class VenueDetail(val venueId: String) : Route
 }
 

@@ -12,6 +12,8 @@ import az.qoshul.app.core.engine.AppEngine
 import az.qoshul.app.core.theme.QoshulTheme
 import az.qoshul.app.core.ui.NavState
 import az.qoshul.app.core.ui.QoshulLogo
+import az.qoshul.app.features.admin.AdminApplyScreen
+import az.qoshul.app.features.admin.AdminPanelScreen
 import az.qoshul.app.features.auth.AuthScreen
 import az.qoshul.app.features.shell.AppShell
 import kotlinx.coroutines.CoroutineScope
@@ -85,6 +87,56 @@ class UiSmokeTest {
         compose.onNodeWithText("Profil", substring = true).performClick()
         compose.waitForIdle()
         assertTrue("mühərrik çökmədi", engine.state.value.signedIn)
+    }
+
+    @Test
+    fun `admin muraciet formasi render olunur ve gonder axini isleyir`() {
+        // Loop 29 (direktiv 1.1): düymə BİRBAŞA panelə yox — forma açılır
+        val engine = newEngine()
+        engine.signIn()
+        compose.setContent {
+            QoshulTheme { AdminApplyScreen(engine = engine, nav = NavState()) }
+        }
+        compose.onNodeWithText("Məkan qeydiyyatı").assertIsDisplayed()
+        // 1.2: bütün məcburi sahələr mövcuddur (forma uzundur — fold
+        // altındakılar assertExists, üstəkilər assertIsDisplayed)
+        compose.onNodeWithText("Məkanın adı").assertIsDisplayed()
+        compose.onNodeWithText("Rəsmi e-poçt ünvanı").assertIsDisplayed()
+        compose.onNodeWithText("Kateqoriya").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Xəritədə məkanın yeri").performScrollTo().assertExists()
+        compose.onNodeWithText("Əsas şəkillər (maks 6)").performScrollTo().assertExists()
+        // 6.2: boş formada aydın xəbərdarlıq — nə çatmır
+        compose.onNodeWithText("Göndər — müraciəti tamamla").performScrollTo().performClick()
+        compose.waitForIdle()
+        // 6.2: aydın xəbərdarlıq (viewporta görə scroll lazımdır — assertExists)
+        compose.onNodeWithText("Məkanın adını yaz.").assertExists()
+    }
+
+    @Test
+    fun `admin pin qapisi her girisde isleyir`() {
+        // Loop 29 (direktiv 2.3): PIN qurulandan sonra hər girişdə qapı
+        val engine = newEngine()
+        engine.signIn()
+        val app = az.qoshul.app.core.model.AdminApplication(
+            id = "test-app", venueName = "Test Lounge", phone = "+99450", email = "t@t.az",
+            category = "Lounge", subcategory = "Rooftop",
+            lat = 40.4, lng = 49.8, address = "Test ünvanı", capacity = 50, sizeSqm = 120,
+            hours = "10:00 – 23:00", features = listOf("Wi-Fi"), photos = emptyList(),
+            submittedAt = engine.now(),
+        )
+        engine.submitAdminApplication(app)
+        engine.adminVerifyCode(app.verifyCode)
+        engine.setAdminPin("1357")
+        // paneldən çıxış → kilid
+        engine.adminLock()
+        compose.setContent {
+            QoshulTheme { AdminPanelScreen(engine = engine, nav = NavState()) }
+        }
+        compose.onNodeWithText("Admin PIN").assertIsDisplayed()
+        // yanlış PIN → aydın xəbərdarlıq
+        compose.onNodeWithText("Paneli aç").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("PIN yanlışdır — yenidən daxil et.").assertIsDisplayed()
     }
 
     /**

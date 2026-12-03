@@ -49,8 +49,12 @@ android {
         // dairəvi loqo + adın tam silinməsi, axtarışın header mərkəzinə
         // keçməsi, scroll-da vahid gizlənmə animasiyası (FAB daxil), vahid
         // „Partnyor endirimləri“ bloku, Kuponlarım paneli (Coin + kupon).
-        versionCode = 95
-        versionName = "0.86.0"
+        // Loop 29: v0.87.0 = 96 — Şirkət Qeydiyyatı + Admin Panel: müraciət
+        // forması (xəritə pin, kateqoriya, tutum, şəkillər), təsdiq kodu +
+        // müstəqil admin PIN, zonalar (Açıq/Bağlı/Məşğul), kənar rezerv,
+        // depozit qaydaları, təklif/kupon/Coin idarəetməsi, statistika.
+        versionCode = 96
+        versionName = "0.87.0"
         // D-201 (APK ölçüsü): yalnız EN/AZ kitabxana lokalizasiyaları —
         // resources.arsc-dan onlarla artıq dil kəsilir (app stringləri
         // values/-da sabit Azərbaycan dilidir, toxunulmur).

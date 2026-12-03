@@ -76,24 +76,23 @@ class PartnersBiznesRemovedTest {
     }
 
     @Test
-    fun `ayarlardan şirkət dialoqu biznes rejimini açır`() {
+    fun `sirket axini muraciet formasindan isci rejimini acir`() {
+        // Loop 29 (direktiv 1.1): „Şirkət hesabına keç“ artıq DİREKT
+        // müraciət formasını açır (köhnə D-115 dialoqu ləğv); işçi rejimi
+        // (D-131) girişi formanın altdakı keçidə köçürülüb.
         val e = engine()
         val nav = NavState()
         compose.setContent {
-            QoshulTheme { SettingsScreen(engine = e, nav = nav) }
+            QoshulTheme { az.qoshul.app.features.admin.AdminApplyScreen(engine = e, nav = nav) }
         }
         settle()
-        // „Şirkət hesabına keç“ → dialoq → „Biznes rejimini aç“ → sheet.
-        // Düymə siyahının SONUNA yaxındır — lazy list-də hələ kompozisiya
-        // olunmayıb: əvvəlcə siyahını performScrollToNode ilə ora sürüşdür
-        // (DesignSettingsTest-in performScrollTo dilindən fərqli — o elementlər
-        // viewport içində idi; bu son elementdir).
-        compose.onNode(hasScrollAction())
-            .performScrollToNode(hasText("Şirkət hesabına keç"))
-        compose.onNodeWithText("Şirkət hesabına keç").performClick()
-        settle()
-        compose.onNodeWithText("Biznes rejimini aç").assertIsDisplayed()
-        compose.onNodeWithText("Biznes rejimini aç").performClick()
+        // Müraciət forması açılır — birbaşa admin panelə keçid YOX
+        compose.onNodeWithText("Məkan qeydiyyatı").assertIsDisplayed()
+        // İşçi rejimi keçidi formanın SONUNA yaxındır — sürüşdür
+        // dikey forma sütunu + şəkil sətri (üfüqi) — BİRİNCİ scrollable
+        compose.onAllNodes(hasScrollAction())[0]
+            .performScrollToNode(hasText("İşçisən? Biznes (işçi) rejimini aç"))
+        compose.onNodeWithText("İşçisən? Biznes (işçi) rejimini aç").performClick()
         settle()
         // BusinessModeSheet açılır — işçi modunun başlığı görünür
         compose.onNodeWithText("Biznes rejimi — Coin endirimi").assertIsDisplayed()

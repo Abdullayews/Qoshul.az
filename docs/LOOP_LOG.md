@@ -1980,3 +1980,71 @@ BUILD SUCCESSFUL — **477 ümumi / 464 keçən / 0 alınmayan / 13 ötürülmü
 (CI bazası ilə birebir eyni). Dəyişən kodun tam diff-i yenidən oxundu.
 
 **Versiya:** v0.86.0 / versionCode 95. Push + v0.86.0-beta APK release.
+
+## Loop 29 — ŞİRKƏT QEYDİYYATI + ADMIN PANEL (2026-12-03, v0.87.0/96)
+
+**Sahib direktivi (2026-12-03)** — 5 bölmə: (1) „Şirkət hesabına keç“ →
+məkan qeydiyyatı/müraciət forması (ad/telefon/e-poçt, kateqoriya/alt-kateqoriya
+drop-down, xəritədə pin + ünvan təsdiqi, tutum/sahə/iş saatları/xüsusiyyətlər/
+şəkillər, „Göndər“ → rəsmi e-poçt + „Təsdiq gözləyir“); (2) e-poçt təsdiqi,
+kod aktivləşdirmə, ayrı müstəqil admin PIN; (3) zonalar/masa-kabinet xəritəsi,
+Açıq/Bağlı/Məşğul, kənar rezerv → zona dərhal bağlanır, istifadəçilər yalnız
+boş+açıq yerləri görür, rezervasiya siyahısı statuslarla; (4) zonalar üzrə
+depozit qaydaları (məbləğ/saat aralığı/həftəsonu/qeyd); (5) profil/media,
+təkliflər, kupon/Coin əməliyyatları, statistika, təhlükəsizlik/ayarlar.
+
+**İCRA (bənd-bənd, hamısı YERİNƏ YETİRİLDİ):**
+
+1. **Qeydiyyat forması (1.1-1.3):** Settings „Şirkət hesabına keç“ artıq
+   DİREKT `Route.AdminApply`-i açır (köhnə D-115 dialoqu ləğv; D-131 işçi
+   rejimi girişi itmir — formanın altındakı + admin panel Ayarlar tabındakı
+   keçidlərə köçürülüb). YENİ `AdminApplyScreen`: bütün sahələr — ad, telefon,
+   e-poçt; kateqoriya + alt-kateqoriya QRDropDown; XƏRİTƏDƏ PİN (maps-compose
+   9.0.1: onMapClick/LongClick; Robolectric/JVM + açarsız fallback) + ünvan
+   təsdiqi; tutum/sahə/iş saatları; 8 xüsusiyyət çipi (Wi-Fi, açıq hava,
+   parkinq, canlı musiqi, tüstüsüz zona…); əsas şəkillər (PickVisualMedia,
+   maks 6). „Göndər“ → təsdiq (validation: 6.2 aydın xəbərdarlıqlar) →
+   `submitAdminApplication` (PENDING + 6 rəqəmli kod) + e-poçt intenti
+   (mailto:partners@qoshul.az, tam məlumat gövdəsi) + uğur dialoqu.
+2. **Kod + PIN (2.1-2.3):** status görünüşü „TƏSDİQ GÖZLƏYİR“ + kod daxiletmə
+   (sınaq kodu görünür — real axında yalnız e-poçt) → `adminVerifyCode` →
+   AKTİV → PIN QURULUŞU (4-6 rəqəm) → panel. `AdminPanelScreen` hər girişdə
+   `AdminPinGate` tələb edir (DisposableEffect onDispose → `adminLock` —
+   paneldən çıxan kimi kilid).
+3. **Zonalar + rezervasiyalar (3.1-3.3):** Zonalar tabı: ad + tutum + tip
+   (Kabinet/Masa/Bar/Digər), AÇIQ/MƏŞĞUL/BAĞLI çipləri, silmə. Rezervasiyalar
+   tabı: siyahı (müştəri, zona, tarix/saat, nəfər, mənbə, depozit, status:
+   GÖZLƏYİR/TƏSDİQLƏNDİ/İSTİFADƏ/LƏĞV/GƏLMƏDİ) + status düymələri (Təsdiqlə/
+   Tamamlandı/Gəlmədi/Ləğv — ləğvdə zona avtomatik açılır). KƏNAR REZERV
+   dialoqu (Telefon/WhatsApp/Yerində + müştəri + zona) → zona dərhal MƏŞĞUL.
+   İstifadəçi tərəfi (ReserveSheet): admin məkanında yalnız AÇIQ zonalar
+   görünür/seçilir; zonasız təsdiq qapalı; depozit şərti göstərilir;
+   `createReservation` bağlı zonaya icazə vermir; tətbiqdən rezerv → zona
+   MƏŞĞUL + admin siyahısına düşür (mənbə: Tətbiqdən).
+4. **Depozitlər (4.1-4.2):** zona üzrə depozit dialoqu: məcburi depozit
+   aç/bağ, məbləğ (₼), saat aralığı (məs. 19-23), yalnız həftəsonu/xüsusi
+   günlər, qısa qeyd mətni. `adminDepositFor` — saat+gün yoxlaması.
+5. **İdarəetmə bölmələri (5.1-5.5):** Profil & Media (ad/saat/telefon/
+   e-poçt yeniləmə + fotoqalereya saxla); Təkliflər (yarat/redaktə/sil +
+   AKTİV/PASSİV switch — aktivlər `visibleOffers`-a qoşulur → əsas səhifə
+   „Partnyor endirimləri“ blokunda məkan kartının altında görünür; aktiv
+   müraciət PARTNER olur → feed-də + xəritədə görünür); Kupon & Coin (kupon
+   kodu yoxla + İstifadə olundu qeydi, XP kart kodu yoxla, məkanın kuponları
+   + Coin hesabatı); Statistika (ümumi/təsdiqli/tamamlanan/ləğv/gəlməmə,
+   doluluq faizi, aktiv təklif, depozitli zona, kənar rezerv); Ayarlar (PIN
+   dəyiş, bildiriş səsi aç/bağ, support@qoshul.az, işçi rejimi keçidi).
+6. **UI/UX (6.1-6.3):** brend kart/tab dili (Q tokenləri), hər əməliyyatda
+   aydın təsdiq/xəbərdarlıq mətnləri, bütün interfeys təbii Azərbaycan dilində.
+
+**İnteqrasiya:** AppEngine-də 20+ yeni admin funksiyası + AppUiState 6 yeni
+sahə; NotifType.SYSTEM; Route.AdminApply/AdminPanel; MainActivity wiring;
+createReservation-ə zoneId parametri (geriyə uyğun). Kiril simvol xətası
+(„zonalarа“) və maps-compose 9.0.1 Marker drag API fərqi aşkarlanıb düzəldilib.
+
+**Testlər:** 11 yeni audit testi (Loop29) + 2 yeni smoke testi; D-131 ×2 və
+D-115 realitiyenə uyğunlaşdırıldı (dialoq ləğv — forma girişi). 2 köhnə testin
+qırılması düzəldildi (fold-altı asertlər + iki-scrollable performScrollToNode).
+**Lokol: testDebugUnitTest BUILD SUCCESSFUL — 490 ümumi / 477 keçən / 0
+alınmayan / 13 ötürülmüş.**
+
+**Versiya:** v0.87.0 / versionCode 96. Push + CI + v0.87.0-beta APK release.

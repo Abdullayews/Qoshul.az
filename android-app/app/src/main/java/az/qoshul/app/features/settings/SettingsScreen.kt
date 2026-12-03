@@ -88,7 +88,6 @@ import az.qoshul.app.core.theme.OpenSans
 import az.qoshul.app.core.theme.T
 import az.qoshul.app.core.ui.NavState
 import az.qoshul.app.core.ui.TermsContent
-import az.qoshul.app.features.partners.BusinessModeSheet
 import az.qoshul.app.core.ui.PushScreenScaffold
 import az.qoshul.app.core.ui.Route
 import androidx.compose.material.icons.filled.People
@@ -111,11 +110,9 @@ fun SettingsScreen(engine: AppEngine, nav: NavState) {
     var showBlocked by remember { mutableStateOf(false) }
     var showDelete by remember { mutableStateOf(false) }
     var showPhone by remember { mutableStateOf(false) }
-    // D-115: şirkət hesabı dialoqu
-    var showCompany by remember { mutableStateOf(false) }
+    // D-115 → Loop 29: şirkət dialoqu ləğv — birbaşa müraciət forması
     var showTerms by remember { mutableStateOf(false) }
     // D-131: Biznes rejimi sheet-i (şirkət dialoqundan açılır)
-    var businessOpen by remember { mutableStateOf(false) }
     var cityOpen by remember { mutableStateOf(false) }
     // D-207 (Loop 16, sahib direktivi): büdcə/qrup ölçüsü/status/dillər
     // Ayarlar-dan TAMAMILƏ SİLİNDİ — bu məlumatlar yalnız və yalnız
@@ -332,7 +329,17 @@ fun SettingsScreen(engine: AppEngine, nav: NavState) {
                 // SONRA, hesab silmə/çıxış düymələrindən ƏVVƏL.
                 Spacer(Modifier.height(14.dp))
                 OutlinedButton(
-                    onClick = { showCompany = true },
+                    onClick = {
+                        // Loop 29 (sahib direktivi 1.1): düymə BİRBAŞA admin
+                        // panelə YOX — əvvəlcə məkan qeydiyyatı/müraciət
+                        // forması açılır; müraciət aktivdirsə PIN qapısı
+                        // gözləyir (direktiv 2.3).
+                        nav.push(
+                            if (st.adminApplication?.status == az.qoshul.app.core.model.AdminApplyStatus.ACTIVE) {
+                                Route.AdminPanel
+                            } else Route.AdminApply
+                        )
+                    },
                     modifier = Modifier.fillMaxWidth().height(52.dp),
                     shape = RoundedCornerShape(Q.rPill),
                     colors = ButtonDefaults.outlinedButtonColors(containerColor = Q.card, contentColor = Q.primaryText),
@@ -744,41 +751,10 @@ fun SettingsScreen(engine: AppEngine, nav: NavState) {
         )
     }
 
-    // — D-115: şirkət hesabı dialoqu („ayarların sonuna yaxın bir yerdə
-    // şirkət hesabına keç düyməsi olsun“) — tərəfdaş/şirkət axınının
-    // giriş nöqtəsi. D-131 (direktiv 2026-11-11: „biznes yalnız ayarlarda
-    // biznes hesabına keç seçənəyində görünsün“): Tərəfdaşlar ekranından
-    // köçürülən Biznes rejimi (işçi modu — XP endirimi) ARTIQ buradan
-    // açılır — biznes UI-ın yeganə giriş nöqtəsi bu dialoqdur.
-    if (showCompany) {
-        AlertDialog(
-            onDismissRequest = { showCompany = false },
-            title = { Text("Şirkət hesabına keç") },
-            text = {
-                Text(
-                    "Şirkət hesabı tərəfdaş məkanlar üçündür: tədbir hostu, stol " +
-                        "rezervasiyaları, endirim kuponları və obyekt Coin hesabatı " +
-                        "bir paneldən idarə olunur.\n\nTərəfdaş olmaq üçün: " +
-                        "qoshul.com/partners ünvanından müraciət et — komanda " +
-                        "obyektini təsdiqləyib hesabı aktivləşdirəcək.",
-                    style = T.subtitle.copy(lineHeight = 21.sp),
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = { showCompany = false; businessOpen = true }) {
-                    Text("Biznes rejimini aç", style = T.button)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showCompany = false }) { Text("Bağla", style = T.button) }
-            },
-        )
-    }
-
-    // D-131: Biznes rejimi sheet-i — yalnız bu ekrandan (şirkət dialoqu → aç)
-    if (businessOpen) {
-        BusinessModeSheet(engine, onDismiss = { businessOpen = false })
-    }
+    // Loop 29 (sahib direktivi 1.1): D-115 şirkət dialoqu LƏĞV — düymə
+    // birbaşa məkan qeydiyyatı/müraciət formasını (aktivdirsə PIN qapısından
+    // admin paneli) açır. Biznes (işçi) rejimi girişi müraciət ekranının
+    // altındakı və admin panelin Ayarlar tabındakı keçidə köçürülüb.
 }
 
 @Composable
