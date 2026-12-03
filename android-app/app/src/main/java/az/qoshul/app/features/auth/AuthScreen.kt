@@ -65,7 +65,7 @@ import kotlinx.coroutines.launch
  * (Credential Manager + IDToken grant). Konfiqurasiya tamamlanmayıbsa
  * xəta açıq göstərilir (səssiz demo yoxdur).
  */
-private enum class AuthMode { ENTER, UP, FORGOT, CODE }
+private enum class AuthMode { ENTER, UP }
 
 // P0.3 (D-182): auth vaxtaşımları — konfiqurasiya olunan sabitlər.
 // 15 s: şəbəkə əməliyyatları (GoTrue, m4 /config). 60 s: Google dialoqu +
@@ -75,7 +75,13 @@ private const val AUTH_TIMEOUT_MS = 15_000L
 private const val AUTH_UI_TIMEOUT_MS = 60_000L
 
 @Composable
-fun AuthScreen(onSignedIn: () -> Unit, engine: AppEngine? = null) {
+fun AuthScreen(
+    onSignedIn: () -> Unit,
+    engine: AppEngine? = null,
+    // Loop 31: OTP axınları AYRI ekranlarda (sahib direktivi)
+    onOpenVerify: (String) -> Unit = {},
+    onOpenReset: () -> Unit = {},
+) {
     // U2.2 (UI-02): forma/mode proses ölümündən sağ qalır (enum — Serializable)
     var mode by rememberSaveable { mutableStateOf(AuthMode.ENTER) }
     var email by rememberSaveable { mutableStateOf("") }
@@ -192,7 +198,7 @@ fun AuthScreen(onSignedIn: () -> Unit, engine: AppEngine? = null) {
     fun submit() {
         error = null
         msg = null
-        if (pass.length < 8 && mode != AuthMode.FORGOT && mode != AuthMode.CODE) {
+        if (pass.length < 8) {
             error = "Şifrə ən azı 8 simvol olmalıdır."
             return
         }
@@ -226,28 +232,14 @@ fun AuthScreen(onSignedIn: () -> Unit, engine: AppEngine? = null) {
                             az.qoshul.app.core.auth.AuthManager.onEmailSignedIn()
                             engine?.signIn()
                         } else {
-                            msg = "Hesab yaradıldı! Daxil olmaq üçün $email " +
-                                "ünvanına göndərilən təsdiq linkinə kliklə, " +
-                                "sonra e-poçt və şifrə ilə daxil ol."
+                            // Loop 31: e-poçt təsdiqi AYRI OTP ekranına
+                            onOpenVerify(email)
                         }
                     }
                     AuthMode.ENTER -> {
                         SupabaseBackend.signIn(email, pass)
                         az.qoshul.app.core.auth.AuthManager.onEmailSignedIn()
                         engine?.signIn()
-                    }
-                    AuthMode.CODE -> {
-                        if (code.length != 6 || code.toIntOrNull() == null) {
-                            error = "Kod 6 rəqəmdən ibarət olmalıdır."
-                        } else {
-                            SupabaseBackend.verifyOtp(email, code)
-                            az.qoshul.app.core.auth.AuthManager.onEmailSignedIn()
-                            engine?.signIn()
-                        }
-                    }
-                    AuthMode.FORGOT -> {
-                        SupabaseBackend.resetPassword(email)
-                        msg = "Şifrəni yeniləmək üçün link e-poçtuna göndərildi."
                     }
                 }
                 }
@@ -284,14 +276,9 @@ fun AuthScreen(onSignedIn: () -> Unit, engine: AppEngine? = null) {
     val title = when (mode) {
         AuthMode.ENTER -> "Xoş gəldin!"
         AuthMode.UP -> "Hesab yarat"
-        AuthMode.CODE -> "E-poçtunu təsdiqlə"
-        AuthMode.FORGOT -> "Şifrəni unutmusan?"
     }
-    val subtitle = when (mode) {
-        AuthMode.CODE -> "$email ünvanına göndərilən kodu yaz."
-        AuthMode.FORGOT -> "E-poçtunu yaz, sənə yeniləmə linki göndərək."
-        else -> "Yeni insanlara, yeni planlara qoşul."
-    }
+    val subtitle = "Yeni insanlara, yeni planlara qoşul."
+    // Loop 31: OTP axınları aşağıdakı iki düymə ilə AYRI ekranlara gedir
 
     Column(
         modifier = Modifier
@@ -316,24 +303,7 @@ fun AuthScreen(onSignedIn: () -> Unit, engine: AppEngine? = null) {
         Text(subtitle, style = T.subtitle)
         Spacer(Modifier.height(22.dp))
 
-        if (mode == AuthMode.CODE) {
-            FormFieldX("6 rəqəmli təsdiq kodu") {
-                OutlinedTextField(
-                    value = code,
-                    onValueChange = { if (it.length <= 6 && it.all { c -> c.isDigit() }) code = it },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Number,
-                        imeAction = ImeAction.Done,
-                    ),
-                    keyboardActions = KeyboardActions(onDone = { if (!busy) submit() }),
-                    textStyle = T.statSm.copy(fontWeight = FontWeight.W700),
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(Q.rPill),
-                    colors = qoshulTextFieldColors(),
-                )
-            }
-        } else {
+        run {
             // D-152: Google düyməsi HƏMİŞƏ görünür (istifadəçi tələbi: „google
             // ilə giriş tam silinib, işlək olmalı idi“). WEB client ID yoxdursa
             // düymə basıland aydın təlimat çıxır — gizlənmir.
@@ -417,7 +387,7 @@ fun AuthScreen(onSignedIn: () -> Unit, engine: AppEngine? = null) {
                     onImeAction = if (mode != AuthMode.UP) { { if (!busy) submit() } } else null,
                 )
             }
-            if (mode != AuthMode.FORGOT) {
+            run {
             FormFieldX("Şifrə") {
                 QoshulTextField(
                     value = pass, onValueChange = { pass = it },
@@ -479,8 +449,6 @@ fun AuthScreen(onSignedIn: () -> Unit, engine: AppEngine? = null) {
                     when (mode) {
                         AuthMode.ENTER -> "Daxil ol"
                         AuthMode.UP -> "Qeydiyyatdan keç"
-                        AuthMode.CODE -> "Təsdiqlə"
-                        AuthMode.FORGOT -> "Link göndər"
                     },
                     style = T.button,
                 )
@@ -494,54 +462,11 @@ fun AuthScreen(onSignedIn: () -> Unit, engine: AppEngine? = null) {
         ) {
             when (mode) {
                 AuthMode.ENTER -> {
-                    TextButton(onClick = { mode = AuthMode.FORGOT }) {
+                    TextButton(onClick = onOpenReset) {
                         Text("Şifrəni unutmusan?", style = qTextButton())
-                    }
-                    TextButton(onClick = {
-                        // D-151: OTP yolu aktivləşdi (əvvəl ölü kod idi)
-                        if (email.contains("@")) {
-                            scope.launch {
-                                busy = true; error = null
-                                try {
-                                    // P0.3 (D-182): OTP göndərmə də 15 s
-                                    // timeout-a düşür
-                                    kotlinx.coroutines.withTimeout(AUTH_TIMEOUT_MS) {
-                                        SupabaseBackend.sendEmailOtp(email)
-                                    }
-                                    mode = AuthMode.CODE
-                                } catch (t: Throwable) {
-                                    error = if (t is kotlinx.coroutines.TimeoutCancellationException)
-                                        "Şəbəkə yavaşdır — vaxtaşımı (15 s). Yenidən cəhd et."
-                                    else t.message?.take(160)
-                                        ?: "Kod göndərilə bilmədi. E-poçtunu yoxla."
-                                }
-                                busy = false
-                            }
-                        } else {
-                            error = "Əvvəlcə e-poçtunu yaz, sonra kodla davam et."
-                        }
-                    }) {
-                        Text("Kodla daxil ol", style = qTextButton())
                     }
                     TextButton(onClick = { mode = AuthMode.UP; msg = null }) {
                         Text("Hesabın yoxdur? Qeydiyyatdan keç", style = qTextButton())
-                    }
-                }
-                AuthMode.CODE -> {
-                    TextButton(onClick = {
-                        // D-151: real OTP yenidən göndərişi
-                        scope.launch {
-                            busy = true
-                            try {
-                                SupabaseBackend.sendEmailOtp(email)
-                                msg = "Yeni kod göndərildi."
-                            } catch (t: Throwable) {
-                                error = t.message?.take(160) ?: "Kod göndərilə bilmədi."
-                            }
-                            busy = false
-                        }
-                    }) {
-                        Text("Kod gəlmədi? Yenidən göndər", style = qTextButton())
                     }
                 }
                 else -> {

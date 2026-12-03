@@ -102,6 +102,12 @@ sealed interface Route {
     /** Loop 30 (direktiv 3.1): tur detayı — marşrut + mərhələ-eventlər + əlaqə. */
     data class TourDetail(val tourId: String) : Route
     data class VenueDetail(val venueId: String) : Route
+    /** Loop 31: universal tarixçə (bütün funksiyaların jurnalı). */
+    data object History : Route
+    /** Loop 31: dəvət linkləri — coin sistemi. */
+    data object Referrals : Route
+    /** Loop 31: admin analitika dashboard (aqreqat). */
+    data object Analytics : Route
 }
 
 /** Naviqasiya vəziyyəti — rememberNavController. */
@@ -172,6 +178,8 @@ fun PushScreenScaffold(
     title: String,
     onBack: () -> Unit,
     actions: (@Composable () -> Unit)? = null,
+    /** Loop 31: sol-üst əlavə düymə (PeopleScreen tarixçə düyməsi). */
+    leading: (@Composable () -> Unit)? = null,
     content: @Composable (Modifier) -> Unit,
 ) {
     androidx.compose.foundation.layout.Column(
@@ -203,6 +211,7 @@ fun PushScreenScaffold(
                     tint = Q.primaryText,
                 )
             }
+            leading?.invoke()
             Text(
                 title,
                 style = T.titleLg,

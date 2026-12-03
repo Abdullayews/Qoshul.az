@@ -59,6 +59,10 @@ import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.filled.History
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -262,9 +266,30 @@ fun PeopleScreen(
         }
     }
 
+    // Loop 31: ləğv edilənlərin tarixçəsi (serverdən) — açılışda yenilə
+    var historyOpen by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { engine.refreshPassedHistory() }
+    if (historyOpen) {
+        PassedHistorySheet(
+            engine = engine,
+            onDismiss = { historyOpen = false },
+            onOpenChat = onOpenChat,
+        )
+    }
+
     PushScreenScaffold(
         title = "Sənə uyğun insanlar",
         onBack = { nav.pop() },
+        // Loop 31 (sahib direktivi): SOL ÜSTDƏ ləğv etdiklərinin tarixçəsi
+        leading = {
+            IconButton(onClick = { historyOpen = true }) {
+                Icon(
+                    Icons.Filled.History,
+                    contentDescription = "Keçdiklərimin tarixçəsi",
+                    tint = Q.primaryText,
+                )
+            }
+        },
     ) { mod ->
         PullToRefreshBox(
             isRefreshing = loading,
@@ -696,4 +721,93 @@ private fun PeopleCardFace(
             }
         }
     }
+}
+
+
+// ═════════ Loop 31: LƏĞV EDİLMİŞLƏR TARİXÇƏSİ + YENİDƏN YAZ ═════════
+
+/**
+ * Keçdiklərinin (ləğv etdiklərinin) tarixçəsi — sol-üst düymədən açılır.
+ * Hər sətirdə „Yenidən yaz“ düyməsi: serverdə ən yeni hərəkət LIKE
+ * yazılır (kart qayıtmır) və şəxsi söhbət açılır.
+ */
+@Composable
+private fun PassedHistorySheet(
+    engine: AppEngine,
+    onDismiss: () -> Unit,
+    onOpenChat: (String) -> Unit,
+) {
+    val st by engine.state.collectAsStateWithLifecycle()
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Keçdiklərimin tarixçəsi") },
+        text = {
+            Column {
+                Text(
+                    "Ləğv etdiyin insanlar — istəyəndə yenidən yaz.",
+                    style = T.bodyXs.copy(color = Q.mutedFg),
+                )
+                Spacer(Modifier.height(10.dp))
+                if (st.passedHistory.isEmpty()) {
+                    Text(
+                        "Hələ heç kim ləğv edilməyib.",
+                        style = T.bodySm,
+                        modifier = Modifier.padding(vertical = 8.dp),
+                    )
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.height(320.dp),
+                        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp),
+                    ) {
+                        itemsIndexed(st.passedHistory, key = { _, p -> p.personId }) { _, person ->
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                if (person.photoUrl.isNotBlank()) {
+                                    AvatarImage(
+                                        person.photoUrl, person.name,
+                                        Modifier.size(40.dp).clip(androidx.compose.foundation.shape.CircleShape),
+                                    )
+                                } else {
+                                    Box(
+                                        Modifier
+                                            .size(40.dp)
+                                            .clip(androidx.compose.foundation.shape.CircleShape)
+                                            .background(Q.secondary),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Text(
+                                            person.name.trim().take(1).uppercase().ifEmpty { "?" },
+                                            style = T.titleLg.copy(color = Q.primaryText),
+                                        )
+                                    }
+                                }
+                                Spacer(Modifier.width(10.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(
+                                        person.name, style = T.bodySm.copy(
+                                            fontWeight = FontWeight.W700,
+                                        ),
+                                    )
+                                    Text(
+                                        person.city.ifBlank { "Keçilib" },
+                                        style = T.metaSm.copy(color = Q.mutedFg),
+                                    )
+                                }
+                                TextButton(onClick = {
+                                    engine.recontactPerson(person.personId, person.name)
+                                    onOpenChat(person.personId)
+                                    onDismiss()
+                                }) { Text("Yenidən yaz") }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text("Bağla") }
+        },
+    )
 }

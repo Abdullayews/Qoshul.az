@@ -497,9 +497,9 @@ class ScreenshotTest {
     fun `şəxsi söhbət — tez cavab çipləri`() {
         val engine = newEngine()
         seedServerState(engine) // D-176: dostluq serverdən (p2 accepted)
+        // Loop 31: çat V2 — otaq engine.openDmWith ilə açılır
+        engine.acceptedFriends.firstOrNull()?.let { engine.openDmWith(it.id, it.firstName) }
         compose.setContent { QoshulTheme { ChatsScreen(engine) } }
-        settle()
-        compose.onNodeWithText("Rəşad Əliyev").performClick()
         settle()
         shot("20-chat-friend")
     }

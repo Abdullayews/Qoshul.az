@@ -214,6 +214,21 @@ fun QoshulApp(engineOverride: AppEngine? = null) {
     // modal sheet vəziyyətləri
     var createOpen by remember { mutableStateOf(false) }
     var createVenue by remember { mutableStateOf<Partner?>(null) }
+    // Loop 31: OTP ayrı-ayrı ekranları (e-poçt təsdiqi / şifrə sıfırlama)
+    var authVerifyEmail by remember { mutableStateOf<String?>(null) }
+    var authResetOpen by remember { mutableStateOf(false) }
+    // Loop 31: dəvət linki deep-link (https://qoshul.az/r/{kod})
+    val linkCtx = androidx.compose.ui.platform.LocalContext.current
+    val referralCode = remember(linkCtx) {
+        val act = linkCtx as? android.app.Activity
+        val data = act?.intent?.data
+        if (data?.host == "qoshul.az" && data.pathSegments.firstOrNull() == "r") {
+            data.pathSegments.getOrNull(1)?.takeIf { it.isNotBlank() }
+        } else null
+    }
+    androidx.compose.runtime.LaunchedEffect(referralCode) {
+        referralCode?.let { engine.claimReferralCode(it) }
+    }
     var assistantProposal by remember { mutableStateOf<EventProposal?>(null) }
     var finishEvent by remember { mutableStateOf<QoshulEvent?>(null) }
 
@@ -253,8 +268,26 @@ fun QoshulApp(engineOverride: AppEngine? = null) {
             else az.qoshul.app.core.auth.AuthManager.Phase.SignedIn(st.onboarded)
         } ?: authPhaseTrigger
         when (phase) {
-            is az.qoshul.app.core.auth.AuthManager.Phase.SignedOut ->
-                AuthScreen(onSignedIn = { engine.signIn() }, engine = engine)
+            is az.qoshul.app.core.auth.AuthManager.Phase.SignedOut -> when {
+                // Loop 31: e-poçt təsdiqi — AYRI OTP ekranı
+                authVerifyEmail != null -> az.qoshul.app.features.auth.EmailVerifyScreen(
+                    email = authVerifyEmail!!,
+                    engine = engine,
+                    onBack = { authVerifyEmail = null },
+                    onVerified = { authVerifyEmail = null },
+                )
+                // Loop 31: şifrə sıfırlama — AYRI OTP ekranı (3 mərhələ)
+                authResetOpen -> az.qoshul.app.features.auth.PasswordResetScreen(
+                    onBack = { authResetOpen = false },
+                    onDone = { authResetOpen = false },
+                )
+                else -> AuthScreen(
+                    onSignedIn = { engine.signIn() },
+                    engine = engine,
+                    onOpenVerify = { authVerifyEmail = it },
+                    onOpenReset = { authResetOpen = true },
+                )
+            }
             is az.qoshul.app.core.auth.AuthManager.Phase.SignedIn -> when (phase.onboarded) {
                 // null → profil qərarı gözlənilir: loader YOX (sahib
                 // direktivi), sadəcə tematik fon <1 s, sonra qərar
@@ -370,6 +403,12 @@ private fun RouteScreen(
     onOpenCreateAtVenue: (Partner) -> Unit,
     onOpenAssistantCreate: (EventProposal) -> Unit,
 ) {
+    // Loop 31: hər ekran baxışı analitikaya düşür (screen_view)
+    androidx.compose.runtime.LaunchedEffect(route) {
+        az.qoshul.app.core.analytics.Analytics.screen(
+            route::class.simpleName ?: "Route",
+        )
+    }
     when (route) {
         Route.Partners -> PartnersScreen(engine, nav, onOpenCreateAtVenue)
         Route.Assistant -> AssistantScreen(engine, nav,
@@ -398,6 +437,9 @@ private fun RouteScreen(
         Route.TourCompany -> az.qoshul.app.features.tours.TourCompanyPanelScreen(engine, nav) // Loop 30
         is Route.TourDetail -> az.qoshul.app.features.tours.TourDetailScreen(engine, nav, route.tourId) // Loop 30
         Route.ProfileEdit -> ProfileEditScreen(engine, nav) // D-112
+        Route.History -> az.qoshul.app.features.history.HistoryScreen(engine, nav) // Loop 31
+        Route.Referrals -> az.qoshul.app.features.referrals.ReferralScreen(engine, nav) // Loop 31
+        Route.Analytics -> az.qoshul.app.features.admin.AnalyticsScreen(nav) // Loop 31
         is Route.VenueDetail -> VenueDetailScreen(engine, nav, route.venueId, focus)
     }
 }

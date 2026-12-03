@@ -57,8 +57,8 @@ android {
         // tur şirkətləri/turlar + istifadəçi eventləri eyni mexanizmlər
         // üzərində (vahid Event mühərriki, xəritə layları, gözləmə
         // siyahıları, mərkəzi bildirişlər, şikayət/moderasiya).
-        versionCode = 97
-        versionName = "0.88.0"
+        versionCode = 98
+        versionName = "0.89.0"
         // D-201 (APK ölçüsü): yalnız EN/AZ kitabxana lokalizasiyaları —
         // resources.arsc-dan onlarla artıq dil kəsilir (app stringləri
         // values/-da sabit Azərbaycan dilidir, toxunulmur).

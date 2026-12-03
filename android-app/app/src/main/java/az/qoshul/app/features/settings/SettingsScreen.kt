@@ -20,6 +20,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Hiking
 import androidx.compose.material.icons.filled.BusinessCenter
@@ -234,8 +236,13 @@ fun SettingsScreen(engine: AppEngine, nav: NavState) {
                     RowItem(Icons.Filled.WorkspacePremium, "Səviyyə", st.rank)
                     DividerLine()
                     // D-056: dost dəvəti — INVITE_XP (+100) əvvəl heç bir UI-a bağlı deyildi
-                    NavRow(Icons.Filled.People, "Dostunu dəvət et", value = "+${XpRules.INVITE_XP} Qoşul Coin") {
-                        inviteOpen = true
+                    // Loop 31: dəvət LINK-ləri (yeni coin sistemi)
+                    NavRow(Icons.Filled.Share, "Dəvət linkləri", value = "+${XpRules.INVITE_XP} Qoşul Coin") {
+                        nav.push(Route.Referrals)
+                    }
+                    // Loop 31: bütün funksiyaların tarixçəsi
+                    NavRow(Icons.Filled.History, "Tarixçəm", null) {
+                        nav.push(Route.History)
                     }
                     // D-167 (direktiv: „ayarlarda user ilə əlaqəsiz məlumat
                     // yəni məsələn server modunda olması kimi artıq məlumat

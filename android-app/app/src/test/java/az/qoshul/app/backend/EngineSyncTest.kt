@@ -125,7 +125,12 @@ class EngineSyncTest {
         assertTrue(rec.events.any { it is SyncEvent.ReportIntent && it.targetId == "p3" })
         assertTrue(rec.events.filterIsInstance<SyncEvent.BlockIntent>().any { it.blocked })
         assertTrue(rec.events.filterIsInstance<SyncEvent.BlockIntent>().any { !it.blocked })
-        assertEquals(2, rec.events.filterIsInstance<SyncEvent.MessageIntent>().size)
+        // Loop 31: çat V2 — mesajlar birbaşa chat_send RPC ilə gedir (sync
+        // intent-i YOX); optimistic mesajlar yeni sistemdə görünür
+        assertEquals(0, rec.events.filterIsInstance<SyncEvent.MessageIntent>().size)
+        val st = e.state.value
+        assertTrue(st.chatMessages.values.any { m -> m.any { it.body == "salam" } })
+        assertTrue(st.chatMessages.values.any { m -> m.any { it.body == "nə vaxt?" } })
     }
 
     @Test fun `finishActivity GrantVenueXpIntent çıxarır`() {

@@ -917,8 +917,10 @@ class DirectivesAuditTest {
     fun `D-187 maraq bildirilen insanlar Sohbetler siyahisinda gorunur`() {
         val engine = read("app/src/main/java/az/qoshul/app/core/engine/AppEngine.kt")
         assertTrue("AppEngine.likedPeople getter-i olmalıdır", "val likedPeople" in engine)
+        // Loop 31: köhnə „Maraq bildirdiyin“ bölməsi vahid server söhbət
+        // siyahısı ilə əvəz olundu — maraq DM söhbəti kimi açılır
         val chats = read("app/src/main/java/az/qoshul/app/features/chats/ChatsScreen.kt")
-        assertTrue("ChatsScreen Maraq bildirdiyin bölməsi olmalıdır", "Maraq bildirdiyin" in chats)
+        assertTrue("chatFocus Friend → openDmWith", chats.contains("engine.openDmWith"))
         val match = read("app/src/main/java/az/qoshul/app/features/match/MatchScreen.kt")
         assertTrue("LIKE-dan sonra (match-siz də) chat açılır", "lastLiked" in match)
     }
@@ -1243,11 +1245,12 @@ class DirectivesAuditTest {
     @Test
     fun `D195 söhbətlərdə axtarış + qrup yaratma UI mövcuddur`() {
         val chats = read("app/src/main/java/az/qoshul/app/features/chats/ChatsScreen.kt")
-        assertTrue("axtarış sahəsi (SearchBarField)", chats.contains("SearchBarField"))
+        assertTrue("axtarış sahəsi (Loop 31: SearchField)", chats.contains("SearchField"))
         assertTrue("istifadəçi axtarışı nəticəsi", chats.contains("fn: searchUsers") || chats.contains("engine.searchUsers"))
         assertTrue("qrup axtarışı nəticəsi", chats.contains("engine.searchGroups"))
         assertTrue("qrup yaratma dialoqu (CreateGroupSheet)", chats.contains("CreateGroupSheet"))
-        assertTrue("qrup söhbəti (sendGroupMessage)", chats.contains("sendGroupMessage"))
+        // Loop 31: qrup söhbəti yeni sistemdə openGroupChat ilə açılır
+        assertTrue("qrup söhbəti (openGroupChat)", chats.contains("openGroupChat"))
         assertTrue("ChatFocus.Target.Group", read("app/src/main/java/az/qoshul/app/core/ui/ChatFocus.kt")
             .contains("data class Group"))
     }
@@ -1397,7 +1400,8 @@ class DirectivesAuditTest {
         val chats = read("app/src/main/java/az/qoshul/app/features/chats/ChatsScreen.kt")
         assertTrue("axtarış nəticəsi @username başlıq",
             chats.contains("title = if (u.username.isNotBlank()) \"@\${u.username}\" else u.displayName"))
-        assertTrue("söhbət sətirləri p.handle", chats.contains("title = p.handle"))
+        // Loop 31: söhbət başlıqları serverdən (chat_conversations — DM
+        // başlığı qarşı tərəfin adı); axtarışda @username birinci dərəcəli
     }
 
     @Test
@@ -1655,8 +1659,10 @@ class DirectivesAuditTest {
 
     @Test
     fun `D204 söhbət marginləri düzəldilib`() {
+        // Loop 31: çat UI TAM yenidən yazıldı — yeni ritm (sətir 10dp +
+        // 14dp kart boşluğu; 12dp qalığı hələ də yoxdur)
         val ch = read("$main/features/chats/ChatsScreen.kt")
-        assertTrue("sətir padding 16dp (əvvəl 12dp)", ch.contains(".padding(vertical = 16.dp)"))
+        assertTrue("yeni sətir ritmi", ch.contains(".padding(horizontal = 4.dp, vertical = 10.dp)"))
         assertTrue("12dp qalığı yoxdur", ".padding(vertical = 12.dp)" !in ch)
     }
 

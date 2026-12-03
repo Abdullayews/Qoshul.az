@@ -2124,3 +2124,68 @@ uyğunlaşdırıldı. **Lokol: 511 ümumi / 498 keçən / 0 alınmayan / 13
 ötürülmüş.**
 
 **Versiya:** v0.88.0 / versionCode 97. Push + CI + v0.88.0-beta APK release.
+
+## Loop 31 — 2026-12-04 (Çat V2 + Tarixçə + Analitika + Reklamlar + OTP + Referal)
+
+**Məqsəd (sahib direktivi 2026-12-04):** „chat sistemini həm proqramda həm də
+databasedə sıfırdan yaz … chat ui tam yenidən yaradılmalıdır“, „bildirişlər
+oxundu kimi qalması“, „email və şifrə sıfırlamada OTP — hər ikisinə AYRI UI“,
+„coin → dəvət linkləri, yalnız təsdiqdə 100 coin, eyni insana ikinci link
+faydasız“, „AI cavab verə bilmir — düzəlt“ (M4 boş env ilə yaradılmışdı —
+redeploy edildi, uçurdan-yuxarı test OK), „bütün funksiyalar üçün tarixçə“,
+„analitiklər + user izlənməsi“, „reklamlar sistemi (Google Ads və Brevo
+mail SONRADAN — inteqrasiya nöqtələri hazır)“.
+
+**Base:** f313d52 (Loop 30, v0.88.0/97).
+
+**Dəyişikliklər:**
+1. **Çat V2 — sıfırdan (DB + app):** 0015 migrasiyası — conversations +
+   conversation_participants + chat_messages (bigint identity kursoru,
+   per-iştirakçı last_read_at + cleared_before; JSONB blob YOX). RPC-lər:
+   chat_send (rate limit + spam + blok yoxlamaları, lazy söhbət yaratma),
+   chat_conversations, chat_history (kursor), chat_mark_read,
+   chat_clear_for_me. Keçmiş `messages` datası yeni cədvəllərə köçürülüb.
+2. **Çat UI tam yenidən:** ChatsScreen v2 — vahid söhbət siyahısı (son
+   mesaj/vaxt/oxunmamış badge serverdən) + ChatRoom otağı: gün ayırıcıları,
+   göndərildi/göndərilmədi statusları, typing real-vaxt, kursorla köhnə
+   mesajlar, qaralama/tez-cavab/axtarış/qrup yarat-qoşul qorunur.
+3. **Bildirişlər oxundu — qalıcı:** mark_notification_read +
+   mark_all_notifications_read RPC (əvvəl yalnız lokal idi, refresh-də
+   itirdi); toxunuşda tək bildiriş də oxunur.
+4. **OTP — iki AYRI ekran:** EmailVerifyScreen (6 qutulu kod + 60s resend
+   sayğacı) və PasswordResetScreen (3 mərhələ: e-poçt → kod → yeni şifrə;
+   EMAIL_RECOVERY + updatePassword). AuthScreen sadələşdi (ENTER/UP).
+5. **Coin → dəvət linkləri:** referral_links + referral_claims
+   (invitee_id UNIQUE — eyni insana ikinci link FAYDASIZ). Yalnız dəvətli
+   onboarding-i bitirəndə inviter-ə +100 Coin (xp_events idempotent) +
+   bildiriş. Deep-link (https://qoshul.az/r/{kod}) + ReferralScreen
+   (link yarat/paylaş + iddiaların tarixçəsi).
+6. **AI düzəlişi:** M4 konteyneri BOŞ env ilə yaradılmışdı (jobs 401,
+   /ai/chat AI_KEY_NOT_CONFIGURED). Redeploy (docker-compose.m4.yml +
+   --env-file service/.env.m4) → uçurdan-yuxarı test: Gemini
+   gemini-flash-lite-latest HTTP 200 + /m4/ai/chat tam cavab. Repo:
+   compose istinadı .env.m4-ə düzəldildi + insident şərhi.
+7. **Universal tarixçə:** activity_log cədvəli + record/list RPC. Engine-də
+   mərkəzi logActivity + report() hook (swipe/mesaj/tədbir/coin/rezerv/
+   kupon/dostluq/qrup/moderasiya/giriş) + HistoryScreen (gün qrupu,
+   kateqoriya filtrləri).
+8. **Analitika + user izlənməsi:** analytics_events + track_events +
+   analytics_dashboard RPC (yalnız aqreqat). Analytics tracker (batch 20,
+   screen_view + hadisələr) + admin AnalyticsScreen (DAU, top hadisələr,
+   top ekranlar, reklam statistikası).
+9. **Reklamlar:** AdProvider interfeysi + HouseAdsProvider (partnyor
+   təklifi + yaxınlaşan tədbir) + GoogleAdsProvider STUB (Google Ads
+   inteqrasiya nöqtəsi). FeedAdCard (tezlik limitli) + mükafatlı reklam
+   (+5 Coin, gündə 2). Brevo: service/src/mail.rs inteqrasiya nöqtəsi +
+   BREVO_API_KEY=PLACEHOLDER (.env.example-lər).
+10. **Ləğv edilənlər tarixçəsi:** PeopleScreen sol-üst History düyməsi +
+    PassedHistorySheet (kim, nə vaxt keçilib) + „Yenidən yaz“ düyməsi
+    (serverdə LIKE-a çevirir + DM otağı açır).
+
+**Testlər:** Loop31ChatV2EngineTest (13) + Loop31AuditTest (10) yeni;
+4 köhnə direktiv audit testi + EngineSyncTest + ChatsBackHandlerTest +
+ScreenshotTest yeni çat arxitekturasına uyğunlaşdırıldı.
+**536 ümumi / 13 ötürülmüş / 0 alınmayan** (gradle testDebugUnitTest
+BUILD SUCCESSFUL). SQL lint: 15 fayl OK. cargo check (service): OK.
+
+**Versiya:** v0.89.0 / versionCode 98.

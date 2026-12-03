@@ -9,8 +9,13 @@
 #
 # İstifadə (repo kökündən):
 #   cd infra/selfhost
-#   cp ../../service/.env.example ../../service/.env   # 🔶 doldur (aşağıda)
-#   docker compose -f docker-compose.m4.yml --env-file ../../service/.env up -d --build
+#   cp ../../service/.env.example ../../service/.env.m4   # 🔶 doldur (aşağıda)
+#   docker compose -f docker-compose.m4.yml --env-file ../../service/.env.m4 up -d --build
+#
+# ⚠️ LOOP 31 İNSİDENT DƏRSİ (2026-12-04): konteyner BÜTÜN lazımlı env-lər
+# (--env-file) İKİNCİ QOŞULMADAN yaradılıb → boş SERVICE_ROLE_KEY ilə
+# qalxırdı → jobs 401, /ai/chat AI_KEY_NOT_CONFIGURED. Yenidən deployda
+# HƏMİŞƏ --env-file ../../service/.env.m4 istifadə et!
 #
 # QEYD: şəbəkə — `supabase_default` (əsas compose-un layihə adı `supabase`).
 # EXTERNAL olduğundan əsas stack ƏVVƏLDƏN qalxmalıdır (docker compose up -d).

@@ -49,6 +49,18 @@ import az.qoshul.app.core.model.UserCoupon
 import az.qoshul.app.core.model.VenueXpAccount
 import az.qoshul.app.core.model.XpCardCode
 import az.qoshul.app.core.model.XpRules
+import az.qoshul.app.core.model.ChatConversation
+import az.qoshul.app.core.model.ChatMsg
+import az.qoshul.app.core.model.MsgState
+import az.qoshul.app.core.model.ActivityCategory
+import az.qoshul.app.core.model.ActivityEntry
+import az.qoshul.app.core.model.ReferralLink
+import az.qoshul.app.core.model.PassedPerson
+import az.qoshul.app.core.model.AdItem
+import az.qoshul.app.core.model.AdPlacement
+import az.qoshul.app.core.model.AdsConfig
+import az.qoshul.app.core.ads.AdsGate
+import az.qoshul.app.core.analytics.Analytics
 import az.qoshul.app.core.model.badgeDefs
 import az.qoshul.app.core.model.isQuietHours
 import az.qoshul.app.core.backend.SyncEvent
@@ -304,6 +316,28 @@ class AppEngine(
     private val groupMessagesV =
         mutableMapOf<String, MutableList<ChatMessage>>()
 
+    // ═══ Loop 31 (sahib direktivi 2026-12-04) ═══
+    // ÇAT V2 — serverdə conversations/chat_messages üzərində; kursor
+    // səhifələmə + optimistic göndəriş + oxunmamış sayı serverdən.
+    private val conversationsV = mutableListOf<ChatConversation>()
+    private var openConversationV: ChatConversation? = null
+    private val chatMsgsV = mutableMapOf<String, MutableList<ChatMsg>>()
+    private val chatHistoryEndV = mutableSetOf<String>()
+    private var chatLoadingV = false
+    private var chatLocalId = -1L
+    // Universal tarixçə (bütün funksiyalar üçün) — növbə + nümayiş.
+    private val activityV = mutableListOf<ActivityEntry>()
+    private val pendingActivityV = mutableListOf<ActivityEntry>()
+    private var activitySeqV = -1L
+    // Referal linkləri + iddiaların tarixçəsi.
+    private var referralLinksV = mutableListOf<ReferralLink>()
+    // Ləğv edilənlər tarixçəsi („Sənə uyğun insanlar“).
+    private var passedHistoryV = mutableListOf<PassedPerson>()
+    // Reklam limitləri (günlük sayğac; gün dəyişəndə sıfırlanır).
+    private var adsDayV = ""
+    private var adsFeedShownV = 0
+    private var adsRewardedV = 0
+
     // — D-193: reload gedişatı (pull-to-refresh spinner) —
     private val refreshingV =
         kotlinx.coroutines.flow.MutableStateFlow(false)
@@ -363,6 +397,15 @@ class AppEngine(
         friendMessages = friendMessagesV.mapValues { it.value.toList() },
         groups = groupsV.toList(),
         groupMessages = groupMessagesV.mapValues { it.value.toList() },
+        // Loop 31: çat V2 + tarixçə + referal + reklam
+        conversations = conversationsV.toList(),
+        openConversation = openConversationV,
+        chatMessages = chatMsgsV.mapValues { it.value.toList() },
+        chatLoading = chatLoadingV,
+        activity = activityV.toList(),
+        referralLinks = referralLinksV.toList(),
+        passedHistory = passedHistoryV.toList(),
+        adsRewardedLeft = AdsGate.rewardedLeft(adsRewardedV),
         assistantMsgs = assistantMsgsV.toList(), assistantBusy = assistantBusyV,
         assistantError = assistantErrorV,
         aiRecommendationsAvailable = aiScoresV != null,
@@ -567,6 +610,9 @@ class AppEngine(
      * yalnız kritik əməliyyatlar üçün rollback edir.
      */
     private fun report(e: SyncEvent) {
+        // Loop 31: hər server intent-i eyni anda universal tarixçəyə
+        // düşür (bütün funksiyalar üçün vahid jurnal).
+        logActivityFrom(e)
         val s = sync ?: return
         Safety.run("engine:report") { s.report(e) }
     }
@@ -650,6 +696,9 @@ class AppEngine(
      */
     fun dailyLogin(today: LocalDate = now().toLocalDate()) {
         report(SyncEvent.DailyLoginIntent)
+        // Loop 31: dəvət linki ilə gələn istifadəçi ilk daxil olanda
+        // inviter-in 100 Coin-i təsdiqlənir (server idempotentdir).
+        confirmReferralIfNeeded()
         val day = today.toEpochDay()
         val last = lastLoginDayV
         if (last != null && day <= last) return // bu gün artıq sayılıb / saat geri
@@ -912,6 +961,9 @@ class AppEngine(
                 }
             } finally {
                 refreshingV.value = false
+                // Loop 31: çat siyahısı + analitika növbəsi hər refresh-də
+                refreshConversations()
+                Analytics.flush()
             }
         }
     }
@@ -925,6 +977,10 @@ class AppEngine(
     fun signIn() {
         signedInV = true
         emit()
+        // Loop 31: giriş hadisəsi (analitika) + referal təsdiqi (dəvət
+        // linki ilə girişdirsə inviter-ə +100 Coin burada təsdiqlənir)
+        Analytics.track("login")
+        confirmReferralIfNeeded()
         refreshFromServer()
     }
 
@@ -2453,6 +2509,41 @@ class AppEngine(
     fun markAllNotificationsRead() {
         notificationsV.forEach { it.read = true }
         emit()
+        // Loop 31 (sahib direktivi: „oxundu kimi qalması“): status
+        // SERVERDƏ yazılır — refresh-dən sonra da oxundu qalır.
+        val s = scope ?: return
+        s.launch {
+            runCatching {
+                az.qoshul.app.core.backend.SupabaseBackend.rpcNow(
+                    az.qoshul.app.core.backend.RpcCall(
+                        "mark_all_notifications_read",
+                        kotlinx.serialization.json.buildJsonObject { },
+                    ),
+                )
+            }
+        }
+    }
+
+    /** Loop 31: tək bildiriş oxundu — serverdə qalıcı. */
+    fun markNotificationRead(id: String) {
+        val n = notificationsV.firstOrNull { it.id == id } ?: return
+        if (!n.read) {
+            n.read = true
+            emit()
+        }
+        val s = scope ?: return
+        s.launch {
+            runCatching {
+                az.qoshul.app.core.backend.SupabaseBackend.rpcNow(
+                    az.qoshul.app.core.backend.RpcCall(
+                        "mark_notification_read",
+                        kotlinx.serialization.json.buildJsonObject {
+                            put("p_notification_id", kotlinx.serialization.json.JsonPrimitive(id))
+                        },
+                    ),
+                )
+            }
+        }
     }
 
     fun toggleNotifPref(t: NotifType, v: Boolean) {
@@ -2535,30 +2626,49 @@ class AppEngine(
 
     // ═════════════════════════ Söhbətlər ═════════════════════════
 
+    // Loop 31: köhnə API-lər eyni imzada qalır, amma ARTIQ çat V2
+    // (conversations/chat_messages) üzərindən gedir — çağırış yerləri
+    // (EventDetail, profil DM, qrup) qırılmır.
     fun sendEventMessage(eventId: String, text: String) {
-        report(SyncEvent.MessageIntent("EVENT", eventId, null, text))
-        val list = eventMessagesV.getOrPut(eventId) { mutableListOf() }
-        // Loop 25: optimistic echo + pending (server RPC cavabı gələnədək)
-        list.add(ChatMessage("Sən", text, mine = true, pending = true))
+        val title = eventsV.firstOrNull { it.id == eventId }?.title ?: "Tədbir söhbəti"
+        val conv = conversationsV.firstOrNull { it.isEvent && it.eventId == eventId }
+            ?: ChatConversation(
+                id = "ev-$eventId", kind = "EVENT", title = title, eventId = eventId,
+            ).also { conversationsV.add(0, it) }
+        sendChatMessage(conv, text)
+        // legacy UI güzgüsü (EventDetail sheets) — qorunur
+        eventMessagesV.getOrPut(eventId) { mutableListOf() }
+            .add(ChatMessage("Sən", text, mine = true, pending = true))
         emit()
     }
 
     fun sendFriendMessage(personId: String, text: String) {
-        report(SyncEvent.MessageIntent("PERSONAL", null, personId, text))
-        val list = friendMessagesV.getOrPut(personId) { mutableListOf() }
-        // Loop 25: optimistic echo + pending (server RPC cavabı gələnədək)
-        list.add(ChatMessage("Sən", text, mine = true, pending = true))
+        val conv = conversationsV.firstOrNull { it.isDm && it.otherId == personId }
+            ?: ChatConversation(
+                id = "dm-$personId", kind = "DM",
+                title = dataSource.people.firstOrNull { it.id == personId }?.firstName
+                    ?: "Söhbət",
+                otherId = personId,
+            ).also { conversationsV.add(0, it) }
+        sendChatMessage(conv, text)
+        friendMessagesV.getOrPut(personId) { mutableListOf() }
+            .add(ChatMessage("Sən", text, mine = true, pending = true))
         emit()
     }
 
     // ═════════════ D-195: QRUPLAR (eventlərdən ayrı) ═════════════
 
-    /** D-195: qrup söhbətinə mesaj (optimistic + send_message GROUP). */
+    /** D-195 → Loop 31: qrup mesajı çat V2 üzərindən. */
     fun sendGroupMessage(groupId: String, text: String) {
-        report(SyncEvent.MessageIntent("GROUP", null, null, text, groupId))
-        val list = groupMessagesV.getOrPut(groupId) { mutableListOf() }
-        // Loop 25: optimistic echo + pending (server RPC cavabı gələnədək)
-        list.add(ChatMessage("Sən", text, mine = true, pending = true))
+        val g = groupsV.firstOrNull { it.id == groupId }
+        val conv = conversationsV.firstOrNull { it.isGroup && it.groupId == groupId }
+            ?: ChatConversation(
+                id = "gr-$groupId", kind = "GROUP",
+                title = g?.name ?: "Qrup söhbəti", groupId = groupId,
+            ).also { conversationsV.add(0, it) }
+        sendChatMessage(conv, text)
+        groupMessagesV.getOrPut(groupId) { mutableListOf() }
+            .add(ChatMessage("Sən", text, mine = true, pending = true))
         emit()
     }
 
@@ -2660,7 +2770,537 @@ class AppEngine(
     fun deleteChat(personId: String) {
         friendMessagesV.remove(personId)
         friendshipsV.remove(personId)
+        // Loop 31: yeni sistemdəki söhbət də təmizlənir
+        conversationsV.removeAll { it.isDm && it.otherId == personId }
         emit()
+    }
+
+    // ═════════════════ Loop 31: ÇAT V2 (sahib direktivi) ═════════════════
+
+    /**
+     * Çat V2 — söhbət siyahısını serverdən yeniləyir (chat_conversations
+     * RPC; oxunmamış sayı + son mesaj serverdə hesablanır). Xəta → mövcud
+     * lokal siyahı saxlanılır (səssiz).
+     */
+    fun refreshConversations() {
+        val s = scope ?: return
+        if (!az.qoshul.app.core.backend.BackendConfig.isConfigured) return
+        s.launch {
+            val list = az.qoshul.app.core.backend.SupabaseReader.readConversations()
+            if (list.isNotEmpty()) {
+                // lokalkı optimistic placeholder-lərin üzərinə server həqiqəti
+                conversationsV.clear()
+                conversationsV.addAll(list)
+                openConversationV = openConversationV?.let { o ->
+                    list.firstOrNull { it.id == o.id } ?: o
+                }
+                emit()
+            }
+        }
+    }
+
+    /**
+     * Çat V2 — otağı açır: tarixçə kursorla yüklənir, serverdə oxundu
+     * işarələnir (oxunmamış sıfırlanır), analitika qeydə alınır.
+     */
+    fun openConversation(c: ChatConversation) {
+        openConversationV = c
+        chatLoadingV = true
+        chatHistoryEndV.remove(c.id)
+        emit()
+        Analytics.track("chat_open", props = mapOf("kind" to c.kind))
+        val s = scope ?: return
+        s.launch {
+            runCatching {
+                az.qoshul.app.core.backend.SupabaseBackend.rpcNow(
+                    az.qoshul.app.core.backend.RpcCall(
+                        "chat_mark_read",
+                        kotlinx.serialization.json.buildJsonObject {
+                            put("p_conversation_id", kotlinx.serialization.json.JsonPrimitive(c.id))
+                        },
+                    ),
+                )
+            }
+            val msgs = az.qoshul.app.core.backend.SupabaseReader.readChatHistory(c.id)
+            if (msgs.isNotEmpty()) {
+                // server DESC qaytarır → kronoloji ardıcıllıq üçün çevir
+                chatMsgsV[c.id] = msgs.asReversed().toMutableList()
+            }
+            val i = conversationsV.indexOfFirst { it.id == c.id }
+            if (i >= 0) conversationsV[i] = conversationsV[i].copy(unread = 0)
+            chatLoadingV = false
+            emit()
+        }
+    }
+
+    /** Çat V2 — otağı qapat (geri: siyahı). */
+    fun closeConversation() {
+        openConversationV = null
+        emit()
+    }
+
+    /** Çat V2 — köhnə mesajları yüklə (kursor səhifələmə, yuxarı scroll). */
+    fun loadOlderMessages(convId: String) {
+        val cur = chatMsgsV[convId] ?: return
+        if (convId in chatHistoryEndV) return
+        val first = cur.firstOrNull()?.id ?: return
+        if (first < 0) return // optimistic ön sıra — server ID gözlənilir
+        val s = scope ?: return
+        s.launch {
+            val existing = cur.map { it.id }.toSet()
+            val older = az.qoshul.app.core.backend.SupabaseReader.readChatHistory(
+                convId, before = first,
+            )
+            // deduplis: təkrar çağırışda eyni səhifə ikiqat prepend olmasın
+            val fresh = older.filter { it.id !in existing }
+            if (fresh.isEmpty()) {
+                chatHistoryEndV.add(convId)
+                return@launch
+            }
+            chatMsgsV[convId] = (fresh.asReversed() + cur).toMutableList()
+            emit()
+        }
+    }
+
+    /**
+     * Çat V2 — mesaj göndər (optimistic + chat_send RPC + keçid
+     * PENDING→SENT / FAILED). Placeholder söhbət serverdə yaradılır.
+     */
+    fun sendChatMessage(conv: ChatConversation, text: String) {
+        val t = text.trim()
+        if (t.isEmpty() || t.length > 2000) return
+        val kind = when {
+            conv.isEvent -> "EVENT"
+            conv.isGroup -> "GROUP"
+            else -> "PERSONAL"
+        }
+        val local = ChatMsg(
+            id = chatLocalId--, senderId = "me", senderName = "Sən",
+            body = t, mine = true, createdAt = "", state = MsgState.PENDING,
+        )
+        chatMsgsV.getOrPut(conv.id) { mutableListOf() }.add(local)
+        val i = conversationsV.indexOfFirst { it.id == conv.id }
+        if (i >= 0) {
+            conversationsV[i] = conversationsV[i].copy(
+                lastMessage = t, lastMine = true, unread = 0,
+            )
+        }
+        logActivity(ActivityCategory.CHAT, "Mesaj göndərildi", kind.lowercase(), conv.otherId)
+        Analytics.track("message_sent", props = mapOf("kind" to kind.lowercase()))
+        emit()
+        val s = scope ?: return
+        s.launch {
+            val params = kotlinx.serialization.json.buildJsonObject {
+                put("p_kind", kotlinx.serialization.json.JsonPrimitive(kind))
+                put("p_body", kotlinx.serialization.json.JsonPrimitive(t))
+                put(
+                    "p_event_id",
+                    if (conv.eventId == null) kotlinx.serialization.json.JsonNull
+                    else kotlinx.serialization.json.JsonPrimitive(conv.eventId),
+                )
+                put(
+                    "p_recipient_id",
+                    if (conv.otherId.isBlank()) kotlinx.serialization.json.JsonNull
+                    else kotlinx.serialization.json.JsonPrimitive(conv.otherId),
+                )
+                put(
+                    "p_group_id",
+                    if (conv.groupId == null) kotlinx.serialization.json.JsonNull
+                    else kotlinx.serialization.json.JsonPrimitive(conv.groupId),
+                )
+            }
+            val res = runCatching {
+                az.qoshul.app.core.backend.SupabaseBackend.rpcNow(
+                    az.qoshul.app.core.backend.RpcCall("chat_send", params),
+                )
+            }.getOrNull()
+            val row = (res?.getOrNull() as? kotlinx.serialization.json.JsonArray)
+                ?.firstOrNull() as? kotlinx.serialization.json.JsonObject
+            val ok = row?.get("ok")?.jsonPrimitive?.content == "true"
+            val serverConv = row?.get("conversation_id")?.jsonPrimitive?.content
+            val list = chatMsgsV[conv.id]
+            if (ok && list != null) {
+                val idx = list.indexOfFirst { it.id == local.id }
+                if (idx >= 0) {
+                    list[idx] = list[idx].copy(state = MsgState.SENT)
+                }
+                if (serverConv != null && serverConv != conv.id) {
+                    // placeholder → server ID keçidi
+                    chatMsgsV[serverConv] = list
+                    chatMsgsV.remove(conv.id)
+                    val ci = conversationsV.indexOfFirst { it.id == conv.id }
+                    if (ci >= 0) {
+                        conversationsV[ci] = conversationsV[ci].copy(id = serverConv)
+                        openConversationV = openConversationV?.let { o ->
+                            if (o.id == conv.id) o.copy(id = serverConv) else o
+                        }
+                    }
+                }
+            } else if (list != null) {
+                // uğursuz → „göndərilmədi“ (itirilmir, yenidən cəhd mümkün)
+                val idx = list.indexOfFirst { it.id == local.id }
+                if (idx >= 0) list[idx] = list[idx].copy(state = MsgState.FAILED)
+            }
+            emit()
+            if (ok) refreshConversations()
+        }
+    }
+
+    /** Çat V2 — „mənim üçün təmizlə“ (cleared_before watermark serverdə). */
+    fun clearConversation(convId: String) {
+        chatMsgsV.remove(convId)
+        conversationsV.removeAll { it.id == convId }
+        if (openConversationV?.id == convId) openConversationV = null
+        emit()
+        val s = scope ?: return
+        s.launch {
+            runCatching {
+                az.qoshul.app.core.backend.SupabaseBackend.rpcNow(
+                    az.qoshul.app.core.backend.RpcCall(
+                        "chat_clear_for_me",
+                        kotlinx.serialization.json.buildJsonObject {
+                            put("p_conversation_id", kotlinx.serialization.json.JsonPrimitive(convId))
+                        },
+                    ),
+                )
+            }
+        }
+    }
+
+    /** Çat V2 — hədəfə görə söhbəti tap/aç (chatFocus keçidləri üçün). */
+    fun openDmWith(personId: String, fallbackName: String = "Söhbət") {
+        val conv = conversationsV.firstOrNull { it.isDm && it.otherId == personId }
+            ?: ChatConversation(
+                id = "dm-$personId", kind = "DM", title = fallbackName,
+                otherId = personId,
+            ).also { conversationsV.add(0, it) }
+        openConversation(conv)
+    }
+
+    /** Çat V2 — tədbir söhbətini aç (chatFocus.Event). */
+    fun openEventChat(eventId: String, fallbackTitle: String = "Tədbir qrupu") {
+        val conv = conversationsV.firstOrNull { it.isEvent && it.eventId == eventId }
+            ?: ChatConversation(
+                id = "ev-$eventId", kind = "EVENT",
+                title = eventsV.firstOrNull { it.id == eventId }?.title ?: fallbackTitle,
+                eventId = eventId,
+            ).also { conversationsV.add(0, it) }
+        openConversation(conv)
+    }
+
+    /** Çat V2 — qrup söhbətini aç (chatFocus.Group). */
+    fun openGroupChat(groupId: String, fallbackTitle: String = "Qrup söhbəti") {
+        val conv = conversationsV.firstOrNull { it.isGroup && it.groupId == groupId }
+            ?: ChatConversation(
+                id = "gr-$groupId", kind = "GROUP",
+                title = groupsV.firstOrNull { it.id == groupId }?.name ?: fallbackTitle,
+                groupId = groupId,
+            ).also { conversationsV.add(0, it) }
+        openConversation(conv)
+    }
+
+    // ═══════════ Loop 31: LƏĞV EDİLMİŞLƏR TARİXÇƏSİ + YENİDƏN YAZ ═══════════
+
+    /** „Sənə uyğun insanlar“ — ləğv etdiklərinin tarixçəsi (serverdən). */
+    fun refreshPassedHistory() {
+        val s = scope ?: return
+        s.launch {
+            val list = az.qoshul.app.core.backend.SupabaseReader.readPassHistory()
+            passedHistoryV.clear()
+            passedHistoryV.addAll(list)
+            emit()
+        }
+    }
+
+    /**
+     * „Yenidən yaz“ — ləğv edilmiş insana yenidən yazma: serverdə ən
+     * yeni hərəkət LIKE kimi yazılır (kart geri gəlmir, söhbət açılır),
+     * sonra DM otağı açılır.
+     */
+    fun recontactPerson(personId: String, name: String = "Söhbət") {
+        swipesV[personId] = true
+        logActivity(ActivityCategory.MATCH, "Yenidən yazıldı", "person", personId)
+        Analytics.track("recontact")
+        emit()
+        openDmWith(personId, name)
+        val s = scope ?: return
+        s.launch {
+            runCatching {
+                az.qoshul.app.core.backend.SupabaseBackend.rpcNow(
+                    az.qoshul.app.core.backend.RpcCall(
+                        "recontact_person",
+                        kotlinx.serialization.json.buildJsonObject {
+                            put("p_target_id", kotlinx.serialization.json.JsonPrimitive(personId))
+                        },
+                    ),
+                )
+            }
+        }
+    }
+
+    // ═══════════════ Loop 31: UNIVERSAL TARİXÇƏ ═══════════════
+
+    /** Funksiya hadisələrini tarixçəyə yaz (lokal nümayiş + server növbə). */
+    fun logActivity(
+        category: ActivityCategory,
+        action: String,
+        entityType: String = "",
+        entityId: String = "",
+    ) {
+        val e = ActivityEntry(
+            id = activitySeqV--, category = category, action = action,
+            entityType = entityType, entityId = entityId, createdAt = "",
+        )
+        activityV.add(0, e)
+        if (activityV.size > 300) activityV.removeAt(activityV.size - 1)
+        pendingActivityV.add(e)
+        if (pendingActivityV.size >= 15) flushActivity()
+        emit()
+    }
+
+    /** Növbədəki tarixçə qeydlərini serverə bir batch ilə yazır. */
+    private fun flushActivity() {
+        val s = scope ?: return
+        val batch = pendingActivityV.toList()
+        pendingActivityV.clear()
+        if (batch.isEmpty()) return
+        s.launch {
+            runCatching {
+                val events = kotlinx.serialization.json.buildJsonArray {
+                    for (e in batch) {
+                        add(
+                            kotlinx.serialization.json.buildJsonObject {
+                                put("category", kotlinx.serialization.json.JsonPrimitive(e.category.name))
+                                put("action", kotlinx.serialization.json.JsonPrimitive(e.action))
+                                put("entityType", kotlinx.serialization.json.JsonPrimitive(e.entityType))
+                                put("entityId", kotlinx.serialization.json.JsonPrimitive(e.entityId))
+                                put("meta", kotlinx.serialization.json.buildJsonObject { })
+                            },
+                        )
+                    }
+                }
+                az.qoshul.app.core.backend.SupabaseBackend.rpcNow(
+                    az.qoshul.app.core.backend.RpcCall(
+                        "record_activities",
+                        kotlinx.serialization.json.buildJsonObject {
+                            put("p_events", events)
+                        },
+                    ),
+                )
+            }
+        }
+    }
+
+    /**
+     * Tarixçə ekranı üçün serverdən səhifələnmiş qeydlər (kateqoriya
+     * filtri ilə). Boş gələrsə lokal nümayiş qalır.
+     */
+    fun loadActivity(category: String = "") {
+        val s = scope ?: return
+        s.launch {
+            val list = az.qoshul.app.core.backend.SupabaseReader.readActivity(
+                limit = 100, before = null, category = category,
+            )
+            if (list.isNotEmpty()) {
+                activityV.clear()
+                activityV.addAll(list)
+                emit()
+            }
+        }
+    }
+
+    /** Mərkəzi qeyd — report() kanalından (SyncEvent → tarixçə). */
+    private fun logActivityFrom(e: SyncEvent) {
+        when (e) {
+            is SyncEvent.SwipeIntent -> logActivity(
+                ActivityCategory.MATCH,
+                if (e.interested) "Maraq bildirildi" else "Ləğv edildi (keçildi)",
+                "person", e.targetId,
+            )
+            is SyncEvent.MessageIntent -> {} // çatda öz qeydi var (sendChatMessage)
+            is SyncEvent.JoinEventIntent ->
+                logActivity(ActivityCategory.EVENT, "Tədbirə qoşuldu", "event", e.eventId)
+            is SyncEvent.LeaveEventIntent ->
+                logActivity(ActivityCategory.EVENT, "Tədbirdən çıxıldı", "event", e.eventId)
+            is SyncEvent.SaveEventIntent ->
+                logActivity(ActivityCategory.EVENT, "Tədbir saxlanıldı", "event", e.eventId)
+            is SyncEvent.CreateEventIntent ->
+                logActivity(ActivityCategory.EVENT, "Tədbir yaradıldı", "event", e.title)
+            is SyncEvent.CheckInIntent ->
+                logActivity(ActivityCategory.EVENT, "Yerində yoxlanış (check-in)", "event", e.eventId)
+            is SyncEvent.BuyCouponIntent ->
+                logActivity(ActivityCategory.COUPON, "Kupon alındı", "offer", e.offerId)
+            is SyncEvent.SpendIntent ->
+                logActivity(ActivityCategory.COIN, "Coin xərcləndi", "venue", e.venueId)
+            is SyncEvent.CreateReservationIntent ->
+                logActivity(ActivityCategory.RESERVATION, "Rezerv yaradıldı", "venue", e.venueId)
+            is SyncEvent.CancelReservationIntent ->
+                logActivity(ActivityCategory.RESERVATION, "Rezerv ləğv edildi", "resv", e.reservationId)
+            is SyncEvent.UseReservationIntent ->
+                logActivity(ActivityCategory.RESERVATION, "Rezerv istifadə olundu", "resv", e.qrCode)
+            is SyncEvent.RequestFriendIntent ->
+                logActivity(ActivityCategory.MATCH, "Dostluq sorğusu göndərildi", "person", e.personId)
+            is SyncEvent.RespondFriendIntent ->
+                logActivity(ActivityCategory.MATCH, "Dostluq sorğusuna cavab verildi", "person", e.requesterId)
+            is SyncEvent.CreateGroupIntent ->
+                logActivity(ActivityCategory.CHAT, "Qrup yaradıldı", "group", e.name)
+            is SyncEvent.JoinGroupIntent ->
+                logActivity(ActivityCategory.CHAT, "Qrupa qoşulundu", "group", e.groupUsername)
+            is SyncEvent.LeaveGroupIntent ->
+                logActivity(ActivityCategory.CHAT, "Qrupdan çıxıldı", "group", e.groupId)
+            is SyncEvent.ReportIntent ->
+                logActivity(ActivityCategory.MODERATION, "Şikayət göndərildi", e.targetType, e.targetId)
+            is SyncEvent.BlockIntent ->
+                logActivity(ActivityCategory.MODERATION, if (e.blocked) "Blok edildi" else "Blok açıldı", "person", e.targetId)
+            is SyncEvent.DailyLoginIntent ->
+                logActivity(ActivityCategory.AUTH, "Giriş edildi (gündəlik)", "session", "")
+            else -> {} // XP/metadata güzgüləri — tarixçədə şum olur, skip
+        }
+    }
+
+    // ═══════════════ Loop 31: REFERAL LİNKLƏRİ (COİN SİSTEMİ) ═══════════════
+
+    /** Yeni dəvət linki yarat — nəticə callback-də (kod + tam URL). */
+    fun createReferralLink(onResult: (ok: Boolean, code: String) -> Unit) {
+        logActivity(ActivityCategory.REFERRAL, "Dəvət linki yaradıldı")
+        Analytics.track("referral_link_create")
+        emit()
+        val s = scope ?: return
+        s.launch {
+            val res = runCatching {
+                az.qoshul.app.core.backend.SupabaseBackend.rpcNow(
+                    az.qoshul.app.core.backend.RpcCall(
+                        "create_referral_link",
+                        kotlinx.serialization.json.buildJsonObject { },
+                    ),
+                )
+            }.getOrNull()
+            val row = (res?.getOrNull() as? kotlinx.serialization.json.JsonArray)
+                ?.firstOrNull() as? kotlinx.serialization.json.JsonObject
+            val ok = row?.get("ok")?.jsonPrimitive?.content == "true"
+            val code = row?.get("code")?.jsonPrimitive?.content ?: ""
+            if (ok) refreshReferralLinks()
+            onResult(ok, code)
+        }
+    }
+
+    /** Dəvət linklərim + iddiaların tarixçəsi (my_referral_links RPC). */
+    fun refreshReferralLinks() {
+        val s = scope ?: return
+        s.launch {
+            val list = az.qoshul.app.core.backend.SupabaseReader.readReferralLinks()
+            referralLinksV.clear()
+            referralLinksV.addAll(list)
+            emit()
+        }
+    }
+
+    /**
+     * Dəvət linkinə girişi təsdiqlə — yalnız ONDA 100 Coin:
+     * dəvətli onboarding-i bitirəndə serverdə inviter +100 yazır.
+     * (claim_referral girişdə avtomatik çağırılır — deep-link axını.)
+     */
+    private fun confirmReferralIfNeeded() {
+        val s = scope ?: return
+        s.launch {
+            runCatching {
+                az.qoshul.app.core.backend.SupabaseBackend.rpcNow(
+                    az.qoshul.app.core.backend.RpcCall(
+                        "confirm_referral",
+                        kotlinx.serialization.json.buildJsonObject { },
+                    ),
+                )
+            }
+        }
+    }
+
+    /** Deep-link girişində dəvət kodunu tələb et (girişdən sonra). */
+    fun claimReferralCode(code: String) {
+        val s = scope ?: return
+        s.launch {
+            runCatching {
+                az.qoshul.app.core.backend.SupabaseBackend.rpcNow(
+                    az.qoshul.app.core.backend.RpcCall(
+                        "claim_referral",
+                        kotlinx.serialization.json.buildJsonObject {
+                            put("p_code", kotlinx.serialization.json.JsonPrimitive(code.trim().uppercase()))
+                        },
+                    ),
+                )
+            }
+            logActivity(ActivityCategory.REFERRAL, "Dəvət linkindən giriş", "code", code)
+            Analytics.track("referral_claim")
+        }
+    }
+
+    // ═════════════════════ Loop 31: REKLAMLAR ═════════════════════
+
+    /** Reklam günlük sayğacını gün dəyişəndə sıfırlayır. */
+    private fun adsEnsureDay() {
+        val today = java.time.LocalDate.now().toString()
+        if (adsDayV != today) {
+            adsDayV = today
+            adsFeedShownV = 0
+            adsRewardedV = 0
+        }
+    }
+
+    /** Feed-də bu item indeksində reklam kartı göstərilsinmi (limitlə). */
+    fun shouldShowFeedAd(itemIndex: Int): Boolean {
+        adsEnsureDay()
+        return AdsGate.feedSlot(itemIndex) &&
+            AdsGate.underDailyCap(adsFeedShownV, AdsConfig.FEED_DAILY_CAP)
+    }
+
+    /** Feed reklam kartı göstərildi — limit sayğacı + analitika. */
+    fun recordFeedAdShown() {
+        adsEnsureDay()
+        adsFeedShownV++
+        logActivity(ActivityCategory.ADS, "Feed reklamı göstərildi")
+        emit()
+    }
+
+    /** Ev reklamı məzmunu — aktiv təkliflərdən + gələcək tədbirlərdən. */
+    fun houseAds(): List<AdItem> {
+        val offerAds = offersV.map { o ->
+            AdItem(
+                id = "offer-" + o.id, title = o.label.ifBlank { "Partnyor endirimi" },
+                subtitle = o.venueName.ifBlank { "Qoşul partnyoru" },
+                targetId = o.venueId, isVenue = true,
+            )
+        }
+        val eventAds = eventsV
+            .filter { it.epochDay >= java.time.LocalDate.now().toEpochDay() }
+            .take(10)
+            .map { ev ->
+                AdItem(
+                    id = "event-" + ev.id, title = ev.title,
+                    subtitle = "Yaxınlaşan tədbir — qoşul",
+                    targetId = ev.id, isVenue = false,
+                )
+            }
+        return offerAds + eventAds
+    }
+
+    /**
+     * Mükafatlı reklam — bax → +REWARDED_XP Coin (gündə REWARDED_DAILY_CAP).
+     * Google Ads gələndə məzmun provayderdən gələcək; İNDİ ev reklamı.
+     */
+    fun watchRewardedAd(onResult: (ok: Boolean, error: String) -> Unit) {
+        adsEnsureDay()
+        if (!AdsGate.underDailyCap(adsRewardedV, AdsConfig.REWARDED_DAILY_CAP)) {
+            onResult(false, "Bugünlük reklam limiti bitib — sabah yenidən")
+            return
+        }
+        adsRewardedV++
+        val today = java.time.LocalDate.now().toString()
+        val awarded = award("ad-reward-$today-${adsRewardedV}", AdsConfig.REWARDED_XP)
+        if (awarded) {
+            logActivity(ActivityCategory.ADS, "Mükafatlı reklama baxıldı (+${AdsConfig.REWARDED_XP} Coin)")
+            Analytics.adReward(AdPlacement.REWARDED.name, AdsConfig.REWARDED_XP)
+        }
+        emit()
+        onResult(awarded, if (awarded) "" else "Bugün artıq mükafatı qazanılmışdır")
     }
 
     /** Test köməkçisi: ləngimiş cavabların gözlənilməməsi üçün (keçidlilik). */
@@ -2932,6 +3572,19 @@ data class AppUiState(
     val groups: List<az.qoshul.app.core.backend.SupabaseReader.GroupInfo> = emptyList(),
     /** D-195: qrup söhbətləri — groupId → mesajlar. */
     val groupMessages: Map<String, List<ChatMessage>> = emptyMap(),
+    // Loop 31 (sahib direktivi): çat V2 — söhbət siyahısı + açıq otaq.
+    val conversations: List<ChatConversation> = emptyList(),
+    val openConversation: ChatConversation? = null,
+    val chatMessages: Map<String, List<ChatMsg>> = emptyMap(),
+    val chatLoading: Boolean = false,
+    /** Loop 31: universal tarixçə (bütün funksiyalar). */
+    val activity: List<ActivityEntry> = emptyList(),
+    /** Loop 31: referal linkləri + iddialar tarixçəsi. */
+    val referralLinks: List<ReferralLink> = emptyList(),
+    /** Loop 31: ləğv edilmiş insanlar („Sənə uyğun insanlar“ tarixçəsi). */
+    val passedHistory: List<PassedPerson> = emptyList(),
+    /** Loop 31: bugün qalan mükafatlı reklam sayı. */
+    val adsRewardedLeft: Int = 0,
     // assistant
     val assistantMsgs: List<ChatMessage>,
     val assistantBusy: Boolean,

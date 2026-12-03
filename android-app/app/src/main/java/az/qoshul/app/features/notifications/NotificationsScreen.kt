@@ -1,6 +1,7 @@
 package az.qoshul.app.features.notifications
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
@@ -104,6 +105,11 @@ fun NotificationsScreen(engine: AppEngine, nav: NavState) {
                                 .fillMaxWidth()
                                 .padding(bottom = 10.dp)
                                 .androidxNotifCard(n.read)
+                                // Loop 31: toxunuş → oxundu (serverdə qalıcı)
+                                .let { m ->
+                                    if (n.read) m
+                                    else m.clickable { engine.markNotificationRead(n.id) }
+                                }
                                 .padding(13.dp)
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {

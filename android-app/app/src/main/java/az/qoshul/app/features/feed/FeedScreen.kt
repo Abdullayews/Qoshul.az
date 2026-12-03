@@ -463,6 +463,11 @@ private fun ForYouView(
                     Spacer(Modifier.height(16.dp))
                 }
             }
+            // — Loop 31: EV REKLAM KARTI (tezlik limitli; Google Ads
+            // inteqrasiya nöqtəsi AdsManager-də — hazırda ev reklamı) —
+            if (engine.shouldShowFeedAd(6)) {
+                item(key = "feed-ad") { FeedAdCard(engine, nav) }
+            }
             // — Sənə uyğun insanlar —
             item {
                 SectionHeading(
@@ -805,4 +810,70 @@ private fun TourFeedCard(tour: az.qoshul.app.core.model.Tour, onClick: () -> Uni
             )
         }
     }
+}
+
+
+// ═════════ Loop 31: FEED REKLAM KARTI (ev reklamı) ═════════
+
+/**
+ * Feed reklamı — ev provayderindən (partnyor təklifi / yaxınlaşan tədbir).
+ * Tezlik limiti engine-də (FEED_INTERVAL + gündəlik cap); impressiya
+ * analitikaya düşür. Google Ads gələndə məzmun AdsManager provayder
+ * zəncirindən gələcək (GoogleAdsProvider hazır stub-dur).
+ */
+@Composable
+private fun FeedAdCard(engine: AppEngine, nav: NavState) {
+    var ad by remember { mutableStateOf<az.qoshul.app.core.model.AdItem?>(null) }
+    LaunchedEffect(Unit) {
+        ad = az.qoshul.app.core.ads.AdsManager.load(
+            az.qoshul.app.core.model.AdPlacement.FEED_CARD,
+            az.qoshul.app.core.ads.HouseAdsProvider(engine.houseAds(), emptyList()),
+        )
+        if (ad != null) engine.recordFeedAdShown()
+    }
+    val a = ad ?: return
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .pressable {
+                az.qoshul.app.core.ads.AdsManager.onClick(
+                    az.qoshul.app.core.model.AdPlacement.FEED_CARD, a.id,
+                )
+                if (a.isVenue && a.targetId.isNotBlank()) {
+                    nav.push(az.qoshul.app.core.ui.Route.VenueDetail(a.targetId))
+                }
+            }
+            .background(Q.card, androidx.compose.foundation.shape.RoundedCornerShape(Q.rLg.dp))
+            .padding(12.dp),
+    ) {
+        Box(
+            Modifier
+                .size(46.dp)
+                .background(Q.secondary, androidx.compose.foundation.shape.CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                "AD", style = T.metaSm.copy(
+                    color = Q.primaryText, fontWeight = FontWeight.W800,
+                ),
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                a.title, style = T.bodySm.copy(fontWeight = FontWeight.W700),
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                a.subtitle, style = T.metaSm.copy(color = Q.mutedFg),
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Icon(
+            androidx.compose.material.icons.Icons.Filled.NorthEast, null,
+            tint = Q.primaryText, modifier = Modifier.size(16.dp),
+        )
+    }
+    Spacer(Modifier.height(16.dp))
 }

@@ -31,6 +31,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
+import kotlinx.serialization.json.put
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -1336,5 +1337,153 @@ object SupabaseReader {
                 id to score
             }.toMap()
         }.getOrNull()
+    }
+
+    // ═══ Loop 31 (sahib direktivi 2026-12-04): ÇAT V2 + TARİXÇƏ +
+    // REFERAL + ANALİTİKA oxunuşları — hamısı hostile-parse qoruməlidir
+    // (xəta → boş siyahı, çökmə YOX). ═══
+
+    /** Çat V2 — mənim söhbət siyahım (chat_conversations RPC). */
+    suspend fun readConversations(): List<az.qoshul.app.core.model.ChatConversation> {
+        val c = SupabaseBackend.client ?: return emptyList()
+        return runCatching {
+            val rows: List<JsonObject> = c.postgrest.rpc(
+                function = "chat_conversations",
+            ).decodeAs()
+            rows.mapNotNull { r ->
+                fun f(k: String): String = r[k]?.jsonPrimitive?.contentOrNull ?: ""
+                val id = f("id")
+                if (id.isBlank()) return@mapNotNull null
+                az.qoshul.app.core.model.ChatConversation(
+                    id = id,
+                    kind = f("kind").ifEmpty { "DM" },
+                    title = f("title").ifEmpty { "Söhbət" },
+                    avatarUrl = f("avatar_url"),
+                    otherId = f("other_id"),
+                    eventId = f("event_id").ifBlank { null },
+                    groupId = f("group_id").ifBlank { null },
+                    lastMessage = f("last_message"),
+                    lastMine = r["last_mine"]?.jsonPrimitive?.booleanOrNull ?: false,
+                    lastAt = f("last_at"),
+                    unread = r["unread"]?.jsonPrimitive?.intOrNull ?: 0,
+                )
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    /** Çat V2 — mesaj tarixçəsi kursorla (chat_history RPC, əvvələ). */
+    suspend fun readChatHistory(
+        conversationId: String,
+        before: Long? = null,
+        limit: Int = 50,
+    ): List<az.qoshul.app.core.model.ChatMsg> {
+        val c = SupabaseBackend.client ?: return emptyList()
+        return runCatching {
+            val rows: List<JsonObject> = c.postgrest.rpc(
+                function = "chat_history",
+                parameters = kotlinx.serialization.json.buildJsonObject {
+                    put("p_conversation_id", conversationId)
+                    if (before == null) put("p_before", kotlinx.serialization.json.JsonNull)
+                    else put("p_before", before)
+                    put("p_limit", limit)
+                },
+            ).decodeAs()
+            rows.mapNotNull { r ->
+                val id = r["id"]?.jsonPrimitive?.longOrNull ?: return@mapNotNull null
+                az.qoshul.app.core.model.ChatMsg(
+                    id = id,
+                    senderId = r["sender_id"]?.jsonPrimitive?.contentOrNull ?: "",
+                    senderName = r["sender_name"]?.jsonPrimitive?.contentOrNull ?: "İstifadəçi",
+                    body = r["body"]?.jsonPrimitive?.contentOrNull ?: "",
+                    mine = r["mine"]?.jsonPrimitive?.booleanOrNull ?: false,
+                    createdAt = r["created_at"]?.jsonPrimitive?.contentOrNull ?: "",
+                )
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    /** Universal tarixçə — list_activity RPC (kateqoriya filtri ilə). */
+    suspend fun readActivity(
+        limit: Int = 50,
+        before: Long? = null,
+        category: String = "",
+    ): List<az.qoshul.app.core.model.ActivityEntry> {
+        val c = SupabaseBackend.client ?: return emptyList()
+        return runCatching {
+            val rows: List<JsonObject> = c.postgrest.rpc(
+                function = "list_activity",
+                parameters = kotlinx.serialization.json.buildJsonObject {
+                    put("p_limit", limit)
+                    if (before == null) put("p_before", kotlinx.serialization.json.JsonNull)
+                    else put("p_before", before)
+                    put("p_category", category)
+                },
+            ).decodeAs()
+            rows.mapNotNull { r ->
+                val id = r["id"]?.jsonPrimitive?.longOrNull ?: return@mapNotNull null
+                az.qoshul.app.core.model.ActivityEntry(
+                    id = id,
+                    category = az.qoshul.app.core.model.ActivityCategory.from(
+                        r["category"]?.jsonPrimitive?.contentOrNull,
+                    ),
+                    action = r["action"]?.jsonPrimitive?.contentOrNull ?: "",
+                    entityType = r["entityType"]?.jsonPrimitive?.contentOrNull ?: "",
+                    entityId = r["entityId"]?.jsonPrimitive?.contentOrNull ?: "",
+                    createdAt = r["created_at"]?.jsonPrimitive?.contentOrNull ?: "",
+                )
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    /** Referal linklərim + iddiaların tarixçəsi (my_referral_links RPC). */
+    suspend fun readReferralLinks(): List<az.qoshul.app.core.model.ReferralLink> {
+        val c = SupabaseBackend.client ?: return emptyList()
+        return runCatching {
+            val rows: List<JsonObject> = c.postgrest.rpc(
+                function = "my_referral_links",
+            ).decodeAs()
+            rows.mapNotNull { r ->
+                val code = r["code"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
+                val claims = (r["claims"] as? kotlinx.serialization.json.JsonArray)
+                    ?.mapNotNull { cl -> cl as? JsonObject }
+                    ?.mapNotNull { cl ->
+                        val cid = cl["claim_id"]?.jsonPrimitive?.contentOrNull
+                            ?: return@mapNotNull null
+                        az.qoshul.app.core.model.ReferralClaim(
+                            claimId = cid,
+                            inviteeName = cl["invitee_name"]?.jsonPrimitive?.contentOrNull ?: "İstifadəçi",
+                            status = cl["status"]?.jsonPrimitive?.contentOrNull ?: "PENDING",
+                            claimedAt = cl["claimed_at"]?.jsonPrimitive?.contentOrNull ?: "",
+                            confirmedAt = cl["confirmed_at"]?.jsonPrimitive?.contentOrNull ?: "",
+                        )
+                    } ?: emptyList()
+                az.qoshul.app.core.model.ReferralLink(
+                    id = r["id"]?.jsonPrimitive?.contentOrNull ?: "",
+                    code = code,
+                    createdAt = r["created_at"]?.jsonPrimitive?.contentOrNull ?: "",
+                    claims = claims,
+                )
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    /** Ləğv edilmiş insanlar tarixçəsi (read_pass_history RPC). */
+    suspend fun readPassHistory(): List<az.qoshul.app.core.model.PassedPerson> {
+        val c = SupabaseBackend.client ?: return emptyList()
+        return runCatching {
+            val rows: List<JsonObject> = c.postgrest.rpc(
+                function = "read_pass_history",
+            ).decodeAs()
+            rows.mapNotNull { r ->
+                val pid = r["person_id"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
+                az.qoshul.app.core.model.PassedPerson(
+                    personId = pid,
+                    name = r["name"]?.jsonPrimitive?.contentOrNull ?: "İstifadəçi",
+                    city = r["city"]?.jsonPrimitive?.contentOrNull ?: "",
+                    photoUrl = r["photo_url"]?.jsonPrimitive?.contentOrNull ?: "",
+                    passedAt = r["passed_at"]?.jsonPrimitive?.contentOrNull ?: "",
+                )
+            }
+        }.getOrDefault(emptyList())
     }
 }
