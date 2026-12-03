@@ -68,40 +68,24 @@ class ChatsBackHandlerTest {
     @Test
     fun `aciq sobhesde sistem geri sobheti baglayir teleq yox`() {
         val engine = newEngine()
-        seedServerState(engine) // D-176: dostluq + joined tədbir serverdən
-        val st = engine.state.value
-        val ev = st.events.firstOrNull { it.id in st.joined }
+        seedServerState(engine) // D-176: dostluq serverdən
         val friend = engine.acceptedFriends.firstOrNull()
-        // Açılacaq söhbət: bağlı tədbir yoxdursa dost söhbəti
-        val openEvent = ev != null
-        check(ev != null || friend != null) { "demo data: nə joined tədbir, nə dost tapıldı" }
-        // ChatView-only marker: mesaj input hinti „Bir mesaj yaz..." —
-        // siyahıda belə element YOX (siyahı sətirləri „iştirakçı" substring-i
-        // ehtiva etdiyindən subtitle marker işləmirdi).
-        val openMarker = "Bir mesaj yaz..."
-
+        check(friend != null) { "demo data: dost tapılmadı" }
+        // Loop 31: çat V2 — otaq engine state (openConversation) ilə açılır
+        engine.openDmWith(friend.id, friend.firstName)
+        // ChatRoom marker: mesaj input placeholder-i
+        val openMarker = "Mesaj yaz..."
         compose.setContent { QoshulTheme { ChatsScreen(engine) } }
-        settle()
-
-        // 1) Siyahı görünür, ChatView (input) YOX
-        compose.onNodeWithText(openMarker).assertDoesNotExist()
-
-        // 2) Söhbəti aç (siyahı sətri — substring: "N iştirakçı · Tədbir qrupu"
-        //    və ya "şəhər · Şəxsi")
-        // D-151: dost sətri formatı "şəhər · Dost/Match · Şəxsi" — substring
-        // "· Şəxsi" hər iki halda unikaldır (tədbir qrupu "Tədbir qrupu" daşıyır).
-        val listRowText = if (openEvent) "${ev!!.participants} iştirakçı · Tədbir qrupu"
-        else "${friend!!.city} · "
-        compose.onAllNodesWithText(listRowText, substring = true)[0].performClick()
         settle()
         compose.onNodeWithText(openMarker).assertExists()
 
-        // 3) Sistem GERİ (BackHandler işə düşməli)
+        // Sistem GERİ (BackHandler işə düşməli — otaq qapanır)
         compose.activity.onBackPressedDispatcher.onBackPressed()
         compose.waitForIdle()
 
-        // 4) ChatView BAĞLANDI, activity YAŞAYIR (app bağlanmır)
+        // ChatRoom BAĞLANDI, activity YAŞAYIR (app bağlanmır)
         compose.onNodeWithText(openMarker).assertDoesNotExist()
         assertFalse("back açıq çatda app-i bağlamamalıdır", compose.activity.isFinishing)
     }
 }
+

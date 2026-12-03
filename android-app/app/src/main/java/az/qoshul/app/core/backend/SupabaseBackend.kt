@@ -151,6 +151,24 @@ object SupabaseBackend {
         )
     }
 
+    /**
+     * Loop 31 (sahib direktivi: „email və şifrə sıfırlama yerlərində otp
+     * kod sisteminə keçirt“): ŞİFRƏ SIFIRLAMA OTP-si — EMAIL_RECOVERY kodu
+     * təsdiqlənir, sessiya açılır; yeni şifrə [updatePassword] ilə qoyulur.
+     */
+    suspend fun verifyOtpForRecovery(email: String, code: String) {
+        requireClient().auth.verifyEmailOtp(
+            type = OtpType.Email.RECOVERY, email = email, token = code,
+        )
+    }
+
+    /** Loop 31: e-poçt təsdiq kodunu YENİDƏN göndər (resend, 60s cooldown serverdə). */
+    suspend fun resendEmailVerification(email: String) {
+        requireClient().auth.resendEmail(
+            type = OtpType.Email.EMAIL, email = email,
+        )
+    }
+
     /** „Şifrəni unutdum“ — e-poçta yeniləmə linki (SITE_URL-ə yönlənir). */
     suspend fun resetPassword(email: String) {
         requireClient().auth.resetPasswordForEmail(email)

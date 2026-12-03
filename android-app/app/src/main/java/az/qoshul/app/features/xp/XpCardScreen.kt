@@ -24,12 +24,14 @@ import androidx.compose.material.icons.filled.AddCircle
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Dialpad
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.OndemandVideo
 import androidx.compose.material.icons.filled.RemoveCircle
 import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -83,6 +85,10 @@ fun XpCardScreen(engine: AppEngine, nav: NavState) {
                         "Hər obyektin Coin bazası ayrıdır.",
                 )
                 Spacer(Modifier.height(16.dp))
+            }
+            // — Loop 31: MÜKAFATLI REKLAM — bax, +Coin qazan (gündə limitli) —
+            item {
+                StaggerIn(0) { RewardedAdCard(engine) }
             }
             // — 1-ci XP: Peşəkarlıq —
             item {
@@ -360,3 +366,76 @@ private fun Modifier.androidxRefreshBg(): Modifier = this.then(
 )
 
 private fun Modifier.androidxDrawAlpha(a: Float): Modifier = this.alpha(a)
+
+
+// ═════════ Loop 31: MÜKAFATLI REKLAM KARTI ═════════
+
+/**
+ * Mükafatlı reklam — „bax və Coin qazan“. Məzmun ev provayderindən
+ * (Google Ads sonradan qoşulacaq — provayder nöqtəsi AdsManager-də).
+ * Gündə REWARDED_DAILY_CAP qədər mükafat (engine-də idempotent award).
+ */
+@Composable
+private fun RewardedAdCard(engine: AppEngine) {
+    val st by engine.state.collectAsStateWithLifecycle()
+    val left = st.adsRewardedLeft
+    var watching by remember { mutableStateOf(false) }
+    var result by remember { mutableStateOf("") }
+
+    LaunchedEffect(Unit) {
+        if (left > 0) {
+            // ev reklamı məzmunu (impressiya analitikası yalnız baxışdan sonra)
+        }
+    }
+
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .androidxProBg()
+            .padding(14.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                Icons.Filled.OndemandVideo, null,
+                tint = Q.primaryText, modifier = Modifier.size(20.dp),
+            )
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    "Reklama bax, +${az.qoshul.app.core.model.AdsConfig.REWARDED_XP} Qoşul Coin qazan",
+                    style = T.bodySm.copy(fontWeight = FontWeight.W700),
+                )
+                Text(
+                    if (left > 0) "Bugün $left baxış qalıb (hər biri +${az.qoshul.app.core.model.AdsConfig.REWARDED_XP} Coin)"
+                    else "Bugünlük mükafat limiti bitib — sabah yenidən",
+                    style = T.metaSm.copy(color = Q.mutedFg),
+                )
+            }
+            if (left > 0) {
+                androidx.compose.material3.Button(
+                    onClick = {
+                        if (!watching) {
+                            watching = true
+                            engine.watchRewardedAd { ok, err ->
+                                watching = false
+                                result = if (ok) {
+                                    "+" + az.qoshul.app.core.model.AdsConfig.REWARDED_XP + " Coin əlavə olundu!"
+                                } else err
+                            }
+                        }
+                    },
+                    enabled = !watching,
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(Q.rPill),
+                ) {
+                    Text(if (watching) "Baxılır..." else "Bax")
+                }
+            }
+        }
+        if (result.isNotBlank()) {
+            Spacer(Modifier.height(6.dp))
+            Text(
+                result, style = T.metaSm.copy(color = Q.primaryText),
+            )
+        }
+    }
+}

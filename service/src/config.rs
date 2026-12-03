@@ -16,6 +16,9 @@ pub struct Config {
     pub service_role_key: String,
     /// FCM service-account JSON (PLACEHOLDER → push söndürülür).
     pub fcm_service_account: String,
+    /// Loop 31: Brevo mail API açarı (PLACEHOLDER → mail söndürülür;
+    /// inteqrasiya nöqtəsi src/mail.rs).
+    pub brevo_api_key: String,
     /// Jobların işə düşmə periodu (cron əvəzinə interval — sadə determinizm).
     pub jobs_interval: Duration,
 }
@@ -27,6 +30,7 @@ impl Config {
             supabase_url: env_or("SUPABASE_URL", PLACEHOLDER),
             service_role_key: env_or("SUPABASE_SERVICE_ROLE_KEY", PLACEHOLDER),
             fcm_service_account: env_or("FCM_SERVICE_ACCOUNT_JSON", PLACEHOLDER),
+            brevo_api_key: env_or("BREVO_API_KEY", PLACEHOLDER),
             jobs_interval: Duration::from_secs(
                 env_or("JOBS_INTERVAL_SECS", "60").parse().unwrap_or(60),
             ),
@@ -39,6 +43,11 @@ impl Config {
 
     pub fn fcm_ready(&self) -> bool {
         self.fcm_service_account != PLACEHOLDER
+    }
+
+    /// Loop 31: Brevo transactional mail hazırdırmı?
+    pub fn brevo_ready(&self) -> bool {
+        self.brevo_api_key != PLACEHOLDER
     }
 }
 
