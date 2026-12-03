@@ -1917,3 +1917,66 @@ eyni) + SQL lint OK (14 fayl, 36 cədvəl, 191 funksiya). Push-dan ƏVVƏL tam
 
 **Versiya:** v0.85.0 / versionCode 94. Push + v0.85.0-beta APK release —
 tam əminlikdən sonra (yuxarıdakı lokal yoxlamalar).
+
+## Loop 28 — ÜST PANEL + PARTNYORLAR + KUPONLAR (2026-12-03, v0.86.0/95)
+
+**Sahib direktivi (2026-12-03)** — 3 bölmə: (1) üst panel və naviqasiya
+yenilənməsi (loqo sol küncdə dairəvi çərçivədə, ad tamamilə silinir, mərkəzdə
+axtarış, sağda bildirişlər, scroll-da vahid axıcı gizlənmə — „günəş“ ikonu
+daxil); (2) partnyorlar və endirimlər inteqrasiyası (ayrı ikon + „Endirimli
+təkliflər“ ləğv, vahid „Partnyor endirimləri“ bloku); (3) „Kuponlarım“
+düyməsi Tapşırıqlar Mərkəzinin yanında + Coin/kupon idarəetmə paneli. Əmr:
+hər sətr yerinə yetirilməlidir; tam bitmədən push QADAĞ; kodu yoxla, tam
+əmin olanda push + APK release.
+
+**İCRA (bənd-bənd, hamısı YERİNƏ YETİRİLDİ):**
+
+1. **Üst Panel + Naviqasiya (1.1-1.5):**
+   - 1.1 SOL KÜNC: dairəvi çərçivədə brend loqosu (YENİ `QoshulLogo` —
+     brand_mark.webp CircleShape clip + Q.border halqa);
+   - 1.2 AD TAM SİLİNİR: Wordmark komponenti LƏĞV („Qoshul“ + „.az“ mətni
+     bütün interfeysdən — Header/AuthScreen/OnboardingScreen 5 addım;
+     Ui.kt-dən funksiya silindi; D-144 audit testi yeni reallığa uyğunlaşdı:
+     QoshulLogo VAR, Wordmark/.az mətni YOX; Auth marka lockup-u yalnız
+     dairəvi loqo oldu);
+   - 1.3 MƏRKƏZ: məkan+insan axtarış çubuğu (SearchBarField, weight(1f)) —
+     state AppShell-də hoist olunub (rememberSaveable), FeedScreen-ə
+     parametrlə ötürülür; başqa tabda yazılanda istifadəçi avtomatik Ana
+     menyuya keçir; GERİ axtarışı təmizləyir (index==0 qapısı ilə);
+     Feed-dəki daxili axtarış sətri silindi (şəhər həbi öz yerində qaldı);
+   - 1.4 SAĞ: bildirişlər ikonu (oxunmamış badge ilə — dəyişməz);
+   - 1.5 VAHİD GİZLƏNMƏ: navScroll.isInline (alt panelin yığılma
+     NestedScrollConnection-u) başlığı DA idarə edir — aşağı scroll → nav
+     yığılır + başlıq yuxarı uxur; yuxarı → eyni axıcı dillə qayıdır.
+     Animasiya FloatingNav enter/exit ilə MİRASLAŞMİŞ eyni spek (fade +
+     spring slide). AI FAB (üzən dairə — „günəş“) də eyni vəziyyətlə
+     gizlənir. Xəritə/Söhbətlər dili (D-115) qorunub.
+2. **Partnyorlar + Endirimlər (2.1-2.3):**
+   - 2.1 Header-dəki ayrı Storefront tərəfdaş ikonu LƏĞV;
+   - 2.2 „Endirimli təkliflər“ bölməsi LƏĞV (OfferMiniCard komponenti də);
+   - 2.3 VAHİD „Partnyor endirimləri“ bloku: bütün partnyor məkanlar
+     (şəhər/axtarış filtri ilə) hər birinin təklif çipləri altında
+     (YENİ PartnerOfferCard: VenueMiniCard + −N% / Coin qiyməti / səviyyə
+     çipləri FlowRow-da, +N sayğacı); „Hamısı“ linki → Tərəfdaşlar
+     (Route.Partners — tam siyahı girişi qorunur); Loop21 audit testi yeni
+     reallığa uyğunlaşdı (header ikonu YOX + Feed-dən Partners girişi VAR).
+3. **Kuponlarım (3.1-3.3):**
+   - 3.1 Profil-də Tapşırıqlar düyməsinin BİRBAŞA yanında „Kuponlarım“
+     düyməsi (aktiv kupon sayı ilə) → Route.MyCoupons (YENİ);
+   - 3.2 QOŞUL COİN İDARƏETMƏSİ: balans kartı (countUp + səviyyə + Endirim
+     Coin + aktiv kupon sayı), hər məkanın balans sətri, son 12 Coin
+     hərəkətinin TARİXÇƏSİ (bütün məkanların ledger-i vaxta görə
+     birləşdirilib — qazanma/xərcləmə ± , qalıq, vaxt);
+   - 3.3 AKTİV KUPONLAR: status (AKTİV/İSTİFADƏ OLUNDU/VAXTIBİTMİŞ), qalan
+     günlər, „QR göstər — kassada istifadə et“ (AlertDialog + QrCode);
+     „Yeni kupon al“ keçidi → Endirimlər (Coin ilə alış axını).
+4. **Testlər:** D-144 (loqo əvəz wordmark — yeni iddialar), UiSmokeTest
+   (QoshulLogo render + contentDescription), Loop21 (header ikonu ləğv təsdiqi),
+   D126 (axtarış hint-in Header-ə keçməsi). 2 köhnə test yeni reallığa
+   uyğunlaşdırıldı — heç bir qoruma itirilmədi.
+
+**Lokol yoxlama:** compileDebugKotlin BUILD SUCCESSFUL + testDebugUnitTest
+BUILD SUCCESSFUL — **477 ümumi / 464 keçən / 0 alınmayan / 13 ötürülmüş**
+(CI bazası ilə birebir eyni). Dəyişən kodun tam diff-i yenidən oxundu.
+
+**Versiya:** v0.86.0 / versionCode 95. Push + v0.86.0-beta APK release.

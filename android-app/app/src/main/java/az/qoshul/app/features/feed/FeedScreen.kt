@@ -1,6 +1,5 @@
 package az.qoshul.app.features.feed
 
-import androidx.activity.compose.BackHandler
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
@@ -44,7 +43,6 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.NightlightRound
 import androidx.compose.material.icons.filled.NorthEast
 import androidx.compose.material.icons.filled.Percent
 import androidx.compose.material.icons.filled.School
@@ -84,7 +82,6 @@ import az.qoshul.app.core.ui.EmptyState
 import az.qoshul.app.core.ui.MapFocusState
 import az.qoshul.app.core.ui.NavState
 import az.qoshul.app.core.ui.Route
-import az.qoshul.app.core.ui.SearchBarField
 import az.qoshul.app.core.ui.SectionHeading
 import az.qoshul.app.core.ui.SectionLink
 import az.qoshul.app.core.ui.SafetyNote
@@ -96,13 +93,13 @@ import az.qoshul.app.features.events.EventsScreen
 
 /**
  * Kəşf (ANA EKRAN) — Flutter feed_screen.dart portu (ROL TAB 1, D-034):
- * "Sənin üçün | Tədbirlər" daxili tabları; axtarış pinned (D-029).
- * D-115 (v0.41.0, direktiv 2026-11-09: „ana ekranda salam kimsə və xp
- * kimi olan barı sil"): salamlaşma bloku („Salam, Kimsə!“ + rütbə
- * nişanı + alt yazı) və XP trekı LƏĞV — axın birbaşa aktiv
- * tədbirlərlə açılır; şəhər həbi axtarış sətrinə keçir (funksiya
- * itmir). onViewChange parametri D-130-də ləğv edildi — AI FAB artıq
- * görünüşə deyil, yalnız tab-a bağlıdır (xəritə/söhbət xaricində).
+ * “Sənin üçün | Tədbirlər” daxili tabları.
+ * D-115: salamlaşma bloğu + XP treki LƏĞV.
+ * Loop 28 (sahib direktivi 2026-12-03): AXTARIŞ ARTIQ ÜST PANELDƏDİR
+ * (AppShell Header-in mərkəzi — state AppShell-də hoist olunub, buraya
+ * parametrlə ötürülür); „Endirimli təkliflər“ bölməsi + ayrıca məkanlar
+ * zolağı LƏĞV — yerinə vahid „Partnyor endirimləri“ bloku (bütün
+ * partnyor məkanlar + təklifləri bir yerdə, direktiv 2.3).
  */
 @Composable
 fun FeedScreen(
@@ -111,13 +108,14 @@ fun FeedScreen(
     focus: MapFocusState,
     onFinishActivity: (QoshulEvent) -> Unit = {},
     onOpenChat: (QoshulEvent) -> Unit = {},
+    // Loop 28: axtarış üst paneldən (Header) gəlir — burada daxili state YOX
+    search: String = "",
+    onSearchChange: (String) -> Unit = {},
 ) {
     var view by remember { mutableIntStateOf(0) }
-    var search by remember { mutableStateOf("") }
 
     // U1.1 (UI-03 pattern): axtarış mətni doludursa GERİ əvvəlcə onu təmizləyir
-    // (tab rejimində back app-i bağlayırdı — axtarış konteksti udulurdu).
-    BackHandler(enabled = search.isNotEmpty()) { search = "" }
+    // (AppShell səviyyəsində — BackHandler orada, index==0 qapısı ilə).
 
     // D-125 (direktiv: „ana menyuda şəhər və tabların olduğu yeri
     // sürüşdürərkən sabit yox adi qalacağı moda gətir“): tab zolağı və
@@ -152,7 +150,7 @@ fun FeedScreen(
             )
         }
         if (v == 0) {
-            ForYouView(engine, nav, focus, search = search, onSearchChange = { search = it },
+            ForYouView(engine, nav, focus, search = search, onSearchChange = onSearchChange,
                 onOpenEvents = { view = 1 }, onFinishActivity = onFinishActivity, onOpenChat = onOpenChat,
                 tabs = tabs)
         } else {
@@ -243,6 +241,12 @@ private fun ForYouView(
                 "${v.name} ${v.category} ${v.address}".lowercase().contains(search.lowercase()))
         }
     }
+    // Loop 28 (direktiv 2.3): təkliflər məkan altında — venueId → təkliflər
+    // xəritəsi (vahid „Partnyor endirimləri“ bloku üçün; st.version açarı —
+    // Loop 17 stalewares qaydası, refresh-dən sonra yeni təkliflər görünür)
+    val offersByVenue = remember(st.version) {
+        engine.visibleOffers.groupBy { it.venueId }
+    }
     // D-202: SERVER tərəfli insan kartları (0010 people_for_you) —
     // Feed sırası üçün ilk 10; boş/xəta → lokal fallback (crash YOX)
     var feedPeople by remember { mutableStateOf(
@@ -283,20 +287,16 @@ private fun ForYouView(
     ) {
         item(key = "feedTabs") { tabs() }
         item(key = "feedSearch") {
-            // — axtarış + şəhər həbi (D-115: şəhər seçimi axtarış sətirində) —
+            // Loop 28: axtarış çubuğu ÜST PANELƏ keçdi (AppShell Header-in
+            // mərkəzi) — burada yalnız ŞƏHƏR HƏBİ qalır (D-115: şəhər seçimi
+            // axtarış sətrində idi; axtarış gedəndən sonra şəhər həbi öz
+            // yerində — CityPickerSheet-i açır, funksiya dəyişməz)
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 4.dp, bottom = 16.dp),
+                    .padding(top = 12.dp, bottom = 12.dp),
             ) {
-                Box(Modifier.weight(1f)) {
-                    SearchBarField(
-                        value = search, onValueChange = onSearchChange,
-                        hint = "Məkan, insan və ya şəhər axtar...",
-                    )
-                }
-                Spacer(Modifier.width(10.dp))
                 CityPill(city = st.city, onClick = { cityOpen = true })
             }
         }
@@ -399,25 +399,37 @@ private fun ForYouView(
                     Spacer(Modifier.height(16.dp))
                 }
             }
-            // — Populyar məkanlar — (filtr yuxarıda, ForYouView gövdəsində — U2.4)
-            if (venues.isNotEmpty()) {
+            // — Loop 28 (direktiv 2.3): VAHİD „Partnyor endirimləri“ bloku —
+            // BÜTÜN partnyor məkanlar + onlara aid təkliflər BİR yerdə.
+            // (Əvvəl: ayrıca „Populyar məkanlar“ zolağı + ayrıca „Endirimli
+            // təkliflər“ bölməsi — hər ikisi LƏĞV, direktiv 2.1/2.2/2.3.)
+            // „Hamısı“ linki tam Tərəfdaşlar siyahısını açır (header-dəki
+            // köhnə Storefront ikonunun əvəzi — tam siyahı girişi qalır).
+            item {
+                SectionHeading(
+                    title = "Partnyor endirimləri", icon = Icons.Filled.Storefront,
+                    trailing = {
+                        SectionLink(text = "Hamısı", icon = Icons.Filled.NorthEast, onClick = {
+                            nav.push(Route.Partners)
+                        })
+                    },
+                )
+            }
+            if (venues.isEmpty()) {
                 item {
-                    SectionHeading(
-                        title = "Populyar məkanlar", icon = Icons.Filled.Storefront,
-                        // D-057: sayğac — saxta yaşıl link YOX (kliklənə bilməz görünürdü)
-                        trailing = {
-                            Text("${venues.size} məkan", style = T.chipXs.copy(fontWeight = FontWeight.W600, color = Q.mutedFg))
-                        },
+                    EmptyState(
+                        icon = Icons.Filled.Storefront,
+                        text = if (search.isEmpty()) "Hazırda partnyor məkan yoxdur."
+                        else "„$search“ üzrə partnyor məkan tapılmadı.",
                     )
                 }
+            } else {
                 item {
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        items(venues, key = { it.id }, contentType = { "venue" }) { v ->
-                            VenueMiniCard(
-                                imageKey = v.image, name = v.name, category = v.category,
-                                priceRange = v.priceRange, rating = v.rating,
-                                discount = v.discountPercent,
-                                imageUrl = v.imageUrl,
+                        items(venues, key = { it.id }, contentType = { "partner-offer" }) { v ->
+                            PartnerOfferCard(
+                                venue = v,
+                                offers = offersByVenue[v.id].orEmpty(),
                                 onClick = { nav.push(Route.VenueDetail(v.id)) },
                             )
                         }
@@ -468,36 +480,9 @@ private fun ForYouView(
                     Spacer(Modifier.height(16.dp))
                 }
             }
-            // — Endirimli təkliflər —
-            item {
-                SectionHeading(
-                    title = "Endirimli təkliflər", icon = Icons.Filled.Percent,
-                    trailing = {
-                        SectionLink(text = "Bütün endirimlər", icon = Icons.Filled.NorthEast, onClick = {
-                            nav.push(Route.Coupons)
-                        })
-                    },
-                )
-            }
-            val discountOffers = engine.visibleOffers.filter { !it.autoByLevel || it.percent > 0 }
-            if (discountOffers.isEmpty()) {
-                item { EmptyState(icon = Icons.Filled.Percent, text = "Hazırda endirim təklifi yoxdur.") }
-            } else {
-                item {
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        items(discountOffers, key = { it.id }, contentType = { "offer" }) { o ->
-                            OfferMiniCard(
-                                label = o.label,
-                                venueLine = if (o.autoByLevel) "${o.venueName} · səviyyən ilə açıq"
-                                else "${o.venueName} · ${o.xpPrice} Qoşul Coin",
-                                onClick = { nav.push(Route.Coupons) },
-                            )
-                        }
-                    }
-                    // D-063: 20→16dp (vahid ritm)
-                    Spacer(Modifier.height(16.dp))
-                }
-            }
+            // — Loop 28 (direktiv 2.2): „Endirimli təkliflər“ bölməsi LƏĞV —
+            // bütün təkliflər yuxarıdakı vahid „Partnyor endirimləri“
+            // blokunda məkanların altında təqdim olunur. —
             // — cəmiyyət banneri (D-055: ölü banner deyil — Tərəfdaşlara aparır) —
             item {
                 CommunityBanner(
@@ -670,30 +655,65 @@ private fun Modifier.androidxLiveShade(): Modifier = this.then(
     )
 )
 
-/** Endirim yalı kartı (108px, D-035 ölçüsü). */
+/**
+ * Loop 28 (direktiv 2.3): VAHİD partnyor kartı — məkan (VenueMiniCard) +
+ * onun təklifləri (yığcam çiplər) BİR blokda. Təklif çipi: faiz endirimi
+ * varsa „−N%“, yoxsa Coin qiyməti; səviyyə ilə açılanlara „səviyyə“ nişanı.
+ * Köhnə OfferMiniCard (ayrıca endirim zolağı) ləğv olundu.
+ */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun OfferMiniCard(label: String, venueLine: String, onClick: () -> Unit = {}) {
-    val interaction = remember { MutableInteractionSource() }
-    Column(
-        Modifier
-            .width(230.dp)
-            // U2 (UI-28): sabit 108dp — fontScale 1.8+ mətni kəsirdi;
-            // min hədd: normal ölçüdə D-035 (108dp) qalır, böyük fontda artır.
-            .heightIn(min = 108.dp)
-            .androidxTap(interaction, onClick)
-            .background(Q.card, RoundedCornerShape(Q.rLg.dp))
-            .androidxBorder()
-            .padding(12.dp),
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Filled.Percent, null, tint = Q.accentFg, modifier = Modifier.height(15.dp))
-            Spacer(Modifier.width(6.dp))
-            Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                style = T.personName.copy(fontWeight = FontWeight.W800))
+private fun PartnerOfferCard(
+    venue: az.qoshul.app.core.model.Partner,
+    offers: List<az.qoshul.app.core.model.CouponOffer>,
+    onClick: () -> Unit,
+) {
+    Column(Modifier.width(174.dp)) {
+        VenueMiniCard(
+            imageKey = venue.image, name = venue.name, category = venue.category,
+            priceRange = venue.priceRange, rating = venue.rating,
+            discount = venue.discountPercent,
+            imageUrl = venue.imageUrl,
+            onClick = onClick,
+        )
+        if (offers.isNotEmpty()) {
+            Spacer(Modifier.height(6.dp))
+            // U2 (UI-28): böyük fontda çiplər qırılmasın — FlowRow qatlanır
+            androidx.compose.foundation.layout.FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                offers.take(2).forEach { o ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .background(Q.secondary, RoundedCornerShape(8.dp))
+                            .border(1.dp, Q.primaryText.copy(alpha = 0.25f), RoundedCornerShape(8.dp))
+                            .padding(horizontal = 7.dp, vertical = 4.dp),
+                    ) {
+                        Icon(
+                            Icons.Filled.Percent, null,
+                            tint = Q.primaryText, modifier = Modifier.height(11.dp),
+                        )
+                        Spacer(Modifier.width(3.dp))
+                        Text(
+                            if (o.percent > 0) "−${o.percent}%"
+                            else if (o.autoByLevel) "${o.label} · səviyyə"
+                            else "${o.label} · ${o.xpPrice} Coin",
+                            maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            style = T.chipXs.copy(color = Q.primaryText, fontWeight = FontWeight.W700),
+                        )
+                    }
+                }
+                if (offers.size > 2) {
+                    Text(
+                        "+${offers.size - 2}",
+                        style = T.chipXs.copy(color = Q.mutedFg, fontWeight = FontWeight.W700),
+                        modifier = Modifier.padding(vertical = 4.dp),
+                    )
+                }
+            }
         }
-        Spacer(Modifier.height(6.dp))
-        Text(venueLine, maxLines = 2, overflow = TextOverflow.Ellipsis, style = T.meta)
     }
 }
 

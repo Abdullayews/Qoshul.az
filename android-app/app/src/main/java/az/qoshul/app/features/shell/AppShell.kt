@@ -45,14 +45,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.NotificationsNone
 import androidx.compose.material.icons.filled.SmartToy
-import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material.icons.outlined.ChatBubble
-import androidx.compose.material.icons.outlined.Storefront
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.rounded.ChatBubble
-import androidx.compose.material.icons.rounded.Storefront
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Map
 import androidx.compose.material.icons.rounded.Person
@@ -90,9 +87,10 @@ import az.qoshul.app.core.theme.T
 import az.qoshul.app.core.ui.ChatFocusState
 import az.qoshul.app.core.ui.MapFocusState
 import az.qoshul.app.core.ui.NavState
+import az.qoshul.app.core.ui.QoshulLogo
 import az.qoshul.app.core.ui.Route
+import az.qoshul.app.core.ui.SearchBarField
 import az.qoshul.app.core.ui.WindowWidthClass
-import az.qoshul.app.core.ui.Wordmark
 import az.qoshul.app.core.ui.rememberWindowWidthClass
 import az.qoshul.app.core.ui.floatingtabbar.FloatingTabBar
 import az.qoshul.app.core.ui.floatingtabbar.FloatingTabBarDefaults
@@ -166,6 +164,16 @@ fun AppShell(
     var index by rememberSaveable { mutableStateOf(0) }
     var navHidden by rememberSaveable { mutableStateOf(false) }
     var wasChats by rememberSaveable { mutableStateOf(false) }
+
+    // Loop 28 (direktiv 1.3): axtarış çubuğu HEADER-in mərkəzindədir — state
+    // AppShell səviyyəsində hoist olunub, FeedScreen-ə ötürülür (D-125-in
+    // „axtarış məzmunla birgə sürüşür“ dili bağlanır — axtarış artıq üst
+    // paneldədir). Başqa tabda yazılanda istifadəçi Ana menyuya keçir.
+    var search by rememberSaveable { mutableStateOf("") }
+
+    // U1.1 (UI-03 pattern): GERİ əvvəlcə axtarış mətnini təmizləyir (yalnız
+    // Ana menyuda — xəritə/söhbət/profil öz back məntiqinə sahib qalır)
+    BackHandler(enabled = search.isNotEmpty() && index == 0) { search = "" }
 
     // "Yol göstər / Yol tap" → xəritə tabına keç (D-050)
     LaunchedEffect(focus.request) {
@@ -247,21 +255,37 @@ fun AppShell(
             // + „yenə xəritədəki kimi qoşul.az barını gizlət“ — söhbətlərdə
             // də): Xəritə (1) və Söhbətlər (2) tablarında baş bar GİZLİDİR —
             // məzmun status barın altından başlayır (tam-ekran dili).
+            //
+            // Loop 28 (direktiv 1.5: „scroll edildikdə alt naviqasiya elementləri
+            // ilə yanaşı bütün üst panel və axtarış çubuğu da eyni axıcı
+            // animasiya ilə gizlənir“): navScroll.isInline (alt panelin
+            // yığılma vəziyyəti — eyni NestedScrollConnection) başlığı DA
+            // idarə edir — aşağı scroll → nav yığılır + başlıq YUXARI UXUR,
+            // yuxarı scroll → hər ikisi eyni axıcı dillə qayıdır. Animasiya
+            // FloatingNav ilə MİRASLƏŞMİŞ eyni spekdir (fade + vertikal
+            // slide, eyni easing/spring) — bir vahid hərəkət təəssüratı.
+            // Xəritə/Söhbətlər tablarında isə köhnə D-115 dili qalır (gizli).
             AnimatedVisibility(
-                visible = index != 1 && index != 2,
-                // D-122: SIRALI keçid — baş barın GİRİŞİ yeni tabın giriş
-                // fazası ilə eyni anda başlayır (140ms — köhnə tab tam çıxandan
-                // sonra); ÇIXIŞ isə köhnə tabın çıxış fazası ilə paraleldir.
-                // (Əvvəl: dörd animasiya eyni anda başlayıb „iç içə“ görünürdü.)
-                enter = fadeIn(tween(180, delayMillis = 140, easing = Motion.ease)) +
+                visible = index != 1 && index != 2 && !navScroll.isInline,
+                // Loop 28: scroll gizlənməsi — FloatingNav enter/exit ilə EYNİ
+                // parametrlər (eyni axıcılıq); tab keçidi D-122 sıralı dili qalır
+                enter = fadeIn(tween(200, easing = Motion.ease)) +
+                    slideInVertically(
+                        spring(stiffness = Spring.StiffnessMediumLow, dampingRatio = 0.85f),
+                    ) { -it / 2 } +
                     expandVertically(tween(180, delayMillis = 140, easing = Motion.ease)),
                 exit = fadeOut(tween(140)) +
-                    shrinkVertically(tween(140, easing = Motion.ease)),
+                    slideOutVertically(tween(220, easing = Motion.ease)) { -it } +
+                    shrinkVertically(tween(220, easing = Motion.ease)),
             ) {
                 Header(
-                    // Loop 21: Məkanlar ƏVVƏLKİ yerinə qaytarıldı — header
-                    // ikonu → Tərəfdaşlar (D-205 tab-4 ləğv edildi)
-                    onPartners = { nav.push(Route.Partners) },
+                    search = search,
+                    onSearchChange = {
+                        search = it
+                        // Axtarış yalnız Ana menyu görünüşlərində filtrləyir —
+                        // başqa tabda yazılanda istifadəçi avtomatik ora keçir
+                        if (it.isNotEmpty() && index != 0) index = 0
+                    },
                     onBell = { nav.push(Route.Notifications) },
                     unread = st.unreadCount,
                 )
@@ -294,7 +318,10 @@ fun AppShell(
                     label = "tabs",
                 ) { i ->
                     when (i) {
-                        0 -> FeedScreen(engine, nav, focus, onFinishActivity, onOpenChat)
+                        0 -> FeedScreen(
+                            engine, nav, focus, onFinishActivity, onOpenChat,
+                            search = search, onSearchChange = { search = it },
+                        )
                         1 -> MapScreen(engine, nav, focus)
                         2 -> ChatsScreen(engine, chatFocus)
                         // Loop 21: tab-4 (Məkanlar) LƏĞV — məkanlar əvvəlki
@@ -329,9 +356,13 @@ fun AppShell(
     // xaricində HƏR YERDƏ görünür (Ana menyunun hər iki görünüşü + Profil);
     // push-ekranlar AppShell-i tam əvəz etdiyindən orada avtomatik gizlidir.
     // Üzlük: nav bar ilə EYNİ liquid glass recipesi.
+    // Loop 28 (direktiv 1.5: scroll-da alt naviqasiya elementləri —
+    // üzən dairə („günəş“) daxil — üst panel ilə BİRLİKDƏ gizlənir):
+    // navScroll.isInline (nav yığılanda) FAB-i DA gizlədir — ekranda
+    // maksimum təmizlik; yuxarı scroll-da hər şey eyni axıcı dillə qayıdır.
     Box(Modifier.fillMaxSize()) {
         AiFab(
-            visible = index != 1 && index != 2,
+            visible = index != 1 && index != 2 && !navScroll.isInline,
             onClick = { nav.push(Route.Assistant) },
             modifier = Modifier.align(Alignment.BottomEnd),
         )
@@ -410,14 +441,22 @@ private fun AiFab(
     }
 }
 
-/** .app-header — 67px, ağ, alt haşiyə (web-parity).
- *  D-111 (direktiv: „ai düyməsini yuxarıdan sil“): AI ikonu headerdən
- *  çıxarıldı — üzən düymə (FAB) oldu (D-130: xəritə/söhbət xaricində).
- *  D-115 (direktiv: „tərəfdaşlar ikonunu dəyişdir“): Handshake →
- *  Storefront (tərəfdaş məkanlar dili). */
+/**
+ * .app-header — Loop 28 yenidənqurma (sahib direktivi 2026-12-03):
+ *  • SOL KÜNC: dairəvi çərçivə daxilində Qoşul loqosu (QoshulLogo) — tətbiqin
+ *    adı („Qoşul.az“ / „.az“ uzantısı) interfeysdən TAMAMİLƏ silinir
+ *    (Wordmark ləğv — D-144 brend mətn dili bağlanır);
+ *  • MƏRKƏZ: məkan və insan axtarış çubuğu (SearchBarField — axtarış state-i
+ *    AppShell-də hoist olunub, FeedScreen-ə ötürülür; başqa tabda yazanda
+ *    istifadəçi avtomatik Ana menyuya keçir);
+ *  • SAĞ: bildirişlər ikonu (oxunmamış sayı ilə — dəyişməz);
+ *  • tərəfdaşlar Storefront ikonu LƏĞV (Loop 28 direktivi 2.1 — tam siyahı
+ *    əsas səhifənin „Partnyor endirimləri“ blokundan açılır).
+ */
 @Composable
 private fun Header(
-    onPartners: () -> Unit,
+    search: String,
+    onSearchChange: (String) -> Unit,
     onBell: () -> Unit,
     unread: Int,
 ) {
@@ -430,17 +469,21 @@ private fun Header(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(67.dp)
+                .height(64.dp)
                 .padding(horizontal = 12.dp),
         ) {
-            Wordmark(fontSize = 25)
-            Spacer(Modifier.weight(1f))
-            // Loop 21: Məkanlar ƏVVƏLKİ yerinə qaytarıldı — header
-            // Storefront ikonu (D-205-də silinmişdi; tab-4 ləğv edildi)
-            IconButton(onClick = onPartners) {
-                // D-063: header ikonları vahid 22dp
-                Icon(Icons.Filled.Storefront, "Tərəfdaşlar", tint = Q.foreground, modifier = Modifier.size(22.dp))
-            }
+            // Loop 28: sol künc — dairəvi çərçivədə loqo (ad mətni YOX)
+            QoshulLogo(size = 36.dp)
+            Spacer(Modifier.width(10.dp))
+            // Loop 28: MƏRKƏZ — məkan/insan axtarışı (weight ilə mərkəzdə)
+            SearchBarField(
+                value = search,
+                onValueChange = onSearchChange,
+                hint = "Məkan, insan və ya şəhər axtar...",
+                modifier = Modifier.weight(1f),
+            )
+            Spacer(Modifier.width(6.dp))
+            // SAĞ — bildirişlər (Loop 28: axtarışın sağ tərəfində)
             Box {
                 IconButton(onClick = onBell) {
                     Icon(Icons.Filled.NotificationsNone, "Bildirişlər", tint = Q.foreground, modifier = Modifier.size(22.dp))

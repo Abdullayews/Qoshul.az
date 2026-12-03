@@ -53,7 +53,6 @@ import az.qoshul.app.core.theme.OpenSans
 import az.qoshul.app.core.theme.T
 import az.qoshul.app.core.ui.FormFieldX
 import az.qoshul.app.core.ui.LogoMark
-import az.qoshul.app.core.ui.Wordmark
 import kotlinx.coroutines.launch
 
 /**
@@ -306,13 +305,11 @@ fun AuthScreen(onSignedIn: () -> Unit, engine: AppEngine? = null) {
             .padding(horizontal = 28.dp)
             .imePadding(),
     ) {
-        // D-063: üst boşluq 44→36dp; marka ÜFYQİ lockup (logo + wordmark yan-yana)
+        // D-063: üst boşluq 44→36dp. Loop 28 (direktiv: tətbiqin adı
+        // tamamilə silinir): marka lockup-u yalnız DAİRƏVİ LOQODUR
+        // (köhnə logo + wordmark cütlüyü ləğv — ad mətni interfeysdən silinir)
         Spacer(Modifier.height(36.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            LogoMark(size = 46.dp)
-            Spacer(Modifier.width(12.dp))
-            Wordmark(fontSize = 26)
-        }
+        LogoMark(size = 56.dp)
         Spacer(Modifier.height(24.dp))
         Text(title, style = T.h1)
         Spacer(Modifier.height(4.dp))

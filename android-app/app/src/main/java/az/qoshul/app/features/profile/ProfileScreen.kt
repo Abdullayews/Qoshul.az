@@ -343,23 +343,47 @@ fun ProfileScreen(
                 progress = prog,
             )
         }
-        // Tapşırıqlar Mərkəzi — Loop 27: qazanım sayı ilə (14 tapşırıq)
+        // Tapşırıqlar Mərkəzi + Kuponlarım — Loop 27 (qazanım sayı ilə)
+        // + Loop 28 (direktiv 3.1): „Kuponlarım“ düyməsi Tapşırıqlar
+        // Mərkəzinin BİRBAŞA yanında — Coin-ləri və kuponları idarə et
         item {
             Spacer(Modifier.height(12.dp))
             val taskDone = taskDefs.count { t ->
                 st.awardedKeys.any { k: String -> k.startsWith(t.awardKey) }
             }
-            OutlinedButton(
-                onClick = { nav.push(Route.TaskCenter) },
-                modifier = Modifier.fillMaxWidth().height(46.dp),
-                shape = RoundedCornerShape(Q.rPill),
-                border = androidx.compose.foundation.BorderStroke(1.dp, Q.border),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    containerColor = Q.card, contentColor = Q.foreground),
-            ) {
-                Icon(Icons.Filled.TaskAlt, null, modifier = Modifier.height(18.dp), tint = Q.primaryText)
-                Spacer(Modifier.width(8.dp))
-                Text("Tapşırıqlar Mərkəzi · $taskDone/${taskDefs.size}", style = T.button)
+            val activeCoupons = st.coupons.count { it.isActive(engine.now()) }
+            Row(Modifier.fillMaxWidth()) {
+                OutlinedButton(
+                    onClick = { nav.push(Route.TaskCenter) },
+                    modifier = Modifier.weight(1f).height(46.dp),
+                    shape = RoundedCornerShape(Q.rPill),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Q.border),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = Q.card, contentColor = Q.foreground),
+                ) {
+                    Icon(Icons.Filled.TaskAlt, null, modifier = Modifier.height(18.dp), tint = Q.primaryText)
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        "Tapşırıqlar · $taskDone/${taskDefs.size}",
+                        style = T.button, maxLines = 1,
+                    )
+                }
+                Spacer(Modifier.width(10.dp))
+                OutlinedButton(
+                    onClick = { nav.push(Route.MyCoupons) },
+                    modifier = Modifier.weight(1f).height(46.dp),
+                    shape = RoundedCornerShape(Q.rPill),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Q.border),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = Q.card, contentColor = Q.foreground),
+                ) {
+                    Icon(Icons.Filled.ConfirmationNumber, null, modifier = Modifier.height(18.dp), tint = Q.primaryText)
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        "Kuponlarım · $activeCoupons",
+                        style = T.button, maxLines = 1,
+                    )
+                }
             }
         }
         // ── 6) tablar: Nailiyyətlər LƏĞV — Dostlar ƏVƏZ ──
