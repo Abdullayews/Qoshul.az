@@ -116,6 +116,10 @@ class AppEngine(
     private var avatarV = ""
     /** D-187: cover (uzun şəkil) açarı — profil başlığı fonu / kəşf kartı üzü. */
     private var coverImageKeyV = ""
+    /** 0014 (Loop 27): boy (sm) — Information bloku; null = doldurulmayıb. */
+    private var heightCmV: Int? = null
+    /** 0014 (Loop 27): çəki (kq) — Information bloku; null = doldurulmayıb. */
+    private var weightKgV: Int? = null
     private var cityV = ""
     private var statusV = ""
     private var universityV = ""
@@ -289,6 +293,7 @@ class AppEngine(
         username = profileUsernameV,
         avatar = avatarV,
         coverImageKey = coverImageKeyV,
+        heightCm = heightCmV, weightKg = weightKgV,
         city = cityV, status = statusV, university = universityV, workField = workFieldV,
         languages = languagesV, interests = interestsV, goals = goalsV,
         personality = personalityV, availability = availabilityV,
@@ -692,6 +697,9 @@ class AppEngine(
             if (me.avatar.isNotBlank()) avatarV = me.avatar
             // D-187: cover açarı serverdən bərpa
             if (me.coverImageKey.isNotBlank()) coverImageKeyV = me.coverImageKey
+            // 0014 (Loop 27): boy/çəki serverdən (null = doldurulmayıb qalır)
+            heightCmV = me.heightCm
+            weightKgV = me.weightKg
         }
         // listlər — ServerDataSource mutable konteynerlərinə yazılır
         (dataSource as? ServerDataSource)?.apply {
@@ -1022,8 +1030,32 @@ class AppEngine(
      */
     fun setCover(key: String) {
         coverImageKeyV = key
+        // 0014 (Loop 27): ilk cover yükləmə +15 — server set_cover RPC-də də
+        // eyni açarla verilir (award_xp idempotent); burada optimistic güzgü.
+        if (key.isNotBlank()) award("cover-set", XpRules.COVER_XP)
         emit()
         report(SyncEvent.SetCoverIntent(key))
+    }
+
+    /**
+     * 0014 (Loop 27): boy/çəki — Information bloku. Hər ikisi dolu olanda
+     * bir dəfəlik +15 (server save_profile-da 'body-info' açarı ilə eyni
+     * qədəri verir — award() idempotent optimistic güzgüdür).
+     * Boş gələn dəyər DB NULL yazır (açıq silmə).
+     */
+    fun setBodyInfo(heightCm: Int?, weightKg: Int?) {
+        heightCmV = heightCm
+        weightKgV = weightKg
+        if (heightCm != null && weightKg != null) {
+            award("body-info", XpRules.BODY_INFO_XP)
+        }
+        emit()
+        report(
+            SyncEvent.SaveProfileIntent(
+                heightCm = heightCm?.toString() ?: "",
+                weightKg = weightKg?.toString() ?: "",
+            ),
+        )
     }
 
     /**
@@ -1770,10 +1802,10 @@ class AppEngine(
 
         notify(
             NotifType.LEVEL_UP,
-            "+${XpRules.ORGANIZER_XP} Endirim Qoşa Coin qazandın",
+            "+${XpRules.ORGANIZER_XP} Endirim Qoşul Coin qazandın",
             "${acct.venueName} · „${e.title}“ bitirildi. Şəkillər obyektin " +
                 "biznes hesabına düşdü; ${taggedIds.size} iştirakçı taq edildi " +
-                "(hər birinə +${XpRules.TAGGED_PARTICIPANT_XP} Qoşa Coin).",
+                "(hər birinə +${XpRules.TAGGED_PARTICIPANT_XP} Qoşul Coin).",
         )
         emit()
         return result
@@ -2022,6 +2054,9 @@ class AppEngine(
      */
     fun requestFriend(personId: String) {
         friendshipsV[personId] = "sent"
+        // 0014 (Loop 27): ilk dostluq sorğusu +20 — server request_friend
+        // RPC-də eyni açarla verir; award() idempotent optimistic güzgüdür.
+        award("first-friend", XpRules.FIRST_FRIEND_XP)
         emit()
         report(SyncEvent.RequestFriendIntent(personId))
     }
@@ -2038,6 +2073,17 @@ class AppEngine(
         }
         emit()
         report(SyncEvent.RespondFriendIntent(personId, accept))
+    }
+
+    /**
+     * 0014 (Loop 27): dostu sil (remove_friend RPC). Hər iki istiqamətdə
+     * ləğv olunur — istər mən sorğu göndərmişəm, istərsə mənə gəlib.
+     * Optimistic silmə — RPC xətasında refreshFromServer bərpa edir.
+     */
+    fun removeFriend(personId: String) {
+        friendshipsV.remove(personId)
+        emit()
+        report(SyncEvent.RemoveFriendIntent(personId))
     }
 
     val acceptedFriends: List<Person>
@@ -2196,6 +2242,10 @@ data class AppUiState(
     val avatar: String,
     /** D-187: cover (uzun şəkil) açarı — profil başlığı / kəşf kartı üzü. */
     val coverImageKey: String = "",
+    /** 0014 (Loop 27): boy (sm) — Information bloku; null = doldurulmayıb. */
+    val heightCm: Int? = null,
+    /** 0014 (Loop 27): çəki (kq) — Information bloku; null = doldurulmayıb. */
+    val weightKg: Int? = null,
     val city: String,
     val status: String,
     val university: String,

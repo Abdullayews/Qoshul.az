@@ -146,6 +146,14 @@ sealed interface SyncEvent {
         val interests: List<String>? = null,
         /** D-196: username (ad.soyad nöqtə formatı; null = dəyişməz). */
         val username: String? = null,
+        /**
+         * 0014 (Loop 27): boy (sm) — XAM STRING kimi ötürülür: null =
+         * dəyişməz, "" = açiq silmə (DB NULL), "175" = dəyər. Server
+         * 120-250 aralığına clamp edir (yalnış giriş səssiz düzəlir).
+         */
+        val heightCm: String? = null,
+        /** 0014 (Loop 27): çəki (kq) — heightCm ilə eyni semantika (30-300). */
+        val weightKg: String? = null,
     ) : SyncEvent
 
     /**
@@ -188,6 +196,9 @@ sealed interface SyncEvent {
 
     /** D-176: respond_friend — sorğuya cavab (qəbul/rədd) serverdə. */
     data class RespondFriendIntent(val requesterId: String, val accept: Boolean) : SyncEvent
+
+    /** 0014 (Loop 27): remove_friend — dostu sil (hər iki istiqamət). */
+    data class RemoveFriendIntent(val personId: String) : SyncEvent
 
     /**
      * D-178: add_venue_review — məkan rəyi serverə (PENDING status,

@@ -158,7 +158,10 @@ class ScreenshotTest {
         settle()
         shot("05-profile-top")
 
-        compose.onNodeWithText("Nişanlar").performScrollTo()
+        // Loop 27: profil yenidənqurması — „Nişanlar“ kataloq bölməsi ləğv
+        // (qazanılmış nişanlar başlıqda üfüqi sıradadır); scroll anchoru
+        // indi Information blokunun başlığıdır.
+        compose.onNodeWithText("Məlumatlar").performScrollTo()
         settle()
         shot("06-profile-badges")
     }

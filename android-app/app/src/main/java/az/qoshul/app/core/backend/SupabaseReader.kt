@@ -149,6 +149,10 @@ object SupabaseReader {
         val avatar: String = "",
         /** D-187: cover (uzun şəkil) açarı — profil başlığı fonu. */
         val coverImageKey: String = "",
+        /** 0014 (Loop 27): boy (sm) — Information bloku; null = doldurulmayıb. */
+        val heightCm: Int? = null,
+        /** 0014 (Loop 27): çəki (kq) — Information bloku; null = doldurulmayıb. */
+        val weightKg: Int? = null,
     )
 
     private val DATE_FMT = DateTimeFormatter.ISO_LOCAL_DATE_TIME
@@ -253,6 +257,8 @@ object SupabaseReader {
                     avatar = p["photo_urls"]?.jsonArray
                         ?.firstOrNull()?.jsonPrimitive?.contentOrNull ?: "",
                     coverImageKey = p["cover_image_key"]?.jsonPrimitive?.contentOrNull ?: "",
+                    heightCm = p["height_cm"]?.jsonPrimitive?.intOrNull,
+                    weightKg = p["weight_kg"]?.jsonPrimitive?.intOrNull,
                 )
             }.getOrNull()
         }
@@ -881,7 +887,8 @@ object SupabaseReader {
         val c = SupabaseBackend.client ?: return null
         val rows: List<JsonObject> = c.postgrest.from("profiles")
             .select(Columns.raw("id,first_name,last_name,city,bio,xp,onboarded,photo_count," +
-                "gender,status,university,work_field,languages,goals,group_size,budget,availability,photo_urls,cover_image_key"))
+                "gender,status,university,work_field,languages,goals,group_size,budget,availability,photo_urls,cover_image_key," +
+                "height_cm,weight_kg"))
             .decodeAs()
         val p = rows.firstOrNull() ?: return null
         // D-152: maraqlar (user_interests) ayrı cədvəldən oxunur
@@ -913,6 +920,8 @@ object SupabaseReader {
                 interests = interests,
                 avatar = avatar,
                 coverImageKey = p["cover_image_key"]?.jsonPrimitive?.contentOrNull ?: "",
+                heightCm = p["height_cm"]?.jsonPrimitive?.intOrNull,
+                weightKg = p["weight_kg"]?.jsonPrimitive?.intOrNull,
             )
         }.getOrNull()
         // maraqlar ayrıca (yalnız profil uğurla oxulanda — əks halda boşdur)

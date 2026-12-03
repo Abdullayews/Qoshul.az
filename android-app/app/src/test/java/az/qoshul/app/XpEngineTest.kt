@@ -190,7 +190,7 @@ class XpEngineTest {
         e.setProfileName("Dost")
         e.finishActivity(mafiya, listOf("p1"))
         assertTrue(e.state.value.notifications.any {
-            it.type == NotifType.LEVEL_UP && it.title.contains("Endirim Qoşa Coin")
+            it.type == NotifType.LEVEL_UP && it.title.contains("Endirim Qoşul Coin")
         })
     }
 

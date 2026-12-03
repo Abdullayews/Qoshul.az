@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.sp
 import az.qoshul.app.core.engine.AppEngine
 import az.qoshul.app.core.model.PersonalityResult
 import az.qoshul.app.core.model.XpRules
+import az.qoshul.app.core.model.personalityTypes
 import az.qoshul.app.core.motion.Motion
 import az.qoshul.app.core.motion.PopIn
 import az.qoshul.app.core.motion.StaggerIn
@@ -60,8 +61,10 @@ import az.qoshul.app.core.ui.XpBar
  * profildə TraitBars heç vaxt göstərilmirdi).
  *
  * 3 bal: razıyam(2) / qismən(1) / razı deyiləm(0); tərs suallarda çevrilir.
- * Nəticə dominant cəhətə görə arxeTip adı alır və profildə görünür.
- * Yalnız local hesab — heç bir məlumat çıxarılmır.
+ * Loop 27: nəticə 4 oxlu koddan (E/I·N/S·F/T·J/P) 16 şəxsiyyət tipindən
+ * BİRİNİ adlandırır + -A/-T şəkilçisi (emosional sabitlik); tam
+ * deterministik — eyni cavablar həmişə eyni tipi verir. Yalnız local
+ * hesab — heç bir məlumat çıxarılmır.
  */
 @Composable
 fun PersonalityQuizScreen(engine: AppEngine, nav: NavState) {
@@ -151,13 +154,13 @@ private fun Intro(questionCount: Int, onStart: () -> Unit) {
                 )
                 Spacer(Modifier.height(10.dp))
                 Text(
-                    "Cavablarına görə dominant cəhətini tapırıq. Nəticə yalnız sənin " +
-                        "profilində görünür, heç yerə göndərilmir.",
+                    "Cavablarına görə 16 şəxsiyyət tipindən SƏNİNKİNİ tapırıq. " +
+                        "Nəticə yalnız sənin profilində görünür, heç yerə göndərilmir.",
                     style = T.subtitle.copy(textAlign = TextAlign.Center, lineHeight = 21.sp),
                 )
                 Spacer(Modifier.height(10.dp))
                 Text(
-                    "Nəticə profili tamamlayır: şəkil + bio + maraqlar varsa +${XpRules.PERSONALITY_QUIZ_XP} Qoşa Coin.",
+                    "Nəticə profili tamamlayır: şəkil + bio + maraqlar varsa +${XpRules.PERSONALITY_QUIZ_XP} Qoşul Coin.",
                     style = T.meta.copy(textAlign = TextAlign.Center),
                 )
                 Spacer(Modifier.height(28.dp))
@@ -269,18 +272,30 @@ private fun QuizResult(
 
 // ═══════════════════ Hesablama (pure, JVM-test oluna bilər) ═══════════════════
 
-/** Dominant cəhət arxeTip adları. */
-private val archetypeNames = mapOf(
-    "extraversion" to "Sosial Ruh",
-    "openness" to "Kəşfiyyatçı",
-    "conscientiousness" to "Plançı",
-    "agreeableness" to "Meyilli Ürək",
-    "stability" to "Sakit Sima",
-)
+/**
+ * 4 oxun hər hərfi — E/I (Ekstroversiya), N/S (Açıqlıq — intuisiya/
+ * realizm), F/T (Xoş münasibət — hiss/düşünən), J/P (Məsuliyyətlilik —
+ * planlı/implusiv). 16personalities strukturunun pariteti.
+ */
+private fun axisLetters(traits: Map<String, Int>): String = buildString {
+    append(if ((traits["extraversion"] ?: 50) >= 50) 'E' else 'I')
+    append(if ((traits["openness"] ?: 50) >= 50) 'N' else 'S')
+    append(if ((traits["agreeableness"] ?: 50) >= 50) 'F' else 'T')
+    append(if ((traits["conscientiousness"] ?: 50) >= 50) 'J' else 'P')
+}
 
 /**
- * Cavablardan PersonalityResult: hər trait üçün 0-2 bal, tərs suallarda çevrilir;
- * faizlər 25-95 aralığına sıxılır (0%/100% qəribə görünür, demo yumşaldması).
+ * Loop 27 (sahib direktivi: „testin sonunda 16 şəxsiyyət tipindən birinin
+ * dəqiq və birmənalı deyilməsi“): suallar + alqoritm YENİDƏN işlənilib.
+ *
+ *  1) 60 sual (5 cəhət × 12, tərs suallar çevrilir) → hər cəhət 0-100%;
+ *  2) 4 ox → 4 hərfli kod (E/I · N/S · F/T · J/P) — 16 kombinasiyanın
+ *     HƏR BİRİ kataloqda adlıdır (personalityTypes) — birmənalı seçim;
+ *  3) 5-ci cəhət (emosional sabitlik) -A (Qətiyyətli) / -T (Həyəcanlı)
+ *     şəkilçisi kimi nəticəni dəqiqləşdirir (16-lıq dəstə daxil deyil);
+ *  4) tam deterministik — eyni cavablar → həmişə eyni tip.
+ *
+ * Nəticə formatı: „Kampaniyaçı (ENFP-A)“ — ad + kod + şəkilçi.
  */
 fun computeResult(
     questions: List<Pair<String, Pair<String, Boolean>>>,
@@ -300,16 +315,17 @@ fun computeResult(
         val pct = 100 * s / (maxima[t] ?: 1)
         pct.coerceIn(25, 95)
     }
+    val letters = axisLetters(traits)
+    val suffix = if ((traits["stability"] ?: 50) >= 50) "-A" else "-T"
+    val type16 = personalityTypes[letters]
+    val type = "${type16?.name ?: letters} ($letters$suffix)"
     val ranked = traits.entries.sortedByDescending { it.value }
-    val top = ranked.getOrNull(0)
-    val second = ranked.getOrNull(1)
-    val topLabel = traitLabels[top?.key ?: ""] ?: (top?.key ?: "")
-    val secondLabel = traitLabels[second?.key ?: ""] ?: (second?.key ?: "")
-    val type = archetypeNames[top?.key] ?: "Kəşfiyyatçı"
-    val summary = if (top != null && second != null) {
-        "Dominant cəhətin $topLabel (${top.value}%). İkinci güclü cəhət: " +
-            "$secondLabel (${second.value}%). Bu nəticə profilində görünür və " +
-            "tədbir tövsiyələrində nəzərə alınır."
+    val top = ranked.firstOrNull()
+    val topLabel = top?.let { traitLabels[it.key] ?: it.key } ?: ""
+    val summary = if (type16 != null && top != null) {
+        "Şəxsiyyət tipin: ${type16.name} ($letters$suffix). ${type16.description} " +
+            "Ən güclü cəhətin $topLabel (${top.value}%). Nəticə profilində " +
+            "görünür və tədbir tövsiyələrində nəzərə alınır."
     } else {
         "Cavablar qeydə alındı — nəticəni profilində görəcəksən."
     }

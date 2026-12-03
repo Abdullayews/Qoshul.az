@@ -1816,3 +1816,104 @@ tapıntı öz oxuma ilə təsdiqləndi və düzəldildi.
 - ProfileEdit imePadding, profil tab SaveableStateProvider, maraqlar geri-bərpa,
   gallery index crash-clamp, feed şəhər filtri (T4) → UI/kiçik, amma bu loop-da
   step limiti doldu.
+## Loop 26 — P4 metrik loopu (2026-12-03, cron 553775)
+
+- **P0 statusu: TAMAM — kod səviyyəsində yenidən yoxlandı (HEAD 2c2ee2d):**
+  GPS mock rəddi (`Location.isMock` API 31+ / `isFromMockProvider` fallback,
+  core/location/QoshulLocation.kt:115-117) + dəqiqlik qapısı
+  `accuracy <= MAX_ACCURACY_M = 20f` (QoshulLocation.kt:124, :158) +
+  `STALE_MS = 30_000L` köhnəlmiş məkan rəddi (:167); 15 saniyə auth timeout
+  (`AUTH_TIMEOUT_MS = 15_000L`, AuthScreen.kt:75 — 3 istifadə nöqtəsi: 123, 219,
+  511); Google login düzgün hesaba (idToken axını — core/backend/SupabaseBackend.kt);
+  Mesajlar çökmə qorumaları (Loop 21 üç kök həll + Loop 25 pending/failed +
+  mergeMessages — Telegram pariteti). CI @ 2c2ee2d success (4/4 job).
+  → Optimizasiya bloku YOX; bu loop yalnız metrik loopudur.
+- **Metrikalar (± əvvəlki metrik loopu — Loop 23 ilə):**
+  - APK: v0.84.0-beta **16.8 MB** (17 571 050 B) vs v0.83.0-beta (17 567 298 B) →
+    **± +3 752 B (+3.7 KB, +0.021%)** (iOS yenidən yazılış komponentləri:
+    inset grouped kartlar, balonlar, IosCircleButton)
+  - Testlər: **477 ümumi / 464 keçən / 0 alınmayan / 13 ötürülməz** (CI artifact,
+    real run; 44 JUnit fayl; @Test grep: 477) — Loop 23/24 ilə eyni → **± 0**
+    (iOS yenidən yazılışda test şərtləri qorundu — 18/18+19/19 sətir şərti)
+  - Android lint: ölçülmədi (səbəb: CI-də Android lint job yoxdur; lokal Gradle
+    keşi boşdur — SDK-da build-tools yoxdur) · SQL lint: OK — 0 (13 fayl,
+    36 cədvəl, 186 funksiya) · Rust clippy: 0 (CI `-D warnings` — 2c2ee2d yaşıl)
+  - Soyuq başlanğıc / login vaxtı: ölçülmədi (səbəb: real cihaz/emulator yoxdur)
+- **Qaydalar:** push QADAĞADIR (istifadəçinin məkanı xəritədə təsdiqlənməyib —
+  Master Prompt qaydası) → bu loop-un LOOP_LOG dəyişikliyi yalnız LOKAL commit +
+  my-project/scripts/loop26 backup. İrəliləyiş qaydası: Loop 23→25 irəliləyiş VAR
+  (v0.84.0 release + iOS yenidən yazılış + benchmark-review 20+ düzəliş) →
+  ardıcıl „irəliləyiş yoxdur“ sayı = 0 → loop davam edir. Loop 25 SKIP siyahısı
+  (UI/kiçik işlər: read-receipt server tərəfli, pagination, OTP RPC, rezerv ISO
+  tarixi və s.) sonrakı sessiya üçün qalır.
+
+### Metrik qeydi — 2026-12-03 05:04 (avtomatik)
+
+- Release: v0.84.0-beta · APK 17571050 bayt (16.8 MB) · əvvəlki v0.83.0-beta (16.8 MB) → ± +4 KB
+- CI (main, 2c2ee2d): success
+- Testlər (CI artifact, real run): 464 keçən / 0 alınmayan / 13 ötürülməz — 477 ümumi (44 JUnit fayl; @Test grep sayı: 477)
+- Android lint: ölçülmədi (səbəb: CI-də Android lint job yoxdur; lokal Gradle keşi boşdur — assembleDebug/lintDebug bu mühitdə mümkün deyil) · SQL lint: OK — 0 xəbərdarlıq (13 fayl, 36 cədvəl, 186 funksiya) · Rust clippy: 0 xəbərdarlıq (CI-də -D warnings — 2c2ee2d yaşılırsa təsdiq)
+- Soyuq başlanğıc / login vaxtı: ölçülmədi — real cihaz tələb olunur
+
+
+## Loop 27 — PROFİL YENİDƏNQURMASI: 7 bəndlik sahib direktivi (2026-12-03, v0.85.0/94)
+
+**Sahib direktivi (2026-12-03)** — 7 bənd: (1) cover işlək + dinamik status +
+başlıqda nişanlar; (2) Sugo teqləri + idarəetmə; (3) 16 tip test; (4) Information
+bloku (boy/çəki/peşə/təhsil); (5) alt panel balanslı; (6) Nailiyyətlər→Dostlar;
+(7) Tapşırıqlar Mərkəzi geniş + Qoşul Coin inteqrasiyası. Əmr: hər sətr
+yerinə yetirilməlidir; tam bitmədən push QADAĞ; dəyişən kodu yoxlayıb tam
+əmin olanda push + APK release.
+
+**İCRA (bənd-bənd, hamısı YERİNƏ YETİRİLDİ):**
+
+1. **Başlıq + baner (cover):** cover uçdan-uca İŞLƏKDIR — profildən BİRBAŞA
+   kamera düyməsi (Photo Picker → ImageEditorScreen COVER 16:9 → set_cover)
+   + redaktə ekranında da eyni axın + 5 brend cover. **Dinamik status:**
+   adın altında RankBadge (XP) + Təsdiqlənmiş + 16P tip chip-i + „N nişan“ +
+   „M gün seriya“ — hamısı real state-dən, nailiyyətlərlə DƏYİŞİR.
+   **Nişanlar:** qazanılmış nişanlar başlıqda ad+status yanında üfüqi LazyRow
+   (köhnə „Nişanlar“ kataloq bölməsi ləğv — ScreenshotTest anchoru yeniləndi).
+2. **Sugo teqləri:** maraqlar kiçik yığcam bloklar (nöqtə + ad, 10dp künc);
+   klik → İdarəetmə paneli: axtarış + 89 kateqoriya çipi, toxunuşla
+   əlavə/sil, dərhal setInterests (serverdə atomik əvəz, D-152).
+3. **Şəxsiyyət testi:** alqoritm yenidən — 4 ox (E/I·N/S·F/T·J/P) → 16
+   kombinasiyanın HƏR BİRİ adlı (personalityTypes, INTJ „Memar“…ESFP
+   „Əyləncəçi“) + emosional sabitlik -A(Qətiyyətli)/-T(Həyəcanlı)
+   şəkilçisi; tam deterministik, nəticə „Kampaniyaçı (ENFP-A)“ formatında.
+4. **Information bloku:** boy/çəki/peşə/təhsil (+şəhər/dillər) alt-alta
+   inset-grouped sətirlər; 0014 SQL: profiles.height_cm/weight_kg +
+   save_profile p_height_cm/p_weight_kg (regex qoruması + 120-250/30-300
+   clamp; null=dəyişməz, boş=sil) + load_home my_profile + legacy SELECT;
+   ProfileEditScreen-də rəqəm sahələri + validasiya (aralıq xarici → save
+   bloklanır); engine.setBodyInfo + ilk doldurulmada +15 (body-info, server
+   award_xp idempotent).
+5. **Alt panel:** vahid balanslı kart — 2×2 şəbəkə (Qoşul Coin / Endirim
+   Coin / Tədbir / • giriş seriyası) + altda Peşəkarlıq səviyyəsi progress
+   zolağı; üstündə 3 tez keçid (Rezervlərim / Kuponlarım / XP kartım).
+6. **Dostlar:** „Nailiyyətlər“ tabı tamamilə LƏĞV → „Dostlar“: gələn sorğular
+   (Qəbul/Rədd — respond_friend), dostlar siyahısı (acceptedFriends), hər
+   dost üçün „Dəvət et“ (öz təşkil etdiyi gələcək tədbirlər → seçim birbaşa
+   DM ilə gedir — sendFriendMessage) + „Sil“ (təsdiq dialoqu → YENİ
+   remove_friend RPC, 0014) + göndərilmiş sorğular; boş vəziyyət: yönləndirmə.
+7. **Tapşırıqlar Mərkəzi:** kataloq 8 → 14 (Novice+3: boy/çəki, cover,
+   telefon təsdiqi; Daily+2: matç, tədbirə rəy; Advanced+2: ilk dostluq
+   sorğusu, rezerv istifadəsi) — HƏR BİRİNİN awardKey prefiksi motorun
+   award() çağırışları ilə BİRBİRƏ-BİR (ölü tapşırıq YOX); balans kartı
+   başlıqda (Qoşul Coin countUp + Endirim Coin + səviyyə + N/14 sayğac) —
+   STATE-dən oxunur, tamamlandıqca AVTOMATİK yenilənir; hər tier başlığında
+   irəliləyiş (m/total + progress). Yeni award açarları (body-info/cover-set/
+   first-friend) serverdə də EYNİ məbləğlə verilir (0014 — award_xp idempotent).
+
+**Ad dəyişikliyi:** „Qoşa Coin“ → „Qoşul Coin“ (sahib direktivindəki ad) — 14
+main + 2 test faylında 62 əvəzetmə; „Qoşa“ köməkçisi adı toxunulmaz qaldı.
+
+**Lokol yoxlama (İLK DƏFƏ mümkün oldu — lisenziyalar qəbul edildi, Gradle
+9.8.2 + build-tools 36 + platform-37 endirildi, JDK 21):** compileDebugKotlin
+BUILD SUCCESSFUL + testDebugUnitTest BUILD SUCCESSFUL — **477 ümumi / 464
+keçən / 0 alınmayan / 13 ötürülmüş** (CI-nın əvvəlki dəyərləri ilə BİREBİR
+eyni) + SQL lint OK (14 fayl, 36 cədvəl, 191 funksiya). Push-dan ƏVVƏL tam
+əminlik: lokal testlər yaşıl (direktiv tələbi yerinə yetirildi).
+
+**Versiya:** v0.85.0 / versionCode 94. Push + v0.85.0-beta APK release —
+tam əminlikdən sonra (yuxarıdakı lokal yoxlamalar).

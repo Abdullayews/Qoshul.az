@@ -220,7 +220,7 @@ fun MatchScreen(engine: AppEngine, nav: NavState, onOpenChat: (Person) -> Unit =
                     Spacer(Modifier.height(6.dp))
                     Text(
                         "${p.fullName} də sənə maraq göstərdi. Söhbəti başla " +
-                            "(+10 Qoşa Coin, gündə max 3).",
+                            "(+10 Qoşul Coin, gündə max 3).",
                         textAlign = TextAlign.Center,
                         style = T.bodySm,
                     )

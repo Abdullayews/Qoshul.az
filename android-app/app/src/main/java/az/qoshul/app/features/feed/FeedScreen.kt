@@ -489,7 +489,7 @@ private fun ForYouView(
                             OfferMiniCard(
                                 label = o.label,
                                 venueLine = if (o.autoByLevel) "${o.venueName} · səviyyən ilə açıq"
-                                else "${o.venueName} · ${o.xpPrice} Qoşa Coin",
+                                else "${o.venueName} · ${o.xpPrice} Qoşul Coin",
                                 onClick = { nav.push(Route.Coupons) },
                             )
                         }
@@ -503,7 +503,7 @@ private fun ForYouView(
                 CommunityBanner(
                     icon = Icons.Filled.School,
                     title = "Eyni maraqlar, yeni tanışlıqlar",
-                    subtitle = "Sevdiyin məkanlarda görüş, əlavə Qoşa Coin qazan.",
+                    subtitle = "Sevdiyin məkanlarda görüş, əlavə Qoşul Coin qazan.",
                     onClick = { nav.push(Route.Partners) },
                     trailing = { Icon(Icons.Filled.NorthEast, null, tint = Q.primaryText, modifier = Modifier.height(20.dp)) },
                 )

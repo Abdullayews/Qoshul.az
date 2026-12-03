@@ -148,6 +148,9 @@ internal fun mapEventImpl(e: SyncEvent): BackendCall? = when (e) {
         "p_interests" to e.interests,
         // D-196: username (nöqtə formatı: ad.soyad)
         "p_username" to e.username,
+        // 0014 (Loop 27): boy/çəki (xam string: null = dəyişməz, "" = sil)
+        "p_height_cm" to e.heightCm,
+        "p_weight_kg" to e.weightKg,
     )
     is SyncEvent.SetAvatarIntent -> rpcCall("set_avatar", "p_image_key" to e.imageKey)
     is SyncEvent.AddProfilePhotoIntent ->
@@ -167,6 +170,9 @@ internal fun mapEventImpl(e: SyncEvent): BackendCall? = when (e) {
         rpcCall("request_friend", "p_target_id" to e.personId)
     is SyncEvent.RespondFriendIntent ->
         rpcCall("respond_friend", "p_requester_id" to e.requesterId, "p_accept" to e.accept)
+    // 0014 (Loop 27): dostu sil (remove_friend — hər iki istiqamət)
+    is SyncEvent.RemoveFriendIntent ->
+        rpcCall("remove_friend", "p_target_id" to e.personId)
     // D-178: məkan rəyi serverdə (PENDING; moderasiyadan sonra görünür)
     is SyncEvent.AddVenueReviewIntent ->
         rpcCall(

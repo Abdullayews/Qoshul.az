@@ -1,12 +1,10 @@
 package az.qoshul.app.features.profile
 
-import androidx.compose.foundation.Image
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,32 +15,49 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AddPhotoAlternate
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.outlined.Circle
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ConfirmationNumber
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Event
+import androidx.compose.material.icons.filled.FitnessCenter
+import androidx.compose.material.icons.filled.Group
+import androidx.compose.material.icons.filled.Height
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.LocationCity
 import androidx.compose.material.icons.filled.MilitaryTech
+import androidx.compose.material.icons.filled.NorthEast
+import androidx.compose.material.icons.filled.PersonRemove
+import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.QrCode
+import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.TableRestaurant
-import androidx.compose.material.icons.filled.Verified
+import androidx.compose.material.icons.filled.TaskAlt
+import androidx.compose.material.icons.filled.Translate
+import androidx.compose.material.icons.filled.Work
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -53,48 +68,53 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import az.qoshul.app.core.data.Taxonomy
 import az.qoshul.app.core.engine.AppEngine
-import az.qoshul.app.core.theme.Q
-import az.qoshul.app.core.model.badgeDefs
+import az.qoshul.app.core.model.QoshulEvent
 import az.qoshul.app.core.model.XpRules
-import az.qoshul.app.core.motion.Motion
+import az.qoshul.app.core.model.badgeDefs
+import az.qoshul.app.core.model.taskDefs
 import az.qoshul.app.core.motion.PopIn
 import az.qoshul.app.core.motion.countUpAsState
 import az.qoshul.app.core.motion.pressable
-import az.qoshul.app.core.theme.OpenSans
+import az.qoshul.app.core.theme.Q
 import az.qoshul.app.core.theme.T
-import az.qoshul.app.core.model.QoshulEvent
+import az.qoshul.app.core.ui.AvatarImage
+import az.qoshul.app.core.ui.BadgeChip
 import az.qoshul.app.core.ui.CommunityBanner
+import az.qoshul.app.core.ui.EmptyState
 import az.qoshul.app.core.ui.NavState
 import az.qoshul.app.core.ui.RankBadge
 import az.qoshul.app.core.ui.Route
+import az.qoshul.app.core.ui.SectionHeading
 import az.qoshul.app.core.ui.Segmented
 import az.qoshul.app.core.ui.XpBar
-import az.qoshul.app.core.ui.BadgeChip
-import az.qoshul.app.core.ui.EmptyState
-import az.qoshul.app.core.ui.SectionHeading
-import az.qoshul.app.core.ui.ViewHeading
-import az.qoshul.app.core.ui.imagePaint
 import az.qoshul.app.features.auth.QoshulTextField
-import androidx.compose.material.icons.filled.NorthEast
-import androidx.compose.material.icons.filled.TaskAlt
-import androidx.compose.material.icons.filled.Psychology
 import az.qoshul.app.features.events.EventCard
 import az.qoshul.app.features.events.EventDetailSheet
 
-/**
- * Profil — Flutter profile_screen.dart portu: başlıq, maraqlar, şəxsiyyət
- * testi, nişanlar, 3 tez keçid, statistika (CountUp), XP progress, 3 tab.
- * D-054: nişanlar və maraqlar FlowRow ilə yan-yana düzülür (əvvəl Column —
- * istifadəçi şikayəti: nişanlar alt-alta düşürdü; indi sətir dolunca qırılır).
- * D-055: "Tədbirlərim" kartları artıq detala açılır (əvvəl onOpen={} idi);
- *        onOpenChat — qrup söhbətinə keçid eyni sheetdən işləyir.
- * D-056: şəxsiyyət testi banneri (personality == null) — Route.Quiz.
+/*
+ * PROFİL — Loop 27 yenidənqurması (sahib direktivi 2026-12-03, 7 bənd):
+ *
+ *  1) BAŞLIQ + BANER: cover funksional (upload → ImageEditor COVER → set_cover,
+ *     0014-də +15 cover-set award); DINAMIK STATUS — adın altındakı vəziyyət
+ *     nailiyyətlərlə dəyişir (səviyyə, test tipi, nişan sayı, giriş seriyası);
+ *     QAZANILMIŞ NİŞANLAR başlıqda ad+status yanında ÜFQİ yan-yana düzülür.
+ *  2) SUGO TEQLƏRİ: maraqlar kiçik yığcam bloklar; klik → geniş idarəetmə
+ *     paneli (axtarış + 89 kateqoriya; əlavə et / artır / azalt).
+ *  4) INFORMATION BLOKU: boy, çəki, peşə, təhsil (0014 height_cm/weight_kg)
+ *     alt-alta, təmiz estetik sətirlərlə.
+ *  5) ALT PANEL: rezervlər, kuponlar, peşəkarlıq səviyyəsi, Qoşul Coin və
+ *     endirimlər — VAHİD balanslı paneldə (2×2 şəbəkə + progress altlığı).
+ *  6) DOSTLAR: köhnə „Nailiyyətlər“ tabı LƏĞV — yerinə funksional Dostlar
+ *     siyahısı (gələn sorğular / qəbul edilmişlər / sil / tədbirə dəvət).
+ *
+ * Qorunan audit invariantları: D-204 (cover ARXADA 150dp Q.rLg, avatar
+ * 126dp BottomCenter), D-185 (• ${st.loginStreak}), D-193 (PullToRefreshBox
+ * + engine.refreshFromServer()), D-054 (FlowRow), D-055 (kart detala açılır).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -107,11 +127,23 @@ fun ProfileScreen(
     var tab by remember { mutableIntStateOf(0) }
     var detailEvent by remember { mutableStateOf<QoshulEvent?>(null) }
     val st by engine.state.collectAsStateWithLifecycle()
-    val prog = remember(st.xp) { az.qoshul.app.core.model.XpRules.xpProgress(st.xp) }
+    val prog = remember(st.xp) { XpRules.xpProgress(st.xp) }
 
     val mine = st.events.filter { it.id in st.joined || it.id in st.pending }
     val saved = st.events.filter { it.id in st.saved }
     val tabList = if (tab == 1) saved else mine
+
+    // T2: maraq idarəetmə paneli (geniş siyahı — Sugo pariteti)
+    var interestsOpen by remember { mutableStateOf(false) }
+
+    // Loop 27 (direktiv 1: „cover mütləq işlək olmalı — istədiyi şəkli
+    // yükləyə və dəyişə bilməlidir“): profildən BİRBAŞA cover dəyişmə —
+    // Photo Picker → 16:9 kəsim editoru (ImageEditorScreen COVER) → set_cover
+    val coverPicker = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia(),
+    ) { uri ->
+        if (uri != null) nav.push(Route.ImageEditor("COVER", uri.toString()))
+    }
 
     // D-193 (sahib direktivi: „profil … üçün reload sistemi əlavə et“)
     val refreshing by engine.refreshing.collectAsStateWithLifecycle()
@@ -125,12 +157,10 @@ fun ProfileScreen(
             start = 20.dp, end = 20.dp, top = 13.dp, bottom = 132.dp
         ),
     ) {
-        // redaktə / ayarlar — D-112: redaktə artıq DİALOQ deyil, ayrıca
-        // push-ekrandır (ad, soyad, profil şəkli seçimi — Route.ProfileEdit)
+        // redaktə / ayarlar — D-112: ayrıca push-ekran
         item {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 IconButton(onClick = { nav.push(Route.ProfileEdit) }) {
-                    // D-063: app-header ikonları ilə vahid 22dp (əvvəl 20)
                     Icon(Icons.Filled.Edit, "Profili redaktə et", modifier = Modifier.size(22.dp))
                 }
                 IconButton(onClick = { nav.push(Route.Settings) }) {
@@ -138,16 +168,12 @@ fun ProfileScreen(
                 }
             }
         }
-        // profil başlığı
+        // ── 1) profil başlığı: cover ARXADA, avatar üst-üstə (D-204) ──
         item {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                // Loop 15 (sahib: „user cover profil yerinin arxasında
-                // olmalıdır“ + „profil şəkli 1.5 boyuna gətirilməlidir“):
-                // COVER arxa planda, avatar onun ALT kənarında ÜST-ÜSTƏ;
-                // avatar 84dp → 126dp (1.5×). Boş coverda yumşaq zemin.
                 Box(Modifier.fillMaxWidth()) {
                     if (st.coverImageKey.isNotBlank()) {
                         az.qoshul.app.core.ui.CoverImage(
@@ -168,6 +194,27 @@ fun ProfileScreen(
                                 .background(Q.card, RoundedCornerShape(Q.rLg.dp)),
                         )
                     }
+                    // Loop 27 (direktiv 1): cover-i BİRBAŞA dəyiş — kamera
+                    // düyməsi cover-in üstündə (yalnız redaktə ekranından DEYİL)
+                    IconButton(
+                        onClick = {
+                            coverPicker.launch(
+                                androidx.activity.result.PickVisualMediaRequest(
+                                    androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly,
+                                ),
+                            )
+                        },
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(top = 12.dp, end = 32.dp)
+                            .size(34.dp)
+                            .background(Q.foreground.copy(alpha = 0.85f), CircleShape),
+                    ) {
+                        Icon(
+                            Icons.Filled.AddPhotoAlternate, "Cover şəklini dəyiş",
+                            tint = Q.primaryText, modifier = Modifier.size(17.dp),
+                        )
+                    }
                     // D-204: avatar 1.5× (84 → 126dp) — cover-in alt
                     // kənarını yarıdan örtür (63dp) — cover ARXADADIR
                     Box(
@@ -177,38 +224,23 @@ fun ProfileScreen(
                             .size(126.dp)
                             .androidxAvatarRing(),
                     ) {
-                        az.qoshul.app.core.ui.AvatarImage(
+                        AvatarImage(
                             avatarKey = st.avatar, contentDescription = st.profileName,
                             modifier = Modifier.size(126.dp).androidxAvatarClip(),
                         )
                     }
                 }
-                // Loop 21: iki bitişik 12dp spacer → tək 24dp (eyni vizual,
-                // təmiz ritm — vahid 4dp şəbəkəsi)
                 Spacer(Modifier.height(24.dp))
-                // D-175 (ikinci dalğa): ad boş olanda (server fallback YOX —
-                // A.1/D-170) boş başlıq yox, „Salam!“ göstərilir. Feed-dəki
-                // salamlaşma bloku D-115 ilə silindiyindən yeganə ad-başlıq
-                // buradadır; boş ad ekranda „, !“ kimi qırıq görünmür.
+                // D-175: boş adda „Salam!“ (boş başlıq yox)
                 Text(st.profileName.ifBlank { "Salam!" }, style = T.h1)
                 Spacer(Modifier.height(8.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    RankBadge(label = st.rank)
-                    if (st.phoneVerified) {
-                        Spacer(Modifier.width(6.dp))
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .background(Q.secondary, RoundedCornerShape(Q.rPill))
-                                .padding(horizontal = 9.dp, vertical = 6.dp),
-                        ) {
-                            Icon(Icons.Filled.Verified, null, tint = Q.primaryText, modifier = Modifier.size(12.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text("Təsdiqlənmiş", style = T.chipXs.copy(fontWeight = FontWeight.W700, color = Q.primaryText))
-                        }
-                    }
-                }
-                Spacer(Modifier.height(8.dp))
+                // ── DINAMIK STATUS (Loop 27, direktiv 1): nailiyyətlərlə
+                // DƏYİŞƏN vəziyyət — səviyyə (XP), test tipi (16P), nişan
+                // sayı, giriş seriyası. Statik mətn DEYİL — hər element real
+                // state-dən törəyir və qazandıqca yenilənir. ──
+                DynamicStatusRow(st)
+                Spacer(Modifier.height(10.dp))
+                // şəhər · status · təhsil/iş (D-207: profil redaktəsindən)
                 Text(
                     st.city + " · " + engine.statusLabel(st.status) +
                         (if (st.university.isNotEmpty()) " · ${st.university}"
@@ -217,43 +249,46 @@ fun ProfileScreen(
                 )
             }
         }
-        // maraqlar (D-054: FlowRow — yan-yana, sətir dolanda qırılır)
-        if (st.interests.isNotEmpty()) {
+        // ── direktiv 1: QAZANILMIŞ NİŞANLAR başlıqda ad+status yanında
+        // üfüqi yan-yana (yeni istifadəçidə boş — kataloq yox, SADƏCƏ
+        // qazanılmışlar; tam kataloq „Nişanlar“ bölməsi kimi DEYİL) ──
+        if (st.earnedBadges.isNotEmpty()) {
             item {
-                // D-063: identiklik qrupu içində 16dp (əvvəl 20 — qeyri-vahid ritm)
-                Spacer(Modifier.height(16.dp))
-                FlowRow(
+                Spacer(Modifier.height(10.dp))
+                LazyRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
-                    st.interests.forEach { i ->
-                        Text(i, style = T.chipXs.copy(color = Q.primaryText),
-                            modifier = Modifier
-                                .background(Q.secondary, RoundedCornerShape(Q.rPill))
-                                .padding(horizontal = 11.dp, vertical = 7.dp))
+                    val earned = badgeDefs.filter { it.id in st.earnedBadges }
+                    items(earned, key = { it.id }) { b ->
+                        PopIn(key = b.id) { BadgeChip(badge = b, earned = true) }
                     }
                 }
             }
         }
-        // şəxsiyyət testi — D-056: nəticə YOXDURSA CTA banneri, VARSA nəticə + zolaqlar
+        // ── 2) SUGO TEQLƏRİ: yığcam maraq blokları + idarəetmə ──
+        item {
+            Spacer(Modifier.height(16.dp))
+            InterestTags(
+                interests = st.interests,
+                onManage = { interestsOpen = true },
+            )
+        }
+        // şəxsiyyət testi — D-056: nəticə YOXDURSA CTA, VARSA 16P nəticəsi
         if (st.personality == null) {
             item {
-                // D-063: bölmə ayrımı 20dp (banner müstəqil bölmədir)
                 Spacer(Modifier.height(20.dp))
                 CommunityBanner(
                     icon = Icons.Filled.Psychology,
                     title = "Şəxsiyyət testi",
-                    subtitle = "60 sual · psixometrik model. Nəticə profilində görünür, şəkil+bio+maraqlar varsa +${XpRules.PERSONALITY_QUIZ_XP} Qoşa Coin.",
+                    subtitle = "60 sual · 16 şəxsiyyət tipindən biri. Nəticə profilində görünür, şəkil+bio+maraqlar varsa +${XpRules.PERSONALITY_QUIZ_XP} Qoşul Coin.",
                     onClick = { nav.push(Route.Quiz) },
-                    trailing = { Icon(Icons.Filled.NorthEast, null, tint = Q.primaryText, modifier = Modifier.height(20.dp)) },
+                    trailing = { },
                 )
             }
         } else {
             item {
-                // D-063: bölmə ayrımı 20dp
                 Spacer(Modifier.height(20.dp))
-                // D-061: !! əvəzinə yerli dəyişən — personality recompose
-                // arasında null olsa (nə olar əgər) banner sadəcə gizlənir.
                 val pr = st.personality
                 if (pr != null) {
                     CommunityBanner(
@@ -266,138 +301,95 @@ fun ProfileScreen(
                 }
             }
         }
-        // nişanlar (D-054: FlowRow — yan-yana, alt-alta YOX)
+        // ── 4) INFORMATION BLOKU: boy, çəki, peşə, təhsil — alt-alta ──
         item {
-            // D-063: 18→16dp (heading top 4 ilə = 20dp vahid)
-            Spacer(Modifier.height(16.dp))
-            SectionHeading(title = "Nişanlar", icon = Icons.Filled.MilitaryTech)
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                badgeDefs.forEachIndexed { i, b ->
-                    PopIn(delayMs = Motion.STAGGER_STEP * i, key = b.id) {
-                        BadgeChip(badge = b, earned = b.id in st.earnedBadges)
-                    }
-                }
-            }
+            Spacer(Modifier.height(20.dp))
+            SectionHeading(title = "Məlumatlar", icon = Icons.Filled.Info)
+            InfoPanel(
+                heightCm = st.heightCm,
+                weightKg = st.weightKg,
+                workField = st.workField,
+                university = st.university,
+                city = st.city,
+                languages = st.languages,
+            )
         }
-        // tez keçidlər
+        // ── 5) ALT PANEL: rezervlər / kuponlar / Qoşul Coin (tez keçidlər) ──
         item {
-            // D-063: bölmə ayrımı 20dp (nişanlar→tez keçidlər)
             Spacer(Modifier.height(20.dp))
             Row {
                 QuickCard(icon = Icons.Filled.TableRestaurant, title = "Rezervlərim",
                     value = "${st.reservations.size}", modifier = Modifier.weight(1f),
                     onClick = { nav.push(Route.Reservations) })
                 Spacer(Modifier.width(10.dp))
-                QuickCard(icon = Icons.Filled.QrCode, title = "XP kartım",
-                    value = "${st.discountXpTotal} Qoşa Coin", modifier = Modifier.weight(1f),
-                    onClick = { nav.push(Route.XpCard) })
-                Spacer(Modifier.width(10.dp))
                 QuickCard(icon = Icons.Filled.ConfirmationNumber, title = "Kuponlarım",
                     value = "${st.coupons.count { it.isActive(engine.now()) }}", modifier = Modifier.weight(1f), // A2: vahid clock
                     onClick = { nav.push(Route.Coupons) })
+                Spacer(Modifier.width(10.dp))
+                QuickCard(icon = Icons.Filled.QrCode, title = "XP kartım",
+                    value = "${st.discountXpTotal} Qoşul Coin", modifier = Modifier.weight(1f),
+                    onClick = { nav.push(Route.XpCard) })
             }
         }
-        // statistika
-        item {
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    // D-063: 20→16dp — statistika bloku həddindən artıq hündür idi
-                    // (vizual audit: "vertical padding 30-40dp — wasteful")
-                    .padding(top = 16.dp)
-                    .androidxStatsBorders()
-                    .padding(vertical = 16.dp),
-                verticalArrangement = Arrangement.Center,
-            ) {
-                Row(
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    StatCount(st.xp, "Peşəkarlıq Qoşa Coin")
-                    StatCount(st.discountXpTotal, "Endirim Qoşa Coin")
-                    StatCount(st.joined.size, "Tədbir")
-                    Stat(st.rank, "Səviyyə")
-                    // D-185 (P3.2): giriş seriyası — Snapchat Streaks paritetinin
-                    // bizim modeli (girişə bağlı, B2). Nöqtə + gün sayı; motor
-                    // AppEngine.dailyLogin-da idi, UI-da heç yerə görünmürdü.
-                    // (Alov emoji/★ fontda qlif yoxdur — CI qoshul-fonts audit;
-                    // • U+2022 OpenSans-də mövcuddur, EXTRA icazəlidir.)
-                    Stat("• ${st.loginStreak}", "Giriş seriyası (gün)")
-                }
-            }
-        }
-        // XP progress
+        // ── 5) ALT PANEL: vahid balanslı statistika kartı (2×2 + səviyyə) ──
         item {
             Spacer(Modifier.height(12.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(prog.nextName ?: "Maksimum",
-                    style = T.chipXs.copy(fontWeight = FontWeight.W600))
-                Text(prog.nextName?.let { "${prog.toNext} Qoşa Coin qalıb" } ?: "", style = T.meta)
+            WalletPanel(
+                coinXp = st.xp,
+                discountXp = st.discountXpTotal,
+                eventCount = st.joined.size,
+                loginStreak = st.loginStreak,
+                rank = st.rank,
+                progress = prog,
+            )
+        }
+        // Tapşırıqlar Mərkəzi — Loop 27: qazanım sayı ilə (14 tapşırıq)
+        item {
+            Spacer(Modifier.height(12.dp))
+            val taskDone = taskDefs.count { t ->
+                st.awardedKeys.any { k: String -> k.startsWith(t.awardKey) }
             }
-            Spacer(Modifier.height(6.dp))
-            XpBar(progress = prog.pct / 100f, height = 4.dp)
-            Spacer(Modifier.height(10.dp))
-            // D-155 (master-spec §9): Tapşırıqlar Mərkəzi giriş —
-            // 3 səviyyə (Novice/Daily/Advanced), mükafat Qoşa Coin.
             OutlinedButton(
                 onClick = { nav.push(Route.TaskCenter) },
                 modifier = Modifier.fillMaxWidth().height(46.dp),
                 shape = RoundedCornerShape(Q.rPill),
-                border = BorderStroke(1.dp, Q.border),
+                border = androidx.compose.foundation.BorderStroke(1.dp, Q.border),
                 colors = ButtonDefaults.outlinedButtonColors(
                     containerColor = Q.card, contentColor = Q.foreground),
             ) {
                 Icon(Icons.Filled.TaskAlt, null, modifier = Modifier.height(18.dp), tint = Q.primaryText)
                 Spacer(Modifier.width(8.dp))
-                Text("Tapşırıqlar Mərkəzi", style = T.button)
+                Text("Tapşırıqlar Mərkəzi · $taskDone/${taskDefs.size}", style = T.button)
             }
         }
-        // tablar
+        // ── 6) tablar: Nailiyyətlər LƏĞV — Dostlar ƏVƏZ ──
         item {
+            Spacer(Modifier.height(16.dp))
             Segmented(
-                labels = listOf("Tədbirlərim", "Yadda saxlanılanlar", "Nailiyyətlər"),
+                labels = listOf("Tədbirlərim", "Yadda saxlanılanlar", "Dostlar"),
                 active = tab, onChanged = { tab = it },
             )
         }
-        if (tab == 2) {
-            item {
-                CommunityBanner(
-                    icon = Icons.Filled.EmojiEvents, title = st.rank,
-                    subtitle = "${st.xp} Qoşa Coin topladın. Növbəti görüşə qoşul, yeni səviyyəyə yüksəl!",
-                )
-            }
-            items(badgeDefs, key = { it.id }) { b ->
-                val earned = b.id in st.earnedBadges
-                Row(Modifier.padding(bottom = 8.dp)) {
-                    Icon(
-                        if (earned) Icons.Filled.CheckCircle else Icons.Outlined.Circle, null,
-                        tint = if (earned) Q.primaryText else Q.mutedFg, modifier = Modifier.size(14.dp),
+        when (tab) {
+            0, 1 -> if (tabList.isEmpty()) {
+                item {
+                    EmptyState(icon = Icons.Filled.Event,
+                        text = "Burada hələ tədbir yoxdur.\nYeni bir plana qoşulmağa nə deyirsən?")
+                }
+            } else {
+                items(tabList, key = { it.id }) { e ->
+                    Spacer(Modifier.height(16.dp))
+                    EventCard(
+                        event = e, joined = e.id in st.joined, pending = e.id in st.pending,
+                        saved = e.id in st.saved, showLevel = false,
+                        onToggleSave = { engine.toggleSave(e.id) },
+                        // D-055: ölü klik YOX — kart detal sheetini açır
+                        onOpen = { detailEvent = e },
+                        onJoin = { engine.join(e.id) },
                     )
-                    Spacer(Modifier.width(8.dp))
-                    Text("${b.name} — ${b.description}",
-                        style = T.bodySm.copy(color = if (earned) Q.foreground else Q.mutedFg))
                 }
             }
-        } else if (tabList.isEmpty()) {
-            item {
-                EmptyState(icon = Icons.Filled.Event,
-                    text = "Burada hələ tədbir yoxdur.\nYeni bir plana qoşulmağa nə deyirsən?")
-            }
-        } else {
-            items(tabList, key = { it.id }) { e ->
-                EventCard(
-                    event = e, joined = e.id in st.joined, pending = e.id in st.pending,
-                    saved = e.id in st.saved, showLevel = false,
-                    onToggleSave = { engine.toggleSave(e.id) },
-                    // D-055: ölü klik YOX — kart tədbir detal sheetini açır
-                    onOpen = { detailEvent = e },
-                    onJoin = { engine.join(e.id) },
-                )
-                Spacer(Modifier.height(16.dp))
-            }
+            else -> item { FriendsTab(engine) }
         }
     }
 
@@ -410,8 +402,633 @@ fun ProfileScreen(
             onOpenChat = onOpenChat,
         )
     }
+    // — T2: maraqların geniş idarəetmə paneli —
+    if (interestsOpen) {
+        InterestManageSheet(
+            current = st.interests,
+            onToggle = { newList -> engine.setInterests(newList) },
+            onDismiss = { interestsOpen = false },
+        )
+    }
     }
 }
+
+/* ═════════════════ 1) Dinamik status (nailiyyət ↔ vəziyyət) ═════════════════ */
+
+/**
+ * Adın altındakı DİNAMİK vəziyyət (direktiv 1: „status statik olmamalı,
+ * nailiyyətlər və keçidiyi mərhələlərlə dəyişməlidir“):
+ *  • səviyyə pilləsi (RankBadge — XP artdıqca adı dəyişir);
+ *  • təsdiqlənmiş telefon (verify edəndə yaranır);
+ *  • 16P test tipi (testi keçəndə yaranır, adı tipə görə);
+ *  • nişan sayı (hər nişanda artır);
+ *  • giriş seriyası (hər gündə artır).
+ * Hər biri real state-dən törəyir — heç biri sabit mətn deyil.
+ */
+@Composable
+private fun DynamicStatusRow(st: az.qoshul.app.core.engine.AppUiState) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
+    ) {
+        RankBadge(label = st.rank)
+        if (st.phoneVerified) {
+            StatusPill(icon = Icons.Filled.CheckCircle, text = "Təsdiqlənmiş")
+        }
+        st.personality?.let { pr ->
+            StatusPill(icon = Icons.Filled.AutoAwesome, text = pr.type.substringBefore(" ("))
+        }
+        if (st.earnedBadges.isNotEmpty()) {
+            StatusPill(icon = Icons.Filled.MilitaryTech, text = "${st.earnedBadges.size} nişan")
+        }
+        if (st.loginStreak > 1) {
+            StatusPill(icon = Icons.Filled.Event, text = "${st.loginStreak} gün seriya")
+        }
+    }
+}
+
+/** Kiçik vəziyyət pill-i — iOS çip dili (Q tokenləri). */
+@Composable
+private fun StatusPill(icon: androidx.compose.ui.graphics.vector.ImageVector, text: String) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .background(Q.secondary, RoundedCornerShape(Q.rPill))
+            .padding(horizontal = 9.dp, vertical = 6.dp),
+    ) {
+        Icon(icon, null, tint = Q.primaryText, modifier = Modifier.size(12.dp))
+        Spacer(Modifier.width(4.dp))
+        Text(text, style = T.chipXs.copy(fontWeight = FontWeight.W700, color = Q.primaryText))
+    }
+}
+
+/* ═════════════════ 2) Sugo teqləri + idarəetmə paneli ═════════════════ */
+
+/**
+ * Maraq teqləri — Sugo pariteti: kiçik, səliqəli, yığcam bloklar; nöqtə +
+ * ad; klik → geniş siyahı. Teq bloku ÜSTÜNƏ klikləmək idarəetməni açır.
+ */
+@Composable
+private fun InterestTags(interests: List<String>, onManage: () -> Unit) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.pressable(onClick = onManage),
+    ) {
+        interests.forEach { interest ->
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .background(Q.secondary, RoundedCornerShape(10.dp))
+                    .border(1.dp, Q.primaryText.copy(alpha = 0.25f), RoundedCornerShape(10.dp))
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+            ) {
+                Box(
+                    Modifier
+                        .size(5.dp)
+                        .background(Q.primaryText, CircleShape),
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    interest,
+                    style = T.chipXs.copy(color = Q.primaryText, fontWeight = FontWeight.W600),
+                )
+            }
+        }
+        // „+“ idarəetmə çipi — geniş siyahını açır
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier
+                .background(Q.card, RoundedCornerShape(10.dp))
+                .border(1.dp, Q.border, RoundedCornerShape(10.dp))
+                .padding(horizontal = 10.dp, vertical = 6.dp),
+        ) {
+            Icon(Icons.Filled.Info, "Maraqları idarə et", tint = Q.primaryText, modifier = Modifier.size(12.dp))
+            Text(
+                if (interests.isEmpty()) "Maraqlar əlavə et" else "İdarə et",
+                style = T.chipXs.copy(color = Q.primaryText, fontWeight = FontWeight.W700),
+            )
+        }
+    }
+}
+
+/**
+ * Maraqların geniş idarəetmə paneli (direktiv 2: „üzərinə klikləyərək geniş
+ * siyahını aça, yeni teqlər əlavə edə, mövcudlarını artıra və ya azalda“):
+ * axtarış + bütün kateqoriyalar (89) yığcam çiplərlə; seçilib-seçilməmə
+ * bir toxunuşla dəyişilir və dərhal serverə yazılır (setInterests —
+ * atomik əvəzetmə, D-152).
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun InterestManageSheet(
+    current: List<String>,
+    onToggle: (List<String>) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var query by remember { mutableStateOf("") }
+    val all = remember { Taxonomy.allCategories }
+    val shown = if (query.isBlank()) all
+    else all.filter { it.contains(query.trim(), ignoreCase = true) }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = Q.background,
+        shape = RoundedCornerShape(topStart = Q.rLg.dp, topEnd = Q.rLg.dp),
+        dragHandle = null,
+        scrimColor = Q.foreground.copy(alpha = 0.45f),
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 16.dp),
+        ) {
+            Text("Maraqlar", style = T.h3)
+            Spacer(Modifier.height(4.dp))
+            Text(
+                "${current.size} maraq seçilib — bir toxunuşla əlavə et və ya çıxart.",
+                style = T.meta,
+            )
+            Spacer(Modifier.height(12.dp))
+            QoshulTextField(
+                value = query,
+                onValueChange = { if (it.length <= 30) query = it },
+                hint = "Maraq axtar…",
+            )
+            Spacer(Modifier.height(12.dp))
+            // — geniş siyahı: BÜTÜN kateqoriyalar yığcam çiplərlə —
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 380.dp)
+                    .verticalScroll(rememberScrollState()),
+            ) {
+                shown.forEach { interest ->
+                    val selected = interest in current
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .background(
+                                if (selected) Q.secondary else Q.card,
+                                RoundedCornerShape(10.dp),
+                            )
+                            .border(
+                                1.dp,
+                                if (selected) Q.primaryText else Q.border,
+                                RoundedCornerShape(10.dp),
+                            )
+                            .pressable(onClick = {
+                                onToggle(
+                                    if (selected) current - interest
+                                    else current + interest,
+                                )
+                            })
+                            .padding(horizontal = 10.dp, vertical = 7.dp),
+                    ) {
+                        if (selected) {
+                            Icon(
+                                Icons.Filled.CheckCircle, null,
+                                tint = Q.primaryText, modifier = Modifier.size(12.dp),
+                            )
+                            Spacer(Modifier.width(4.dp))
+                        }
+                        Text(
+                            interest,
+                            style = T.chipXs.copy(
+                                color = if (selected) Q.primaryText else Q.foreground,
+                                fontWeight = if (selected) FontWeight.W700 else FontWeight.W500,
+                            ),
+                        )
+                    }
+                }
+            }
+            if (shown.isEmpty()) {
+                Text(
+                    "Heç nə tapılmadı",
+                    style = T.bodySm.copy(color = Q.mutedFg),
+                    modifier = Modifier.padding(vertical = 12.dp),
+                )
+            }
+            if (current.size < az.qoshul.app.core.model.XpRules.MIN_INTERESTS) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "Ən azı ${az.qoshul.app.core.model.XpRules.MIN_INTERESTS} maraq seç — daha uyğun insanlar tapılıq.",
+                    style = T.meta.copy(color = Q.mutedFg),
+                )
+            }
+            Spacer(Modifier.height(10.dp))
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.align(Alignment.End),
+            ) { Text("Bağla", style = T.button) }
+        }
+    }
+}
+
+/* ═════════════════ 4) Information bloku ═════════════════ */
+
+/**
+ * Şəxsi məlumatlar — alt-alta təmiz sətirlər (iOS „inset grouped“ dili):
+ * boy, çəki, peşə, təhsil (+ şəhər, dillər). Boş sahə göstərilmir;
+ * hamısı boşdursa redaktə yönləndirməsi görünür.
+ */
+@Composable
+private fun InfoPanel(
+    heightCm: Int?,
+    weightKg: Int?,
+    workField: String,
+    university: String,
+    city: String,
+    languages: List<String>,
+) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(Q.card, RoundedCornerShape(Q.rLg.dp))
+            .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp)),
+    ) {
+        InfoRow(icon = Icons.Filled.Height, label = "Boy", value = heightCm?.let { "$it sm" })
+        InfoRow(icon = Icons.Filled.FitnessCenter, label = "Çəki", value = weightKg?.let { "$it kq" })
+        InfoRow(icon = Icons.Filled.Work, label = "Peşə", value = workField.ifBlank { null })
+        InfoRow(icon = Icons.Filled.School, label = "Təhsil", value = university.ifBlank { null })
+        InfoRow(icon = Icons.Filled.LocationCity, label = "Şəhər", value = city.ifBlank { null })
+        InfoRow(
+            icon = Icons.Filled.Translate, label = "Dillər",
+            value = languages.takeIf { it.isNotEmpty() }?.joinToString(", "),
+        )
+        val anyShown = heightCm != null || weightKg != null || workField.isNotBlank() ||
+            university.isNotBlank() || city.isNotBlank() || languages.isNotEmpty()
+        if (!anyShown) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            ) {
+                Icon(Icons.Filled.Info, null, tint = Q.mutedFg, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    "Məlumatları doldur — „Profili redaktə et“dən",
+                    style = T.bodySm.copy(color = Q.mutedFg),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun InfoRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    value: String?,
+) {
+    if (value == null) return
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+    ) {
+        Box(
+            Modifier
+                .size(30.dp)
+                .background(Q.secondary, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, null, tint = Q.primaryText, modifier = Modifier.size(15.dp))
+        }
+        Spacer(Modifier.width(12.dp))
+        Text(label, style = T.bodySm.copy(color = Q.mutedFg), modifier = Modifier.width(70.dp))
+        Text(value, style = T.body.copy(fontWeight = FontWeight.W600))
+    }
+}
+
+/* ═════════════════ 5) Alt panel — vahid balanslı kart ═════════════════ */
+
+/**
+ * Vahid ödəniş/statistika paneli (direktiv 5: „rezervlər, kuponlar,
+ * peşəkarlıq səviyyəsi, Qoşul Coin və endirimlər — vizual balanslı“):
+ * 2×2 şəbəkə (Qoşul Coin / Endirim Coin / Tədbir / Giriş seriyası) +
+ * altda peşəkarlıq səviyyəsi progress zolağı (növbəti səviyyəyə qalan).
+ */
+@Composable
+private fun WalletPanel(
+    coinXp: Int,
+    discountXp: Int,
+    eventCount: Int,
+    loginStreak: Int,
+    rank: String,
+    progress: XpRules.XpProgress,
+) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(Q.card, RoundedCornerShape(Q.rLg.dp))
+            .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
+            .padding(vertical = 14.dp),
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            StatCount(coinXp, "Qoşul Coin")
+            StatCount(discountXp, "Endirim Coin")
+        }
+        Spacer(Modifier.height(12.dp))
+        Row(
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            StatCount(eventCount, "Tədbir")
+            // D-185 (P3.2): giriş seriyası — • U+2022 OpenSans-da EXTRADIR
+            Stat("• $loginStreak", "Giriş seriyası (gün)")
+        }
+        Spacer(Modifier.height(12.dp))
+        // peşəkarlıq səviyyəsi — növbəti səviyyəyə progress
+        Column(Modifier.padding(horizontal = 16.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("Peşəkarlıq: $rank", style = T.chipXs.copy(fontWeight = FontWeight.W700))
+                Text(
+                    progress.nextName?.let { "${progress.toNext} Coin qalıb" } ?: "Maksimum",
+                    style = T.meta,
+                )
+            }
+            Spacer(Modifier.height(6.dp))
+            XpBar(progress = progress.pct / 100f, height = 4.dp)
+        }
+    }
+}
+
+/* ═════════════════ 6) Dostlar tabı ═════════════════ */
+
+/**
+ * Dostlar siyahısı (direktiv 6: „dostlarını görməli, onları idarə etməli
+ * və təşkil etdiyi tədbirlərə birbaşa dəvət edə bilməlidir“):
+ *  • GƏLƏN SORĞULAR — qəbul et / rədd et (respond_friend);
+ *  • DOSTLAR — dəvət et (öz tədbirinə DM) / sil (remove_friend, 0014);
+ *  • GÖNDƏRİLMİŞ — gözləyən sorğular.
+ */
+@Composable
+private fun FriendsTab(engine: AppEngine) {
+    val st by engine.state.collectAsStateWithLifecycle()
+    val incoming = st.friendships.filterValues { it == "incoming" }.keys
+        .mapNotNull { engine.personById(it) }
+    val sent = st.friendships.filterValues { it == "sent" }.keys
+        .mapNotNull { engine.personById(it) }
+    val friends = engine.acceptedFriends
+    val myEvents = st.events.filter { it.host == st.profileName && !it.past }
+
+    var inviteFor by remember { mutableStateOf<az.qoshul.app.core.model.Person?>(null) }
+    var removeFor by remember { mutableStateOf<az.qoshul.app.core.model.Person?>(null) }
+    var inviteSentName by remember { mutableStateOf<String?>(null) }
+
+    Column(Modifier.fillMaxWidth()) {
+        if (inviteSentName != null) {
+            CommunityBanner(
+                icon = Icons.Filled.CheckCircle,
+                title = "Dəvət göndərildi",
+                subtitle = "$inviteSentName artıq mesajını görəcək — „Mesajlar“dan söhbəti davam etdirə bilərsən.",
+            )
+            Spacer(Modifier.height(12.dp))
+        }
+        if (friends.isEmpty() && incoming.isEmpty() && sent.isEmpty()) {
+            Spacer(Modifier.height(8.dp))
+            EmptyState(
+                icon = Icons.Filled.Group,
+                text = "Hələ dostun yoxdur.\n„Sənə uyğun insanlar“dan tanış ol!",
+            )
+            return@Column
+        }
+        if (incoming.isNotEmpty()) {
+            SectionHeading(title = "Dostluq sorğuları (${incoming.size})", icon = Icons.Filled.Group)
+            Spacer(Modifier.height(8.dp))
+            incoming.forEach { p ->
+                PersonRow(
+                    person = p,
+                    trailing = {
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Button(
+                                onClick = { engine.acceptFriend(p.id, true) },
+                                shape = RoundedCornerShape(Q.rPill),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = Q.primary, contentColor = Q.primaryFg),
+                                contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                                    horizontal = 14.dp, vertical = 6.dp),
+                                modifier = Modifier.height(34.dp),
+                            ) { Text("Qəbul et", style = T.chipXs.copy(fontWeight = FontWeight.W700)) }
+                            OutlinedButton(
+                                onClick = { engine.acceptFriend(p.id, false) },
+                                shape = RoundedCornerShape(Q.rPill),
+                                border = androidx.compose.foundation.BorderStroke(1.dp, Q.border),
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    containerColor = Q.card, contentColor = Q.mutedFg),
+                                contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                                    horizontal = 14.dp, vertical = 6.dp),
+                                modifier = Modifier.height(34.dp),
+                            ) { Text("Rədd et", style = T.chipXs) }
+                        }
+                    },
+                )
+                Spacer(Modifier.height(8.dp))
+            }
+        }
+        if (friends.isNotEmpty()) {
+            SectionHeading(title = "Dostlarım (${friends.size})", icon = Icons.Filled.Group)
+            Spacer(Modifier.height(8.dp))
+            friends.forEach { p ->
+                PersonRow(
+                    person = p,
+                    trailing = {
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Button(
+                                onClick = { inviteFor = p },
+                                shape = RoundedCornerShape(Q.rPill),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = Q.primary, contentColor = Q.primaryFg),
+                                contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                                    horizontal = 14.dp, vertical = 6.dp),
+                                modifier = Modifier.height(34.dp),
+                            ) { Text("Dəvət et", style = T.chipXs.copy(fontWeight = FontWeight.W700)) }
+                            IconButton(
+                                onClick = { removeFor = p },
+                                modifier = Modifier.size(34.dp),
+                            ) {
+                                Icon(
+                                    Icons.Filled.PersonRemove, "Dostu sil",
+                                    tint = Q.mutedFg, modifier = Modifier.size(17.dp),
+                                )
+                            }
+                        }
+                    },
+                )
+                Spacer(Modifier.height(8.dp))
+            }
+        }
+        if (sent.isNotEmpty()) {
+            SectionHeading(title = "Göndərilən sorğular (${sent.size})", icon = Icons.Filled.Group)
+            Spacer(Modifier.height(8.dp))
+            sent.forEach { p ->
+                PersonRow(
+                    person = p,
+                    trailing = {
+                        Text("Gözləyir…", style = T.chipXs.copy(color = Q.mutedFg))
+                    },
+                )
+                Spacer(Modifier.height(8.dp))
+            }
+        }
+    }
+
+    // — tədbirə dəvət paneli: MƏNİM təşkil etdiyim tədbirlər —
+    inviteFor?.let { friend ->
+        InviteSheet(
+            friendName = friend.fullName,
+            myEvents = myEvents,
+            onInvite = { ev ->
+                engine.sendFriendMessage(
+                    friend.id,
+                    "Səni „${ev.title}“ tədbirinə dəvət edirəm! ${ev.date}, ${ev.time} — ${ev.location}",
+                )
+                inviteSentName = friend.fullName
+                inviteFor = null
+            },
+            onDismiss = { inviteFor = null },
+        )
+    }
+
+    // — dostu sil təsdiqi —
+    removeFor?.let { friend ->
+        AlertDialog(
+            onDismissRequest = { removeFor = null },
+            title = { Text("Dostu sil") },
+            text = { Text("${friend.fullName} dostluqdan çıxarılsın? Bu əməliyyət geri alınmır.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    engine.removeFriend(friend.id)
+                    removeFor = null
+                }) { Text("Sil", color = Q.destructive) }
+            },
+            dismissButton = {
+                TextButton(onClick = { removeFor = null }) { Text("Ləğv et") }
+            },
+        )
+    }
+}
+
+/** Dost sətri — avatar + ad + şəhər/vəziyyət + fəaliyyətlər. */
+@Composable
+private fun PersonRow(
+    person: az.qoshul.app.core.model.Person,
+    trailing: @Composable () -> Unit,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(Q.card, RoundedCornerShape(Q.rLg.dp))
+            .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+    ) {
+        AvatarImage(
+            avatarKey = person.image,
+            contentDescription = person.fullName,
+            modifier = Modifier.size(44.dp).androidxAvatarClip(),
+        )
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(person.fullName, style = T.body.copy(fontWeight = FontWeight.W700))
+            val sub = listOfNotNull(
+                person.city.ifBlank { null },
+                person.interest.ifBlank { null },
+            ).joinToString(" · ")
+            if (sub.isNotBlank()) {
+                Text(sub, style = T.meta, maxLines = 1)
+            }
+        }
+        Spacer(Modifier.width(8.dp))
+        trailing()
+    }
+}
+
+/**
+ * Dəvət paneli — istifadəçinin ÖZ təşkil etdiyi gələcək tədbirlər; seçim
+ * birbaşa DM kimi gedir (sendFriendMessage — PERSONAL mesaj serverdə).
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun InviteSheet(
+    friendName: String,
+    myEvents: List<QoshulEvent>,
+    onInvite: (QoshulEvent) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = Q.background,
+        shape = RoundedCornerShape(topStart = Q.rLg.dp, topEnd = Q.rLg.dp),
+        dragHandle = null,
+        scrimColor = Q.foreground.copy(alpha = 0.45f),
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 16.dp),
+        ) {
+            Text("Dəvət et — $friendName", style = T.h3)
+            Spacer(Modifier.height(4.dp))
+            Text(
+                "Təşkil etdiyin tədbirlərdən birini seç — dəvət birbaşa mesajla gedəcək.",
+                style = T.meta,
+            )
+            Spacer(Modifier.height(12.dp))
+            if (myEvents.isEmpty()) {
+                Text(
+                    "Hələ təşkil etdiyin yaxın tədbir yoxdur — yeni tədbir yarat, sonra dostlarını dəvət et.",
+                    style = T.bodySm.copy(color = Q.mutedFg),
+                )
+            } else {
+                myEvents.forEach { ev ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 8.dp)
+                            .background(Q.card, RoundedCornerShape(Q.rLg.dp))
+                            .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
+                            .pressable(onClick = { onInvite(ev) })
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                    ) {
+                        Icon(Icons.Filled.Event, null, tint = Q.primaryText, modifier = Modifier.size(17.dp))
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(ev.title, style = T.bodySm.copy(fontWeight = FontWeight.W700), maxLines = 1)
+                            Text("${ev.date} · ${ev.time}", style = T.meta, maxLines = 1)
+                        }
+                        Icon(
+                            Icons.Filled.NorthEast,
+                            null, tint = Q.mutedFg, modifier = Modifier.size(15.dp),
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.align(Alignment.End),
+            ) { Text("Bağla", style = T.button) }
+        }
+    }
+}
+
+/* ═════════════════ köməkçilər ═════════════════ */
 
 @Composable
 private fun StatCount(value: Int, label: String) {
@@ -458,7 +1075,6 @@ private fun TraitBars(traits: Map<String, Int>, labels: Map<String, String>) {
     Column {
         labels.forEach { (key, label) ->
             traits[key]?.let { v ->
-                // D-063: sətir arası 10→12dp, etiket→bar 4→6dp
                 Column(Modifier.padding(bottom = 12.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(label, style = T.chipXs.copy(color = Q.mutedFg))
@@ -485,20 +1101,6 @@ private fun Modifier.androidxGreenRing(): Modifier = this.then(
 
 private fun Modifier.androidxAvatarClip(): Modifier =
     this.then(Modifier.androidxClipCircle())
-
-private fun Modifier.androidxStatsBorders(): Modifier = this.then(
-    Modifier
-        .androidxStatTopBorder()
-        .androidxStatBottomBorder()
-)
-
-private fun Modifier.androidxStatTopBorder(): Modifier = this.then(
-    Modifier.border(1.dp, Q.border)
-)
-
-private fun Modifier.androidxStatBottomBorder(): Modifier = this.then(
-    Modifier.border(1.dp, Q.border)
-)
 
 private fun Modifier.androidxClipCircle(): Modifier =
     this.then(Modifier.clip(CircleShape))

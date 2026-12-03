@@ -540,7 +540,7 @@ fun ReserveSheet(engine: AppEngine, venue: Partner, onDismiss: () -> Unit) {
                     if (myCoupons.isEmpty()) {
                         Text(
                             "Bu məkan üçün aktiv kuponun yoxdur. " +
-                                "„Endirimlər“ bölməsindən Qoşa Coin ilə ala bilərsən.",
+                                "„Endirimlər“ bölməsindən Qoşul Coin ilə ala bilərsən.",
                             style = T.subtitle,
                         )
                     } else {
@@ -606,7 +606,7 @@ fun ReserveSheet(engine: AppEngine, venue: Partner, onDismiss: () -> Unit) {
                                 else "Partnyor təsdiqi gözlənilir — GÖZLƏYİR",
                             )
                             FactRow("Xatırlatmalar: 24 saat və 2 saat əvvəl bildiriş")
-                            FactRow("Məkanda QR kodu göstər — partnyor skan edəndə +${XpRules.RESERVATION_XP} Qoşa Coin")
+                            FactRow("Məkanda QR kodu göstər — partnyor skan edəndə +${XpRules.RESERVATION_XP} Qoşul Coin")
                         }
                         Spacer(Modifier.height(14.dp))
                         Button(
