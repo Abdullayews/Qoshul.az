@@ -102,6 +102,8 @@ sealed interface Route {
     /** Loop 30 (direktiv 3.1): tur detayı — marşrut + mərhələ-eventlər + əlaqə. */
     data class TourDetail(val tourId: String) : Route
     data class VenueDetail(val venueId: String) : Route
+    /** Loop 33 (direktiv 4.2): QR skaner — təşkilatçı check-in / partnyor endirim. */
+    data class QrScanner(val purpose: String, val ref: String? = null) : Route
     /** Loop 31: universal tarixçə (bütün funksiyaların jurnalı). */
     data object History : Route
     /** Loop 31: dəvət linkləri — coin sistemi. */

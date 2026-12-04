@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Loop 33 (direktiv 4.2): QR skaner (zxing CaptureActivity) -->
+    <uses-permission android:name="android.permission.CAMERA" />
 
     <!-- D-129 (direktiv 2026-11-11: „istifadəçidən lokasiya, şəkil, saxlama
          icazələri al“): runtime icazələr —

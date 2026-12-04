@@ -89,7 +89,6 @@ import az.qoshul.app.core.ui.MapFocusState
 import az.qoshul.app.core.ui.NavState
 import az.qoshul.app.core.ui.QoshulLogo
 import az.qoshul.app.core.ui.Route
-import az.qoshul.app.core.ui.SearchBarField
 import az.qoshul.app.core.ui.WindowWidthClass
 import az.qoshul.app.core.ui.rememberWindowWidthClass
 import az.qoshul.app.core.ui.floatingtabbar.FloatingTabBar
@@ -256,17 +255,18 @@ fun AppShell(
             // də): Xəritə (1) və Söhbətlər (2) tablarında baş bar GİZLİDİR —
             // məzmun status barın altından başlayır (tam-ekran dili).
             //
-            // Loop 28 (direktiv 1.5: „scroll edildikdə alt naviqasiya elementləri
-            // ilə yanaşı bütün üst panel və axtarış çubuğu da eyni axıcı
-            // animasiya ilə gizlənir“): navScroll.isInline (alt panelin
-            // yığılma vəziyyəti — eyni NestedScrollConnection) başlığı DA
-            // idarə edir — aşağı scroll → nav yığılır + başlıq YUXARI UXUR,
-            // yuxarı scroll → hər ikisi eyni axıcı dillə qayıdır. Animasiya
-            // FloatingNav ilə MİRASLƏŞMİŞ eyni spekdir (fade + vertikal
-            // slide, eyni easing/spring) — bir vahid hərəkət təəssüratı.
-            // Xəritə/Söhbətlər tablarında isə köhnə D-115 dili qalır (gizli).
+            // Loop 33 (direktiv 3.1: „Profil səhifəsinin ən yuxarısında görünən
+            // tətbiq loqosunu və bildiriş (zəng) ikonunu bu səhifədən ləğv et.
+            // Həmin elementlər yalnız Ana menyuda görünməlidir“): baş bar
+            // (loqo + zəng) YALNIZ Ana menyuda (index 0) görünür — profil tabında
+            // tam gizlidir.
+            //
+            // Loop 28 (direktiv 1.5: „scroll edildikdə ... bütün üst panel və
+            // axtarış çubuğu da eyni axıcı animasiya ilə gizlənir“): navScroll
+            // .isInline başlığı da idarə edir (aşağı scroll → nav yığılır +
+            // başlıq yuxarı üzür; yuxarı scroll → hər ikisi qayıdır).
             AnimatedVisibility(
-                visible = index != 1 && index != 2 && !navScroll.isInline,
+                visible = index == 0 && !navScroll.isInline,
                 // Loop 28: scroll gizlənməsi — FloatingNav enter/exit ilə EYNİ
                 // parametrlər (eyni axıcılıq); tab keçidi D-122 sıralı dili qalır
                 enter = fadeIn(tween(200, easing = Motion.ease)) +
@@ -279,13 +279,6 @@ fun AppShell(
                     shrinkVertically(tween(220, easing = Motion.ease)),
             ) {
                 Header(
-                    search = search,
-                    onSearchChange = {
-                        search = it
-                        // Axtarış yalnız Ana menyu görünüşlərində filtrləyir —
-                        // başqa tabda yazılanda istifadəçi avtomatik ora keçir
-                        if (it.isNotEmpty() && index != 0) index = 0
-                    },
                     onBell = { nav.push(Route.Notifications) },
                     unread = st.unreadCount,
                 )
@@ -320,7 +313,16 @@ fun AppShell(
                     when (i) {
                         0 -> FeedScreen(
                             engine, nav, focus, onFinishActivity, onOpenChat,
-                            search = search, onSearchChange = { search = it },
+                            // Loop 33 (direktiv 1.1): axtarış girişi Feed-də,
+                            // şəhər həbinin yanındadır (vahid kompakt panel);
+                            // state AppShell-də hoist qalır — BackHandler-in
+                            // „əvvəlcə axtarışı təmizlə“ dili dəyişməz.
+                            search = search,
+                            onSearchChange = {
+                                search = it
+                                // Axtarış yalnız Ana menyu görünüşlərində filtrləyir
+                                if (it.isNotEmpty() && index != 0) index = 0
+                            },
                         )
                         1 -> MapScreen(engine, nav, focus)
                         2 -> ChatsScreen(engine, chatFocus)
@@ -442,21 +444,22 @@ private fun AiFab(
 }
 
 /**
- * .app-header — Loop 28 yenidənqurma (sahib direktivi 2026-12-03):
+ * .app-header — Loop 28 yenidənqurma → Loop 33 (direktiv 1.1 + 3.1):
  *  • SOL KÜNC: dairəvi çərçivə daxilində Qoşul loqosu (QoshulLogo) — tətbiqin
  *    adı („Qoşul.az“ / „.az“ uzantısı) interfeysdən TAMAMİLƏ silinir
  *    (Wordmark ləğv — D-144 brend mətn dili bağlanır);
- *  • MƏRKƏZ: məkan və insan axtarış çubuğu (SearchBarField — axtarış state-i
- *    AppShell-də hoist olunub, FeedScreen-ə ötürülür; başqa tabda yazanda
- *    istifadəçi avtomatik Ana menyuya keçir);
+ *  • MƏRKƏZ: Loop 33-də qlobal axtarış çubuğu LƏĞV EDİLDİ (direktiv 1.1:
+ *    axtarış şəhər seçimi həbinin yanına — Feed-də vahid kompakt panelə
+ *    keçdi; state AppShell-də hoist qalır, FeedScreen-ə ötürülür);
  *  • SAĞ: bildirişlər ikonu (oxunmamış sayı ilə — dəyişməz);
+ *  • Loop 33 (direktiv 3.1): baş bar YALNIZ Ana menyuda görünür — profil
+ *    səhifəsində loqo + zəng ikonu LƏĞV (görünüş AnimatedVisibility-də
+ *    index == 0 qapısı ilə idarə olunur);
  *  • tərəfdaşlar Storefront ikonu LƏĞV (Loop 28 direktivi 2.1 — tam siyahı
  *    əsas səhifənin „Partnyor endirimləri“ blokundan açılır).
  */
 @Composable
 private fun Header(
-    search: String,
-    onSearchChange: (String) -> Unit,
     onBell: () -> Unit,
     unread: Int,
 ) {
@@ -474,16 +477,9 @@ private fun Header(
         ) {
             // Loop 28: sol künc — dairəvi çərçivədə loqo (ad mətni YOX)
             QoshulLogo(size = 36.dp)
-            Spacer(Modifier.width(10.dp))
-            // Loop 28: MƏRKƏZ — məkan/insan axtarışı (weight ilə mərkəzdə)
-            SearchBarField(
-                value = search,
-                onValueChange = onSearchChange,
-                hint = "Məkan, insan və ya şəhər axtar...",
-                modifier = Modifier.weight(1f),
-            )
-            Spacer(Modifier.width(6.dp))
-            // SAĞ — bildirişlər (Loop 28: axtarışın sağ tərəfində)
+            // Loop 33: mərkəz boşdur — axtarış Feed-dədir (şəhər həbi yanı)
+            Spacer(Modifier.weight(1f))
+            // SAĞ — bildirişlər
             Box {
                 IconButton(onClick = onBell) {
                     Icon(Icons.Filled.NotificationsNone, "Bildirişlər", tint = Q.foreground, modifier = Modifier.size(22.dp))

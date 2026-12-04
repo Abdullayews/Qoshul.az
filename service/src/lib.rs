@@ -7,6 +7,7 @@
 //!   GET  /health
 //!   POST /jobs/reminders/run     (idempotent — DB sütunları)
 //!   POST /jobs/moderation/run
+//!   POST /jobs/deletion/run       (Loop 33: 14g keçmiş hesabları qalıcı silir)
 //!   GET  /admin/reports?status=   (X-Admin-Token: ADMIN_TOKEN env)
 //!   POST /admin/reports/{id}      {action: RESOLVED|DISMISSED}
 //!   POST /admin/profiles/{id}     {days, reason} | {unrestrict: true}
@@ -105,6 +106,9 @@ pub fn build_router(state: Arc<AppState>) -> Router {
     let protected_routes = Router::new()
         .route("/jobs/reminders/run", post(run_reminders_now))
         .route("/jobs/moderation/run", post(run_moderation_now))
+        // Loop 33 (0018): 14 günlük gözləməsi keçmiş hesabları qalıcı silən
+        // cron işi — manual tetikləmə üçün açıq endpoint (job dövrü də çağırır).
+        .route("/jobs/deletion/run", post(run_deletion_now))
         .route("/admin/reports", get(admin::list_reports))
         .route("/admin/reports/{id}", post(admin::resolve_report))
         .route("/admin/profiles/{id}", post(admin::restrict_profile))
@@ -153,6 +157,17 @@ async fn run_moderation_now(
             Json(json!({"dismissed": d, "approved": a, "coupons_expired": x})),
         )
             .into_response(),
+        Err(e) => (StatusCode::BAD_GATEWAY, Json(json!({"error": e}))).into_response(),
+    }
+}
+
+/// Loop 33 (0018): purge_scheduled_accounts — 14 günü keçmiş silinmə
+/// istəyli profilləri qalıcı silir (storage + auth.users CASCADE).
+async fn run_deletion_now(
+    axum::extract::State(st): axum::extract::State<Arc<AppState>>,
+) -> axum::response::Response {
+    match jobs::run_account_deletion(st.db.as_ref()).await {
+        Ok(n) => (StatusCode::OK, Json(json!({"accounts_purged": n}))).into_response(),
         Err(e) => (StatusCode::BAD_GATEWAY, Json(json!({"error": e}))).into_response(),
     }
 }

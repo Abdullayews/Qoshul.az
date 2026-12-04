@@ -281,6 +281,21 @@ pub async fn run_moderation(db: &dyn SupabaseRest) -> Result<(usize, usize, usiz
     Ok((dismissed, approved, expired))
 }
 
+/// Loop 33 (0018): HESAB SİLMƏ cron-u — 14 günü keçmiş
+/// `profiles.deletion_scheduled_at` sətirlərini QALICI silir
+/// (`purge_scheduled_accounts` SQL tərəfində: storage obyektləri +
+/// auth.users → FK CASCADE ilə bütün ictimai məlumatlar). SQL funksiyası
+/// öz-özünə idempotentdir (limit 200/tur) — təkrar tur boş qayıdır.
+pub async fn run_account_deletion(db: &dyn SupabaseRest) -> Result<usize, String> {
+    let purged = db
+        .rpc("purge_scheduled_accounts", json!({}))
+        .await
+        .map_err(|e| e.to_string())?
+        .as_i64()
+        .unwrap_or(0) as usize;
+    Ok(purged)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

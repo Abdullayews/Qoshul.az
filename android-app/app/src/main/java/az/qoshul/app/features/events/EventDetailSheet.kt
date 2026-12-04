@@ -228,6 +228,68 @@ fun EventDetailSheet(
                 }
             }
 
+            // Loop 33 (direktiv 4.2): QR BİLET — imzalı token (qr_issue, 0017)
+            // dərhal ekranda açılır; altında 6 rəqəmli nitq kodu (kamera
+            // işləməyəndə oxunur). Təşkilatçı tərəfi QR ilə check-in edir.
+            if (isJoined) {
+                Spacer(Modifier.height(8.dp))
+                var qrTicket by remember { mutableStateOf<Pair<String, String>?>(null) }
+                OutlinedButton(
+                    onClick = {
+                        engine.qrIssueTicket(event.id) { token, code ->
+                            qrTicket = (token ?: "") to (code ?: "------")
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth().height(44.dp),
+                    shape = RoundedCornerShape(Q.rPill),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = Q.card, contentColor = Q.foreground),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Q.primary),
+                ) {
+                    Icon(Icons.Filled.WhereToVote, null, tint = Q.primaryText, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("QR biletim — girişdə göstər", style = T.button)
+                }
+                qrTicket?.let { (token, code) ->
+                    if (token.isNotBlank()) {
+                        AlertDialog(
+                            onDismissRequest = { qrTicket = null },
+                            text = {
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Text(event.title, style = T.personName.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.W800))
+                                    Spacer(Modifier.height(10.dp))
+                                    az.qoshul.app.core.ui.QrCode(payload = token)
+                                    Spacer(Modifier.height(8.dp))
+                                    Text("Kamera işləməsə bu kodu de: $code", style = T.meta)
+                                }
+                            },
+                            confirmButton = {
+                                TextButton(onClick = { qrTicket = null }) { Text("Bağla", style = T.button) }
+                            },
+                        )
+                    }
+                }
+            }
+            // Loop 33 (direktiv 4.2): TƏŞKİLATÇI — QR skaner ilə iştirakçı
+            // check-in (qr_verify purpose=ticket; kod fallback dəstəklənir).
+            if (event.host == st.profileName && !event.past) {
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = { onDismiss(); nav.push(az.qoshul.app.core.ui.Route.QrScanner("ticket", event.id)) },
+                    modifier = Modifier.fillMaxWidth().height(44.dp),
+                    shape = RoundedCornerShape(Q.rPill),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = Q.card, contentColor = Q.foreground),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Q.border),
+                ) {
+                    Icon(Icons.Filled.WhereToVote, null, tint = Q.primaryText, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("QR ilə check-in (təşkilatçı)", style = T.button)
+                }
+            }
             if (isJoined && !event.past) {
                 Spacer(Modifier.height(8.dp))
                 if (event.id in st.checkedIn) {

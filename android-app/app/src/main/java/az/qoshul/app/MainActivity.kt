@@ -441,6 +441,7 @@ private fun RouteScreen(
         Route.Referrals -> az.qoshul.app.features.referrals.ReferralScreen(engine, nav) // Loop 31
         Route.Analytics -> az.qoshul.app.features.admin.AnalyticsScreen(nav) // Loop 31
         is Route.VenueDetail -> VenueDetailScreen(engine, nav, route.venueId, focus)
+        is Route.QrScanner -> az.qoshul.app.features.qr.QrScannerScreen(engine, nav, route.purpose, route.ref) // Loop 33
     }
 }
 

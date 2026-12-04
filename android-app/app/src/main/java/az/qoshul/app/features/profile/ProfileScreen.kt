@@ -68,8 +68,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import az.qoshul.app.core.data.Taxonomy
 import az.qoshul.app.core.engine.AppEngine
@@ -153,49 +155,78 @@ fun ProfileScreen(
     ) {
     LazyColumn(
         contentPadding = androidx.compose.foundation.layout.PaddingValues(
-            // D-063: alt 128→132dp — bütün tab ekranlarında vahid (Feed/Events 132)
-            start = 20.dp, end = 20.dp, top = 13.dp, bottom = 132.dp
+            // Loop 33 (direktiv 3.2): cover KENARDAN-KƏNARA, profilin ən
+            // yuxarısından başlayır — üfüqi padding item səviyyəsinə keçirildi
+            // (yalnız cover item full-bleed qalır); D-063: alt 132dp qalır.
+            top = 0.dp, bottom = 132.dp
         ),
     ) {
-        // redaktə / ayarlar — D-112: ayrıca push-ekran
-        item {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                IconButton(onClick = { nav.push(Route.ProfileEdit) }) {
-                    Icon(Icons.Filled.Edit, "Profili redaktə et", modifier = Modifier.size(22.dp))
-                }
-                IconButton(onClick = { nav.push(Route.Settings) }) {
-                    Icon(Icons.Filled.Settings, "Ayarlar", modifier = Modifier.size(22.dp))
-                }
-            }
-        }
-        // ── 1) profil başlığı: cover ARXADA, avatar üst-üstə (D-204) ──
-        item {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.fillMaxWidth(),
+        // ── Loop 33 (direktiv 3.2): FULL-BLEED COVER — profilin ən
+        // yuxarısından, KENARDAN-KƏNARA (status barın altından); aşağı
+        // kənarda YUMŞAQ BLUR + GRADIENT keçid — profil şəkli və ad-soyad
+        // üzərində oxunaqlı və estetik görünür. ──
+        item(key = "profileCover") {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(232.dp)
             ) {
-                Box(Modifier.fillMaxWidth()) {
-                    if (st.coverImageKey.isNotBlank()) {
+                if (st.coverImageKey.isNotBlank()) {
+                    az.qoshul.app.core.ui.CoverImage(
+                        coverKey = st.coverImageKey,
+                        contentDescription = "Profil cover şəkli",
+                        modifier = Modifier.matchParentSize(),
+                    )
+                } else {
+                    // placeholder — zərif brend qradiyenti (boş cover dili)
+                    Box(
+                        Modifier
+                            .matchParentSize()
+                            .background(
+                                androidx.compose.ui.graphics.Brush.verticalGradient(
+                                    listOf(Q.secondary, Q.card),
+                                ),
+                            ),
+                    )
+                }
+                // yumşaq blur zolağı — bannerin AŞAĞI kənarından yuxarıya
+                // (API 31+; köhnə cihazlarda təbii sönümlənir, gradient qalır)
+                if (st.coverImageKey.isNotBlank()) {
+                    Box(
+                        Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth()
+                            .height(76.dp)
+                            .androidxSoftBlur()
+                    ) {
                         az.qoshul.app.core.ui.CoverImage(
                             coverKey = st.coverImageKey,
-                            contentDescription = "Profil cover şəkli",
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 20.dp)
-                                .height(150.dp)
-                                .clip(RoundedCornerShape(Q.rLg.dp)),
-                        )
-                    } else {
-                        Box(
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 20.dp)
-                                .height(150.dp)
-                                .background(Q.card, RoundedCornerShape(Q.rLg.dp)),
+                            contentDescription = null,
+                            modifier = Modifier.matchParentSize(),
                         )
                     }
-                    // Loop 27 (direktiv 1): cover-i BİRBAŞA dəyiş — kamera
-                    // düyməsi cover-in üstündə (yalnız redaktə ekranından DEYİL)
+                }
+                // gradient keçidi — oxunaqlıq qatı (blur üstündə)
+                Box(
+                    Modifier
+                        .matchParentSize()
+                        .background(
+                            androidx.compose.ui.graphics.Brush.verticalGradient(
+                                0.40f to androidx.compose.ui.graphics.Color.Transparent,
+                                0.72f to Q.background.copy(alpha = 0.42f),
+                                1f to Q.background.copy(alpha = 0.97f),
+                            ),
+                        ),
+                )
+                // üst sağ: cover dəyiş / redaktə / ayarlar — cover ÜSTÜNDƏ
+                // (cover profildə BİRİNCİ elementdir — direktiv 3.1: loqo+zəng
+                // yalnız Ana menyuda; redaktə/ayarlar öz yerini qoruyur)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(top = 10.dp, end = 12.dp),
+                ) {
                     IconButton(
                         onClick = {
                             coverPicker.launch(
@@ -205,8 +236,6 @@ fun ProfileScreen(
                             )
                         },
                         modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(top = 12.dp, end = 32.dp)
                             .size(34.dp)
                             .background(Q.foreground.copy(alpha = 0.85f), CircleShape),
                     ) {
@@ -215,38 +244,68 @@ fun ProfileScreen(
                             tint = Q.primaryText, modifier = Modifier.size(17.dp),
                         )
                     }
-                    // D-204: avatar 1.5× (84 → 126dp) — cover-in alt
-                    // kənarını yarıdan örtür (63dp) — cover ARXADADIR
-                    Box(
-                        Modifier
-                            .align(Alignment.BottomCenter)
-                            .padding(bottom = 0.dp)
-                            .size(126.dp)
-                            .androidxAvatarRing(),
+                    Spacer(Modifier.width(8.dp))
+                    IconButton(
+                        onClick = { nav.push(Route.ProfileEdit) },
+                        modifier = Modifier
+                            .size(34.dp)
+                            .background(Q.foreground.copy(alpha = 0.85f), CircleShape),
                     ) {
-                        AvatarImage(
-                            avatarKey = st.avatar, contentDescription = st.profileName,
-                            modifier = Modifier.size(126.dp).androidxAvatarClip(),
+                        Icon(
+                            Icons.Filled.Edit, "Profili redaktə et",
+                            tint = Q.primaryText, modifier = Modifier.size(17.dp),
+                        )
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    IconButton(
+                        onClick = { nav.push(Route.Settings) },
+                        modifier = Modifier
+                            .size(34.dp)
+                            .background(Q.foreground.copy(alpha = 0.85f), CircleShape),
+                    ) {
+                        Icon(
+                            Icons.Filled.Settings, "Ayarlar",
+                            tint = Q.primaryText, modifier = Modifier.size(17.dp),
                         )
                     }
                 }
-                Spacer(Modifier.height(24.dp))
-                // D-175: boş adda „Salam!“ (boş başlıq yox)
-                Text(st.profileName.ifBlank { "Salam!" }, style = T.h1)
-                Spacer(Modifier.height(8.dp))
-                // ── DINAMIK STATUS (Loop 27, direktiv 1): nailiyyətlərlə
-                // DƏYİŞƏN vəziyyət — səviyyə (XP), test tipi (16P), nişan
-                // sayı, giriş seriyası. Statik mətn DEYİL — hər element real
-                // state-dən törəyir və qazandıqca yenilənir. ──
-                DynamicStatusRow(st)
-                Spacer(Modifier.height(10.dp))
-                // şəhər · status · təhsil/iş (D-207: profil redaktəsindən)
-                Text(
-                    st.city + " · " + engine.statusLabel(st.status) +
-                        (if (st.university.isNotEmpty()) " · ${st.university}"
-                         else if (st.workField.isNotEmpty()) " · ${st.workField}" else ""),
-                    style = T.subtitle,
-                )
+                // D-204: avatar — cover-in aşağı kənarını yarıdan örtür (63dp)
+                Box(
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = 0.dp)
+                        .size(126.dp)
+                        .androidxAvatarRing(),
+                ) {
+                    AvatarImage(
+                        avatarKey = st.avatar, contentDescription = st.profileName,
+                        modifier = Modifier.size(126.dp).androidxAvatarClip(),
+                    )
+                }
+            }
+        }
+        // ad-soyad + dinamik status — cover-in altında (20dp ritm qorunur)
+        item(key = "profileName") {
+            Box(Modifier.padding(horizontal = 20.dp)) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Spacer(Modifier.height(24.dp))
+                    // D-175: boş adda „Salam!“ (boş başlıq yox)
+                    Text(st.profileName.ifBlank { "Salam!" }, style = T.h1)
+                    Spacer(Modifier.height(8.dp))
+                    // ── DINAMIK STATUS (Loop 27, direktiv 1) ──
+                    DynamicStatusRow(st)
+                    Spacer(Modifier.height(10.dp))
+                    // şəhər · status · təhsil/iş (D-207: profil redaktəsindən)
+                    Text(
+                        st.city + " · " + engine.statusLabel(st.status) +
+                            (if (st.university.isNotEmpty()) " · ${st.university}"
+                             else if (st.workField.isNotEmpty()) " · ${st.workField}" else ""),
+                        style = T.subtitle,
+                    )
+                }
             }
         }
         // ── direktiv 1: QAZANILMIŞ NİŞANLAR başlıqda ad+status yanında
@@ -255,13 +314,15 @@ fun ProfileScreen(
         if (st.earnedBadges.isNotEmpty()) {
             item {
                 Spacer(Modifier.height(10.dp))
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    val earned = badgeDefs.filter { it.id in st.earnedBadges }
-                    items(earned, key = { it.id }) { b ->
-                        PopIn(key = b.id) { BadgeChip(badge = b, earned = true) }
+                Box(Modifier.padding(horizontal = 20.dp)) {
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        val earned = badgeDefs.filter { it.id in st.earnedBadges }
+                        items(earned, key = { it.id }) { b ->
+                            PopIn(key = b.id) { BadgeChip(badge = b, earned = true) }
+                        }
                     }
                 }
             }
@@ -269,90 +330,105 @@ fun ProfileScreen(
         // ── 2) SUGO TEQLƏRİ: yığcam maraq blokları + idarəetmə ──
         item {
             Spacer(Modifier.height(16.dp))
-            InterestTags(
-                interests = st.interests,
-                onManage = { interestsOpen = true },
-            )
+            Box(Modifier.padding(horizontal = 20.dp)) {
+                InterestTags(
+                    interests = st.interests,
+                    onManage = { interestsOpen = true },
+                )
+            }
         }
         // şəxsiyyət testi — D-056: nəticə YOXDURSA CTA, VARSA 16P nəticəsi
         if (st.personality == null) {
             item {
                 Spacer(Modifier.height(20.dp))
-                CommunityBanner(
-                    icon = Icons.Filled.Psychology,
-                    title = "Şəxsiyyət testi",
-                    subtitle = "60 sual · 16 şəxsiyyət tipindən biri. Nəticə profilində görünür, şəkil+bio+maraqlar varsa +${XpRules.PERSONALITY_QUIZ_XP} Qoşul Coin.",
-                    onClick = { nav.push(Route.Quiz) },
-                    trailing = { },
-                )
+                Box(Modifier.padding(horizontal = 20.dp)) {
+                    CommunityBanner(
+                        icon = Icons.Filled.Psychology,
+                        title = "Şəxsiyyət testi",
+                        subtitle = "60 sual · 16 şəxsiyyət tipindən biri. Nəticə profilində görünür, şəkil+bio+maraqlar varsa +${XpRules.PERSONALITY_QUIZ_XP} Qoşul Coin.",
+                        onClick = { nav.push(Route.Quiz) },
+                        trailing = { },
+                    )
+                }
             }
         } else {
             item {
                 Spacer(Modifier.height(20.dp))
-                val pr = st.personality
-                if (pr != null) {
-                    CommunityBanner(
-                        icon = Icons.Filled.AutoAwesome,
-                        title = pr.type,
-                        subtitle = pr.summary,
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    TraitBars(pr.traits, engine.dataSource.traitLabels)
+                Box(Modifier.padding(horizontal = 20.dp)) {
+                    val pr = st.personality
+                    if (pr != null) {
+                        CommunityBanner(
+                            icon = Icons.Filled.AutoAwesome,
+                            title = pr.type,
+                            subtitle = pr.summary,
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        TraitBars(pr.traits, engine.dataSource.traitLabels)
+                    }
                 }
             }
         }
-        // ── 4) INFORMATION BLOKU: boy, çəki, peşə, təhsil — alt-alta ──
+        // ── 4) INFORMATION BLOKU: Loop 33 (direktiv 3.3) — müasir kart
+        // dizaynında məlumat paneli (boy, çəki, peşə, təhsil) ──
         item {
             Spacer(Modifier.height(20.dp))
-            SectionHeading(title = "Məlumatlar", icon = Icons.Filled.Info)
-            InfoPanel(
-                heightCm = st.heightCm,
-                weightKg = st.weightKg,
-                workField = st.workField,
-                university = st.university,
-                city = st.city,
-                languages = st.languages,
-            )
+            Box(Modifier.padding(horizontal = 20.dp)) {
+                SectionHeading(title = "Məlumatlar", icon = Icons.Filled.Info)
+                InfoPanel(
+                    heightCm = st.heightCm,
+                    weightKg = st.weightKg,
+                    workField = st.workField,
+                    university = st.university,
+                    city = st.city,
+                    languages = st.languages,
+                )
+            }
         }
-        // ── 5) ALT PANEL: rezervlər / kuponlar / Qoşul Coin (tez keçidlər) ──
+        // ── 5) ALT PANEL: rezervlər / kuponlar / Qoşul Coin (Loop 33,
+        // direktiv 3.4: vizual iyerarxiya + daşan mətn düzəlişi) ──
         item {
             Spacer(Modifier.height(20.dp))
-            Row {
-                QuickCard(icon = Icons.Filled.TableRestaurant, title = "Rezervlərim",
-                    value = "${st.reservations.size}", modifier = Modifier.weight(1f),
-                    onClick = { nav.push(Route.Reservations) })
-                Spacer(Modifier.width(10.dp))
-                QuickCard(icon = Icons.Filled.ConfirmationNumber, title = "Kuponlarım",
-                    value = "${st.coupons.count { it.isActive(engine.now()) }}", modifier = Modifier.weight(1f), // A2: vahid clock
-                    onClick = { nav.push(Route.Coupons) })
-                Spacer(Modifier.width(10.dp))
-                QuickCard(icon = Icons.Filled.QrCode, title = "XP kartım",
-                    value = "${st.discountXpTotal} Qoşul Coin", modifier = Modifier.weight(1f),
-                    onClick = { nav.push(Route.XpCard) })
+            Box(Modifier.padding(horizontal = 20.dp)) {
+                Row {
+                    QuickCard(icon = Icons.Filled.TableRestaurant, title = "Rezervlərim",
+                        value = "${st.reservations.size}", modifier = Modifier.weight(1f),
+                        onClick = { nav.push(Route.Reservations) })
+                    Spacer(Modifier.width(10.dp))
+                    QuickCard(icon = Icons.Filled.ConfirmationNumber, title = "Kuponlarım",
+                        value = "${st.coupons.count { it.isActive(engine.now()) }}", modifier = Modifier.weight(1f), // A2: vahid clock
+                        onClick = { nav.push(Route.Coupons) })
+                    Spacer(Modifier.width(10.dp))
+                    QuickCard(icon = Icons.Filled.QrCode, title = "XP kartım",
+                        value = "${st.discountXpTotal} Coin", modifier = Modifier.weight(1f),
+                        onClick = { nav.push(Route.XpCard) })
+                }
             }
         }
         // ── 5) ALT PANEL: vahid balanslı statistika kartı (2×2 + səviyyə) ──
         item {
             Spacer(Modifier.height(12.dp))
-            WalletPanel(
-                coinXp = st.xp,
-                discountXp = st.discountXpTotal,
-                eventCount = st.joined.size,
-                loginStreak = st.loginStreak,
-                rank = st.rank,
-                progress = prog,
-            )
+            Box(Modifier.padding(horizontal = 20.dp)) {
+                WalletPanel(
+                    coinXp = st.xp,
+                    discountXp = st.discountXpTotal,
+                    eventCount = st.joined.size,
+                    loginStreak = st.loginStreak,
+                    rank = st.rank,
+                    progress = prog,
+                )
+            }
         }
         // Tapşırıqlar Mərkəzi + Kuponlarım — Loop 27 (qazanım sayı ilə)
         // + Loop 28 (direktiv 3.1): „Kuponlarım“ düyməsi Tapşırıqlar
         // Mərkəzinin BİRBAŞA yanında — Coin-ləri və kuponları idarə et
         item {
             Spacer(Modifier.height(12.dp))
-            val taskDone = taskDefs.count { t ->
-                st.awardedKeys.any { k: String -> k.startsWith(t.awardKey) }
-            }
-            val activeCoupons = st.coupons.count { it.isActive(engine.now()) }
-            Row(Modifier.fillMaxWidth()) {
+            Box(Modifier.padding(horizontal = 20.dp)) {
+                val taskDone = taskDefs.count { t ->
+                    st.awardedKeys.any { k: String -> k.startsWith(t.awardKey) }
+                }
+                val activeCoupons = st.coupons.count { it.isActive(engine.now()) }
+                Row(Modifier.fillMaxWidth()) {
                 OutlinedButton(
                     onClick = { nav.push(Route.TaskCenter) },
                     modifier = Modifier.weight(1f).height(46.dp),
@@ -385,35 +461,44 @@ fun ProfileScreen(
                     )
                 }
             }
+            }
         }
         // ── 6) tablar: Nailiyyətlər LƏĞV — Dostlar ƏVƏZ ──
         item {
             Spacer(Modifier.height(16.dp))
-            Segmented(
-                labels = listOf("Tədbirlərim", "Yadda saxlanılanlar", "Dostlar"),
-                active = tab, onChanged = { tab = it },
-            )
+            Box(Modifier.padding(horizontal = 20.dp)) {
+                Segmented(
+                    labels = listOf("Tədbirlərim", "Yadda saxlanılanlar", "Dostlar"),
+                    active = tab, onChanged = { tab = it },
+                )
+            }
         }
         when (tab) {
             0, 1 -> if (tabList.isEmpty()) {
                 item {
-                    EmptyState(icon = Icons.Filled.Event,
-                        text = "Burada hələ tədbir yoxdur.\nYeni bir plana qoşulmağa nə deyirsən?")
+                    Box(Modifier.padding(horizontal = 20.dp)) {
+                        EmptyState(icon = Icons.Filled.Event,
+                            text = "Burada hələ tədbir yoxdur.\nYeni bir plana qoşulmağa nə deyirsən?")
+                    }
                 }
             } else {
                 items(tabList, key = { it.id }) { e ->
                     Spacer(Modifier.height(16.dp))
-                    EventCard(
-                        event = e, joined = e.id in st.joined, pending = e.id in st.pending,
-                        saved = e.id in st.saved, showLevel = false,
-                        onToggleSave = { engine.toggleSave(e.id) },
-                        // D-055: ölü klik YOX — kart detal sheetini açır
-                        onOpen = { detailEvent = e },
-                        onJoin = { engine.join(e.id) },
-                    )
+                    Box(Modifier.padding(horizontal = 20.dp)) {
+                        EventCard(
+                            event = e, joined = e.id in st.joined, pending = e.id in st.pending,
+                            saved = e.id in st.saved, showLevel = false,
+                            onToggleSave = { engine.toggleSave(e.id) },
+                            // D-055: ölü klik YOX — kart detal sheetini açır
+                            onOpen = { detailEvent = e },
+                            onJoin = { engine.join(e.id) },
+                        )
+                    }
                 }
             }
-            else -> item { FriendsTab(engine) }
+            else -> item {
+                Box(Modifier.padding(horizontal = 20.dp)) { FriendsTab(engine) }
+            }
         }
     }
 
@@ -660,9 +745,11 @@ private fun InterestManageSheet(
 /* ═════════════════ 4) Information bloku ═════════════════ */
 
 /**
- * Şəxsi məlumatlar — alt-alta təmiz sətirlər (iOS „inset grouped“ dili):
- * boy, çəki, peşə, təhsil (+ şəhər, dillər). Boş sahə göstərilmir;
- * hamısı boşdursa redaktə yönləndirməsi görünür.
+ * Şəxsi məlumatlar — Loop 33 (direktiv 3.3): MÜASİR KART DİZAYNI — 2
+ * sütunlu mini-kart şəbəkəsi (ikon dairəsi + açar söz + dəyər; hər kartın
+ * öz konturu/fonu var). Boy/Çəki, Peşə/Təhsil, Şəhər/Dillər cütləri; boş
+ * sahənin kartı yox sayılır, tək qalan kart tam en tutur. Hamısı boşdursa
+ * redaktə yönləndirmə kartı görünür.
  */
 @Composable
 private fun InfoPanel(
@@ -673,63 +760,91 @@ private fun InfoPanel(
     city: String,
     languages: List<String>,
 ) {
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .background(Q.card, RoundedCornerShape(Q.rLg.dp))
-            .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp)),
-    ) {
-        InfoRow(icon = Icons.Filled.Height, label = "Boy", value = heightCm?.let { "$it sm" })
-        InfoRow(icon = Icons.Filled.FitnessCenter, label = "Çəki", value = weightKg?.let { "$it kq" })
-        InfoRow(icon = Icons.Filled.Work, label = "Peşə", value = workField.ifBlank { null })
-        InfoRow(icon = Icons.Filled.School, label = "Təhsil", value = university.ifBlank { null })
-        InfoRow(icon = Icons.Filled.LocationCity, label = "Şəhər", value = city.ifBlank { null })
-        InfoRow(
-            icon = Icons.Filled.Translate, label = "Dillər",
-            value = languages.takeIf { it.isNotEmpty() }?.joinToString(", "),
-        )
-        val anyShown = heightCm != null || weightKg != null || workField.isNotBlank() ||
-            university.isNotBlank() || city.isNotBlank() || languages.isNotEmpty()
-        if (!anyShown) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+    val anyShown = heightCm != null || weightKg != null || workField.isNotBlank() ||
+        university.isNotBlank() || city.isNotBlank() || languages.isNotEmpty()
+    if (!anyShown) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(Q.card, RoundedCornerShape(Q.rMd.dp))
+                .border(1.dp, Q.border, RoundedCornerShape(Q.rMd.dp))
+                .padding(horizontal = 16.dp, vertical = 16.dp),
+        ) {
+            Box(
+                Modifier.size(32.dp).background(Q.secondary, CircleShape),
+                contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Filled.Info, null, tint = Q.mutedFg, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(10.dp))
-                Text(
-                    "Məlumatları doldur — „Profili redaktə et“dən",
-                    style = T.bodySm.copy(color = Q.mutedFg),
-                )
+                Icon(Icons.Filled.Info, null, tint = Q.primaryText, modifier = Modifier.size(16.dp))
+            }
+            Spacer(Modifier.width(12.dp))
+            Text(
+                "Məlumatları doldur — „Profili redaktə et“dən",
+                style = T.bodySm.copy(color = Q.mutedFg),
+            )
+        }
+        return
+    }
+    val rows = listOf(
+        listOfNotNull(
+            heightCm?.let { InfoCell(Icons.Filled.Height, "Boy", "$it sm") },
+            weightKg?.let { InfoCell(Icons.Filled.FitnessCenter, "Çəki", "$it kq") },
+        ),
+        listOfNotNull(
+            workField.takeIf { it.isNotBlank() }?.let { InfoCell(Icons.Filled.Work, "Peşə", it) },
+            university.takeIf { it.isNotBlank() }?.let { InfoCell(Icons.Filled.School, "Təhsil", it) },
+        ),
+        listOfNotNull(
+            city.takeIf { it.isNotBlank() }?.let { InfoCell(Icons.Filled.LocationCity, "Şəhər", it) },
+            languages.takeIf { it.isNotEmpty() }
+                ?.let { InfoCell(Icons.Filled.Translate, "Dillər", it.joinToString(", ")) },
+        ),
+    )
+    Column(Modifier.fillMaxWidth()) {
+        rows.forEachIndexed { i, cells ->
+            if (i > 0) Spacer(Modifier.height(10.dp))
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                cells.forEach { c -> InfoCardCell(c, modifier = Modifier.weight(1f)) }
             }
         }
     }
 }
 
+/** Loop 33 (direktiv 3.3): mini-kart hüceyrəsi — ikon dairəsi + açar söz + dəyər. */
+private data class InfoCell(
+    val icon: androidx.compose.ui.graphics.vector.ImageVector,
+    val label: String,
+    val value: String,
+)
+
 @Composable
-private fun InfoRow(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    label: String,
-    value: String?,
-) {
-    if (value == null) return
+private fun InfoCardCell(cell: InfoCell, modifier: Modifier = Modifier) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+        modifier = modifier
+            .background(Q.card, RoundedCornerShape(Q.rMd.dp))
+            .border(1.dp, Q.border, RoundedCornerShape(Q.rMd.dp))
+            .padding(12.dp),
     ) {
         Box(
-            Modifier
-                .size(30.dp)
-                .background(Q.secondary, CircleShape),
+            Modifier.size(32.dp).background(Q.secondary, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(icon, null, tint = Q.primaryText, modifier = Modifier.size(15.dp))
+            Icon(cell.icon, null, tint = Q.primaryText, modifier = Modifier.size(16.dp))
         }
-        Spacer(Modifier.width(12.dp))
-        Text(label, style = T.bodySm.copy(color = Q.mutedFg), modifier = Modifier.width(70.dp))
-        Text(value, style = T.body.copy(fontWeight = FontWeight.W600))
+        Spacer(Modifier.width(10.dp))
+        Column {
+            Text(cell.label, style = T.metaSm.copy(color = Q.mutedFg), maxLines = 1)
+            Text(
+                cell.value,
+                style = T.bodySm.copy(fontWeight = FontWeight.W700),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 
@@ -1058,18 +1173,20 @@ private fun InviteSheet(
 private fun StatCount(value: Int, label: String) {
     val shown = countUpAsState(value)
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("$shown", style = T.stat)
+        Text("$shown", style = T.stat, maxLines = 1)
         Spacer(Modifier.height(3.dp))
-        Text(label, style = T.meta)
+        // Loop 33 (direktiv 3.4): daşan mətn düzəlişi — etiket sığmayan
+        // hallarda ellipsis (sıxışma yox)
+        Text(label, style = T.meta, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
 @Composable
 private fun Stat(value: String, label: String) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(value, style = T.stat)
+        Text(value, style = T.stat, maxLines = 1)
         Spacer(Modifier.height(3.dp))
-        Text(label, style = T.meta)
+        Text(label, style = T.meta, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -1088,8 +1205,10 @@ private fun QuickCard(
         Icon(icon, null, tint = Q.primaryText, modifier = Modifier.size(19.dp))
         Spacer(Modifier.width(10.dp))
         Column {
-            Text(title, style = T.metaBold)
-            Text(value, style = T.titleLg)
+            // Loop 33 (direktiv 3.4): 3 sütunlu sırada daşan mətn —
+            // başlıq və dəyər tək sətir + ellipsis (sıxışma yox)
+            Text(title, style = T.metaBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(value, style = T.titleLg, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -1118,6 +1237,12 @@ private fun Modifier.androidxAvatarRing(): Modifier = this.then(
         .border(4.dp, Q.card, CircleShape)
         .androidxGreenRing()
 )
+
+/** Loop 33 (direktiv 3.2): yumşaq blur — cover-in aşağı kənarındaki
+ *  bulanıq keçid zolağı (API 31+ RenderEffect; köhnə cihazlarda
+ *  no-op — gradient keçid oxunaqlılığı özü təmin edir). */
+private fun Modifier.androidxSoftBlur(): Modifier =
+    this.then(Modifier.blur(16.dp))
 
 private fun Modifier.androidxGreenRing(): Modifier = this.then(
     Modifier.border(2.dp, Q.primaryText, CircleShape)
