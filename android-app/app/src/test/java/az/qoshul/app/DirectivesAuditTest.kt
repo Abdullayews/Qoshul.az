@@ -51,7 +51,7 @@ class DirectivesAuditTest {
         val feed = read("$main/features/feed/FeedScreen.kt")
         val shell = read("$main/features/shell/AppShell.kt")
         assertTrue("FeedScreen-də cityHits olmalıdır", feed.contains("cityHits"))
-        val feed = src("android-app/app/src/main/java/az/qoshul/app/features/feed/FeedScreen.kt")
+        val feed = read("android-app/app/src/main/java/az/qoshul/app/features/feed/FeedScreen.kt")
         assertTrue(
             "Loop 33 (direktiv 1.1): axtarış Feed-dədir (şəhər həbi yanında — vahid kompakt panel), Header-də YOX",
             !shell.contains("Məkan, insan və ya şəhər axtar") &&
