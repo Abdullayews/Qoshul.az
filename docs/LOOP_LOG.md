@@ -2189,3 +2189,11 @@ ScreenshotTest yeni çat arxitekturasına uyğunlaşdırıldı.
 BUILD SUCCESSFUL). SQL lint: 15 fayl OK. cargo check (service): OK.
 
 **Versiya:** v0.89.0 / versionCode 98.
+### Metrik qeydi — 2026-12-04 05:03 (avtomatik)
+
+- Release: v0.89.0-beta · APK 17745659 bayt (16.9 MB) · əvvəlki v0.88.0-beta (16.9 MB) → ± +45 KB
+- CI (main, 6e39cfe): success
+- Testlər (CI artifact, real run): 523 keçən / 0 alınmayan / 13 ötürülməz — 536 ümumi (47 JUnit fayl; @Test grep sayı: 536)
+- Android lint: ölçülmədi (səbəb: CI-də Android lint job yoxdur; lokal Gradle keşi boşdur — assembleDebug/lintDebug bu mühitdə mümkün deyil) · SQL lint: OK — 0 xəbərdarlıq (15 fayl, 43 cədvəl, 209 funksiya) · Rust clippy: 0 xəbərdarlıq (CI-də -D warnings — 6e39cfe yaşılırsa təsdiq)
+- Soyuq başlanğıc / login vaxtı: ölçülmədi — real cihaz tələb olunur
+
