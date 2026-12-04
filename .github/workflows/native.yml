@@ -118,6 +118,24 @@ jobs:
           key: robolectric-androidall-${{ hashFiles('android-app/gradle/libs.versions.toml') }}
           restore-keys: robolectric-androidall-
 
+      - name: Kotlin/Native (konan) keşi — Loop 34
+        # KMP shared modulunun iOS hədəfləri üçün LLVM toolchain + platforma
+        # kitabxanaları (~1 GB) ~/.konan-da — açar = Kotlin versiyası
+        # (kataloq: android-app/gradle/libs.versions.toml kotlin = 2.4.21)
+        uses: actions/cache@v4
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-kotlin-2.4.21
+          restore-keys: konan-${{ runner.os }}-
+
+      - name: iOS klib (KMP shared — Loop 34, mərhələ 1)
+        # Vahid domen nüvəsi (Taxonomy/City/AzCollation/Safety) iOS üçün
+        # Kotlin/Native klib kimi tərtib olunur — commonMain-də platforma
+        # API sızıntısı (java.*/android.*) hər push-da yaxalanır.
+        # Linux-da KLIB mümkündür; framework LİNKİ macOS tələb edir —
+        # iOS app layihəsi açılanadək lazım deyil.
+        run: ./gradlew :shared:compileKotlinIosArm64 :shared:compileKotlinIosX64 :shared:compileKotlinIosSimulatorArm64 --no-daemon
+
       - name: Vahid testlər (JVM — məntiq + QR sübutu + Robolectric UI, D-041/D-042)
         env:
           # D-109: repo secret-i qoyulanda CI build-ləri də Google xəritə

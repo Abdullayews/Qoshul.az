@@ -57,8 +57,8 @@ android {
         // tur şirkətləri/turlar + istifadəçi eventləri eyni mexanizmlər
         // üzərində (vahid Event mühərriki, xəritə layları, gözləmə
         // siyahıları, mərkəzi bildirişlər, şikayət/moderasiya).
-        versionCode = 99
-        versionName = "0.90.0"
+        versionCode = 100
+        versionName = "0.91.0"
         // D-201 (APK ölçüsü): yalnız EN/AZ kitabxana lokalizasiyaları —
         // resources.arsc-dan onlarla artıq dil kəsilir (app stringləri
         // values/-da sabit Azərbaycan dilidir, toxunulmur).
@@ -213,6 +213,9 @@ kotlin {
 }
 
 dependencies {
+    // Loop 34 (KMP mərhələ 1): vahid domen nüvəsi — Taxonomy, City,
+    // AzCollation, CategoryGroupData, Safety (commonMain; iOS klib CI-də)
+    implementation(project(":shared"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     // U2.3 (UI-12): həqiqi lifecycle-aware collection — lifecycle 2.11.0 ref (D-078 pin siyasəti)

@@ -21,4 +21,6 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "Qoshul"
+// Loop 34 (KMP mərhələ 1): vahid domen nüvəsi (Android + iOS)
 include(":app")
+include(":shared")
