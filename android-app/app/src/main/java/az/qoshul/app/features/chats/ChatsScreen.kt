@@ -54,6 +54,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.ChatBubbleOutline
 import androidx.compose.material.icons.filled.Check
@@ -72,6 +73,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
@@ -344,7 +346,8 @@ private fun ConversationList(engine: AppEngine) {
     }
 }
 
-/** Axtarış zolağı — kapsul forma, brend konturu. */
+/** Axtarış zolağı — Loop 33 (direktiv 6.1: „yalnız bir ədəd, müasir dizaynlı
+ *  axtarış paneli saxla“): doldurulmuş kapsul, ikon + təmizlə düyməsi. */
 @Composable
 private fun SearchField(value: String, onValueChange: (String) -> Unit) {
     OutlinedTextField(
@@ -355,7 +358,20 @@ private fun SearchField(value: String, onValueChange: (String) -> Unit) {
             Text("İstifadəçi (@ad.soyad) və ya qrup axtar", style = T.bodySm)
         },
         leadingIcon = { Icon(Icons.Filled.Search, null, tint = Q.mutedFg) },
+        trailingIcon = {
+            if (value.isNotEmpty()) {
+                IconButton(onClick = { onValueChange("") }) {
+                    Icon(Icons.Filled.Close, "Axtarışı təmizlə", tint = Q.mutedFg, modifier = Modifier.size(16.dp))
+                }
+            }
+        },
         shape = RoundedCornerShape(Q.rPill),
+        colors = OutlinedTextFieldDefaults.colors(
+            unfocusedContainerColor = Q.card,
+            focusedContainerColor = Q.card,
+            unfocusedBorderColor = Q.border,
+            focusedBorderColor = Q.primary,
+        ),
         modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
     )
 }
@@ -495,6 +511,17 @@ private fun ChatRoom(
     }
     LaunchedEffect(atTop) {
         if (atTop) engine.loadOlderMessages(conv.id)
+    }
+
+    // Loop 33 (direktiv 6.2: „real-time işləməsini təmin et“): açıq qaldığı
+    // müddətdə söhbət 5 saniyədən bir serverlə canlı sinxronlaşır — yeni
+    // gələn mesajlar dərhal görünür (optimistic sətirlər qorunur);
+    // „yazır…“ göstəricisi Realtime broadcast ilə işləyir.
+    LaunchedEffect(conv.id) {
+        while (true) {
+            kotlinx.coroutines.delay(5000)
+            engine.refreshChatMessages(conv.id)
+        }
     }
 
     fun sendAction(body: String) {

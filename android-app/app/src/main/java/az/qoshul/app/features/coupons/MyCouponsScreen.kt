@@ -212,6 +212,14 @@ fun MyCouponsScreen(engine: AppEngine, nav: NavState) {
 
     // — istifadə: QR kassada göstərilir —
     qrCoupon?.let { c ->
+        // Loop 33 (direktiv 4.2): imzalı server tokeni (qr_issue, 0017) —
+        // hər açılışda təzə; altında 6 rəqəmli nitq kodu fallback.
+        var qrPair by remember { mutableStateOf<Pair<String, String>?>(null) }
+        androidx.compose.runtime.LaunchedEffect(c.id) {
+            engine.qrIssueCoupon(c.id) { token, code ->
+                qrPair = (token ?: "") to (code ?: c.code)
+            }
+        }
         AlertDialog(
             onDismissRequest = { qrCoupon = null },
             text = {
@@ -221,9 +229,9 @@ fun MyCouponsScreen(engine: AppEngine, nav: NavState) {
                 ) {
                     Text(c.venueName, style = T.personName.copy(fontWeight = FontWeight.W800))
                     Spacer(Modifier.height(10.dp))
-                    QrCode(payload = c.code)
+                    QrCode(payload = qrPair?.first ?: c.code)
                     Spacer(Modifier.height(8.dp))
-                    Text(c.code, style = T.meta)
+                    Text(qrPair?.second ?: c.code, style = T.meta)
                 }
             },
             confirmButton = {

@@ -84,6 +84,7 @@ import az.qoshul.app.core.ui.MapFocusState
 import az.qoshul.app.core.ui.NavState
 import az.qoshul.app.core.ui.Route
 import az.qoshul.app.core.ui.SectionHeading
+import az.qoshul.app.core.ui.SearchBarField
 import az.qoshul.app.core.ui.SectionLink
 import az.qoshul.app.core.ui.SafetyNote
 import az.qoshul.app.core.ui.VenueMiniCard
@@ -249,9 +250,12 @@ private fun ForYouView(
         engine.visibleOffers.groupBy { it.venueId }
     }
     // Loop 30: turlar — ləğv edilməyənlər + axtarış filtri
+    // Loop 33: köhnə '${'$'}{...}' yazımı literal mətn istehsal edirdi (həm
+    // filter heç vaxt tutmurdu, həm kartda xam „${...}“ görünürdü) — normal
+    // interpolasiyaya qaytarıldı.
     val tours = remember(search, st.version) {
         st.tours.filter { !it.cancelled && (search.isEmpty() ||
-            "${'$'}{it.title} ${'$'}{it.company} ${'$'}{it.category} ${'$'}{it.startPoint}".lowercase()
+            "${it.title} ${it.company} ${it.category} ${it.startPoint}".lowercase()
                 .contains(search.lowercase())) }
     }
     // D-202: SERVER tərəfli insan kartları (0010 people_for_you) —
@@ -294,10 +298,12 @@ private fun ForYouView(
     ) {
         item(key = "feedTabs") { tabs() }
         item(key = "feedSearch") {
-            // Loop 28: axtarış çubuğu ÜST PANELƏ keçdi (AppShell Header-in
-            // mərkəzi) — burada yalnız ŞƏHƏR HƏBİ qalır (D-115: şəhər seçimi
-            // axtarış sətrində idi; axtarış gedəndən sonra şəhər həbi öz
-            // yerində — CityPickerSheet-i açır, funksiya dəyişməz)
+            // Loop 33 (direktiv 1.1: „axtarış çubuğunu şəhər seçimi düyməsinin
+            // tam yanına gətir və şəhər seçimi ilə vahid, kompakt axtarış/filtr
+            // paneli kimi inteqrasiya et“): üst paneldəki qlobal axtarış LƏĞV —
+            // indi ŞƏHƏR HƏBİ + AXTRAŞ girişi EYNİ sətirdə, vahid kompakt paneldə
+            // (axtarış məkan/insan/tur + şəhər nəticələrini filtrləyir; şəhər həbi
+            // CityPickerSheet-i açır — funksiyalar dəyişməz).
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
@@ -305,6 +311,13 @@ private fun ForYouView(
                     .padding(top = 12.dp, bottom = 12.dp),
             ) {
                 CityPill(city = st.city, onClick = { cityOpen = true })
+                Spacer(Modifier.width(10.dp))
+                SearchBarField(
+                    value = search,
+                    onValueChange = onSearchChange,
+                    hint = "Məkan, insan və ya şəhər axtar...",
+                    modifier = Modifier.weight(1f),
+                )
             }
         }
         // — D-126: Şəhərlər bölməsi (axtarışa uyğun şəhərlər, A-Z) —
@@ -445,24 +458,10 @@ private fun ForYouView(
                     Spacer(Modifier.height(16.dp))
                 }
             }
-            // — Loop 30 (direktiv 3.1): TURLAR bloku — vahid interfeysdə
-            // tur baxışı (marşrut + mərhələ-eventlər + qoşulma + əlaqə)
-            if (tours.isNotEmpty()) {
-                item {
-                    SectionHeading(
-                        title = "Turlar", icon = Icons.Filled.Hiking,
-                        // (xəritə layları Maps tabında — „Turlar“ layı)
-                    )
-                }
-                item {
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        items(tours, key = { it.id }, contentType = { "tour" }) { t ->
-                            TourFeedCard(tour = t, onClick = { nav.push(Route.TourDetail(t.id)) })
-                        }
-                    }
-                    Spacer(Modifier.height(16.dp))
-                }
-            }
+            // — Loop 30 (direktiv 3.1) → Loop 33 (direktiv 1.2): TURLAR bloku
+            //   „Partnyor endirimləri“ və „Sənə uyğun insanlar“ bölmələrinin
+            //   ARDINCA gəlməlidir — bu yerdən KÖÇÜRİLDİ (aşağıda, insanlar
+            //   blokundan sonra yerləşir). —
             // — Loop 31: EV REKLAM KARTI (tezlik limitli; Google Ads
             // inteqrasiya nöqtəsi AdsManager-də — hazırda ev reklamı) —
             if (engine.shouldShowFeedAd(6)) {
@@ -507,6 +506,28 @@ private fun ForYouView(
                         }
                     }
                     // D-063: 20→16dp (vahid ritm)
+                    Spacer(Modifier.height(16.dp))
+                }
+            }
+            // — Loop 33 (direktiv 1.2: „Ana səhifədəki bölmələr sırasına —
+            // Partnyor endirimləri və Sənə uyğun insanlar bölmələrinin
+            // ardınca — yeni bir Turlar bölməsi əlavə et“): TURLAR bloku
+            // hər iki göstərilən bölmədən SONRA; yerli turlar və gəzinti
+            // elanları (vahid tur interfeysi: marşrut + mərhələ-eventlər +
+            // qoşulma/gözləmə + əlaqə; xəritə layları Maps tabındadır).
+            if (tours.isNotEmpty()) {
+                item(key = "feedToursHeading") {
+                    SectionHeading(
+                        title = "Turlar", icon = Icons.Filled.Hiking,
+                        // (xəritə layları Maps tabında — „Turlar“ layı)
+                    )
+                }
+                item(key = "feedToursRow") {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        items(tours, key = { it.id }, contentType = { "tour" }) { t ->
+                            TourFeedCard(tour = t, onClick = { nav.push(Route.TourDetail(t.id)) })
+                        }
+                    }
                     Spacer(Modifier.height(16.dp))
                 }
             }
@@ -787,7 +808,8 @@ private fun TourFeedCard(tour: az.qoshul.app.core.model.Tour, onClick: () -> Uni
         }
         Spacer(Modifier.height(5.dp))
         Text(
-            "${'$'}{tour.company} · ${'$'}{tour.startDate}",
+            // Loop 33: '${'$'}{...}' literal-mətn bug-ı — normal interpolasiya
+            "${tour.company} · ${tour.startDate}",
             style = T.metaSm.copy(color = Q.mutedFg),
             maxLines = 1,
             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
@@ -797,7 +819,7 @@ private fun TourFeedCard(tour: az.qoshul.app.core.model.Tour, onClick: () -> Uni
         Spacer(Modifier.height(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                if (tour.isFull) "DOLUDUR" else "${'$'}{tour.spotsLeft} yer qalıb",
+                if (tour.isFull) "DOLUDUR" else "${tour.spotsLeft} yer qalıb",
                 style = T.metaSm.copy(
                     fontWeight = FontWeight.W800,
                     color = if (tour.isFull) Q.primaryText else Q.mutedFg,
@@ -805,7 +827,7 @@ private fun TourFeedCard(tour: az.qoshul.app.core.model.Tour, onClick: () -> Uni
             )
             Spacer(Modifier.weight(1f))
             Text(
-                if (tour.priceAzn > 0) "${'$'}{tour.priceAzn} ₼" else "Ödənişsiz",
+                if (tour.priceAzn > 0) "${tour.priceAzn} ₼" else "Ödənişsiz",
                 style = T.metaSm.copy(color = Q.primaryText, fontWeight = FontWeight.W700),
             )
         }

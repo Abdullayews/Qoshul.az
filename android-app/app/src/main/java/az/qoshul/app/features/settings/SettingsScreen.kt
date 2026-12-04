@@ -622,10 +622,11 @@ fun SettingsScreen(engine: AppEngine, nav: NavState) {
             title = { Text("Hesabı silmək?") },
             text = {
                 Text(
-                    "Bütün məlumatların (profil, tədbirlər, söhbətlər, Qoşul Coin və kuponlar) " +
-                        "GDPR və yerli qanunvericiliyə əsasən silinəcək. Bu əməliyyat geri " +
-                        "qaytarıla bilməz. Hesab silinəndə sessiya ləğv olunur və bütün " +
-                        "lokal məlumatlar təmizlənir.",
+                    "Hesabın DƏRHAL DONDRULACAQ (deaktiv) və 14 gün sonra bütün " +
+                        "məlumatların (profil, tədbirlər, söhbətlər, Qoşul Coin və kuponlar) " +
+                        "TAMAMİLƏ və qalıcı silinəcək. 14 gün ərzində yenidən daxil olsan, " +
+                        "hesabın avtomatik BƏRPA olunacaq və silinmə ləğv ediləcək. " +
+                        "Davam etməklə bu şərtləri qəbul edirsən.",
                     style = T.bodyXs,
                 )
             },
@@ -633,12 +634,19 @@ fun SettingsScreen(engine: AppEngine, nav: NavState) {
                 Button(
                     onClick = {
                         showDelete = false
-                        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
-                            runCatching {
-                                az.qoshul.app.core.backend.SupabaseBackend.signOut(signOutCtx)
+                        // Loop 33 (direktiv 5.2): real silmə — əvvəl bu düymə
+                        // YALNIZ çıxış edirdi (bug). Artıq: delete_account RPC
+                        // (0018) dondurur + deletion_scheduled_at = +14g;
+                        // girişdə ləğv, 14g sonra cron qalıcı silir.
+                        engine.deleteAccount { ok ->
+                            if (ok) {
+                                kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
+                                    runCatching {
+                                        az.qoshul.app.core.backend.SupabaseBackend.signOut(signOutCtx)
+                                    }
+                                    nav.popAll()
+                                }
                             }
-                            engine.signOut()
-                            nav.popAll()
                         }
                     },
                     colors = ButtonDefaults.buttonColors(

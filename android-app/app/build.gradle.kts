@@ -57,8 +57,8 @@ android {
         // tur şirkətləri/turlar + istifadəçi eventləri eyni mexanizmlər
         // üzərində (vahid Event mühərriki, xəritə layları, gözləmə
         // siyahıları, mərkəzi bildirişlər, şikayət/moderasiya).
-        versionCode = 98
-        versionName = "0.89.0"
+        versionCode = 99
+        versionName = "0.90.0"
         // D-201 (APK ölçüsü): yalnız EN/AZ kitabxana lokalizasiyaları —
         // resources.arsc-dan onlarla artıq dil kəsilir (app stringləri
         // values/-da sabit Azərbaycan dilidir, toxunulmur).
@@ -259,6 +259,10 @@ dependencies {
     implementation(libs.androidx.credentials)
     implementation(libs.androidx.credentials.play.services.auth)
     implementation(libs.google.identity.googleid)
+
+    // Loop 33 (direktiv 4.2): QR kamera skaneri — zxing (Apache-2.0);
+    // minSdk 24 uyğundur, öz CaptureActivity-si CAMERA icazəsini idarə edir.
+    implementation("com.journeyapps:zxing-android-embedded:4.3.0")
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)

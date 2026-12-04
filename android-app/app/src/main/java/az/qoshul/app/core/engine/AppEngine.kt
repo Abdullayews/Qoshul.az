@@ -1,5 +1,6 @@
 package az.qoshul.app.core.engine
 
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 
 import az.qoshul.app.core.data.QoshulDataSource
@@ -805,6 +806,10 @@ class AppEngine(
             if (me.avatar.isNotBlank()) avatarV = me.avatar
             // D-187: cover açarı serverdən bərpa
             if (me.coverImageKey.isNotBlank()) coverImageKeyV = me.coverImageKey
+            // Loop 33 (direktiv 5.2): 14 günlük silinmə gözləməsi — hər giriş
+            // (təzə oturum və ya mövcud sessiya ilə açılış — refresh hər ikisində
+            // icra olunur) silinməni LƏĞV edir və hesabı BƏRPA edir (0018).
+            cancelAccountDeletionSilently()
             // 0014 (Loop 27): boy/çəki serverdən (null = doldurulmayıb qalır)
             heightCmV = me.heightCm
             weightKgV = me.weightKg
@@ -2688,7 +2693,10 @@ class AppEngine(
                     put("p_city", kotlinx.serialization.json.JsonPrimitive(city.trim()))
                 },
             )
-            val res = az.qoshul.app.core.backend.SupabaseBackend.rpcNow(call)
+            // Loop 33 (direktiv 6.2): client hazır deyilsə ÇÖKÜŞ YOX — səbirli xəta
+            val res = runCatching {
+                az.qoshul.app.core.backend.SupabaseBackend.rpcNow(call)
+            }.getOrDefault(Result.failure(Exception("Bağlantı hazır deyil")))
             res.getOrNull()?.let { el ->
                 val o = (el as? kotlinx.serialization.json.JsonArray)
                     ?.firstOrNull() as? kotlinx.serialization.json.JsonObject
@@ -2718,7 +2726,10 @@ class AppEngine(
                     put("p_group_username", kotlinx.serialization.json.JsonPrimitive(groupUsername.trim().lowercase()))
                 },
             )
-            val res = az.qoshul.app.core.backend.SupabaseBackend.rpcNow(call)
+            // Loop 33 (direktiv 6.2): client hazır deyilsə ÇÖKÜŞ YOX — səbirli xəta
+            val res = runCatching {
+                az.qoshul.app.core.backend.SupabaseBackend.rpcNow(call)
+            }.getOrDefault(Result.failure(Exception("Bağlantı hazır deyil")))
             res.getOrNull()?.let { el ->
                 val o = (el as? kotlinx.serialization.json.JsonArray)
                     ?.firstOrNull() as? kotlinx.serialization.json.JsonObject
@@ -2975,6 +2986,8 @@ class AppEngine(
                 otherId = personId,
             ).also { conversationsV.add(0, it) }
         openConversation(conv)
+        // Loop 33 (direktiv 6.2): placeholder → REAL id (chat_open RPC)
+        if (conv.id.startsWith("dm-")) resolveConversation(conv, "PERSONAL", null, null, personId)
     }
 
     /** Çat V2 — tədbir söhbətini aç (chatFocus.Event). */
@@ -2986,6 +2999,8 @@ class AppEngine(
                 eventId = eventId,
             ).also { conversationsV.add(0, it) }
         openConversation(conv)
+        // Loop 33 (direktiv 6.2): placeholder → REAL id (chat_open RPC)
+        if (conv.id.startsWith("ev-")) resolveConversation(conv, "EVENT", eventId, null, null)
     }
 
     /** Çat V2 — qrup söhbətini aç (chatFocus.Group). */
@@ -2997,6 +3012,8 @@ class AppEngine(
                 groupId = groupId,
             ).also { conversationsV.add(0, it) }
         openConversation(conv)
+        // Loop 33 (direktiv 6.2): placeholder → REAL id (chat_open RPC)
+        if (conv.id.startsWith("gr-")) resolveConversation(conv, "GROUP", null, groupId, null)
     }
 
     // ═══════════ Loop 31: LƏĞV EDİLMİŞLƏR TARİXÇƏSİ + YENİDƏN YAZ ═══════════
@@ -3033,6 +3050,200 @@ class AppEngine(
                             put("p_target_id", kotlinx.serialization.json.JsonPrimitive(personId))
                         },
                     ),
+                )
+            }
+        }
+    }
+
+    // ═════════ Loop 33: HESAB SİLMƏ (14g) + QR + ÇAT AÇILIŞI (chat_open) ═════════
+
+    /** Loop 33 (direktiv 5.2): Hesabı silmək — artıq YALNIZ çıxış DEYİL:
+     *  delete_account RPC (0018) hesabı DONDURUR (restricted_until) +
+     *  deletion_scheduled_at = now()+14g qeyd edir; uğurda lokal çıxış.
+     *  14 gün ərzində hər giriş ləğv edir (aşağıda applyServerData),
+     *  sonra Rust servisinin job dövrü qalıcı silir (purge_scheduled_accounts). */
+    fun deleteAccount(onResult: (Boolean) -> Unit = {}) {
+        val s = scope ?: return
+        s.launch {
+            val el = runCatching {
+                az.qoshul.app.core.backend.SupabaseBackend.rpcNow(
+                    az.qoshul.app.core.backend.RpcCall(
+                        "delete_account",
+                        kotlinx.serialization.json.buildJsonObject { },
+                    ),
+                )
+            }.getOrNull()?.getOrNull()
+            val ok = (el as? kotlinx.serialization.json.JsonObject)
+                ?.get("ok")?.let { (it as? kotlinx.serialization.json.JsonPrimitive)?.content } == "true"
+            if (ok) {
+                signOut()
+                onResult(true)
+            } else {
+                onResult(false)
+            }
+            emit()
+        }
+    }
+
+    /** Loop 33 (direktiv 5.2): silinmə gözləməsini ləğv et + hesabı bərpa et
+     *  (SQL idempotentdir — gözləmə yoxdursa heç nə dəyişmir). */
+    private fun cancelAccountDeletionSilently() {
+        val s = scope ?: return
+        s.launch {
+            runCatching {
+                az.qoshul.app.core.backend.SupabaseBackend.rpcNow(
+                    az.qoshul.app.core.backend.RpcCall(
+                        "cancel_account_deletion",
+                        kotlinx.serialization.json.buildJsonObject { },
+                    ),
+                )
+            }
+        }
+    }
+
+    /**
+     * Loop 33 (direktiv 6.2): chat_open — REAL conversation_id al (placeholder
+     * „dm-{id}“ uuid-cast xətasının kök həlli: chat_mark_read / chat_history
+     * artıq real uuid ilə işləyir; tarixçə ilk açılışda düzgün gəlir).
+     * RPC uğursuzsa köhnə placeholder davranışı qalır (crash YOX).
+     */
+    private fun resolveConversation(
+        conv: ChatConversation,
+        kind: String,
+        eventId: String?,
+        groupId: String?,
+        recipientId: String?,
+    ) {
+        val s = scope ?: return
+        s.launch {
+            runCatching {
+                val el = az.qoshul.app.core.backend.SupabaseBackend.rpcNow(
+                    az.qoshul.app.core.backend.RpcCall(
+                        "chat_open",
+                        kotlinx.serialization.json.buildJsonObject {
+                            put("p_kind", kotlinx.serialization.json.JsonPrimitive(kind))
+                            put("p_event_id", eventId?.let { kotlinx.serialization.json.JsonPrimitive(it) }
+                                ?: kotlinx.serialization.json.JsonNull)
+                            put("p_group_id", groupId?.let { kotlinx.serialization.json.JsonPrimitive(it) }
+                                ?: kotlinx.serialization.json.JsonNull)
+                            put("p_recipient_id", recipientId?.let { kotlinx.serialization.json.JsonPrimitive(it) }
+                                ?: kotlinx.serialization.json.JsonNull)
+                        },
+                    ),
+                ).getOrNull()
+                val o = el as? kotlinx.serialization.json.JsonObject
+                val ok = o?.get("ok")?.let { (it as? kotlinx.serialization.json.JsonPrimitive)?.content } == "true"
+                val convId = o?.get("conversation_id")
+                    ?.let { (it as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull }
+                val title = o?.get("title")
+                    ?.let { (it as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull }
+                if (ok && !convId.isNullOrBlank() && convId != conv.id) {
+                    val updated = conv.copy(id = convId, title = title ?: conv.title)
+                    val i = conversationsV.indexOfFirst { it.id == conv.id }
+                    if (i >= 0) conversationsV[i] = updated
+                    if (openConversationV?.id == conv.id) {
+                        // real id ilə tarixçə + oxunmuş işarəsi yenidən yüklənir
+                        openConversation(updated)
+                    }
+                }
+            }
+        }
+    }
+
+    /** Loop 33 (direktiv 6.2): açıq söhbətin canlı sinxronu — serverdən
+     *  YENİ mesaj varsa (id böyükdürsə) siyahı yenilənir; optimistic
+     *  (mənfi id) sətirlər pozulmur. */
+    fun refreshChatMessages(convId: String) {
+        val s = scope ?: return
+        s.launch {
+            runCatching {
+                val msgs = az.qoshul.app.core.backend.SupabaseReader.readChatHistory(convId)
+                val server = msgs.asReversed()
+                val local = chatMsgsV[convId].orEmpty()
+                val newestLocal = local.lastOrNull { it.id > 0 }?.id ?: 0
+                val newestServer = server.lastOrNull { it.id > 0 }?.id ?: 0
+                if (newestServer > newestLocal) {
+                    chatMsgsV[convId] = server.toMutableList()
+                    emit()
+                }
+            }
+        }
+    }
+
+    /** Loop 33 (direktiv 4.2): tədbir bileti üçün imzalı QR token al. */
+    fun qrIssueTicket(eventId: String, onResult: (token: String?, code: String?) -> Unit) {
+        qrIssue("ticket", eventId, onResult)
+    }
+
+    /** Loop 33 (direktiv 4.2): aktiv kupon üçün imzalı QR token al. */
+    fun qrIssueCoupon(couponId: String, onResult: (token: String?, code: String?) -> Unit) {
+        qrIssue("coupon", couponId, onResult)
+    }
+
+    private fun qrIssue(purpose: String, ref: String, onResult: (String?, String?) -> Unit) {
+        val s = scope ?: return
+        s.launch {
+            val el = runCatching {
+                az.qoshul.app.core.backend.SupabaseBackend.rpcNow(
+                    az.qoshul.app.core.backend.RpcCall(
+                        "qr_issue",
+                        kotlinx.serialization.json.buildJsonObject {
+                            put("p_purpose", kotlinx.serialization.json.JsonPrimitive(purpose))
+                            put("p_ref", kotlinx.serialization.json.JsonPrimitive(ref))
+                        },
+                    ),
+                )
+            }.getOrNull()?.getOrNull()
+            val o = el as? kotlinx.serialization.json.JsonObject
+            if (o?.get("ok")?.let { (it as? kotlinx.serialization.json.JsonPrimitive)?.content } == "true") {
+                onResult(
+                    o["token"]?.let { (it as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull },
+                    o["code"]?.let { (it as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull },
+                )
+            } else {
+                onResult(null, null)
+            }
+        }
+    }
+
+    /** Loop 33 (direktiv 4.2): təşkilatçı/partnyor skanı təsdiqlə (qr_verify). */
+    fun qrVerify(
+        token: String,
+        purpose: String,
+        ref: String?,
+        onResult: (ok: Boolean, message: String) -> Unit,
+    ) {
+        val s = scope ?: return
+        s.launch {
+            val el = runCatching {
+                az.qoshul.app.core.backend.SupabaseBackend.rpcNow(
+                    az.qoshul.app.core.backend.RpcCall(
+                        "qr_verify",
+                        kotlinx.serialization.json.buildJsonObject {
+                            put("p_token", kotlinx.serialization.json.JsonPrimitive(token.trim()))
+                            put("p_purpose", kotlinx.serialization.json.JsonPrimitive(purpose))
+                            put("p_ref", ref?.let { kotlinx.serialization.json.JsonPrimitive(it) }
+                                ?: kotlinx.serialization.json.JsonNull)
+                        },
+                    ),
+                )
+            }.getOrNull()?.getOrNull()
+            val o = el as? kotlinx.serialization.json.JsonObject
+            if (o != null && o["ok"]?.let { (it as? kotlinx.serialization.json.JsonPrimitive)?.content } == "true") {
+                val action = o["action"]?.let { (it as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull } ?: ""
+                val name = o["profile_name"]?.let { (it as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull } ?: ""
+                val extra = o["event_title"]?.let { (it as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull }
+                    ?: o["coupon_label"]?.let { (it as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull } ?: ""
+                onResult(
+                    true,
+                    if (action == "checkin") "$name — check-in təsdiqləndi ($extra)"
+                    else "$name — endirim tətbiq olundu ($extra)",
+                )
+            } else {
+                onResult(
+                    false,
+                    o?.get("error")?.let { (it as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull }
+                        ?: "Kod təsdiqlənə bilmədi",
                 )
             }
         }

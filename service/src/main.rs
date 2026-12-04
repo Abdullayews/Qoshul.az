@@ -73,6 +73,13 @@ async fn main() {
                     Ok(_) => {}
                     Err(e) => eprintln!("[jobs] moderasiya xətası: {e}"),
                 }
+                // Loop 33 (0018): hesab silmə cron-u — 14 günü keçən
+                // deletion_scheduled_at profilləri qalıcı silinir
+                match qoshul_service::jobs::run_account_deletion(st.db.as_ref()).await {
+                    Ok(n) if n > 0 => println!("[jobs] hesab silmə: {n} profil qalıcı silindi"),
+                    Ok(_) => {}
+                    Err(e) => eprintln!("[jobs] hesab silmə xətası: {e}"),
+                }
             }
         });
     }

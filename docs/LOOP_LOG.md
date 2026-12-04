@@ -2197,3 +2197,65 @@ BUILD SUCCESSFUL). SQL lint: 15 fayl OK. cargo check (service): OK.
 - Android lint: ölçülmədi (səbəb: CI-də Android lint job yoxdur; lokal Gradle keşi boşdur — assembleDebug/lintDebug bu mühitdə mümkün deyil) · SQL lint: OK — 0 xəbərdarlıq (15 fayl, 43 cədvəl, 209 funksiya) · Rust clippy: 0 xəbərdarlıq (CI-də -D warnings — 6e39cfe yaşılırsa təsdiq)
 - Soyuq başlanğıc / login vaxtı: ölçülmədi — real cihaz tələb olunur
 
+
+## Loop 33 — BÖYÜK UI/UX + FUNKSİONAL DÜZƏLİŞ DİREKTİVİ (2026-12-04, v0.90.0/99)
+
+**Sahib direktivi** (6 bölmə, 16 tapşırıq): ana səhifə axtarış/Turlar sırası; tədbir
+filtrasiyası (tam kateqoriya + tarix/məsafə/ödəniş/maraq); profil (baş bar təmizliyi,
+full-bleed cover blur/gradient, Məlumatlar kartları, statistika panelləri); QR sistemi
+(backend + kamera skan); ayarlar + 14 günlük hesab silmə; çat (dublikat axtarış ləğvi +
+crash kök həlli + canlı sinxron).
+
+### İCRA (hamısı kod səviyyəsində tamamlandı):
+
+1. **Ana səhifə (1.1):** qlobal axtarış baş paneldən LƏĞV (AppShell Header
+   yalnız loqo+zəng; görünüş `index == 0` qapısı) — axtarış FEED-də ŞƏHƏR HƏBİNİN
+   YANINDA vahid kompakt panelə keçdi (CityPill + SearchBarField eyni sətirdə; state
+   hoisting/BackHandler dili dəyişməz).
+2. **Turlar (1.2):** bölmə „Partnyor endirimləri“ → „Sənə uyğun insanlar“ ARDINCA
+   köçürüldü (direktiv sırası); TourFeedCard + tur filtrindəki `'${'$'}{...}'`
+   literal-mətn bug-ı düzəldildi (kartda xam `${...}` görünürdü, filtr tutmurdu).
+3. **Tədbirlər (2.1+2.2):** „Alt kateqoriya“ seçimi — „Yarat“ ekranının TAM
+   siyahısı (89 kateqoriya, qrup-filtrli); FİLTRLƏR zolağı: tarix (Bu gün/Bu
+   həftə/Bu ay), məsafə (şəhər mərkəzindən haversine: ≤1/5/20 km), ödəniş
+   (Pulsuz/Ödənişli), maraq (Taxonomy.slugOf ∈ istifadəçi maraqları).
+4. **Profil (3.1-3.4):** baş bar (loqo+zəng) profildə LƏĞV (yalnız Ana menyu);
+   cover KENARDAN-KƏNARA, 232dp, ekranın ən yuxarısından; aşağı kənarda yumşaq
+   blur zolağı (API 31+, sönümlənən) + gradient keçid (oxunaqlıq); redaktə/ayarlar/
+   kamera cover ÜSTÜNDƏ; Məlumatlar → 2 sütunlu mini-KART şəbəkəsi (ellipsislə);
+   QuickCard/WalletPanel etiketlərində maxLines=1+ellipsis (daşan mətn ləğv);
+   cover axını uçdan-uca təsdiqləndi (storage bucket+polisi ✓, set_cover RPC ✓,
+   read-back ✓ — kod səviyyəsində sağlam).
+5. **QR (4.1+4.2):** 0017_qr_tokens.sql — qr_secrets (yalnız funksiyalar oxuyur) +
+   qr_tokens (RLS, HMAC-SHA256 imzalı `{uuid}.{sig}` token + 6 rəqəmli nitq kodu) +
+   qr_issue/qr_verify (səlahiyyət qapıları: ticket→təşkilatçı/moderator,
+   coupon→məkan partnyoru/moderator; bir dəfəlik istehlak; ticket→check-in+XP
+   (award_xp paritet açarları), coupon→USED+ bildiriş); frontend: EventDetailSheet
+   „QR biletim“ dialoqu, „QR ilə check-in (təşkilatçı)“, MyCoupons token QR; YENİ
+   QrScannerScreen — zxing kamera skaneri + 6 rəqəmli kod fallback (CAMERA
+   icazəsi manifestdə).
+6. **Hesab silmə (5.2):** 0018_account_deletion.sql — profiles.deletion_scheduled_at
+   + delete_account (dondur: restricted_until='delete-request' + +14g) +
+   cancel_account_deletion (girişdə ləğv+bərpa; admin məhdudiyyəti toxunulmaz) +
+   purge_scheduled_accounts (service-role; storage objects + auth.users → FK
+   CASCADE ilə TAM qalıcı silmə; 200/tur limit). Rust servis: jobs::
+   run_account_deletion 60s job dövrünə + POST /jobs/deletion/run. Klient:
+   SettingsScreen → engine.deleteAccount (əvvəl YALNIZ çıxış edirdi — BUG);
+   applyServerData hər açılışda ləğvi çağırır (14 gün içində hər giriş = bərpa).
+7. **Çat (6.1+6.2):** dublikat axtarış mənbələri bağlandı (baş panel axtarışı ləğv +
+   ChatsScreen tək müasir SearchField — doldurulmuş kapsul + təmizlə düyməsi);
+   CRASH kökü: 0016 chat_open RPC — placeholder („dm-/ev-/gr-“) əvəzinə REAL
+   conversation_id (chat_mark_read/chat_history uuid-cast xətası + „Hələ mesaj
+   yoxdur“ ləğv); createGroup/joinGroup rpcNow qoruma (client-null çökməsi);
+   canlı sinxron — açıq çat 5s-də bir serverdən yeni mesajları çəkir (optimistic
+   qorunur) + supabase_realtime publikasiyasına chat_messages əlavə olundu.
+8. **Vahid yoxlama:** SQL lint 18 fayl/45 cədvəl/216 funksiya OK; Rust service
+   fmt/clippy/-D warnings/testlər yaşıl; yeni Loop33AuditTest (11 test — mənbə
+   audit); versiya v0.90.0/99.
+
+### Loop 32 (KMP miqrasiyası) haqqında qeyd:
+Loop32-nin yarımçıq KMP struktur dəyişikliyi (179 fayl) HEÇ VAXT push edilməmişdi və
+sandbox recycle ilə İTDİ — GitHub main sabit qaldı. Bu loop (33) stabıl kod üzərində
+icra edildi; KMP miqrasiyası gələcək loopda yenidən planlaşdırılmalıdır.
+
+**Versiya: v0.90.0 / versionCode 99.** Push + CI + release bu qeyddən sonra.

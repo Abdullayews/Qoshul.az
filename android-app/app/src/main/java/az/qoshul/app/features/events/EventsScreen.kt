@@ -4,7 +4,9 @@ import androidx.compose.foundation.background
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,11 +26,18 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddCircleOutline
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.CalendarToday
+import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.NearMe
+import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.HourglassEmpty
 import androidx.compose.material.icons.filled.LocalCafe
 import androidx.compose.material.icons.filled.MilitaryTech
@@ -122,6 +131,17 @@ fun EventsScreen(
     var tab by remember { mutableIntStateOf(0) }
     var search by remember { mutableStateOf("") }
     var category by remember { mutableStateOf("Hamısı") }
+    // Loop 33 (direktiv 2.1): ALT KATEQORİYA — „Yarat“ ekranındakı TAM
+    // kateqoriya siyahısı (Qəhvə, Çay söhbəti, Piknik, At sürmə, Quş
+    // müşahidəsi, Voleybol, Padel, Tennis, Dil mübadiləsi, Qaçış, Seminar,
+    // Kino, Teatr və s. — dataSource.allCategories) tədbir filtrinə inteqrasiya.
+    var subcategory by remember { mutableStateOf("Hamısı") }
+    // Loop 33 (direktiv 2.2): ümumi filtrlər — tarix, məsafə (şəhər
+    // mərkəzindən), ödəniş statusu, maraq dairəsi.
+    var dateFilter by remember { mutableStateOf("Hamısı") }
+    var distanceFilter by remember { mutableStateOf("Hamısı") }
+    var priceFilter by remember { mutableStateOf("Hamısı") }
+    var interestOnly by remember { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     var detailEvent by remember { mutableStateOf<QoshulEvent?>(null) }
@@ -259,9 +279,120 @@ fun EventsScreen(
                                         PickOption(it.key, it.value, groupHints[it.key])
                                     },
                                     category,
-                                ) { category = it }
+                                ) {
+                                    category = it
+                                    // qrup dəyişəndə alt kateqoriya sıfırlanır
+                                    subcategory = "Hamısı"
+                                }
                             },
                             modifier = Modifier.pickAnchor(pickHost, "cat"),
+                        )
+                    }
+                }
+                // — Loop 33 (direktiv 2.1): ALT KATEQORİYA seçimi — tam
+                // siyahı („Yarat“ pariteti); qrup seçilibsə yalnız həmin
+                // qrupun alt kateqoriyaları göstərilir.
+                item(key = "eventSubcategory") {
+                    StaggerIn(0) {
+                        val subOptions = if (category == "Hamısı") engine.dataSource.allCategories
+                        else engine.dataSource.allCategories.filter { engine.dataSource.groupOf(it) == category }
+                        SelectBoxTrigger(
+                            fieldLabel = "Alt kateqoriya",
+                            value = subcategory,
+                            icon = groupIcons[engine.dataSource.groupOf(subcategory)] ?: Icons.Filled.Category,
+                            open = pickHost.openReq?.key == "sub",
+                            onClick = {
+                                pickHost.toggle(
+                                    "sub",
+                                    (listOf("Hamısı") + subOptions).map { s ->
+                                        PickOption(
+                                            s,
+                                            if (s == "Hamısı") Icons.Filled.Explore
+                                            else groupIcons[engine.dataSource.groupOf(s)],
+                                            if (s == "Hamısı") "Bütün alt kateqoriyalar"
+                                            else engine.dataSource.groupOf(s),
+                                        )
+                                    },
+                                    subcategory,
+                                ) { sub ->
+                                    subcategory = sub
+                                    // alt kateqoriya başqa qrupdandırsa qrupu ona uyğunlaşdır
+                                    if (sub != "Hamısı" && category != engine.dataSource.groupOf(sub)) {
+                                        category = engine.dataSource.groupOf(sub)
+                                    }
+                                }
+                            },
+                            modifier = Modifier.pickAnchor(pickHost, "sub"),
+                        )
+                    }
+                }
+                // — Loop 33 (direktiv 2.2): FİLTRLƏR zolağı — tarix, məsafə,
+                // ödəniş, maraq (kompakt çiplər; hər biri overlay panel açır).
+                item(key = "eventFilters") {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                    ) {
+                        FilterPill(
+                            label = "Tarix: $dateFilter",
+                            active = dateFilter != "Hamısı",
+                            icon = Icons.Filled.DateRange,
+                            modifier = Modifier.pickAnchor(pickHost, "date"),
+                            onClick = {
+                                pickHost.toggle(
+                                    "date",
+                                    listOf(
+                                        PickOption("Hamısı", Icons.Filled.DateRange, "Bütün tarixlər"),
+                                        PickOption("Bu gün", Icons.Filled.CalendarToday, "Bugünkü tədbirlər"),
+                                        PickOption("Bu həftə", Icons.Filled.DateRange, "Növbəti 7 gün"),
+                                        PickOption("Bu ay", Icons.Filled.CalendarMonth, "Bu ayın tədbirləri"),
+                                    ),
+                                    dateFilter,
+                                ) { dateFilter = it }
+                            },
+                        )
+                        FilterPill(
+                            label = "Məsafə: $distanceFilter",
+                            active = distanceFilter != "Hamısı",
+                            icon = Icons.Filled.NearMe,
+                            modifier = Modifier.pickAnchor(pickHost, "dist"),
+                            onClick = {
+                                pickHost.toggle(
+                                    "dist",
+                                    listOf(
+                                        PickOption("Hamısı", Icons.Filled.NearMe, "Bütün məsafələr"),
+                                        PickOption("1 km-ə qədər", Icons.Filled.LocationOn, "Şəhər mərkəzinə yaxın"),
+                                        PickOption("5 km-ə qədər", Icons.Filled.LocationOn, "Qısa məsafə"),
+                                        PickOption("20 km-ə qədər", Icons.Filled.LocationOn, "Şəhər daxili/ətrafı"),
+                                    ),
+                                    distanceFilter,
+                                ) { distanceFilter = it }
+                            },
+                        )
+                        FilterPill(
+                            label = "Ödəniş: $priceFilter",
+                            active = priceFilter != "Hamısı",
+                            icon = Icons.Filled.Payments,
+                            modifier = Modifier.pickAnchor(pickHost, "price"),
+                            onClick = {
+                                pickHost.toggle(
+                                    "price",
+                                    listOf(
+                                        PickOption("Hamısı", Icons.Filled.Payments, "Pulsuz və ödənişli"),
+                                        PickOption("Pulsuz", Icons.Filled.VolunteerActivism, "Ödənişsiz tədbirlər"),
+                                        PickOption("Ödənişli", Icons.Filled.Payments, "Bileti olan tədbirlər"),
+                                    ),
+                                    priceFilter,
+                                ) { priceFilter = it }
+                            },
+                        )
+                        FilterPill(
+                            label = "Maraqlarıma görə",
+                            active = interestOnly,
+                            icon = Icons.Filled.Favorite,
+                            onClick = { interestOnly = !interestOnly },
                         )
                     }
                 }
@@ -289,7 +420,40 @@ fun EventsScreen(
                 }
                 val createdByMe = st.events.filter { it.host == st.profileName && ok(it.title, it.location) }
                 val base = when (tab) { 0 -> upcoming; 1 -> mine; else -> createdByMe }
-                val list = base.filter { category == "Hamısı" || engine.dataSource.groupOf(it.category) == category }
+                // Loop 33 (direktiv 2.1 + 2.2): vahid filtr zənciri — qrup +
+                // alt kateqoriya (TAM „Yarat“ siyahısı) + tarix + məsafə +
+                // ödəniş statusu + maraq dairəsi.
+                val today = java.time.LocalDate.now()
+                val todayEpoch = today.toEpochDay().toInt()
+                val cityPos = engine.dataSource.findCity(st.city)
+                val myInterests = st.interests.toSet()
+                val list = base.filter { e ->
+                    val groupOk = category == "Hamısı" || engine.dataSource.groupOf(e.category) == category
+                    val subOk = subcategory == "Hamısı" || e.category == subcategory
+                    val dateOk = when (dateFilter) {
+                        "Bu gün" -> e.epochDay == todayEpoch
+                        "Bu həftə" -> e.epochDay in todayEpoch..todayEpoch + 6
+                        "Bu ay" -> {
+                            val d = java.time.LocalDate.ofEpochDay(e.epochDay.toLong())
+                            d.year == today.year && d.month == today.month
+                        }
+                        else -> true
+                    }
+                    val distOk = when (distanceFilter) {
+                        "1 km-ə qədər" -> eventDistanceKm(e, cityPos)?.let { it <= 1.0 } == true
+                        "5 km-ə qədər" -> eventDistanceKm(e, cityPos)?.let { it <= 5.0 } == true
+                        "20 km-ə qədər" -> eventDistanceKm(e, cityPos)?.let { it <= 20.0 } == true
+                        else -> true
+                    }
+                    val priceOk = when (priceFilter) {
+                        "Pulsuz" -> (e.price ?: 0) == 0
+                        "Ödənişli" -> (e.price ?: 0) > 0
+                        else -> true
+                    }
+                    val interestOk = !interestOnly ||
+                        az.qoshul.app.core.data.Taxonomy.slugOf(e.category) in myInterests
+                    groupOk && subOk && dateOk && distOk && priceOk && interestOk
+                }
 
                 // D-026 (L.1): "Sənin səviyyənə görə"
                 val proRanked = list.sortedByDescending {
@@ -624,3 +788,69 @@ private fun Modifier.androidxFooterBorder(): Modifier =
 private fun Modifier.androidxMinTouch(onClick: () -> Unit): Modifier = this.then(
     Modifier.pressable(onClick = onClick)
 )
+
+/**
+ * Loop 33 (direktiv 2.2): filtr çipi — tarix/məsafə/ödəniş/maraq filtrləri
+ * üçün kompakt pill; overlay paneli (PickHostOverlay) açır və ya toggle edir.
+ */
+@Composable
+private fun FilterPill(
+    label: String,
+    active: Boolean,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
+            .scaleTap(interaction)
+            .pressable(interaction, onClick = onClick)
+            .background(
+                if (active) Q.secondary else Q.card,
+                RoundedCornerShape(Q.rPill),
+            )
+            .border(
+                1.dp,
+                if (active) Q.primary else Q.border,
+                RoundedCornerShape(Q.rPill),
+            )
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+    ) {
+        Icon(
+            icon, null,
+            tint = if (active) Q.primaryText else Q.mutedFg,
+            modifier = Modifier.height(14.dp),
+        )
+        Spacer(Modifier.width(6.dp))
+        Text(
+            label,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            style = T.metaSm.copy(
+                fontWeight = if (active) FontWeight.W700 else FontWeight.W500,
+                color = if (active) Q.primaryText else Q.mutedFg,
+            ),
+        )
+    }
+}
+
+/**
+ * Loop 33 (direktiv 2.2): tədbirin şəhər mərkəzindən məsafəsi (km) —
+ * event.lat/lng ilə şəhərin koordinatı arasındakı haversine. Koordinatı
+ * olmayan tədbir üçün null (məsafə filtri təsdiqlənə bilməz).
+ */
+private fun eventDistanceKm(
+    e: QoshulEvent,
+    cityPos: az.qoshul.app.core.model.City?,
+): Double? {
+    if (cityPos == null || e.lat == 0.0 || e.lng == 0.0) return null
+    val r = 6371.0
+    val dLat = Math.toRadians(e.lat - cityPos.lat)
+    val dLng = Math.toRadians(e.lng - cityPos.lng)
+    val a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(Math.toRadians(cityPos.lat)) * Math.cos(Math.toRadians(e.lat)) *
+        Math.sin(dLng / 2) * Math.sin(dLng / 2)
+    return 2 * r * Math.asin(Math.sqrt(a))
+}
