@@ -139,8 +139,14 @@ class CreateEventFlowTest {
 
         // "Sənin səviyyənə görə" kartına toxunuş → EventDetailSheet açılır
         // (zəif nöqtə: detail sheet-in öz daxilində crash ola bilərdi)
+        // Loop 33: siyahı 2 yeni item (alt kateqoriya + filtrlər) ilə
+        // uzandığından kart ilk composed pəncərədən aşağı düşə bilər —
+        // performScrollToNode compose olunmamış elementi də tapır.
+        compose.onNode(androidx.compose.ui.test.hasScrollAction(
+            androidx.compose.ui.unit.Orientation.Vertical))
+            .performScrollToNode(androidx.compose.ui.test.hasText("Blits şahmat turniri", substring = true))
         compose.onNodeWithText("Blits şahmat turniri", substring = true)
-            .performScrollTo().performClick()
+            .performClick()
         compose.waitForIdle()
         // detail sheet açıldı — unikal alt sətir (yalnız orda görünür)
         compose.onNodeWithText("tərəfindən təşkil olunur", substring = true).assertExists()
