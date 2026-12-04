@@ -2259,3 +2259,18 @@ sandbox recycle ilə İTDİ — GitHub main sabit qaldı. Bu loop (33) stabıl k
 icra edildi; KMP miqrasiyası gələcək loopda yenidən planlaşdırılmalıdır.
 
 **Versiya: v0.90.0 / versionCode 99.** Push + CI + release bu qeyddən sonra.
+
+### Loop 33 — YEKUN: CI YAŞIL + RELEASE TAMAM (2026-12-04)
+
+- Düzəliş zənciri (CI 4 dövr): ① test-kompilyasiya (src→read, dublikat val
+  feed) → ② runtime 6 xəta: alt kateqoriya „Hamısı“ dublikatı → „Bütün“,
+  D204 yeni cover-a (232dp+blur+gradient), performScrollToNode (extension —
+  import şərt idi!), filtr zolağından horizontalScroll ləğv (weight-lə sığır),
+  Loop33AuditTest „main“ kölgələnməsi → mainAct; gradle.properties-dən köhnə
+  sandbox JDK yolu silindi (Loop31-də yanlışlıqla commit olunmuşdu).
+- Lokal yoxlama mühiti bərpa edildi: SDK (android-37.0) + portativ JDK 21
+  (javac) — main+test kompilyasiyası lokal YAŞIL.
+- **CI (58617d2): Native ✓ Service ✓ Selfhost ✓ — bütün testlər keçdi.**
+- **RELEASE: v0.90.0-beta / versionCode 99 yayımlandı (14:09 UTC) —
+  Qoshul.az-v0.90.0.apk, 17 885 207 bayt (17.1 MB), CI imzalı.**
+- 16 tapşırığın hamısı kod + CI + release səviyyəsində bağlandı.
