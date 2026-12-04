@@ -1651,7 +1651,11 @@ class DirectivesAuditTest {
         assertTrue("avatar 126dp (84 × 1.5)", ps.contains(".size(126.dp)"))
         assertTrue("84dp qalığı yoxdur", ".size(84.dp)" !in ps)
         assertTrue("cover arxada (BottomCenter üst-üstə)", ps.contains("Alignment.BottomCenter"))
-        assertTrue("cover 150dp", ps.contains(".height(150.dp)"))
+        // Loop 33 (direktiv 3.2): full-bleed cover — 232dp, kenardan-kənara,
+        // aşağı kənarda yumşaq blur + gradient keçid (oxunaqlıq qatı)
+        assertTrue("cover 232dp (kenardan-kənara)", ps.contains(".height(232.dp)"))
+        assertTrue("yumşaq blur zolağı", ps.contains(".androidxSoftBlur()"))
+        assertTrue("gradient keçid", ps.contains("verticalGradient"))
         assertTrue("CoverImage URL komponenti", ps.contains("CoverImage("))
     }
 

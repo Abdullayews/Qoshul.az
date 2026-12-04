@@ -135,7 +135,7 @@ fun EventsScreen(
     // kateqoriya siyahısı (Qəhvə, Çay söhbəti, Piknik, At sürmə, Quş
     // müşahidəsi, Voleybol, Padel, Tennis, Dil mübadiləsi, Qaçış, Seminar,
     // Kino, Teatr və s. — dataSource.allCategories) tədbir filtrinə inteqrasiya.
-    var subcategory by remember { mutableStateOf("Hamısı") }
+    var subcategory by remember { mutableStateOf("Bütün") }
     // Loop 33 (direktiv 2.2): ümumi filtrlər — tarix, məsafə (şəhər
     // mərkəzindən), ödəniş statusu, maraq dairəsi.
     var dateFilter by remember { mutableStateOf("Hamısı") }
@@ -282,7 +282,7 @@ fun EventsScreen(
                                 ) {
                                     category = it
                                     // qrup dəyişəndə alt kateqoriya sıfırlanır
-                                    subcategory = "Hamısı"
+                                    subcategory = "Bütün"
                                 }
                             },
                             modifier = Modifier.pickAnchor(pickHost, "cat"),
@@ -299,17 +299,18 @@ fun EventsScreen(
                         SelectBoxTrigger(
                             fieldLabel = "Alt kateqoriya",
                             value = subcategory,
-                            icon = groupIcons[engine.dataSource.groupOf(subcategory)] ?: Icons.Filled.Category,
+                            icon = if (subcategory == "Bütün") Icons.Filled.Explore
+                        else groupIcons[engine.dataSource.groupOf(subcategory)] ?: Icons.Filled.Category,
                             open = pickHost.openReq?.key == "sub",
                             onClick = {
                                 pickHost.toggle(
                                     "sub",
-                                    (listOf("Hamısı") + subOptions).map { s ->
+                                    (listOf("Bütün") + subOptions).map { s ->
                                         PickOption(
                                             s,
-                                            if (s == "Hamısı") Icons.Filled.Explore
+                                            if (s == "Bütün") Icons.Filled.Explore
                                             else groupIcons[engine.dataSource.groupOf(s)],
-                                            if (s == "Hamısı") "Bütün alt kateqoriyalar"
+                                            if (s == "Bütün") "Bütün alt kateqoriyalar"
                                             else engine.dataSource.groupOf(s),
                                         )
                                     },
@@ -317,7 +318,7 @@ fun EventsScreen(
                                 ) { sub ->
                                     subcategory = sub
                                     // alt kateqoriya başqa qrupdandırsa qrupu ona uyğunlaşdır
-                                    if (sub != "Hamısı" && category != engine.dataSource.groupOf(sub)) {
+                                    if (sub != "Bütün" && category != engine.dataSource.groupOf(sub)) {
                                         category = engine.dataSource.groupOf(sub)
                                     }
                                 }
@@ -336,7 +337,7 @@ fun EventsScreen(
                             .horizontalScroll(rememberScrollState()),
                     ) {
                         FilterPill(
-                            label = "Tarix: $dateFilter",
+                            label = if (dateFilter == "Hamısı") "Tarix" else "Tarix: $dateFilter",
                             active = dateFilter != "Hamısı",
                             icon = Icons.Filled.DateRange,
                             modifier = Modifier.pickAnchor(pickHost, "date"),
@@ -354,7 +355,7 @@ fun EventsScreen(
                             },
                         )
                         FilterPill(
-                            label = "Məsafə: $distanceFilter",
+                            label = if (distanceFilter == "Hamısı") "Məsafə" else "Məsafə: $distanceFilter",
                             active = distanceFilter != "Hamısı",
                             icon = Icons.Filled.NearMe,
                             modifier = Modifier.pickAnchor(pickHost, "dist"),
@@ -372,7 +373,7 @@ fun EventsScreen(
                             },
                         )
                         FilterPill(
-                            label = "Ödəniş: $priceFilter",
+                            label = if (priceFilter == "Hamısı") "Ödəniş" else "Ödəniş: $priceFilter",
                             active = priceFilter != "Hamısı",
                             icon = Icons.Filled.Payments,
                             modifier = Modifier.pickAnchor(pickHost, "price"),
@@ -389,7 +390,7 @@ fun EventsScreen(
                             },
                         )
                         FilterPill(
-                            label = "Maraqlarıma görə",
+                            label = "Maraqlarım",
                             active = interestOnly,
                             icon = Icons.Filled.Favorite,
                             onClick = { interestOnly = !interestOnly },
@@ -429,7 +430,7 @@ fun EventsScreen(
                 val myInterests = st.interests.toSet()
                 val list = base.filter { e ->
                     val groupOk = category == "Hamısı" || engine.dataSource.groupOf(e.category) == category
-                    val subOk = subcategory == "Hamısı" || e.category == subcategory
+                    val subOk = subcategory == "Bütün" || e.category == subcategory
                     val dateOk = when (dateFilter) {
                         "Bu gün" -> e.epochDay == todayEpoch
                         "Bu həftə" -> e.epochDay in todayEpoch..todayEpoch + 6
