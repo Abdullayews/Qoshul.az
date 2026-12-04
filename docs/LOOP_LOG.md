@@ -2274,3 +2274,43 @@ icra edildi; KMP miqrasiyası gələcək loopda yenidən planlaşdırılmalıdı
 - **RELEASE: v0.90.0-beta / versionCode 99 yayımlandı (14:09 UTC) —
   Qoshul.az-v0.90.0.apk, 17 885 207 bayt (17.1 MB), CI imzalı.**
 - 16 tapşırığın hamısı kod + CI + release səviyyəsində bağlandı.
+
+## Loop 34 — KMP MİQRASİYASI (mərhələ 1): vahid domen nüvəsi (2026-12-04, v0.91.0/100)
+
+**Sahib direktivi:** Loop32-nin yarımçıq KMP struktur dəyişikliyi (179 fayl)
+heç vaxt push edilməmişdi və sandbox recycle ilə İTDİ — miqrasiya yenidən,
+bu dəfə MƏRHƏLƏLİ (böyük-bang Loop32 bataqlığının təkrarı YOX).
+
+### Analiz (niyə mərhələli):
+Model qatı java.time-a bağlıdır (LocalDate/LocalDateTime + typealias);
+API səthi: .format( 29, .toLocalDate( 22, .toEpochDay( 10 … — UI təbəqəsi
+də daxil. Tam köçürmə = ~80 çağırış nöqtəsi + kotlinx-datetime API fərqləri
+(plusDays(Long)→(Int), of→konstruktor …) — 550 yaşıl test riski.
+
+### İCRA (hamısı lokal YAŞIL sübuta bağlandı):
+1. **YENİ `shared/` KMP modulu** (android-app/shared): kotlin-multiplatform
+   + AGP 9.5 rəsmi `com.android.kotlin.multiplatform.library` plugini
+   (newDsl; köhnə com.android.library classpath konflikti verirdi).
+   Hədəflər: androidLibrary + iosArm64 + iosX64 + iosSimulatorArm64.
+2. **commonMain** (pakettlər EYNİ — az.qoshul.app.* — app + 550 test
+   İMPORT DƏYİŞİKLİYİ SIFIR): Taxonomy (79 şəhər/89 kateqoriya, 616 sətir),
+   City, AzCollation, CategoryGroupData, ImageKey, Safety.
+   Tiplər Models.kt-dən ÇIXARILDI (işarə şərhi qoyuldu).
+3. **@Volatile → kotlin.concurrent.Volatile** (JVM-only annotasiya idi —
+   iOS klib tərtibində yeganə real xəta; common forma JVM+Native işləyir).
+4. **CI:** iOS klib addımı (3 hədəf — commonMain-də platforma API sızıntısı
+   hər push-da yaxalanır) + ~/.konan keşi (~822 MB LLVM, açar=Kotlin 2.4.21).
+5. **Lokal sübutlar:** :app:compileDebugKotlin ✓, test kompilyasiya ✓,
+   testDebugUnitTest 550 test (1 xəta: öz versiya auditim 99/0.90.0→
+   100/0.91.0 düzəldildi) ✓, 3 iOS klib Linux-da tərtib ✓✓✓.
+6. **CI (e17bbfa): Native ✓ Service ✓ Selfhost ✓ — 29/29 addım, iOS klib
+   daxil. RELEASE: v0.91.0-beta yayımlandı — Qoshul.az-v0.91.0.apk
+   (17 885 203 B, CI imzalı, teq-CI yaşıl).**
+
+### Mərhələ 2 planı (növbəti looplar):
+Model qatının java.time→kotlinx-datetime konversiyası (~80 UI çağırış
+nöqtəsi: format→UI adapter, of→konstruktor, plusDays(Long→Int)); DataSource
++ DateLabels + engine qatının ardıcıllıqla köçürülməsi; iOS app iskeleti
+(macOS agent lazımdır — framework linki).
+
+**Versiya: v0.91.0 / versionCode 100.** Push + CI + release bu qeyddən əvvəl.
