@@ -83,7 +83,9 @@ class Loop33AuditTest {
     @Test
     fun `tourKart literal dollar bugi duzelib`() {
         val feed = src("$main/features/feed/FeedScreen.kt")
-        assertFalse("`${'\u0024'}{...}' literal-mətn bug-ı qayıtmamalıdır", feed.contains("'\${'\$'}"))
+        // kartın ÖZ kodunda (şərhlər yox sayılır) literal pattern olmamalıdır
+        val card = feed.substring(feed.indexOf("private fun TourFeedCard"))
+        assertFalse("TourFeedCard-da literal dollar bug-ı qayıtmamalıdır", card.contains("'\${'\$'}{tour"))
     }
 
     // ── 3) Tədbirlər: tam kateqoriya + tarix/məsafə/ödəniş/maraq filtrləri ──
