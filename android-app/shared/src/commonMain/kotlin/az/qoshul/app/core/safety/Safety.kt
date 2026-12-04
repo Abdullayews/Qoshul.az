@@ -2,6 +2,11 @@ package az.qoshul.app.core.safety
 
 import kotlinx.coroutines.CancellationException
 
+// Loop 34 (KMP): @Volatile JVM-only idi — common kotlin.concurrent.Volatile
+// (Kotlin 1.9.20+) JVM-də java.util.concurrent-a, iOS-də native atomic-a
+// açılır; shared/commonMain-də yeganə düzgün forma.
+import kotlin.concurrent.Volatile
+
 /**
  * "Nə olar əgər…" qoruma qatı (D-061 — istifadəçi direktivi 2026-11-01:
  * "hər function üçün bu olsa nə olar bu olsa nə olar halını placeholder
