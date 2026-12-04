@@ -332,15 +332,16 @@ fun EventsScreen(
                 item(key = "eventFilters") {
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
+                        // Loop 33: horizontalScroll LƏĞV — pill-lər weight(1f,
+                        // fill=false) ilə dar ekranda ellipsislə sığır (üfüqi
+                        // scrollablenin lazy-scroll ilə toqquşması da aradan qalxır)
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
                         FilterPill(
                             label = if (dateFilter == "Hamısı") "Tarix" else "Tarix: $dateFilter",
                             active = dateFilter != "Hamısı",
                             icon = Icons.Filled.DateRange,
-                            modifier = Modifier.pickAnchor(pickHost, "date"),
+                            modifier = Modifier.pickAnchor(pickHost, "date").weight(1f, fill = false),
                             onClick = {
                                 pickHost.toggle(
                                     "date",
@@ -358,7 +359,7 @@ fun EventsScreen(
                             label = if (distanceFilter == "Hamısı") "Məsafə" else "Məsafə: $distanceFilter",
                             active = distanceFilter != "Hamısı",
                             icon = Icons.Filled.NearMe,
-                            modifier = Modifier.pickAnchor(pickHost, "dist"),
+                            modifier = Modifier.pickAnchor(pickHost, "dist").weight(1f, fill = false),
                             onClick = {
                                 pickHost.toggle(
                                     "dist",
@@ -376,7 +377,7 @@ fun EventsScreen(
                             label = if (priceFilter == "Hamısı") "Ödəniş" else "Ödəniş: $priceFilter",
                             active = priceFilter != "Hamısı",
                             icon = Icons.Filled.Payments,
-                            modifier = Modifier.pickAnchor(pickHost, "price"),
+                            modifier = Modifier.pickAnchor(pickHost, "price").weight(1f, fill = false),
                             onClick = {
                                 pickHost.toggle(
                                     "price",

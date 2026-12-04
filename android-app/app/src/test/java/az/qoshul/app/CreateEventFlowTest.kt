@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.onAllNodesWithText
@@ -142,8 +143,7 @@ class CreateEventFlowTest {
         // Loop 33: siyahı 2 yeni item (alt kateqoriya + filtrlər) ilə
         // uzandığından kart ilk composed pəncərədən aşağı düşə bilər —
         // performScrollToNode compose olunmamış elementi də tapır.
-        compose.onNode(androidx.compose.ui.test.hasScrollAction(
-            androidx.compose.ui.unit.Orientation.Vertical))
+        compose.onNode(androidx.compose.ui.test.hasScrollAction())
             .performScrollToNode(androidx.compose.ui.test.hasText("Blits şahmat turniri", substring = true))
         compose.onNodeWithText("Blits şahmat turniri", substring = true)
             .performClick()
