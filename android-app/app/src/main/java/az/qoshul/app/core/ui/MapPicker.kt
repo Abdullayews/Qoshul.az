@@ -40,6 +40,7 @@ import org.maplibre.compose.map.rememberMapState
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.spatialk.geojson.Position
 import az.qoshul.app.features.map.MAP_STYLE_URL
+import az.qoshul.app.features.map.MAP_STYLE_URL_DARK
 import az.qoshul.app.features.map.fetchNoLabelStyle
 
 /**
@@ -104,10 +105,13 @@ internal fun MapLocationPicker(lat: Double, lng: Double, onPick: (Double, Double
 private fun OsmLocationPicker(lat: Double, lng: Double, onPick: (Double, Double) -> Unit) {
     // D-197: ad/etiketlərdən təmizlənmiş liberty stili — sessiya keşindən
     // (əsas xəritə onu artıq yükləyib; açılış gecikməsiz olur)
+    // Loop 38: QARA MOD — pin seçicinin xəritəsi də mövzunu izləyir.
+    val dark = Q.isDark
     var styleJson by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(Unit) { styleJson = fetchNoLabelStyle() }
+    LaunchedEffect(dark) { styleJson = fetchNoLabelStyle(dark = dark) }
     val baseStyle: BaseStyle = remember(styleJson) {
-        styleJson?.let { BaseStyle.Json(it) } ?: BaseStyle.Uri(MAP_STYLE_URL)
+        styleJson?.let { BaseStyle.Json(it) }
+            ?: BaseStyle.Uri(if (dark) MAP_STYLE_URL_DARK else MAP_STYLE_URL)
     }
     val mapState = rememberMapState(
         baseStyle = baseStyle,

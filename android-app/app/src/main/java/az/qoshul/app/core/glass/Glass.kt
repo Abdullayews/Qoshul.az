@@ -16,6 +16,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import az.qoshul.app.core.theme.Q
 
 /**
  * Liquid Glass — Flutter `core/widgets/glass.dart` portu (D-025 minimal).
@@ -41,29 +42,46 @@ object GlassQuality {
 /**
  * Əsas şüşə səthi: yarı-şəffaf ağ + işıq qradiyenti (sol-üstdən sağ-alta) +
  * spekulyar kənar.
+ *
+ * Loop 38 (sahib direktivi: „xəritənin üst panelinin qara moda uyğun auto
+ * rəng dəyişməsini düzəlt“): şüşə səthi MÖVZUNU İZLƏYİR — qara modda
+ * tünd şüşə (tünd qradiyent + zərif açıq kənar — iOS dark-glass dili),
+ * açıq modda əvvəlki ağ şüşə BİR PIKSEL də dəyişmir. Məzmun zaten Q
+ * tokenlərindədir (Q.foreground, Q.mutedFg…) — qara modda mətn avtomatik
+ * açıq olur, oxunaqlılıq qorunur.
  */
 @Composable
 fun GlassSurface(
     modifier: Modifier = Modifier,
     shape: Shape = RoundedCornerShape(18.dp),
     sigma: Dp = 14.dp, // D-037: parametr saxlanılır (API pariteti), vizual təsirsiz
-    /** Ağ işıq qatının gücü (0–1) — Apple "Clear/Tinted" rejimlərinin qarşılığı. */
+    /** İşıq qatının gücü (0–1) — Apple "Clear/Tinted" rejimlərinin qarşılığı. */
     luminance: Float = 0.5f,
     content: @Composable () -> Unit,
 ) {
+    val dark = Q.isDark
     val lo = (luminance - 0.14f).coerceAtLeast(0f)
     val hi = (luminance + 0.10f).coerceAtMost(1f)
+    // Loop 38: qara şüşə bazası — Q card ailəsinin isti-tünd tonu (#10160F);
+    // açıq modda təmiz ağ (əvvəlki dəyər — dəyişməz).
+    val base = if (dark) Color(0xFF10160F) else Color.White
+    val rim = if (dark) {
+        // zərif işıq kənarı (spekulyar) — tünd səthdə yumşaq yaşım
+        Color(0xFF8FA596).copy(alpha = 0.30f)
+    } else {
+        Color.White.copy(alpha = 0.55f)
+    }
     Box(
         modifier = modifier
             .background(
                 Brush.linearGradient(
                     start = Offset.Zero,
                     end = Offset.Infinite,
-                    colors = listOf(Color.White.copy(alpha = hi), Color.White.copy(alpha = lo)),
+                    colors = listOf(base.copy(alpha = hi), base.copy(alpha = lo)),
                 ),
                 shape,
             )
-            .border(1.dp, Color.White.copy(alpha = 0.55f), shape)
+            .border(1.dp, rim, shape)
     ) { content() }
 }
 
@@ -114,9 +132,19 @@ fun LiquidGlassSurface(
 ) {
     val g = intensity.coerceIn(0f, 1f)
     // Solid ağ (1.0) → köhnə şüşə (0.62/0.38) arası xətti qarışım.
+    // Loop 38: QARA MODDA baza AĞ yox, TÜND olur (#141B16 — Q.card ailəsi);
+    // kənar ağ 0.55/0.22 əvəzinə zərif yaşım (#8FA596) — alt nav qara
+    // rejimdə ağ zolaq KİMİ görünmür.
+    val dark = Q.isDark
     val baseHi = 1f - 0.38f * g   // 0.1 → 0.962
     val baseLo = 1f - 0.62f * g   // 0.1 → 0.938
     val rim = 0.18f + 0.37f * g   // 0.1 → 0.217 (spekulyar kənar)
+    val base = if (dark) Color(0xFF141B16) else Color.White
+    val rimColor = if (dark) {
+        Color(0xFF8FA596).copy(alpha = rim * 0.75f)
+    } else {
+        Color.White.copy(alpha = rim)
+    }
     Box(
         modifier = modifier
             .shadow(
@@ -130,12 +158,12 @@ fun LiquidGlassSurface(
                     start = Offset.Zero,
                     end = Offset.Infinite,
                     colors = listOf(
-                        Color.White.copy(alpha = baseHi),
-                        Color.White.copy(alpha = baseLo),
+                        base.copy(alpha = baseHi),
+                        base.copy(alpha = baseLo),
                     ),
                 ),
                 shape,
             )
-            .border(1.dp, Color.White.copy(alpha = rim), shape)
+            .border(1.dp, rimColor, shape)
     ) { content() }
 }

@@ -2615,3 +2615,81 @@ yoxdur — recycle №3 ilə itdi; gh/netrc yoxdur) → push kit: format-patch
 Növbəti loop: sahib token/deploy-key verərsə push + tag v0.92.0-beta
 (D-099 release); əks halda lint-in qalan 5 Error-u (P1) + KMP mərhələ 2-nin
 yenidən icrası.
+
+---
+
+## Loop 38 — ÇAT + İNSANLARA YAZMA BACKEND SIFIRDAN + YENİDƏN YAZ CRASH-FİKS + XƏRİTƏ QARA MOD (2026-12-05, v0.93.0/102)
+
+**Sahib direktivi (4 bənd):** (1) „sənə uyğun insanlar yerində
+tarixçə düyməsini sağa keçirt“; (2) „yenidən yaz dedikdə proqramın
+çökməsi problemini düzəlt“; (3) „chatlar və insanlara yazma
+sisteminin bütün backendini sıfırdan yaz“; (4) „xəritənin üst
+panelinin qara moda uyğun auto rəng dəyişməsini düzəlt, qara moda
+keçəndə xəritənin özü də qara moda keçməlidir rəng şeması olaraq“.
+
+### 1) Tarixçə düyməsi SAĞA — PeopleScreen PushScreenScaffold:
+`leading` → `actions` (başlığın sağında; iOS NavigationBar pariteti —
+auxiliary action trailing slot). Loop 31-in sol yerləşdirməsi geri alındı.
+
+### 2) „Yenidən yaz“ CRASH-FİKS — üçqat müdafiə:
+  • **Klient (ChatBackend.recontact):** yeni 0020 kontraktı REAL
+    conversation_id qaytarır → UI placeholder-siz açılır; LEGACY boolean
+    formatı da qəbul olunur (rollback-safe). recontactPerson gövdəsi
+    TOTAL-TRY (swipesV/logActivity/Analytics heç bir yolla çökmür) +
+    vahid swapConversationId (placeholder→real keçidi idempotentdir).
+  • **Dedup üç qatı:** SQL `DISTINCT ON (target_id)` → ChatBackend
+    `distinctBy` → UI `remember(st.passedHistory) { distinctBy }` —
+    LazyColumn `key=personId` „Key already used“ çökməsi MÜMKÜN DEYİL.
+  • **UUID qapısı:** ChatBackend.isServerId — placeholder/test id-ləri
+    („dm-x“, „p-test“) uuid-parametrli RPC-lərə HEÇ VAXT düşmür
+    (Loop 31/33 çökmələrinin kök sinfi — PostgREST cast xətası).
+### 3) Backend SIFIRDAN (SQL 0020 + ChatBackend klienti):
+  • **0020_chat_backend_v3.sql** (9 funksiya gövdəsi sıfırdan):
+    recontact_person → jsonb {ok, conversation_id, title} (LIKE yaz +
+    DM yarad + real id); read_pass_history DISTINCT ON; chat_send
+    rate-limit ATOMİK upsert (saatda 60) + spam indeksi
+    (chat_msg_sender_time_idx); chat_ensure_conversation DM reysi
+    `on conflict (dm_key)` ilə bağlandı; KEÇMİŞ EVENT/GROUP dublikat
+    söhbətləri birləşdirildi + conversations_event/group_uidx
+    (partial UNIQUE) gələcək reysləri bağlayır; chat_open/send/
+    history/conversations/mark_read/clear_for_me təmiz yenidənyazılış.
+    Lint: 20 fayl / 45 cədvəl / 225 funksiya OK.
+  • **ChatBackend.kt (yeni, ~380 sətir):** bütün çat+insanlara yazma
+    RPC-ləri VAHİD obyektdə; hər funksiya total-try + hostile-parse
+    (hər sahə defaultlu, pozulmuş sətirlər skip, dublikat id dedup) +
+    legacy format dəstəyi. AppEngine-in 8 çat funksiyası buradan keçir.
+### 4) Xəritə QARA MOD (rəng şeması kimi):
+  • **GlassSurface/LiquidGlassSurface** (üst panel + alt nav + bütün
+    şüşə səthlər): Q.isDark izlənilir — qara modda TÜND şüşə
+    (#10160F qradiyent + zərif #8FA596 kənar), açıq modda bir piksel
+    də dəyişmir. Məzmun zaten Q tokenlərindədir — avtomatik oxunaqlı.
+  • **MaplibreCanvas + MapPicker:** OpenFreeMap DARK stili
+    (tiles.openfreemap.org/styles/dark — eyni provayder/lisenziya);
+    hər mod üçün ayrıca keş + istilik; `key(mapRetry, dark)` mövzu
+    dəyişəndə xəritəni tünd sxemlə yenidən qurur.
+  • **GoogleMapCanvas:** stil JSON-u MapPalette.forMode(Q.isDark) —
+    qara modda DARK dəsti (#121712 torpaq, #2A302A yollar, #13202B su).
+  • **MapPalette:** DARK_* sabitləri + Set/LIGHT_SET/DARK_SET/forMode —
+    qara palitra WCAG 1.4.11 ≥ 3:1 testlə sübutlu.
+
+### Testlər: Loop38ChatBackendTest (14: uuid qapısı açıq/rədd,
+parseOpen yeni/xəta/pozulmuş, parseSend 2, parseHistory id-siz skip +
+DESC, parsePassHistory DUBLİKAT dedup — LazyColumn crash qoruması,
+parseConversations dedup, null-client sükut, placeholder RPC-yə
+getmir, SQL 0020 audit) + Loop38MapDarkTest (7: DARK_SET hər sahədə
+fərqli + luminans, forMode, qara WCAG 3:1 yol/su/yaşıl, dark stil
+URL, Q.apply(DARK)→isDark). Loop38MapDarkTest-in ratio köməkçisi
+PaletteContrastTest riyaziyyatı ilə eynidir. Loop31AuditTest-in çat
+audit-i yeni arxitekturaya güncəlləndi (RPC adları ChatBackend-də);
+Loop31/33/37 versiya iddiaları 0.93.0/102-yə. Robolectric
+android-all jar runtime-fetch 429 (Maven Central IP limiti) →
+Aliyun mirror-dan ~/.m2 keşinə (213 MB).
+**LOKAL: APP 590 ümumi / 577 keçən / 0 alınmayan / 13 ötürülən ·
+SHARED (testAndroid) 58/58 — BUILD SUCCESSFUL.**
+
+**Versiya: v0.93.0 / versionCode 102.** Push: sahib tokeni (ghp_…)
+HTTPS credential-helper ilə — token faylda saxlanmadı, pushdan sonra
+lokal silindi; sahibə tokeni GitHub-da silmək tövsiyə olundu.
+Növbəti loop: lint-in qalan 5 baseline Error-u (P1), KMP mərhələ 2,
+chat realtime (postgres_changes INSERT abunəliyi — 0016 publikasiyası
+hazırdır, klient dinləyicisi yazılmayıb).

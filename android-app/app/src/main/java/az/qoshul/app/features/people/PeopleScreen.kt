@@ -280,8 +280,10 @@ fun PeopleScreen(
     PushScreenScaffold(
         title = "Sənə uyğun insanlar",
         onBack = { nav.pop() },
-        // Loop 31 (sahib direktivi): SOL ÜSTDƏ ləğv etdiklərinin tarixçəsi
-        leading = {
+        // Loop 38 (sahib direktivi): tarixçə düyməsi SOLDA deyil — SAĞDA
+        // (başlığın sağında; iOS NavigationBar pariteti: auxiliary action
+        // trailing slotsunda). Keçmiş Loop 31 yerləşdirməsi geri alındı.
+        actions = {
             IconButton(onClick = { historyOpen = true }) {
                 Icon(
                     Icons.Filled.History,
@@ -755,11 +757,20 @@ private fun PassedHistorySheet(
                         modifier = Modifier.padding(vertical = 8.dp),
                     )
                 } else {
+                    // Loop 38 (crash fix): LazyColumn key DUPLİKAT OLMAZ —
+                    // server (0016 read_pass_history DISTINCT ON) və klient
+                    // (ChatBackend.passHistory distinctBy) qatlarından keçən
+                    // tarixçə YENİ bir dən də idempotentləşir: eyni personId
+                    // iki sətirdə gəlsə belə „Key was already used“ çökməsi
+                    // MÜMKÜN DEYİL (üçüncü müdafiə xətti — belt & braces).
+                    val history = remember(st.passedHistory) {
+                        st.passedHistory.distinctBy { it.personId }
+                    }
                     LazyColumn(
                         modifier = Modifier.height(320.dp),
                         verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp),
                     ) {
-                        itemsIndexed(st.passedHistory, key = { _, p -> p.personId }) { _, person ->
+                        itemsIndexed(history, key = { _, p -> p.personId }) { _, person ->
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier.fillMaxWidth(),

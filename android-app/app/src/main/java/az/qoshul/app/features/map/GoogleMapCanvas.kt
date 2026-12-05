@@ -117,7 +117,14 @@ internal fun GoogleMapCanvas(
     // Loop 17 (kod yoxlaması — cihaz yükü): stil JSON-u BİR dəfə qurulur.
     // Əvvəl hər recomposition-da (hər GPS fix-i myLat/myLng dəyişir!) ~2KB
     // string yenidən yığılıb MapStyleOptions tərəfindən yenidən parse olunurdu.
-    val styleOptions = remember {
+    //
+    // Loop 38 (sahib direktivi: „qara moda keçəndə xəritənin özü də qara
+    // moda keçməlidir rəng şeması olaraq“): dəst MapPalette.forMode —
+    // qara modda QARA xəritə palitrası (DARK_SET), açıqda OSM klassik.
+    // Mövzu dəyişəndə (Q.isDark) JSON YENİDƏN qurulur — remember açarı.
+    val isDark = Q.isDark
+    val styleOptions = remember(isDark) {
+        val p = MapPalette.forMode(isDark)
         com.google.android.gms.maps.model.MapStyleOptions(
                 // language=JSON — Google Maps Platform stil spesifikasiyası
                 // F.2: rənglər MapPalette-dən (hər iki backend eyni palitra)
@@ -129,19 +136,19 @@ internal fun GoogleMapCanvas(
                     // +0.8 (0 → 0.8 = +80%) — palitra rəngləri doyğunlaşır,
                     // yol/su/yaşıllıq ayrımı gözlə görünən dərəcədə artır.
                     append("{\"stylers\":[{\"saturation\":0.8}]},")
-                    append("{\"elementType\":\"geometry\",\"stylers\":[{\"color\":\"").append(hex(MapPalette.LAND)).append("\"}]},")
-                    append("{\"elementType\":\"labels.text.stroke\",\"stylers\":[{\"color\":\"").append(hex(MapPalette.LABEL_HALO)).append("\"},{\"weight\":2.2}]},")
-                    append("{\"elementType\":\"labels.text.fill\",\"stylers\":[{\"color\":\"").append(hex(MapPalette.LABEL_FILL)).append("\"}]},")
-                    append("{\"featureType\":\"road\",\"elementType\":\"geometry\",\"stylers\":[{\"color\":\"").append(hex(MapPalette.ROAD_LOCAL)).append("\"}]},")
-                    append("{\"featureType\":\"road.arterial\",\"elementType\":\"geometry\",\"stylers\":[{\"color\":\"").append(hex(MapPalette.ROAD_ARTERIAL)).append("\"}]},")
-                    append("{\"featureType\":\"road.highway\",\"elementType\":\"geometry\",\"stylers\":[{\"color\":\"").append(hex(MapPalette.ROAD_HIGHWAY)).append("\"}]},")
-                    append("{\"featureType\":\"road.highway\",\"elementType\":\"geometry.stroke\",\"stylers\":[{\"color\":\"").append(hex(MapPalette.ROAD_HIGHWAY_STROKE)).append("\"}]},")
-                    append("{\"featureType\":\"water\",\"elementType\":\"geometry\",\"stylers\":[{\"color\":\"").append(hex(MapPalette.WATER)).append("\"}]},")
-                    append("{\"featureType\":\"landscape.natural\",\"elementType\":\"geometry\",\"stylers\":[{\"color\":\"").append(hex(MapPalette.NATURE)).append("\"}]},")
-                    append("{\"featureType\":\"poi.park\",\"elementType\":\"geometry\",\"stylers\":[{\"color\":\"").append(hex(MapPalette.PARK)).append("\"}]},")
-                    append("{\"featureType\":\"poi.park\",\"elementType\":\"labels.text.fill\",\"stylers\":[{\"color\":\"").append(hex(MapPalette.PARK_LABEL)).append("\"}]},")
-                    append("{\"featureType\":\"landscape.man_made\",\"elementType\":\"geometry\",\"stylers\":[{\"color\":\"").append(hex(MapPalette.BUILDING)).append("\"}]},")
-                    append("{\"featureType\":\"poi.business\",\"elementType\":\"geometry\",\"stylers\":[{\"color\":\"").append(hex(MapPalette.POI)).append("\"}]},")
+                    append("{\"elementType\":\"geometry\",\"stylers\":[{\"color\":\"").append(hex(p.land)).append("\"}]},")
+                    append("{\"elementType\":\"labels.text.stroke\",\"stylers\":[{\"color\":\"").append(hex(p.labelHalo)).append("\"},{\"weight\":2.2}]},")
+                    append("{\"elementType\":\"labels.text.fill\",\"stylers\":[{\"color\":\"").append(hex(p.labelFill)).append("\"}]},")
+                    append("{\"featureType\":\"road\",\"elementType\":\"geometry\",\"stylers\":[{\"color\":\"").append(hex(p.roadLocal)).append("\"}]},")
+                    append("{\"featureType\":\"road.arterial\",\"elementType\":\"geometry\",\"stylers\":[{\"color\":\"").append(hex(p.roadArterial)).append("\"}]},")
+                    append("{\"featureType\":\"road.highway\",\"elementType\":\"geometry\",\"stylers\":[{\"color\":\"").append(hex(p.roadHighway)).append("\"}]},")
+                    append("{\"featureType\":\"road.highway\",\"elementType\":\"geometry.stroke\",\"stylers\":[{\"color\":\"").append(hex(p.roadHighwayStroke)).append("\"}]},")
+                    append("{\"featureType\":\"water\",\"elementType\":\"geometry\",\"stylers\":[{\"color\":\"").append(hex(p.water)).append("\"}]},")
+                    append("{\"featureType\":\"landscape.natural\",\"elementType\":\"geometry\",\"stylers\":[{\"color\":\"").append(hex(p.nature)).append("\"}]},")
+                    append("{\"featureType\":\"poi.park\",\"elementType\":\"geometry\",\"stylers\":[{\"color\":\"").append(hex(p.park)).append("\"}]},")
+                    append("{\"featureType\":\"poi.park\",\"elementType\":\"labels.text.fill\",\"stylers\":[{\"color\":\"").append(hex(p.parkLabel)).append("\"}]},")
+                    append("{\"featureType\":\"landscape.man_made\",\"elementType\":\"geometry\",\"stylers\":[{\"color\":\"").append(hex(p.building)).append("\"}]},")
+                    append("{\"featureType\":\"poi.business\",\"elementType\":\"geometry\",\"stylers\":[{\"color\":\"").append(hex(p.poi)).append("\"}]},")
                     append("{\"featureType\":\"transit\",\"stylers\":[{\"visibility\":\"off\"}]}")
                     // D-197 (sahib direktivi: „biz tərəfindən yerləşdirilməyən
                     // mətnləri gizlət — görünməsin“): BÜTÜN base-map mətnləri
