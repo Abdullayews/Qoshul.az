@@ -123,7 +123,17 @@ fun ChatsScreen(engine: AppEngine, chatFocus: ChatFocusState? = null) {
     val st by engine.state.collectAsStateWithLifecycle()
 
     // Açıldıqda siyahını serverdən yenilə (chat_conversations RPC).
-    LaunchedEffect(Unit) { engine.refreshConversations() }
+    // Loop 39 (sahib direktivi: „user hansı pəncərəni açsa anlıq olaraq
+    // ordakı fielddən databaseyə info versin“): CANLI SORĞULAMA — tab
+    // görünən olduğu müddətdə hər 5 saniyədə siyahı serverdən təzələnir
+    // (realtime əvəzinə sadə və etibarlı poll; şəbəkə xətası səssiz udulur —
+    // refreshing qorunması AppEngine-dədir).
+    LaunchedEffect(Unit) {
+        while (true) {
+            engine.refreshConversations()
+            kotlinx.coroutines.delay(5000)
+        }
+    }
 
     // chatFocus (EventDetail / profil / match-dən) → söhbəti aç.
     LaunchedEffect(chatFocus?.request) {

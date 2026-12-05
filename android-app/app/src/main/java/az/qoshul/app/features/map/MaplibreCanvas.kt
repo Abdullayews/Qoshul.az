@@ -120,7 +120,8 @@ fun warmNoLabelStyle() {
 
 /** D-197: base stil yüklə → symbol layer-ları sil → keşlə. Yalnız mətnləri
  * deyil, POI ikon qliflərini də gizlədir (istiqamət: „görünməsin“).
- * Loop 38: [dark] — true halda OpenFreeMap DARK stili keşlənir. */
+ * Loop 38: [dark] — true halda OpenFreeMap DARK stili keşlənir.
+ * Loop 39: dark stil BOZUMTUL-TÜND transformu ilə keşlənir (DarkStyle). */
 internal suspend fun fetchNoLabelStyle(dark: Boolean = false): String? =
     kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         if (dark) {
@@ -146,7 +147,12 @@ internal suspend fun fetchNoLabelStyle(dark: Boolean = false): String? =
                 obj.toMutableMap() +
                     ("layers" to kotlinx.serialization.json.JsonArray(layers))
             )
-            out.toString().also {
+            // Loop 39 (sahib direktivi: „tam mat qara yox — tünd, bozumtul bir
+            // rəng“): dark stil bozumtul-tündə çevrilir (işıqlılıq qalxır+
+            // sıxılır, doyma azalır — yolların torpaqdan ayrımı qorunur).
+            // Açıq (liberty) stil dəyişməz qalır.
+            val finalStyle = if (dark) DarkStyle.grayify(out.toString()) else out.toString()
+            finalStyle.also {
                 if (dark) noLabelStyleCacheDark = it else noLabelStyleCache = it
             }
         }.getOrNull()

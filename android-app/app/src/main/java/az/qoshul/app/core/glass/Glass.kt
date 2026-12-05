@@ -62,9 +62,10 @@ fun GlassSurface(
     val dark = Q.isDark
     val lo = (luminance - 0.14f).coerceAtLeast(0f)
     val hi = (luminance + 0.10f).coerceAtMost(1f)
-    // Loop 38: qara şüşə bazası — Q card ailəsinin isti-tünd tonu (#10160F);
-    // açıq modda təmiz ağ (əvvəlki dəyər — dəyişməz).
-    val base = if (dark) Color(0xFF10160F) else Color.White
+    // Loop 38: qara şüşə bazası → Loop 39 (sahib direktivi: „tam mat qara
+    // yox — tünd, bozumtul“): BOZUMTUL tünd ton (#1E2422) — xəritənin yeni
+    // bozumtul-tünd stili ilə eyni ailə; açıq modda təmiz ağ (dəyişməz).
+    val base = if (dark) Color(0xFF1E2422) else Color.White
     val rim = if (dark) {
         // zərif işıq kənarı (spekulyar) — tünd səthdə yumşaq yaşım
         Color(0xFF8FA596).copy(alpha = 0.30f)
@@ -132,14 +133,14 @@ fun LiquidGlassSurface(
 ) {
     val g = intensity.coerceIn(0f, 1f)
     // Solid ağ (1.0) → köhnə şüşə (0.62/0.38) arası xətti qarışım.
-    // Loop 38: QARA MODDA baza AĞ yox, TÜND olur (#141B16 — Q.card ailəsi);
-    // kənar ağ 0.55/0.22 əvəzinə zərif yaşım (#8FA596) — alt nav qara
-    // rejimdə ağ zolaq KİMİ görünmür.
+    // Loop 38: QARA MODDA baza AĞ yox, TÜND olur → Loop 39: BOZUMTUL tünd
+    // (#1B221E) — mat qara deyil (sahib direktivi); kənar zərif yaşım
+    // (#8FA596) — alt nav qara rejimdə ağ zolaq KİMİ görünmür.
     val dark = Q.isDark
     val baseHi = 1f - 0.38f * g   // 0.1 → 0.962
     val baseLo = 1f - 0.62f * g   // 0.1 → 0.938
     val rim = 0.18f + 0.37f * g   // 0.1 → 0.217 (spekulyar kənar)
-    val base = if (dark) Color(0xFF141B16) else Color.White
+    val base = if (dark) Color(0xFF1B221E) else Color.White
     val rimColor = if (dark) {
         Color(0xFF8FA596).copy(alpha = rim * 0.75f)
     } else {

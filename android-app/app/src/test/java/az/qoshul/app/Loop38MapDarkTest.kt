@@ -61,11 +61,17 @@ class Loop38MapDarkTest {
         assertNotEquals(l.poi, d.poi)
         assertNotEquals(l.labelFill, d.labelFill)
         assertNotEquals(l.labelHalo, d.labelHalo)
-        // qara torpaq HƏQİQƏTƏN tünddür (luminans < 0.10)
-        assertTrue(luminance(c(d.land)) < 0.10)
+        // qara torpaq HƏQİQƏTƏN tünddür (luminans < 0.06)
+        // Loop 39 („tam mat qara yox — bozumtul“): tünd, amma MAT QARA DEYİL
+        // — luminans döşəməsi (0.008+) ilə bozumtul-tünd zəmanət olunur.
+        assertTrue("qara torpaq tünd olmalı", luminance(c(d.land)) < 0.06)
+        assertTrue(
+            "qara torpaq mat qara OLMAMALI (bozumtul — Loop 39)",
+            luminance(c(d.land)) > 0.008,
+        )
         // qara etiketlər tünd fon üzərində AÇIQDIR (halo tünd, mətn işıqlı)
         assertTrue(luminance(c(d.labelFill)) > luminance(c(d.land)))
-        assertEquals(Color(0xFF000000), c(d.labelHalo))
+        assertTrue("halo tünd qalmalı", luminance(c(d.labelHalo)) < 0.01)
     }
 
     // ═══════════ 2. forMode yönləndirməsi ═══════════

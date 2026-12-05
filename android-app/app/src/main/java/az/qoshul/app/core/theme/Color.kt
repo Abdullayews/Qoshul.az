@@ -145,6 +145,14 @@ object Q {
         private set
 
     /**
+     * Loop 39 (sahib direktivi: „ikona öz xətlərini ağ xəttlə çək ki
+     * görünsün“): cover şəkli üzərində ikon xətləri — hər modda AĞ
+     * (foto üzərində iOS dili; moddan asılı DEYİL — foto həmişə rəngli
+     * olur, Q token qaydası U1 üçün vahid nöqtə).
+     */
+    val iconOnPhoto = Color(0xFFFFFFFF)
+
+    /**
      * Dizayn seçimini bütün tokenlərə tətbiq et (D-118/D-119/D-123). Ayarlardakı
      * „Dizayn“ bölməsi çağırır (AppEngine.setDesignColor/setDesignMode);
      * yazılar snapshot olduğundan bütün kompozisiyalar dərhal yenilənir.
