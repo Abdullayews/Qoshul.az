@@ -19,6 +19,10 @@ kotlin {
         namespace = "az.qoshul.app.shared"
         compileSdk = 37
         minSdk = 24
+        // Loop 34 (yoxlama pass-2): commonTest-in Android host unit
+        // testi kimi işə düşməsi (AGP KMP plugini standartda bağlıdır —
+        // bu blok açır; testDebugUnitTest task-ı yaranır)
+        withHostTest { }
     }
 
     // iOS: real cihaz (arm64) + simulyator (arm64/x64). commonMain-in
@@ -36,6 +40,12 @@ kotlin {
             // kotlin.coroutines.cancellation typealias-dır, JVM-də
             // java.util.concurrent-a açılır — iOS-də pure Kotlin)
             implementation(libs.kotlinx.coroutines.core)
+        }
+        // Loop 34 (yoxlama pass-2): shared invariant testləri
+        // (KmpSharedTest — miqrasiya invariantları; Android target-də
+        // testDebugUnitTest kimi işləyir, CI avtomatik çağırır)
+        commonTest.dependencies {
+            implementation(kotlin("test"))
         }
     }
 }
