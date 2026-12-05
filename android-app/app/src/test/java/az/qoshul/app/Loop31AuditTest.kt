@@ -96,9 +96,18 @@ class Loop31AuditTest {
         assertTrue(engine.contains("fun openDmWith"))
         assertTrue(engine.contains("fun openEventChat"))
         assertTrue(engine.contains("fun openGroupChat"))
-        assertTrue(engine.contains("\"chat_send\""))
-        assertTrue(engine.contains("\"chat_mark_read\""))
-        assertTrue(engine.contains("\"chat_clear_for_me\""))
+        // Loop 38: RPC adları AppEngine-dən ChatBackend-ə köçürüldü (vahid
+        // backend obyekti — sıfırdan yazılış direktivi); assert də orada
+        val chatBackend = read("$main/core/backend/ChatBackend.kt")
+        assertTrue(chatBackend.contains("\"chat_send\""))
+        assertTrue(chatBackend.contains("\"chat_mark_read\""))
+        assertTrue(chatBackend.contains("\"chat_clear_for_me\""))
+        assertTrue(chatBackend.contains("\"chat_open\""))
+        assertTrue(chatBackend.contains("\"recontact_person\""))
+        // engine çat funksiyaları ChatBackend-dən keçir (bağlantı assert-i)
+        assertTrue(engine.contains("ChatBackend.send("))
+        assertTrue(engine.contains("ChatBackend.history("))
+        assertTrue(engine.contains("ChatBackend.recontact("))
         // köhnə API-lər qorunur (çağırış yerləri qırılmır)
         assertTrue(engine.contains("fun sendEventMessage"))
         assertTrue(engine.contains("fun sendFriendMessage"))
@@ -110,8 +119,10 @@ class Loop31AuditTest {
     @Test
     fun `sene uygun insanlar gecdikleri tarixcesi ve yeniden yaz`() {
         val people = read("$main/features/people/PeopleScreen.kt")
-        // sol-üst tarixçə düyməsi
-        assertTrue(people.contains("leading = {"))
+        // Loop 38 direktivi: tarixçə düyməsi SAĞDA (actions slot) — Loop 31-in
+        // sol yerləşdirməsi geri alındı
+        assertTrue(people.contains("actions = {"))
+        assertTrue(!people.contains("leading = {"))
         assertTrue(people.contains("Keçdiklərimin tarixçəsi"))
         assertTrue(people.contains("PassedHistorySheet"))
         assertTrue(people.contains("Yenidən yaz"))

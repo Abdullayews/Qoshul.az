@@ -63,8 +63,14 @@ android {
         // paylaşımları), dinamik başlıq, axtarışa tur/məkan inteqrasiyası,
         // Yarat→Tur xüsusi axını (avtobus/oturacaq/marşrut/dayanacaq) +
         // çat tabları (Hamısı/Şəxsi/Qruplar) + 24 literal-interpolasiya bug-fix.
-        versionCode = 101
-        versionName = "0.92.0"
+        // Loop 38: v0.93.0 = 102 — Çat + insanlara yazma backend-i SIFIRDAN
+        // (ChatBackend: uuid qapısı + total try + hostile parse; SQL 0020:
+        // recontact jsonb real-id, pass_history DISTINCT ON, reys düzəlişləri)
+        // + „Yenidən yaz“ crash fix + xəritə QARA MOD (şüşə panellər tünd,
+        // OpenFreeMap dark stili, MapPalette DARK dəsti, Google dark JSON)
+        // + tarixçə düyməsi sağa keçirildi.
+        versionCode = 102
+        versionName = "0.93.0"
         // D-201 (APK ölçüsü): yalnız EN/AZ kitabxana lokalizasiyaları —
         // resources.arsc-dan onlarla artıq dil kəsilir (app stringləri
         // values/-da sabit Azərbaycan dilidir, toxunulmur).

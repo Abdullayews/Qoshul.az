@@ -2884,7 +2884,8 @@ class AppEngine(
         val s = scope ?: return
         if (!az.qoshul.app.core.backend.BackendConfig.isConfigured) return
         s.launch {
-            val list = az.qoshul.app.core.backend.SupabaseReader.readConversations()
+            // Loop 38: ChatBackend.conversations — hostile-parse + dedup
+            val list = az.qoshul.app.core.backend.ChatBackend.conversations()
             if (list.isNotEmpty()) {
                 // lokalkı optimistic placeholder-lərin üzərinə server həqiqəti
                 conversationsV.clear()
@@ -2912,18 +2913,11 @@ class AppEngine(
             // T1 (Loop 37 texniki tələb 1 — „söhbətə daxil olarkən çökmə“):
             // açılış korpusu TAM əhatəlidir — şəbəkə/oxunuş xətaları launch-ı
             // çökdürmür; loading state hər halda söndürülür (UI asılmır).
+            // Loop 38: bütün RPC-lər ChatBackend-dən — uuid qapısı + total
+            // try (placeholder id ilə mark_read/history çağrılmır belə).
             runCatching {
-                runCatching {
-                    az.qoshul.app.core.backend.SupabaseBackend.rpcNow(
-                        az.qoshul.app.core.backend.RpcCall(
-                            "chat_mark_read",
-                            kotlinx.serialization.json.buildJsonObject {
-                                put("p_conversation_id", kotlinx.serialization.json.JsonPrimitive(c.id))
-                            },
-                        ),
-                    )
-                }
-                val msgs = az.qoshul.app.core.backend.SupabaseReader.readChatHistory(c.id)
+                az.qoshul.app.core.backend.ChatBackend.markRead(c.id)
+                val msgs = az.qoshul.app.core.backend.ChatBackend.history(c.id)
                 if (msgs.isNotEmpty()) {
                     // server DESC qaytarır → kronoloji ardıcıllıq üçün çevir
                     chatMsgsV[c.id] = msgs.asReversed().toMutableList()
@@ -2951,9 +2945,11 @@ class AppEngine(
         val s = scope ?: return
         s.launch {
             // T1 (Loop 37): köhnə səhifə yükləmə də eyni müdafiədədir.
+            // Loop 38: ChatBackend.history — uuid qapısı (placeholder id ilə
+            // RPC getmir, boş qayıdış).
             runCatching {
                 val existing = cur.map { it.id }.toSet()
-                val older = az.qoshul.app.core.backend.SupabaseReader.readChatHistory(
+                val older = az.qoshul.app.core.backend.ChatBackend.history(
                     convId, before = first,
                 )
                 // deduplis: təkrar çağırışda eyni səhifə ikiqat prepend olmasın
@@ -2996,41 +2992,26 @@ class AppEngine(
         emit()
         val s = scope ?: return
         s.launch {
-            val params = kotlinx.serialization.json.buildJsonObject {
-                put("p_kind", kotlinx.serialization.json.JsonPrimitive(kind))
-                put("p_body", kotlinx.serialization.json.JsonPrimitive(t))
-                put(
-                    "p_event_id",
-                    if (conv.eventId == null) kotlinx.serialization.json.JsonNull
-                    else kotlinx.serialization.json.JsonPrimitive(conv.eventId),
-                )
-                put(
-                    "p_recipient_id",
-                    if (conv.otherId.isBlank()) kotlinx.serialization.json.JsonNull
-                    else kotlinx.serialization.json.JsonPrimitive(conv.otherId),
-                )
-                put(
-                    "p_group_id",
-                    if (conv.groupId == null) kotlinx.serialization.json.JsonNull
-                    else kotlinx.serialization.json.JsonPrimitive(conv.groupId),
-                )
-            }
+            // Loop 38: ChatBackend.send — uuid qapısı + total try (xəta
+            // kallerə çatmır; FAILED state aşağıda qoyulur).
             val res = runCatching {
-                az.qoshul.app.core.backend.SupabaseBackend.rpcNow(
-                    az.qoshul.app.core.backend.RpcCall("chat_send", params),
+                az.qoshul.app.core.backend.ChatBackend.send(
+                    kind = kind,
+                    body = t,
+                    eventId = conv.eventId,
+                    recipientId = conv.otherId,
+                    groupId = conv.groupId,
                 )
-            }.getOrNull()
-            val row = (res?.getOrNull() as? kotlinx.serialization.json.JsonArray)
-                ?.firstOrNull() as? kotlinx.serialization.json.JsonObject
-            val ok = row?.get("ok")?.jsonPrimitive?.content == "true"
-            val serverConv = row?.get("conversation_id")?.jsonPrimitive?.content
+            }.getOrNull() ?: az.qoshul.app.core.backend.ChatSendResult(error = "Şəbəkə xətası")
+            val ok = res.ok
+            val serverConv = res.conversationId
             val list = chatMsgsV[conv.id]
             if (ok && list != null) {
                 val idx = list.indexOfFirst { it.id == local.id }
                 if (idx >= 0) {
                     list[idx] = list[idx].copy(state = MsgState.SENT)
                 }
-                if (serverConv != null && serverConv != conv.id) {
+                if (serverConv.isNotBlank() && serverConv != conv.id) {
                     // placeholder → server ID keçidi
                     chatMsgsV[serverConv] = list
                     chatMsgsV.remove(conv.id)
@@ -3113,11 +3094,12 @@ class AppEngine(
 
     // ═══════════ Loop 31: LƏĞV EDİLMİŞLƏR TARİXÇƏSİ + YENİDƏN YAZ ═══════════
 
-    /** „Sənə uyğun insanlar“ — ləğv etdiklərinin tarixçəsi (serverdən). */
+    /** „Sənə uyğun insanlar“ — ləğv etdiklərinin tarixçəsi (serverdən).
+     *  Loop 38: ChatBackend.passHistory — uuid/dekup/hostile qorumalı. */
     fun refreshPassedHistory() {
         val s = scope ?: return
         s.launch {
-            val list = az.qoshul.app.core.backend.SupabaseReader.readPassHistory()
+            val list = az.qoshul.app.core.backend.ChatBackend.passHistory()
             passedHistoryV.clear()
             passedHistoryV.addAll(list)
             emit()
@@ -3125,29 +3107,53 @@ class AppEngine(
     }
 
     /**
-     * „Yenidən yaz“ — ləğv edilmiş insana yenidən yazma: serverdə ən
-     * yeni hərəkət LIKE kimi yazılır (kart geri gəlmir, söhbət açılır),
-     * sonra DM otağı açılır.
+     * „Yenidən yaz“ — ləğv edilmiş insana yenidən yazma.
+     *
+     * Loop 38 (crash fix — sahib direktivi: „yenidən yaz dedikdə proqramın
+     * çökməsi problemini düzəlt“): gövdə TOTAL-TRY; server axını (0020
+     * recontact_person) LIKE yazır + DM söhbətini YARADIR və REAL
+     * conversation_id qaytarır — placeholder „dm-{id}“ heç bir uuid-RPC-yə
+     * düşmür (Loop 31/33 çökmə siniflərinin kök səbəbi). Yeni axın:
+     *   1) lokal güzgülər (swipe LIKE, tarixçə, analitika) — runCatching;
+     *   2) placeholder-siz mövcud söhbət açılır (yoxdursa placeholder);
+     *   3) recontact RPC → REAL id → placeholder dərhal əvəz olunur.
      */
     fun recontactPerson(personId: String, name: String = "Söhbət") {
-        swipesV[personId] = true
-        logActivity(ActivityCategory.MATCH, "Yenidən yazıldı", "person", personId)
-        Analytics.track("recontact")
+        runCatching {
+            swipesV[personId] = true
+            logActivity(ActivityCategory.MATCH, "Yenidən yazıldı", "person", personId)
+            Analytics.track("recontact")
+        }
         emit()
         openDmWith(personId, name)
         val s = scope ?: return
         s.launch {
             runCatching {
-                az.qoshul.app.core.backend.SupabaseBackend.rpcNow(
-                    az.qoshul.app.core.backend.RpcCall(
-                        "recontact_person",
-                        kotlinx.serialization.json.buildJsonObject {
-                            put("p_target_id", kotlinx.serialization.json.JsonPrimitive(personId))
-                        },
-                    ),
-                )
+                val r = az.qoshul.app.core.backend.ChatBackend.recontact(personId)
+                if (r.ok && r.conversationId.isNotBlank()) {
+                    swapConversationId("dm-$personId", r.conversationId, r.title.ifBlank { name })
+                }
             }
         }
+    }
+
+    /**
+     * Loop 38: placeholder → REAL server conversation_id keçidi (vahid
+     * nöqtə — recontactPerson + resolveConversation yolları üçün).
+     * Idempotentdir: artıq keçilibsə heç nə etmir.
+     */
+    private fun swapConversationId(oldId: String, newId: String, newTitle: String) {
+        if (oldId == newId) return
+        val i = conversationsV.indexOfFirst { it.id == oldId }
+        if (i < 0) return // artıq keçilib / silinib — heç nə etmə
+        val updated = conversationsV[i].copy(id = newId, title = newTitle.ifBlank { conversationsV[i].title })
+        conversationsV[i] = updated
+        chatMsgsV[newId] = chatMsgsV.remove(oldId) ?: mutableListOf()
+        if (openConversationV?.id == oldId) {
+            // real id ilə tarixçə + oxunmuş işarəsi yenidən yüklənir
+            openConversation(updated)
+        }
+        emit()
     }
 
     // ═════════ Loop 33: HESAB SİLMƏ (14g) + QR + ÇAT AÇILIŞI (chat_open) ═════════
@@ -3211,35 +3217,18 @@ class AppEngine(
     ) {
         val s = scope ?: return
         s.launch {
+            // Loop 38: ChatBackend.open — uuid qapısı (test/placeholder id-lər
+            // RPC-yə düşmür), total try, hostile-parse. Uğurda placeholder
+            // → REAL id (vahid swapConversationId nöqtəsi).
             runCatching {
-                val el = az.qoshul.app.core.backend.SupabaseBackend.rpcNow(
-                    az.qoshul.app.core.backend.RpcCall(
-                        "chat_open",
-                        kotlinx.serialization.json.buildJsonObject {
-                            put("p_kind", kotlinx.serialization.json.JsonPrimitive(kind))
-                            put("p_event_id", eventId?.let { kotlinx.serialization.json.JsonPrimitive(it) }
-                                ?: kotlinx.serialization.json.JsonNull)
-                            put("p_group_id", groupId?.let { kotlinx.serialization.json.JsonPrimitive(it) }
-                                ?: kotlinx.serialization.json.JsonNull)
-                            put("p_recipient_id", recipientId?.let { kotlinx.serialization.json.JsonPrimitive(it) }
-                                ?: kotlinx.serialization.json.JsonNull)
-                        },
-                    ),
-                ).getOrNull()
-                val o = el as? kotlinx.serialization.json.JsonObject
-                val ok = o?.get("ok")?.let { (it as? kotlinx.serialization.json.JsonPrimitive)?.content } == "true"
-                val convId = o?.get("conversation_id")
-                    ?.let { (it as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull }
-                val title = o?.get("title")
-                    ?.let { (it as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull }
-                if (ok && !convId.isNullOrBlank() && convId != conv.id) {
-                    val updated = conv.copy(id = convId, title = title ?: conv.title)
-                    val i = conversationsV.indexOfFirst { it.id == conv.id }
-                    if (i >= 0) conversationsV[i] = updated
-                    if (openConversationV?.id == conv.id) {
-                        // real id ilə tarixçə + oxunmuş işarəsi yenidən yüklənir
-                        openConversation(updated)
-                    }
+                val r = az.qoshul.app.core.backend.ChatBackend.open(
+                    kind = kind,
+                    eventId = eventId,
+                    groupId = groupId,
+                    recipientId = recipientId,
+                )
+                if (r.ok && r.conversationId.isNotBlank()) {
+                    swapConversationId(conv.id, r.conversationId, r.title)
                 }
             }
         }
@@ -3252,7 +3241,8 @@ class AppEngine(
         val s = scope ?: return
         s.launch {
             runCatching {
-                val msgs = az.qoshul.app.core.backend.SupabaseReader.readChatHistory(convId)
+                // Loop 38: ChatBackend.history — uuid qapısı daxildə
+                val msgs = az.qoshul.app.core.backend.ChatBackend.history(convId)
                 val server = msgs.asReversed()
                 val local = chatMsgsV[convId].orEmpty()
                 val newestLocal = local.lastOrNull { it.id > 0 }?.id ?: 0
