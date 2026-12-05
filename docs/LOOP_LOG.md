@@ -2349,3 +2349,269 @@ Sahib direktivi: „kodun doğruluğunu və mükəmməlliyini dəfələrlə yoxl
 7. **CI gücləndirildi:** Vahid testlər addımı indi `testDebugUnitTest
    :shared:testAndroid` (app 550 + shared 29); iOS klib addımına
    `:shared:compileTestKotlinIosArm64` (commonTest native-də tərtib olunur).
+
+### Loop 35 — KMP mərhələ 2: model qatı kotlinx-datetime ilə commonMain-a (2026-12-05)
+
+**MÜHİT XƏBƏRDARLIĞI:** sandbox resikl olundu — lokal alət zənciri (JDK/SDK/
+gradle-home/konan) və **GitHub push tokeni itirildi** (SSH açarı qoshul.key
+GitHub-da qeydiyyatlı deyil — auth failed). Bərpa: repo publik clone (HEAD
+395f731) + toolchain yenidən quruldu; toxunulmamış ağacda 550+29 test YAŞIL
+(bərpa sübutu). **PUSH BU LOOPDA MÜMKÜN DEYİL** — dəyişikliklər lokal
+commit + format-patch dəstində (push əmrləri hesabatda); növbəti publish üçün
+sahib yeni token verməli və ya SSH açarını GitHub-a qeyd etməlidir.
+
+**Miqrasiya (LOOP_LOG Loop 34 planı üzrə):** model qatının java.time
+asılılığı kotlinx-datetime 0.8.0-a keçirildi, 6 fayl (Models/Domain/XpEconomy/
+Admin/Tour/ChatV2) git mv ilə shared/commonMain-a köçdü:
+
+- **Kataloq:** kotlinx-datetime 0.8.0 (shared: `api()` — model sahələri
+  açıq API-dədir; coroutines implementation qalır).
+- **Model konversiyaları:** typealias LocalDate = java.time.LocalDate →
+  import kotlinx.datetime.LocalDate (ad eynidir — model kodu dəyişməz);
+  isAfter/isBefore → Comparable operatorları; Duration.between(at, exp)
+  → (exp.toInstant(UTC) - at.toInstant(UTC)) [inWholeDays+1 /
+  inWholeSeconds] — java „tam 24h periodlar +1“ semantikası BİREBİR;
+  plusSeconds → UTC anlıq aritmetikası; plusDays → plus(n, DateTimeUnit.DAY)
+  / UTC anlıq; monthValue → monthNumber; nano → nanosecond.
+- **Sərhəd körpüsü (app tərəfi, DateTimeBridge.kt):** toJvm()/toKt()
+  sahə-mapping ilə (kotlinx-in JVM konvertorlarından asılı deyil);
+  DateTimeBridgeTest — roundtrip + bütün sahələr (nanosaniyə daxil).
+- **AppEngine:** clock kotlinx-a keçdi (Clock.System.now()
+  .toLocalDateTime(currentSystemDefault()) — java now() ilə eyni semantika);
+  now().toLocalDate() → now().date; WeekFields.ISO java-only → d.toJvm()
+  körpüsündə; XpCard server bərpası exp.toKt(); isoDayNumber (kotlinx
+  DayOfWeek java DayOfWeek DİYİL — extension importu lazımdır!).
+- **SupabaseReader:** daxili java.time qaldı (parse/formatter), model
+  quruluşlarında .toKt() (5 yer); toEvent now.date.toEpochDays(); iki
+  gizli LocalDateTime.now() → param/Clock (A2).
+- **UI:** MyCoupons (now imzası kotlinx), CreateFinishSheets + Onboarding
+  (kotlinx LocalDate state — Serializable ✓ rememberSaveable OK; DatePicker
+  java API-ləri körpüdə), TourCompanyPanel, VenueDetail, XpCard
+  (monthNumber). Chats/History/Events ekranları daxili java.time + string
+  model sahələri — TOXUNULMADI.
+- **ChatMessage → app modulunda QALDI** (yeni fayl ChatMessage.kt): defolt
+  id sayğacı java.util.concurrent.atomic.AtomicLong (JVM-only). Common
+  alternativləri ya eksperimentaldır (kotlin.concurrent.atomics —
+  @ExperimentalAtomicApi, incrementAndGet YOX addAndFetch) ya da id
+  formatını dəyişir. Mesaj axını UI-ya məxsusdur — iOS hədəfində lazım deyil.
+  iOS klib tərtibi bu sızıntını YAXALADI (məqsədi də elə budur).
+- **Testlər:** 8 fayl adaptasiya (of() → konstruktor, toEpochDay() →
+  toEpochDays(), plusDays → plus(n, DateTimeUnit), donmuş clock-lar
+  kotlinx, FakeData nextDow kotlinx DayOfWeek + Clock.todayAt); audit
+  testlərinin FAYL YOLLARI shared-ə yönəldildi (DirectivesAudit $shared,
+  Loop31 ChatV2, SwipeServer ../shared); Loop33AuditTest → 0.92.0/101.
+- **KmpSharedTest +4 tarix invariantı** (33 ümumi): isAdult 18 həddi (tam
+  18/17-364), isQuietHours 23-08 sərhədləri, kupon bitməsi (12h→1, 25h→2,
+  48h→3 — java period semantikası!), XP kartı TTL 60s.
+- **DateTimeBridgeTest +4** (app): roundtrip sübutları.
+
+**Loop-un öz dərsləri (təkrar yoxlama dəyəri):** (1) mənim kupon test
+iddiam yanlış idi — java daysLeft = TAM 24-SAATLIQ PERIODLAR + 1 (12h→1,
+48h→3), kod düzgün idi; (2) 2026 ötən il DEYİL (2024-dür) — körpü testim
+IllegalArgumentException tutdu; (3) kotlin.concurrent.AtomicLong YOXDUR —
+paket kotlin.concurrent.atomics-dir VƏ eksperimentaldır; (4) gradle daemon
+paralel iOS+test yükləməsində öldürüldü — yoxlama ardıcıl-ayrı
+invokasiyalarla aparıldı (max-workers=2).
+
+**Yoxlama (hamısı XML-əsaslı):** APP **554 test / 0 xəta / 13 ötürülüb**
+(550 + 4 körpü testi) · SHARED **33 / 0** (29 + 4 tarix invariantı) ·
+**iOS klib ×3 hədəf + test klib TƏRTİB OLUNDU** (Kotlin/Native, lokal
+konan) — model qatı iOS üçün hazırdır; CI (push zamanı) eyni addımları
+işə salacaq. Toxunulmamış ağacda baza: 550+29 yaşıl (bərpa sübutu).
+
+**Versiya: v0.92.0 / versionCode 101.** Push BLOKLU — release üçün: yeni
+token (HTTPS) və ya qoshul.key-in GitHub-a deploy-key kimi əlavəsi; tag
+`v0.92.0-beta` annotated mesajla kəsilsə, D-099 workflow APK-nı avtomatik
+Release-ə qoyur.
+
+---
+
+## Loop 36 — P4 metrik loopu: mühit bərpası + ilk REAL Android lint ölçməsi (2026-12-05)
+
+**Məqsəd**: P4 metrikalarının LOKAL ölçməsi (assembleDebug + lintDebug + unit
+testlər) + P0 statusu (Master Prompt qaydaları: P0 tamamlanmayıbsa optimizasiya
+APARMA; uydurma rəqəm YOX; sahibin məkanı xəritədə təsdiqlənməyənə qədər push
+QADAĞA).
+
+**Mühit bərpası (sandbox recycle — itmişlərin təkrarlanması):**
+- Repo publik clone (HEAD 395f731) + Loop 35 format-patch birebir bərpa →
+  lokal commit `ce7e192` (= 1962b02 eyni dəyişiklik dəsti).
+- Toolchain DAVAMLı zonaya köçürüldü (`my-project/tools/`): Temurin JDK 21
+  (javac 21.0.13) + Android SDK (cmdline-tools latest, platforms;android-37.0,
+  build-tools 37.0.0 + AGP tələbi 36.0.0, platform-tools) — növbəti resikldə
+  itməyəcək. Gradle home da oradadır (592M keş qalıb).
+- **Alət dərsi**: sistem `/usr/bin/java` yalnız JRE-dir (javac yox) → AGP
+  `javaCompiler` capability xətası verir; JDK tələb olunur. Platforma paketinin
+  adı yeni repo XML-də `platforms;android-37.0`dır (köhnə cmdline-tools-da
+  yoxdur).
+
+**P0 statusu (kod sübutları bu loopda v0.92.0 ağacında yenidən yoxlandı):**
+
+| Bənd | Status |
+|---|---|
+| GPS dəqiqliyi ≤20m + stale/mock rəddi | ✓ koddadır — `MAX_ACCURACY_M = 20f` (QoshulLocation.kt:158; locateOnce + stream + çip hamısı bu sabitdən), mock RƏDD (isMock API 31+ / isFromMockProvider fallback, QoshulLocation.kt:115-120), stale 10s təzəlik filtri. Real cihaz verifikasiyası sahibdən |
+| Google login düzgün hesaba düşməsi | ✓ kod + audit testləri (GoogleAuthAuditTest, AuthFlowAuditTest, TokenAuditTest; Credential Manager + IDToken grant — AuthScreen.kt:65). Dəyişməz |
+| 15 saniyə auth timeout | ✓ koddadır — `AUTH_TIMEOUT_MS = 15_000L` (AuthScreen.kt:74) |
+| Crash düzəlişləri | ✓ kod-səviyyəsində (Loop 15 D-203 hostile-parse qoruması + PeopleHostileParseTest; bugünkü real run: **587 test / 0 alınmayan**). Runtime çökmə ölçümü real cihaz/emulator tələb edir → **ölçülmədi** |
+
+**Nəticə**: P0 kod-səviyyəsində TAMDIR (4/4). Yeganə qalan sahibin
+real-cihaz təsdiqidir (xəritədə məkan dotu, Google hesabın doğruluğu, çökmə
+yoxluğu). Bu loopda optimizasiya APARILMADI — yalnız mühit bərpası + ölçmə +
+qeyd (qaydaya uyğun).
+
+**Metrikalar (bu loop — hamısı lokal XML/fakt, uydurma YOX):**
+- APK (lokal `assembleDebug`): **51,392,900 bayt (49.0 MB)** debug APK.
+  Release APK bu loopda build edilmədi (push bloklu + CI tokeni yoxdur); son
+  qeyd olunan release: v0.91.0-beta = 17,885,203 B (Loop 33 qeydi). QEYD:
+  debug/release paket tipləri fərqlidir (debug: desugar tam paket + debug
+  simvollar) — birbaşa müqayisə DEYİL.
+- **Android lint: İLK REAL ÖLÇMƏ** (əvvəl bütün looplarda "ölçülmədi" idi) —
+  lintDebug report XML: **87 issue — 60 Warning + 22 Hint + 5 Error**.
+  Error-lar: NewApi ×2 (MainActivity.kt:107 — layoutInDisplayCutoutMode,
+  lint effektiv minSdk-nı 27 hesablayır), StateFlowValueCalledInComposition ×2
+  (XpCardScreen.kt:241/245), PermissionImpliesUnsupportedChromeOsHardware ×1
+  (AndroidManifest.xml:6 camera). lintDebug build-i bu Error-lara görə FAILD
+  (abortOnError) — CI-də lint job olsaydı da tutardı; düzəliş növbəti loopun
+  P1 namizədidir (bu metrik loopda kod TOXUNULMADI).
+- Testlər (lokal JUnit XML, real run): **APP 554 ümumi / 541 keçən / 0
+  alınmayan / 13 ötürülən** · **SHARED 33 / 0** → cəmi **587 / 574 / 0 / 13**
+  (50 XML fayl).
+- SQL lint: OK — 0 xəbərdarlıq (18 fayl, 45 cədvəl, 216 funksiya).
+- Rust clippy: ölçülmədi (səbəb: GitHub API rate-limit 403 + token yoxdur —
+  CI statusu yoxlanıla bilmədi).
+- Soyuq başlanğıc / login vaxtı: ölçülmədi — real cihaz tələb olunur.
+
+**Loop 35 ilə müqayisə (±):**
+- Testlər: **587 vs 587 → ±0** (v0.92.0 bərpa sübutu: migrasiya state-i
+  patch ilə birebir qayıtdı, heç bir test itməyib/alınmır).
+- Lint: **87 yeni baza** (əvvəl heç vaxt ölçülməmişdi → ± hesablanmır).
+- APK: debug 49.0 MB yeni ölçmədir; release müqayisəsi bu loopda mümkün deyil
+  (API 403 + release build yoxdur).
+- İrəliləyiş: Loop 35 irəliləyişli idi (KMP mərhələ 2 TAMAM); bu loopda
+  mühit bərpası + ilk lint baza xətti + loop_metrics.sh v2 (lokal ölçmə
+  öncəlikli) — dayandırma şərti YOXDUR (ardıcıl 2 irəliləyişsiz loop deyil).
+
+**Push**: QADAĞA (sahibin məkanı xəritədə təsdiqi yoxdur + token yoxdur).
+Lokal commit saxlanıldı. Növbəti loop: lint 5 Error-un P1 düzəlişi YAXUD
+sahib təsdiqi gələrsə push + `v0.92.0-beta` release.
+
+### Metrik qeydi — 2026-12-05 05:26 (avtomatik)
+
+- Lokal debug APK (android-app/app/build/outputs/apk/debug/app-debug.apk): 51392900 bayt (49.0 MB) · son release APK ölçüsü: ölçülmədi (səbəb: API-yə çıxış yoxdur)
+- CI (main, ?): ?
+- Testlər (LOKAL JUnit XML, real run): 574 keçən / 0 alınmayan / 13 ötürülməz — 587 ümumi (50 XML fayl; app+shared)
+- Android lint: 87 xəbərdarlıq (lokal lintDebug report) · SQL lint: OK — 0 xəbərdarlıq (18 fayl, 45 cədvəl, 216 funksiya) · Rust clippy: ölçülmədi (səbəb: son CI run ? — -D warnings təsdiqi yoxdur)
+- Soyuq başlanğıc / login vaxtı: ölçülmədi — real cihaz tələb olunur
+
+
+---
+
+## Loop 37 — KOMPLEKS UI/UX YENİLƏNMƏSİ + XƏTALARIN HƏLLEDİLMƏSİ + BİZNES PANELLƏRİ (2026-12-05, v0.92.0/101)
+
+**Sahib direktivi** („Kompleks UI/UX Yenilənməsi, Xətaların Həlledilməsi və Biznes
+Panelləri Spesifikasiyası“ — 6 bölmə + 2 texniki tələb; tam mətn əvvəl
+itmişdi, yenidən göndərildi; icra şərti: „hər tapşırıq bitmədən push etmə…
+tam əmin olduqda push edib apk release at“).
+
+### MÜHİT (sandbox recycle №3):
+- Repo clone + JDK21 + Android SDK + gradle keşi yenidən quruldu (keş
+  TRUNKASIYA olunmuşdu: 592→409 MB — asılılıqlar yenidən yükləndi).
+- **İTKİ**: Loop 35 (KMP mərhələ 2, v0.92.0) və Loop 36 (metrik) lokal
+  commitləri (ce7e192, 0a57b0d) push EDİLMƏMİŞDİ → recycle ilə məhv.
+  LOOP_LOG backup-dan bərpa olundu (2505 sətir). KMP mərhələ 2 KODU bu
+  loopda yenidən yazilmadı (direktiv prioritet idi); Loop 34 mərhələ 1
+  (shared modul, GitHub-da) sağlamdır — KMP-2 gələcək loopda planlaşır.
+- versiya v0.92.0/101 itkin loopun adını DAŞIYIR, amma məzmun fərqlidir
+  (KMP-2 yox — bu loopun 6 bölməli direktivi).
+
+### İCRA (bənd-bənd — hamısı kod + test səviyyəsində):
+
+1. **Şəxsiyyət testi nəticələri (1.1):** vahid NƏTİCƏ KARTI
+   (PersonalityResultCard) — başlıq sətri (ikon dairəsi + „Şəxsiyyət testi —
+   nəticə“), 16P tip adı, xülasə, ayırıcı, 4 oxun bar-ları KART DAHİLİNDƏ +
+   „Testi yenidən keç“ keçidi. Köhnə banner+xam TraitBars qarışığı ləğv.
+2. **Bio (1.2):** engine.setBio (280 simvol; SaveProfileIntent →
+   profiles.bio, 0014-dən beri mövcud RPC) + redaktorda 3-5 sətirli sahə +
+   profildə ayrıca „Bio“ kartı.
+3. **Redundant „+“ düyməsi (2.1):** profildəki kənar cover düyməsi LƏĞV
+   (AddPhotoAlternate + coverPicker silindi) — cover yükləmə yalnız
+   „Profili redaktə et“ daxilində (öz yeri qorunur).
+4. **Cover 403 (2.2):** 0019_storage_policy_reassert.sql — avatars/covers
+   öz-qovluq RLS siyasətlərinin İDEMPOTENT yenidən-quruluşu (DROP IF
+   EXISTS + CREATE; covers üçün ÇATMAYAN select/delete ƏLAVƏ; bucket
+   parametrləri re-assert). Müştəri zənciri (covers/{uid}/… + x-upsert +
+   set_cover) cd0d234-dən beri sağlam idi — prod-da sürüşmə olarsa, bu
+   migration zənciri tam bağlayır. SQL lint OK (19 fayl/45 cədvəl/216 fn).
+5. **Dil daşması (3.1):** redaktordakı düz Row LƏĞV → FLEXBOX WRAP
+   (FlowRow) — 3-cü dildən sonra çiplər alt sətrə keçir, „+ Əlavə et“
+   həmişə görünən qalır.
+6. **OSM pin mexanizmi (4.1):** MapLocationPicker TAM YENİDƏNQURMA —
+   Google Maps LƏĞV, əsas xəritə ilə EYNİ MapLibre (OSM/OpenFreeMap liberty)
+   kanvası; MƏRKƏZ NİŞANI (crosshair) + „MƏRKƏZƏ PİN QOY“ düyməsi kamera
+   mərkəzindən (SDK cameraPosition.center) oxuyur — dəqiq, hesablamasız;
+   Robolectric fallback qalır (testlər keçir). Məkan + tur qeydiyyatı +
+   tur başlanğıc/marşrut nöqtələri — hamısı eyni komponentdən.
+7. **Kateqoriyalar (4.2):** məkan 6→11 baş kateqoriya (Otel, İdman mərkəzi,
+   Gəzinti/Attraksion, Təlim mərkəzi, Klub/İcma) + subkatları; amenity
+   8→16 (Kredit kartı, Karaoke, Terassa/Bağ, Nərgilə, Canlı proqram,
+   Yemək çatdırılması, Sərf suyu, 24 saat). Tur şirkəti 6→11 kateqoriya +
+   ALT-KATEGORİYA siyahısı (yeni) + park həcmi modeldə saxlanılır.
+8. **Biznes panelləri (4.3):** TUR panelinə 5-ci tab „Profil & Status“
+   (OperatorProfileTab): profil sahələri (telefon/e-poçt/kateqoriya/ünvan/
+   park) + COVER yükləmə (Photo Picker → storage covers/{uid} →
+   tourSetCompanyCover) + STATUS PAYLAŞIMLARI (composer + siyahı).
+   MƏKAN panelinə: ProfileMediaTab-də cover bölməsi + 8-ci tab „Status“
+   (VenueStatusTab). İştirakçı görünüşü: VenueDetailScreen „Məkan
+   statusları“ + TourDetailScreen „Şirkət statusları“ (son 3 post).
+9. **Ana səhifə (5.1 ✓ / 5.2 / 5.3):** „Turlar“ bölməsi onsuz da var
+   (Loop 33). HEADER DİNAMİK: loqonun yanında vaxta görə salamlaşma +
+   ad („Səhər xeyir, Aysel“) + altında səviyyə/Coin sətri; blok KLİKLƏNƏN
+   → Profil (headerGreeting). AXARIŞ İNTEQRASİYASI: Tədbirlər görünüşündə
+   axtarış aktiv olanda TURLAR və MƏKANLAR tam-en zəngin kartlarla
+   (TourResultCard/VenueResultCard: ikon dairəsi, qiymət/doluluq/endirim
+   çipləri) alt-alta göstərilir + nəticə sayı etiketləri.
+10. **Yarat → Tur (6.1):** kateqoriya siyahısına „Tur“ PREPEND; seçiləndə
+    adi tədbir forması GİZLİDİR — xüsusi axın kartı: operator AKTİVDİRsə
+    „Tur panelini aç — xüsusi formada yarat“ (Route.TourCompany), deyilsə
+    „Tur şirkəti kimi qeydiyyatdan keç“ (MainActivity wiring).
+11. **Tur xüsusi axını (6.2):** Tour modelinə busType + seatCount +
+    routeStops (TourStop: vaxt+ad) + seatFillPct törəməsi. Yaradıcı
+    formada: „Nəqliyyat və marşrut (tur xüsusi)“ — avtobus növü (6 seçim:
+    Avtobus 45+ … Piyada), oturacaq sayı, dayanacaq redaktoru (vaxt+ad
+    sətirləri, silmə). İŞTİRAKÇI VİZUALI: „Nəqliyyat“ kartı (ikon + növ +
+    oturacaq sayı + DOLULUQ PROGRESS ZOLAĞI %-lə) + „Marşrut və
+    dayanacaqlar“ VERTİKAL TİMELAYN (nöqtə + bağlayıcı xətt + vaxt çipi +
+    Toplanış/Dayanacaq/Son nöqtə etiketi; IntrinsicSize — iki sətirli
+    dayanacaqda da xətt kəsilmir).
+12. **T1 — çat crash:** açılış korpusu TAM runCatching ilə əhatəli
+    (openConversation: loading hər halda söndürülür; loadOlderMessages
+    də eyni müdafiə). Kök (chat_open uuid-cast) Loop 33-də düzəldilmişdi —
+    bu loop sərtlik qatı.
+13. **T2 — çat tabları:** axtarış panelinin altında Hamısı / Şəxsi /
+    Qruplar həbləri; hər tabda OXUNMAMİŞ badge (dmUnread/grpUnread);
+    siyahı filtri (shownConvs) + tab-a görə boşluq mətnləri. Axtarış
+    aktiv olanda tablar gizlidir (nəticələr prioritet).
+
+### ƏLAVƏ — KRİTİK BUG-FİKS (24 yer): AppEngine-də literal
+`${'$'}{...}` interpolasiya bug-ı (Loop 33-də TourFeedCard-da tapılan
+eyni bug): **tur/mərhələ ID-ləri hamısı eyni literal mətn idi** („tour-
+${toursV.size + 1}“ — dublikat ID!) + bildiriş/event-təsvirlərində xam
+„${...}“ görünürdü. 24 yer normal interpolasiyaya düzəldildi; ID
+unikallığı yeni testlə təsdiqlənir.
+
+### Testlər: Loop37AuditTest (15 mənbə-audit: hər direktiv bendi REAL fayl
+məzmununa qarşı) + Loop37EngineTest (5 funksional: bio limit/sync, məkan
+status postları + scope, operator profil/cover redaktəsi, tur 6.2
+parametrləri + doluluq, ID unikallığı). Loop33AuditTest versiya iddiası
+0.92.0/101-ə güncəlləndi. **LOKAL: APP 570 ümumi / 557 keçən / 0
+alınmayan / 13 ötürülən (50 XML) · SHARED 29/29 — BUILD SUCCESSFUL.**
+Lint: 88 issue (60 W + 23 H + 5 E — bütün 5 Error köhnə baseline-dan:
+MainActivity NewApi ×2, XpCardScreen StateFlow ×2, manifest ChromeOS;
+bu loopun +1 Error-i (CreateFinishSheets StateFlow.value) düzəldildi).
+
+**Versiya: v0.92.0 / versionCode 101.** Push YENİDƏN MÜMKÜNSÜZ (token
+yoxdur — recycle №3 ilə itdi; gh/netrc yoxdur) → push kit: format-patch
++ təlimatlar; APK debug 51,513,584 B (49.1 MB) download/ qovluğunda.
+Növbəti loop: sahib token/deploy-key verərsə push + tag v0.92.0-beta
+(D-099 release); əks halda lint-in qalan 5 Error-u (P1) + KMP mərhələ 2-nin
+yenidən icrası.

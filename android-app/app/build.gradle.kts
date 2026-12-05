@@ -57,8 +57,14 @@ android {
         // tur şirkətləri/turlar + istifadəçi eventləri eyni mexanizmlər
         // üzərində (vahid Event mühərriki, xəritə layları, gözləmə
         // siyahıları, mərkəzi bildirişlər, şikayət/moderasiya).
-        versionCode = 100
-        versionName = "0.91.0"
+        // Loop 37: v0.92.0 = 101 — Kompleks UI/UX yenilənməsi: profil (bio +
+        // şəxsiyyət nəticə kartı + dil FlowRow + cover axını), OSM pin
+        // seçicisi, geniş kateqoriyalar, biznes panelləri (cover + status
+        // paylaşımları), dinamik başlıq, axtarışa tur/məkan inteqrasiyası,
+        // Yarat→Tur xüsusi axını (avtobus/oturacaq/marşrut/dayanacaq) +
+        // çat tabları (Hamısı/Şəxsi/Qruplar) + 24 literal-interpolasiya bug-fix.
+        versionCode = 101
+        versionName = "0.92.0"
         // D-201 (APK ölçüsü): yalnız EN/AZ kitabxana lokalizasiyaları —
         // resources.arsc-dan onlarla artıq dil kəsilir (app stringləri
         // values/-da sabit Azərbaycan dilidir, toxunulmur).

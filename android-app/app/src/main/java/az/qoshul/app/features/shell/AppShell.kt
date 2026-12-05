@@ -281,6 +281,12 @@ fun AppShell(
                 Header(
                     onBell = { nav.push(Route.Notifications) },
                     unread = st.unreadCount,
+                    // Loop 37 (direktiv 5.2): DİNAMİK başlıq — vaxta görə
+                    // salamlaşma + ad + səviyyə/Coin; klik → Profil.
+                    firstName = st.firstName,
+                    rankSub = "${st.rank} · ${st.xp} Coin",
+                    hour = engine.now().hour,
+                    onOpenProfile = { index = 3 },
                 )
             }
             // D-102 + D-105: collapse/expand keçidi yalnız alt panel
@@ -462,6 +468,12 @@ private fun AiFab(
 private fun Header(
     onBell: () -> Unit,
     unread: Int,
+    // Loop 37 (direktiv 5.2 — „Dinamik Başlıq/Loqo Sahəsi“): dinamik
+    // salamlaşma + səviyyə sətri üçün mənbələr (aşağıda interaktiv blok).
+    firstName: String = "",
+    rankSub: String = "",
+    hour: Int = 12,
+    onOpenProfile: () -> Unit = {},
 ) {
     Box(
         Modifier
@@ -477,8 +489,30 @@ private fun Header(
         ) {
             // Loop 28: sol künc — dairəvi çərçivədə loqo (ad mətni YOX)
             QoshulLogo(size = 36.dp)
-            // Loop 33: mərkəz boşdur — axtarış Feed-dədir (şəhər həbi yanı)
-            Spacer(Modifier.weight(1f))
+            // ── Loop 37 (direktiv 5.2 — „yuxarı hissədəki boşluq
+            // dəyərləndirilsin: statik yazı əvəzinə istifadəçiyə görə
+            // dəyişən dinamik mətnlər və interaktiv elementlər“): vaxta
+            // görə salamlaşma + ad; altında səviyyə/Coin sətri; KLİK →
+            // Profil (interaktiv element). ──
+            Spacer(Modifier.width(10.dp))
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .pressable(onClick = onOpenProfile),
+            ) {
+                Text(
+                    headerGreeting(hour, firstName),
+                    style = T.bodySm.copy(fontWeight = FontWeight.W800),
+                    maxLines = 1,
+                )
+                if (rankSub.isNotBlank()) {
+                    Text(
+                        rankSub,
+                        style = T.metaSm.copy(color = Q.mutedFg),
+                        maxLines = 1,
+                    )
+                }
+            }
             // SAĞ — bildirişlər
             Box {
                 IconButton(onClick = onBell) {
@@ -515,6 +549,17 @@ private fun Header(
                 .background(Q.border)
         )
     }
+}
+
+/** Loop 37 (direktiv 5.2): vaxta görə salamlaşma + ad (boş adda yalnız salam). */
+private fun headerGreeting(hour: Int, firstName: String): String {
+    val greet = when (hour) {
+        in 5..10 -> "Səhər xeyir"
+        in 11..16 -> "Gün ortası xeyir"
+        in 17..22 -> "Axşam xeyir"
+        else -> "Gecə xeyir"
+    }
+    return if (firstName.isBlank()) greet else "$greet, $firstName"
 }
 
 /**

@@ -286,6 +286,9 @@ class AppEngine(
     private val toursV = mutableListOf<Tour>()
     private var tourPinV = ""
     private var tourUnlockedV = false
+    /** Loop 37 (direktiv 4.3): biznes status paylaşımları — məkan/tur
+     *  sahiblərinin öz auditoriyası üçün qısa yayınları. */
+    private val businessPostsV = mutableListOf<az.qoshul.app.core.model.BusinessStatusPost>()
     /** EventId / TourId → gözləmə siyahısı (adlar, sırayla). */
     private val waitlistV = mutableMapOf<String, MutableList<String>>()
     /** 4.2: məzmun (event/tur) reportları — id → səbəb (ROL I-in reportsV
@@ -421,6 +424,8 @@ class AppEngine(
         // Loop 30: tur sistemi
         tourOperator = tourOpV,
         tours = toursV.toList(),
+        // Loop 37 (direktiv 4.3): biznes status paylaşımları
+        businessStatusPosts = businessPostsV.toList(),
         tourPin = tourPinV,
         tourUnlocked = tourUnlockedV,
         waitlists = waitlistV.mapValues { it.value.toList() },
@@ -1046,6 +1051,19 @@ class AppEngine(
         )
     }
 
+    /**
+     * Loop 37 (direktiv 1.2 — „Bio bölməsi“): profildən bio redaktəsi.
+     * Mətn profildə görünür və serverdə profiles.bio-da saxlanılır
+     * (save_profile p_bio — 0014-dən beri mövcuddur; redaktor UI-yə ilk
+     * dəfə bu loopda bağlanır). 280 simvola qədər.
+     */
+    fun setBio(text: String) {
+        val v = text.trim().take(280)
+        bioV = v
+        emit()
+        report(SyncEvent.SaveProfileIntent(bio = v.ifBlank { null }))
+    }
+
     /** ROL B axınının sonu: +50 XP, günlük giriş, onboarded. A2: default clock-dan. */
     fun finishOnboarding(today: LocalDate = now().toLocalDate()) {
         completeRegistration()
@@ -1342,7 +1360,7 @@ class AppEngine(
             notify(
                 NotifType.EVENT_JOIN,
                 "Gözləmə siyahısına yazıldın",
-                "„${'$'}{e.title}“ doludur — yer açılarsa ilk növbə sənə xəbər verəcəyik.",
+                "„${e.title}“ doludur — yer açılarsa ilk növbə sənə xəbər verəcəyik.",
             )
             emit()
             return "WAITLIST"
@@ -1360,7 +1378,7 @@ class AppEngine(
         notify(
             NotifType.EVENT_JOIN,
             "Yer açıldı — gözləmədən keçdin",
-            "„${'$'}{e.title}“ üçün yer boşaldı, ilk növbə sənə verildi.",
+            "„${e.title}“ üçün yer boşaldı, ilk növbə sənə verildi.",
         )
     }
 
@@ -1797,7 +1815,7 @@ class AppEngine(
         notify(
             NotifType.SYSTEM,
             "Tur müraciəti göndərildi",
-            "„${'$'}{op.companyName}“ müraciəti təsdiq gözləyir — komanda e-poçtla əlaqə saxlayacaq.",
+            "„${op.companyName}“ müraciəti təsdiq gözləyir — komanda e-poçtla əlaqə saxlayacaq.",
         )
         emit()
         return op
@@ -1807,7 +1825,7 @@ class AppEngine(
         val op = tourOpV ?: return false
         if (op.status != AdminApplyStatus.PENDING || code != op.verifyCode) return false
         op.status = AdminApplyStatus.ACTIVE
-        notify(NotifType.TOUR, "Tur paneli aktivləşdi", "„${'$'}{op.companyName}“ tur paneli açıldı.")
+        notify(NotifType.TOUR, "Tur paneli aktivləşdi", "„${op.companyName}“ tur paneli açıldı.")
         emit()
         return true
     }
@@ -1839,22 +1857,28 @@ class AppEngine(
         priceAzn: Int, depositAzn: Int, capacity: Int,
         startDate: String, epochDay: Int, time: String, startPoint: String,
         lat: Double, lng: Double, phone: String, whatsapp: String,
+        // ── Loop 37 (direktiv 6.2 — tur xüsusi axını): nəqliyyat + marşrut ──
+        busType: String = "",
+        seatCount: Int = 0,
+        routeStops: List<az.qoshul.app.core.model.TourStop> = emptyList(),
     ): Tour? {
         val op = tourOpV ?: return null
         if (op.status != AdminApplyStatus.ACTIVE) return null
         val t = Tour(
-            id = "tour-${'$'}{toursV.size + 1}", title = title, category = category,
+            id = "tour-${toursV.size + 1}", title = title, category = category,
             company = op.companyName, description = description,
             priceAzn = priceAzn, depositAzn = depositAzn, capacity = capacity,
             participants = 0, startDate = startDate, epochDay = epochDay,
             time = time, startPoint = startPoint, lat = lat, lng = lng,
             phone = phone, whatsapp = whatsapp,
+            busType = busType, seatCount = seatCount,
+            routeStops = routeStops.toMutableList(),
         )
         toursV.add(0, t)
         notify(
             NotifType.TOUR,
             "Yeni tur yayımlandı",
-            "„${'$'}{t.title}“ — ${'$'}{t.startDate}, ${'$'}{t.capacity} yer. İndi qoşulmaq mümkündür.",
+            "„${t.title}“ — ${t.startDate}, ${t.capacity} yer. İndi qoşulmaq mümkündür.",
         )
         emit()
         return t
@@ -1872,7 +1896,7 @@ class AppEngine(
     ): TourStage? {
         val t = tourById(tourId) ?: return null
         val stage = TourStage(
-            id = "st-${'$'}{t.stages.size + 1}", title = title, kind = kind,
+            id = "st-${t.stages.size + 1}", title = title, kind = kind,
             date = dateLabelFor(epochDay.toLong(), today()),
             epochDay = epochDay, time = time, location = location,
             lat = lat, lng = lng, durationMin = durationMin,
@@ -1884,7 +1908,7 @@ class AppEngine(
             title = title, category = t.category, city = cityV.ifBlank { "Bakı" },
             location = location, date = stage.date, time = time,
             capacity = if (stageCapacity > 0) stageCapacity else t.capacity,
-            description = "„${'$'}{t.title}“ turu · ${'$'}{kind.label}\n${'$'}{t.description}",
+            description = "„${t.title}“ turu · ${kind.label}\n${t.description}",
             epochDay = epochDay, price = 0, format = "Oflayn",
             approval = false, lat = lat, lng = lng,
             source = EventSource.TUR, tourId = tourId, rules = "",
@@ -1899,7 +1923,7 @@ class AppEngine(
         val t = tourById(tourId) ?: return
         t.cancelled = true
         // Tur yenilənməsi — mərkəzi bildiriş (direktiv 4.1)
-        notify(NotifType.TOUR, "Tur ləğv edildi", "„${'$'}{t.title}“ turu ləğv edildi — iştirakçılara xəbər verildi.")
+        notify(NotifType.TOUR, "Tur ləğv edildi", "„${t.title}“ turu ləğv edildi — iştirakçılara xəbər verildi.")
         // Mərhələ-eventlər də LƏĞV statusuna keçir (4.2 etiketləri)
         eventsV.filter { it.tourId == tourId }.forEach {
             it.modStatus = EventModStatus.CANCELLED
@@ -1915,6 +1939,69 @@ class AppEngine(
         emit()
     }
 
+    // ═════════ Loop 37 (direktiv 4.3): BİZNES PROFİL + STATUS PAYLAŞIMLARI ═════════
+
+    /**
+     * Loop 37 (direktiv 4.3/1): tur şirkəti profilinin paneldən
+     * redaktəsi (telefon, e-poçt, kateqoriya, alt-kateqoriya, ünvan,
+     * park həcmi) + cover şəkli URL-i ayrıca [tourSetCompanyCover].
+     */
+    fun tourOperatorUpdate(
+        phone: String, email: String, category: String,
+        subcategory: String, address: String, fleetSize: String,
+    ) {
+        val op = tourOpV ?: return
+        op.phone = phone.trim()
+        op.email = email.trim()
+        op.category = category
+        op.subcategory = subcategory
+        op.address = address.trim()
+        op.fleetSize = fleetSize.trim()
+        emit()
+    }
+
+    /** Loop 37 (direktiv 4.3/1): tur şirkəti panelinin cover şəkli. */
+    fun tourSetCompanyCover(url: String) {
+        val op = tourOpV ?: return
+        op.coverUrl = url
+        emit()
+    }
+
+    /** Loop 37 (direktiv 4.3/1): məkan (admin) panelinin cover şəkli. */
+    fun adminSetVenueCover(url: String) {
+        val app = adminAppV ?: return
+        app.coverUrl = url
+        emit()
+    }
+
+    /**
+     * Loop 37 (direktiv 4.3/2 — „status paylaşımları“): məkan/tur
+     * sahibinin öz auditoriyası üçün qısa yayını („Bu həftə sonu canlı
+     * musiqi“, „Marşruta 2 yer əlavə olundu“). scope: „VENUE“ | „TOUR“.
+     */
+    fun businessPostStatus(scope: String, text: String) {
+        val t = text.trim()
+        if (t.isEmpty()) return
+        val author = when (scope) {
+            "TOUR" -> tourOpV?.companyName ?: return
+            else -> adminAppV?.venueName ?: return
+        }
+        businessPostsV.add(
+            0,
+            az.qoshul.app.core.model.BusinessStatusPost(
+                id = "post-${businessPostsV.size + 1}",
+                scope = scope, author = author,
+                text = t.take(500), createdAt = now(),
+            ),
+        )
+        emit()
+    }
+
+    /** Loop 37 (direktiv 4.3/2): scope üzrə status paylaşımları. */
+    fun businessStatusPosts(scope: String): List<az.qoshul.app.core.model.BusinessStatusPost> =
+        businessPostsV.filter { it.scope == scope }
+
+
     /** Direktiv 2.2b: tura qoşul — doludursa gözləmə siyahısı. */
     fun tourJoin(tourId: String): String? {
         val t = tourById(tourId) ?: return null
@@ -1927,14 +2014,14 @@ class AppEngine(
             notify(
                 NotifType.TOUR,
                 "Gözləmə siyahısında",
-                "„${'$'}{t.title}“ turu doludur — yer açılarsa xəbər verəcəyik.",
+                "„${t.title}“ turu doludur — yer açılarsa xəbər verəcəyik.",
             )
             emit()
             return "WAITLIST"
         }
         t.participants += 1
         tourJoinedV.add(tourId)
-        notify(NotifType.TOUR, "Tura qoşuldun", "„${'$'}{t.title}“ — ${'$'}{t.startDate}, ${'$'}{t.startPoint}.")
+        notify(NotifType.TOUR, "Tura qoşuldun", "„${t.title}“ — ${t.startDate}, ${t.startPoint}.")
         emit()
         return "JOINED"
     }
@@ -1957,7 +2044,7 @@ class AppEngine(
         notify(
             NotifType.TOUR,
             "Yer açıldı — tura keçdin",
-            "„${'$'}{t.title}“ üçün yer boşaldı, ilk növbə sənə verildi.",
+            "„${t.title}“ üçün yer boşaldı, ilk növbə sənə verildi.",
         )
     }
 
@@ -1969,7 +2056,7 @@ class AppEngine(
         notify(
             NotifType.SYSTEM,
             "Şikayət göndərildi",
-            "„${'$'}{e.title}“ moderasiyaya göndərildi — tezliklə baxılacaq.",
+            "„${e.title}“ moderasiyaya göndərildi — tezliklə baxılacaq.",
         )
         emit()
         return true
@@ -1982,7 +2069,7 @@ class AppEngine(
         notify(
             NotifType.SYSTEM,
             "Şikayət göndərildi",
-            "„${'$'}{t.title}“ turu moderasiyaya göndərildi.",
+            "„${t.title}“ turu moderasiyaya göndərildi.",
         )
         emit()
         return true
@@ -1993,7 +2080,7 @@ class AppEngine(
         val e = eventById(id) ?: return
         e.modStatus = EventModStatus.APPROVED
         contentReportsV.remove(id)
-        notify(NotifType.SYSTEM, "Moderasiya: təsdiqləndi", "„${'$'}{e.title}“ yayımda qalır.")
+        notify(NotifType.SYSTEM, "Moderasiya: təsdiqləndi", "„${e.title}“ yayımda qalır.")
         emit()
     }
 
@@ -2002,7 +2089,7 @@ class AppEngine(
         val e = eventById(id) ?: return
         e.modStatus = EventModStatus.CANCELLED
         contentReportsV.remove(id)
-        notify(NotifType.SYSTEM, "Moderasiya: ləğv edildi", "„${'$'}{e.title}“ ləğv olundu.")
+        notify(NotifType.SYSTEM, "Moderasiya: ləğv edildi", "„${e.title}“ ləğv olundu.")
         emit()
     }
 
@@ -2010,7 +2097,7 @@ class AppEngine(
         val t = tourById(id) ?: return
         t.reported = false
         contentReportsV.remove(id)
-        notify(NotifType.SYSTEM, "Moderasiya: təsdiqləndi", "„${'$'}{t.title}“ turu yayımda qalır.")
+        notify(NotifType.SYSTEM, "Moderasiya: təsdiqləndi", "„${t.title}“ turu yayımda qalır.")
         emit()
     }
 
@@ -2024,7 +2111,7 @@ class AppEngine(
         t.reported = false
         contentReportsV.remove(id)
         eventsV.filter { it.tourId == id }.forEach { it.modStatus = EventModStatus.CANCELLED }
-        notify(NotifType.SYSTEM, "Moderasiya: ləğv edildi", "„${'$'}{t.title}“ turu ləğv olundu.")
+        notify(NotifType.SYSTEM, "Moderasiya: ləğv edildi", "„${t.title}“ turu ləğv olundu.")
         emit()
     }
 
@@ -2822,23 +2909,28 @@ class AppEngine(
         Analytics.track("chat_open", props = mapOf("kind" to c.kind))
         val s = scope ?: return
         s.launch {
+            // T1 (Loop 37 texniki tələb 1 — „söhbətə daxil olarkən çökmə“):
+            // açılış korpusu TAM əhatəlidir — şəbəkə/oxunuş xətaları launch-ı
+            // çökdürmür; loading state hər halda söndürülür (UI asılmır).
             runCatching {
-                az.qoshul.app.core.backend.SupabaseBackend.rpcNow(
-                    az.qoshul.app.core.backend.RpcCall(
-                        "chat_mark_read",
-                        kotlinx.serialization.json.buildJsonObject {
-                            put("p_conversation_id", kotlinx.serialization.json.JsonPrimitive(c.id))
-                        },
-                    ),
-                )
+                runCatching {
+                    az.qoshul.app.core.backend.SupabaseBackend.rpcNow(
+                        az.qoshul.app.core.backend.RpcCall(
+                            "chat_mark_read",
+                            kotlinx.serialization.json.buildJsonObject {
+                                put("p_conversation_id", kotlinx.serialization.json.JsonPrimitive(c.id))
+                            },
+                        ),
+                    )
+                }
+                val msgs = az.qoshul.app.core.backend.SupabaseReader.readChatHistory(c.id)
+                if (msgs.isNotEmpty()) {
+                    // server DESC qaytarır → kronoloji ardıcıllıq üçün çevir
+                    chatMsgsV[c.id] = msgs.asReversed().toMutableList()
+                }
+                val i = conversationsV.indexOfFirst { it.id == c.id }
+                if (i >= 0) conversationsV[i] = conversationsV[i].copy(unread = 0)
             }
-            val msgs = az.qoshul.app.core.backend.SupabaseReader.readChatHistory(c.id)
-            if (msgs.isNotEmpty()) {
-                // server DESC qaytarır → kronoloji ardıcıllıq üçün çevir
-                chatMsgsV[c.id] = msgs.asReversed().toMutableList()
-            }
-            val i = conversationsV.indexOfFirst { it.id == c.id }
-            if (i >= 0) conversationsV[i] = conversationsV[i].copy(unread = 0)
             chatLoadingV = false
             emit()
         }
@@ -2858,18 +2950,21 @@ class AppEngine(
         if (first < 0) return // optimistic ön sıra — server ID gözlənilir
         val s = scope ?: return
         s.launch {
-            val existing = cur.map { it.id }.toSet()
-            val older = az.qoshul.app.core.backend.SupabaseReader.readChatHistory(
-                convId, before = first,
-            )
-            // deduplis: təkrar çağırışda eyni səhifə ikiqat prepend olmasın
-            val fresh = older.filter { it.id !in existing }
-            if (fresh.isEmpty()) {
-                chatHistoryEndV.add(convId)
-                return@launch
+            // T1 (Loop 37): köhnə səhifə yükləmə də eyni müdafiədədir.
+            runCatching {
+                val existing = cur.map { it.id }.toSet()
+                val older = az.qoshul.app.core.backend.SupabaseReader.readChatHistory(
+                    convId, before = first,
+                )
+                // deduplis: təkrar çağırışda eyni səhifə ikiqat prepend olmasın
+                val fresh = older.filter { it.id !in existing }
+                if (fresh.isEmpty()) {
+                    chatHistoryEndV.add(convId)
+                    return@runCatching
+                }
+                chatMsgsV[convId] = (fresh.asReversed() + cur).toMutableList()
+                emit()
             }
-            chatMsgsV[convId] = (fresh.asReversed() + cur).toMutableList()
-            emit()
         }
     }
 
@@ -3822,6 +3917,8 @@ data class AppUiState(
     val reports: Map<String, String> = emptyMap(),
     /** Loop 30: mənim qoşulduğum turların ID-ləri. */
     val myTours: Set<String> = emptySet(),
+    /** Loop 37 (direktiv 4.3): məkan/tur şirkəti status paylaşımları. */
+    val businessStatusPosts: List<az.qoshul.app.core.model.BusinessStatusPost> = emptyList(),
 ) {
     val rankIndex: Int get() = XpRules.rankIndexForXp(xp)
     val rank: String get() = XpRules.rankForXp(xp)

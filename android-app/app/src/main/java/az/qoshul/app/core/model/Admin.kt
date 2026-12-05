@@ -59,6 +59,8 @@ data class AdminApplication(
     var status: AdminApplyStatus = AdminApplyStatus.PENDING,
     /** Qoşul komandasının göndərdiyi təsdiq kodu (6 rəqəm). */
     var verifyCode: String = "",
+    /** Loop 37 (direktiv 4.3): məkan panelinin cover şəkli (public URL). */
+    var coverUrl: String = "",
 )
 
 /** Loop 29 (direktiv 3.1): zona tipi — kabinet/otaq, masa/stol, bar yeri, digər. */

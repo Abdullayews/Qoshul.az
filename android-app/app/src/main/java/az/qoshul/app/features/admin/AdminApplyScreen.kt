@@ -166,18 +166,35 @@ private fun ApplyForm(engine: AppEngine, onSent: () -> Unit, onOpenWorker: () ->
         androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia(),
     ) { uri -> if (uri != null && photos.size < 6) photos.add(uri.toString()) }
 
-    val categories = listOf("Restoran", "Kafe", "Anti-kafe", "Lounge", "Pub", "Tədbir məkanı")
+    // Loop 37 (direktiv 4.2 — „kateqoriya və alt-kateqoriya seçimləri
+    // genişləndirilsin“): 6 → 11 baş kateqoriya, hər birinin öz
+    // alt-kateqoriya dəsti (sahə/tutum/onların yanında — aşağıda).
+    val categories = listOf(
+        "Restoran", "Kafe", "Anti-kafe", "Lounge", "Pub", "Tədbir məkanı",
+        "Otel / Qonaq evi", "İdman mərkəzi", "Gəzinti / Attraksion",
+        "Təlim mərkəzi", "Klub / İcma məkanı",
+    )
     val subcategories = mapOf(
-        "Restoran" to listOf("Milli mətbəx", "Avropa mətbəxi", "İtal­yan", "Fast food", "Şirniyyat"),
+        "Restoran" to listOf("Milli mətbəx", "Avropa mətbəxi", "İtalyan", "Fast food", "Şirniyyat"),
         "Kafe" to listOf("Kofe evi", "Çay evi", "Desert kafe", "İnternet kafe"),
         "Anti-kafe" to listOf("Oyun anti-kafe", "Bilərsəyən", "Anti-lounge"),
         "Lounge" to listOf("Rooftop", "Cigar lounge", "Music lounge"),
         "Pub" to listOf("Sport pub", "İrland pub", "Brewpub"),
         "Tədbir məkanı" to listOf("Banket zalı", "Konfrans zalı", "Açıq tədbir meydanı"),
+        "Otel / Qonaq evi" to listOf("Şəhər oteli", "Butik otel", "Qonaq evi / Hostel", "Dağ evi"),
+        "İdman mərkəzi" to listOf("Fitnes zal", "Tennis kortu", "Üzgüçülük hovuzu", "Pilates / Yoqa", "Döyüş sənətləri"),
+        "Gəzinti / Attraksion" to listOf("Park / Bağ", "Attraksion parkı", "Muzey / Qalereya", "Baxış meydançası"),
+        "Təlim mərkəzi" to listOf("Dil kursu", "IT / Proqramlaşdırma", "Uşaq inkişafı", "Master-klass studiyası"),
+        "Klub / İcma məkanı" to listOf("Kitab klubu", "Oyun klubu", "Hobbi / Sənət emalatxanası", "Həmtəşəkkül icma"),
     )
+    // Loop 37 (direktiv 4.2 — „əlavə edilə bilən xüsusiyyət/amenity növləri
+    // artırılsın“): 8 → 16 çip — seçimlər zənginləşdi.
     val allFeatures = listOf(
         "Wi-Fi", "Açıq hava", "Parkinq", "Canlı musiqi",
         "Tüstüsüz zona", "VIP otaq", "Uşaq zonası", "Təkərli giriş",
+        "Kredit kartı ilə ödəniş", "Karaoke", "Terassa / Bağ", "Nərgilə / Hookah",
+        "Canlı proqram / Səhnə", "Yemək çatdırılması", "Sərf suyu / Şirniyyat",
+        "24 saat açıq",
     )
 
     Column(

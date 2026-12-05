@@ -60,6 +60,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.draw.clip
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -109,9 +112,11 @@ fun AdminPanelScreen(engine: AppEngine, nav: NavState) {
     }
 
     var tab by rememberSaveable { mutableIntStateOf(0) }
+    // Loop 37 (direktiv 4.3): 8-ci tab — Status (məkanda baş verən
+    // hadisələr barədə status paylaşımları).
     val tabs = listOf(
         "Rezervasiyalar", "Zonalar", "Təkliflər", "Kupon & Coin",
-        "Profil & Media", "Statistika", "Ayarlar",
+        "Profil & Media", "Statistika", "Ayarlar", "Status",
     )
 
     PushScreenScaffold(title = "Admin panel", onBack = { nav.pop() }) { mod ->
@@ -155,7 +160,8 @@ fun AdminPanelScreen(engine: AppEngine, nav: NavState) {
                 3 -> CouponCoinTab(engine)
                 4 -> ProfileMediaTab(engine)
                 5 -> StatsTab(engine)
-                else -> SettingsTab(engine, nav)
+                6 -> SettingsTab(engine, nav)
+                else -> VenueStatusTab(engine)
             }
         }
     }
@@ -1057,6 +1063,36 @@ private fun ProfileMediaTab(engine: AppEngine) {
     var saved by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val photoUris = remember { mutableStateListOf<String>().also { it.addAll(app.photos) } }
+    // Loop 37 (direktiv 4.3): məkan COVER şəkli — storage öz-qovluq RLS
+    // (0006/0019) ilə eyni axın (covers/{uid}/…), URL məkan profilində.
+    val ctx = LocalContext.current
+    val uiScope = rememberCoroutineScope()
+    var coverBusy by remember { mutableStateOf(false) }
+    var coverError by remember { mutableStateOf<String?>(null) }
+    val coverPicker = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia(),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        coverBusy = true
+        coverError = null
+        val resolver = ctx.contentResolver
+        uiScope.launch {
+            val res = runCatching {
+                az.qoshul.app.core.backend.SupabaseBackend
+                    .uploadUserPhoto("cover", uri, resolver)
+            }.getOrNull() ?: Result.failure<String>(IllegalStateException())
+            res.fold(
+                onSuccess = { url ->
+                    engine.adminSetVenueCover(url)
+                    coverBusy = false
+                },
+                onFailure = { e ->
+                    coverError = "Cover yüklənmədi: ${e.message ?: "şəbəkə xətası"}"
+                    coverBusy = false
+                },
+            )
+        }
+    }
 
     val photoPicker = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia(),
@@ -1069,6 +1105,63 @@ private fun ProfileMediaTab(engine: AppEngine) {
         ),
     ) {
         item {
+            // ── Loop 37 (direktiv 4.3): COVER ŞƏKLİ — panel üzərindən yüklə —─
+            Text("Cover şəkli", style = T.bodySmBold)
+            Spacer(Modifier.height(4.dp))
+            Text(
+                "Məkan səhifəsinin üst zolağı — paneldən yüklə, dərhal görünür.",
+                style = T.meta.copy(color = Q.mutedFg),
+            )
+            Spacer(Modifier.height(8.dp))
+            if (app.coverUrl.isNotBlank()) {
+                az.qoshul.app.core.ui.AvatarImage(
+                    app.coverUrl, "Məkan cover şəkli",
+                    Modifier
+                        .fillMaxWidth()
+                        .height(120.dp)
+                        .clip(RoundedCornerShape(Q.rMd.dp)),
+                )
+            } else {
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(120.dp)
+                        .background(Q.secondary, RoundedCornerShape(Q.rMd.dp)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        Icons.Filled.Storefront, null,
+                        tint = Q.primaryText, modifier = Modifier.size(28.dp),
+                    )
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            OutlinedButton(
+                onClick = {
+                    coverPicker.launch(
+                        androidx.activity.result.PickVisualMediaRequest(
+                            androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly,
+                        ),
+                    )
+                },
+                enabled = !coverBusy,
+                shape = RoundedCornerShape(Q.rPill),
+            ) {
+                if (coverBusy) {
+                    androidx.compose.material3.CircularProgressIndicator(
+                        modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
+                    Spacer(Modifier.width(7.dp))
+                    Text("Yüklənir…", style = T.button)
+                } else {
+                    Text("Cover şəkli yüklə", style = T.button)
+                }
+            }
+            coverError?.let {
+                Spacer(Modifier.height(4.dp))
+                Text(it, style = T.metaSm.copy(color = Q.destructive))
+            }
+            Spacer(Modifier.height(16.dp))
+            // ── profil sahələri —─
             Text("Məkan profili", style = T.bodySmBold)
             Spacer(Modifier.height(4.dp))
             Text(
@@ -1191,6 +1284,124 @@ private fun ProfileMediaTab(engine: AppEngine) {
                     "Xüsusiyyətlər: ${app.features.joinToString(", ").ifBlank { "—" }}",
                 style = T.meta.copy(color = Q.mutedFg),
             )
+        }
+    }
+}
+
+// ═══════════ Loop 37 (direktiv 4.3): STATUS PAYLAŞIMLARI TABI ═══════════
+
+/**
+ * Loop 37 (direktiv 4.3/2 — „status paylaşımları“): məkan sahibi öz
+ * məkanında baş verən hadisələr barədə auditoriyanla paylaşır („Bu
+ * həftə sonu canlı musiqi!“, „Zal təmirə bağlıdır“). Yayımlar məkan
+ * detallarında görünür (VenueDetailScreen).
+ */
+@Composable
+private fun VenueStatusTab(engine: AppEngine) {
+    val st by engine.state.collectAsStateWithLifecycle()
+    val app = st.adminApplication ?: return
+    var statusText by rememberSaveable { mutableStateOf("") }
+
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(
+            start = 20.dp, end = 20.dp, bottom = 28.dp,
+        ),
+    ) {
+        item {
+            Text("Status paylaşımları", style = T.bodySmBold)
+            Spacer(Modifier.height(4.dp))
+            Text(
+                "„${app.venueName}“ məkanında baş verən hadisələr barədə " +
+                    "auditoriyanla paylaş — yayınlar məkan səhifəsində görünür.",
+                style = T.meta.copy(color = Q.mutedFg),
+            )
+            Spacer(Modifier.height(10.dp))
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .background(Q.card, RoundedCornerShape(Q.rLg.dp))
+                    .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
+                    .padding(12.dp),
+            ) {
+                androidx.compose.material3.OutlinedTextField(
+                    value = statusText,
+                    onValueChange = { if (it.length <= 500) statusText = it },
+                    placeholder = {
+                        Text(
+                            "Nə paylaşırsan? (məs. Bu həftə sonu canlı musiqi!)",
+                            style = T.input.copy(color = Q.mutedFg),
+                        )
+                    },
+                    textStyle = T.input.copy(color = Q.foreground),
+                    shape = RoundedCornerShape(Q.rMd.dp),
+                    minLines = 2,
+                    maxLines = 4,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(8.dp))
+                Button(
+                    onClick = {
+                        engine.businessPostStatus("VENUE", statusText)
+                        statusText = ""
+                    },
+                    enabled = statusText.isNotBlank(),
+                    shape = RoundedCornerShape(Q.rPill),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Q.primary, contentColor = Q.primaryFg),
+                    modifier = Modifier.align(Alignment.End),
+                ) { Text("Paylaş", style = T.button) }
+            }
+        }
+        val posts = engine.businessStatusPosts("VENUE")
+        if (posts.isEmpty()) {
+            item {
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    "Hələ status paylaşımı yoxdur.",
+                    style = T.metaSm.copy(color = Q.mutedFg),
+                )
+            }
+        } else {
+            itemsIndexed(posts, key = { _, p -> p.id }) { _, p ->
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(top = 10.dp)
+                        .background(Q.card, RoundedCornerShape(Q.rLg.dp))
+                        .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
+                        .padding(14.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            Modifier
+                                .size(26.dp)
+                                .background(Q.secondary, androidx.compose.foundation.shape.CircleShape),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                Icons.Filled.Storefront, null,
+                                tint = Q.primaryText, modifier = Modifier.size(13.dp),
+                            )
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(p.author, style = T.metaSm.copy(fontWeight = FontWeight.W800))
+                            Text(
+                                p.createdAt.format(
+                                    java.time.format.DateTimeFormatter.ofPattern(
+                                        "d MMM, HH:mm",
+                                        java.util.Locale.forLanguageTag("az"),
+                                    ),
+                                ),
+                                style = T.metaSm.copy(color = Q.mutedFg),
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Text(p.text, style = T.bodySm.copy(color = Q.foreground))
+                }
+            }
         }
     }
 }

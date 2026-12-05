@@ -26,6 +26,7 @@ package az.qoshul.app.features.chats
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -164,6 +165,11 @@ fun ChatsScreen(engine: AppEngine, chatFocus: ChatFocusState? = null) {
 private fun ConversationList(engine: AppEngine) {
     val st by engine.state.collectAsStateWithLifecycle()
     val conversations = st.conversations
+    // ═══ Loop 37 (texniki tələb 2 — „Şəxsi Söhbətlər və Qrupların
+    // Ayrılması“): Hamısı / Şəxsi / Qruplar keçidləri; hər tabda oxunmamış
+    // mesaj sayı badge-i. Şəxsi = təkbətək DM; Qruplar = tədbir + tur +
+    // maraq qruplarının yazışmaları. ═══
+    var chatTab by rememberSaveable { mutableStateOf(0) }
 
     // ═══ Axtarış (istifadəçi + qrup) — 350ms debounce, paralel RPC ═══
     var searchQuery by rememberSaveable { mutableStateOf("") }
@@ -255,6 +261,34 @@ private fun ConversationList(engine: AppEngine) {
                     )
                 }
             }
+            // — Loop 37 (texniki tələb 2): KATEQORİYA KEÇİDLƏRİ axtarış
+            // panelinin ALTINDA — Hamısı · Şəxsi · Qruplar + oxunmamış badge.
+            // Axtarış aktiv olanda gizlidir (nəticələr prioritetdir).
+            if (searchQuery.trim().length < 2) {
+                item(key = "chatTabs") {
+                    val dmUnread = conversations
+                        .filter { !it.isEvent && !it.isGroup }.sumOf { it.unread }
+                    val grpUnread = conversations
+                        .filter { it.isEvent || it.isGroup }.sumOf { it.unread }
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+                    ) {
+                        ChatTabPill(
+                            label = "Hamısı", unread = dmUnread + grpUnread,
+                            active = chatTab == 0, modifier = Modifier.weight(1f),
+                        ) { chatTab = 0 }
+                        ChatTabPill(
+                            label = "Şəxsi", unread = dmUnread,
+                            active = chatTab == 1, modifier = Modifier.weight(1f),
+                        ) { chatTab = 1 }
+                        ChatTabPill(
+                            label = "Qruplar", unread = grpUnread,
+                            active = chatTab == 2, modifier = Modifier.weight(1f),
+                        ) { chatTab = 2 }
+                    }
+                }
+            }
             // — axtarış nəticələri (siyahını əvəz edir) —
             if (searchQuery.trim().length >= 2) {
                 if (userResults.isEmpty() && groupResults.isEmpty() && !searchBusy) {
@@ -307,17 +341,27 @@ private fun ConversationList(engine: AppEngine) {
                 return@LazyColumn
             }
             // — boş vəziyyət —
-            if (conversations.isEmpty()) {
+            // Loop 37 (texniki tələb 2): tab filtri — Hamısı/Şəxsi/Qruplar.
+            val shownConvs = when (chatTab) {
+                1 -> conversations.filter { !it.isEvent && !it.isGroup }
+                2 -> conversations.filter { it.isEvent || it.isGroup }
+                else -> conversations
+            }
+            if (shownConvs.isEmpty()) {
                 item(key = "empty") {
                     EmptyState(
                         icon = Icons.Filled.ChatBubbleOutline,
-                        text = "Hələ söhbət yoxdur.\nTədbirə qoşul və ya maraq bildir — " +
-                            "söhbətlər burada açılır.",
+                        text = when (chatTab) {
+                            1 -> "Hələ şəxsi söhbət yoxdur.\nTədbirə qoşul və ya maraq bildir — təkbətək söhbətlər burada açılır."
+                            2 -> "Hələ qrup söhbəti yoxdur.\nTədbir qruplarına qoşul — yazışmalar burada görünür."
+                            else -> "Hələ söhbət yoxdur.\nTədbirə qoşul və ya maraq bildir — " +
+                                "söhbətlər burada açılır."
+                        },
                     )
                 }
             } else {
                 // — vahid söhbət siyahısı (DM + EVENT + GROUP birlikdə) —
-                itemsIndexed(conversations, key = { _, c -> c.id }) { i, c ->
+                itemsIndexed(shownConvs, key = { _, c -> c.id }) { i, c ->
                     StaggerIn(i.coerceIn(0, 8)) {
                         ConversationRow(
                             title = c.title,
@@ -1041,4 +1085,63 @@ private fun GroupField(
             }
         },
     )
+}
+
+/**
+ * Loop 37 (texniki tələb 2 — „səliqəli kateqoriya keçidləri (Tabs/Pills)…
+ * hər bir tab-da oxunmamış mesaj sayı (badge) aydın şəkildə görünsün“):
+ * kateqoriya həbi — aktiv brend rəngdə, oxunmamış sayı sağda dairə badge.
+ */
+@Composable
+private fun ChatTabPill(
+    label: String,
+    unread: Int,
+    active: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+        modifier = modifier
+            .height(38.dp)
+            .pressable(onClick = onClick)
+            .background(
+                if (active) Q.primary else Q.card,
+                RoundedCornerShape(Q.rPill),
+            )
+            .border(
+                1.dp,
+                if (active) Q.primaryText else Q.border,
+                RoundedCornerShape(Q.rPill),
+            ),
+    ) {
+        Text(
+            label,
+            style = T.chipXs.copy(
+                color = if (active) Q.primaryFg else Q.mutedFg,
+                fontWeight = if (active) FontWeight.W800 else FontWeight.W600,
+            ),
+        )
+        if (unread > 0) {
+            Spacer(Modifier.width(6.dp))
+            Box(
+                Modifier
+                    .size(if (unread > 9) 24.dp else 18.dp)
+                    .background(
+                        if (active) Q.primaryFg else Q.primary,
+                        CircleShape,
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    "${unread.coerceAtMost(99)}",
+                    style = T.metaSm.copy(
+                        color = if (active) Q.primary else Q.primaryFg,
+                        fontWeight = FontWeight.W700,
+                    ),
+                )
+            }
+        }
+    }
 }

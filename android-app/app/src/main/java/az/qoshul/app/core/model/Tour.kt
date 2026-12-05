@@ -66,8 +66,24 @@ data class TourStage(
 )
 
 /**
+ * Loop 37 (direktiv 6.2 — „Tur üçün Xüsusi Axın“): marşrut dayanacağı —
+ * avtobus turlarının toplanış/istirahət nöqtələri (vaxt + yer + qeyd).
+ * İştirakçı tərəfində VERTİKAL MARŞRUT TİMELAYNI kimi göstərilir.
+ */
+data class TourStop(
+    val id: String,
+    /** Dayanacaq vaxtı (məs. „07:30“). */
+    val time: String,
+    /** Dayanacağın adı (məs. „Gəncə avtovağzalı“). */
+    val name: String,
+    val note: String = "",
+)
+
+/**
  * Loop 30 (direktiv 1.2/3.3): tur — başlanğıc nöqtəsi, qiymət/depozit,
  * tutum, əlaqə kanalları (zəng/WhatsApp) + mərhələlər siyahısı.
+ * Loop 37 (direktiv 6.2): nəqliyyat parametrləri — avtobus növü,
+ * oturacaq sayı və marşrut dayanacaqları (adi tədbirdən fərqli axın).
  */
 data class Tour(
     val id: String,
@@ -95,10 +111,35 @@ data class Tour(
     /** 4.2: şikayət edilibsə moderasiya baxışında. */
     var reported: Boolean = false,
     var cancelled: Boolean = false,
+    // ── Loop 37 (direktiv 6.2): tur xüsusi parametrləri ──
+    /** Nəqliyyat növü („Avtobus (45+)“, „Minibus (10-15)“…; boş = qeyd olunmayıb). */
+    val busType: String = "",
+    /** Oturacaq sayı (0 = göstərilmir). */
+    val seatCount: Int = 0,
+    /** Marşrut dayanacaqları (vizual timeline üçün). */
+    val routeStops: MutableList<TourStop> = mutableListOf(),
 ) {
     val spotsLeft: Int get() = (capacity - participants).coerceAtLeast(0)
     val isFull: Boolean get() = participants >= capacity
+
+    /** Loop 37: vizual doluluq — oturacaq dolma faizi (0..100). */
+    val seatFillPct: Int
+        get() = if (seatCount > 0) (participants * 100 / seatCount).coerceIn(0, 100) else 0
 }
+
+/**
+ * Loop 37 (direktiv 4.3 — „status paylaşımları“): biznes status postu —
+ * təsdiqlənmiş məkan/tur şirkəti sahibinin öz auditoriyası üçün qısa
+ * yayını („Bu həftə sonu canlı musiqi!“, „Marşruta 2 yer əlavə olundu“).
+ */
+data class BusinessStatusPost(
+    val id: String,
+    /** VENUE = məkan paneli · TOUR = tur şirkəti paneli. */
+    val scope: String,
+    val author: String,
+    val text: String,
+    val createdAt: LocalDateTime,
+)
 
 /**
  * Loop 30 (direktiv 3.3): tur şirkəti müraciəti — partnyor məkan
@@ -108,13 +149,21 @@ data class Tour(
 data class TourOperator(
     val id: String,
     val companyName: String,
-    val phone: String,
-    val email: String,
-    val category: String,
+    /** Loop 37 (4.3): panel üzərindən redaktə olunur — var. */
+    var phone: String,
+    var email: String,
+    var category: String,
     val lat: Double,
     val lng: Double,
-    val address: String,
+    var address: String,
     val submittedAt: LocalDateTime,
     var status: AdminApplyStatus = AdminApplyStatus.PENDING,
     var verifyCode: String = "",
+    // ── Loop 37 (direktiv 4.3/4.2): panel üzərindən profil redaktəsi ──
+    /** Alt-kateqoriya (4.2: genişləndirilmiş seçim). */
+    var subcategory: String = "",
+    /** Parkın həcmi / nəqliyyat sayı (məs. „3 minibus“). */
+    var fleetSize: String = "",
+    /** Panel şirkət cover şəkli (storage public URL). */
+    var coverUrl: String = "",
 )

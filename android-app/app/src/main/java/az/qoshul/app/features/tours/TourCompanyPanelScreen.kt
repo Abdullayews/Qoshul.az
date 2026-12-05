@@ -46,10 +46,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -57,6 +59,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.launch
 import az.qoshul.app.core.engine.AppEngine
 import az.qoshul.app.core.model.AdminApplyStatus
 import az.qoshul.app.core.model.TourOperator
@@ -129,6 +132,7 @@ private fun OperatorApplyForm(engine: AppEngine, onSent: () -> Unit) {
     var phone by rememberSaveable { mutableStateOf("") }
     var email by rememberSaveable { mutableStateOf("") }
     var category by rememberSaveable { mutableStateOf("") }
+    var subcategory by rememberSaveable { mutableStateOf("") }
     var address by rememberSaveable { mutableStateOf("") }
     var lat by rememberSaveable { mutableStateOf(40.4093) }
     var lng by rememberSaveable { mutableStateOf(49.8671) }
@@ -136,9 +140,26 @@ private fun OperatorApplyForm(engine: AppEngine, onSent: () -> Unit) {
     var fleetSize by rememberSaveable { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
 
+    // Loop 37 (direktiv 4.2 — „kateqoriya və alt-kateqoriya seçimləri
+    // genişləndirilsin“ — həm məkan, həm TUR qeydiyyatı): 6 → 11 baş
+    // kateqoriya + hər birinin alt-kateqoriyaları.
     val categories = listOf(
         "Gəzinti turları", "Dağ turları", "Tarixi-kultural", "Şəhər turu",
-        "Macəra / Ekstremal", "Gastro-tur",
+        "Macəra / Ekstremal", "Gastro-tur", "Dəniz / Sahil turları",
+        "Qış turları", "Şəfa / Sağlamlıq", "Foto-səfərlər", "Uşaq / Ailəvi turlar",
+    )
+    val subcategories = mapOf(
+        "Gəzinti turları" to listOf("Bir günlük", "Çox günlük", "Təbiət gəzintisi"),
+        "Dağ turları" to listOf("Talanlar", "Yürüş turları", "Kamp / Düşərgə"),
+        "Tarixi-kultural" to listOf("Qala-qalalar", "Muzey səfərləri", "Yerli mədəniyyət"),
+        "Şəhər turu" to listOf("Bakı turu", "Region şəhərləri", "Gecə turu"),
+        "Macəra / Ekstremal" to listOf("Rafting", "Zip-line", "At sürmə", "Off-road"),
+        "Gastro-tur" to listOf("Milli mətbəx", "Şərab / Taste", "Çay mərasimi"),
+        "Dəniz / Sahil turları" to listOf("Xəzər sahil turu", "Ada turları", "Gəmi gəzintisi"),
+        "Qış turları" to listOf("Şahdağ", "Şəki-Qəbələ qış", "Xizək / Snowboard"),
+        "Şəfa / Sağlamlıq" to listOf("İstisu / Masajır", "Naftalan", "Termal kaynaklar"),
+        "Foto-səfərlər" to listOf("Təbiət foto", "Şəhər foto", "Astrofoto"),
+        "Uşaq / Ailəvi turlar" to listOf("Əyləncə parkları", "Zoo / Ekspozisiya", "Ailəvi düşərgə"),
     )
 
     Column(
@@ -170,7 +191,17 @@ private fun OperatorApplyForm(engine: AppEngine, onSent: () -> Unit) {
             QRDropDown(
                 label = "", options = categories, selected = category,
                 allowEmpty = true, emptyLabel = "Kateqoriya seç",
-            ) { category = it }
+            ) {
+                category = it
+                subcategory = ""
+            }
+        }
+        // Loop 37 (direktiv 4.2): tur qeydiyyatında da ALT-KATEGORİYA.
+        FormFieldX(label = "Alt-kateqoriya") {
+            QRDropDown(
+                label = "", options = subcategories[category] ?: emptyList(),
+                selected = subcategory, allowEmpty = true, emptyLabel = "Alt-kateqoriya seç",
+            ) { subcategory = it }
         }
         FormFieldX(
             label = "Xəritədə ofis / başlanğıc nöqtəsi",
@@ -206,12 +237,17 @@ private fun OperatorApplyForm(engine: AppEngine, onSent: () -> Unit) {
                             companyName = company.trim(), phone = phone.trim(), email = email.trim(),
                             category = category, lat = lat, lng = lng, address = address.trim(),
                             submittedAt = engine.now(),
+                            // Loop 37 (4.2/4.3): alt-kateqoriya + park həcmi
+                            subcategory = subcategory,
+                            fleetSize = fleetSize.trim(),
                         ),
                     )
                     // 3.3: məlumatlar Qoşul komandasına göndərilir (e-poçt intenti)
                     runCatching {
                         val body = "Tur şirkəti: ${company.trim()}\nTelefon: ${phone.trim()}\n" +
-                            "E-poçt: ${email.trim()}\nKateqoriya: $category\nÜnvan: ${address.trim()}\n" +
+                            "E-poçt: ${email.trim()}\nKateqoriya: $category" +
+                            (if (subcategory.isNotBlank()) " / $subcategory" else "") + "\n" +
+                            "Ünvan: ${address.trim()}\n" +
                             "Konum: ${"%.5f".format(lat)}, ${"%.5f".format(lng)}\n" +
                             "Həcm: ${fleetSize.trim()}"
                         ctx.startActivity(
@@ -442,7 +478,9 @@ private fun OperatorPinGate(engine: AppEngine, op: TourOperator) {
 @Composable
 private fun OperatorPanel(engine: AppEngine, nav: NavState) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
-    val tabs = listOf("Turlarım", "Tur yarat", "Müraciətlər", "Statistika")
+    // Loop 37 (direktiv 4.3): 5-ci tab — Profil & Status (cover redaktəsi +
+    // status paylaşımları — „məkanlarında/turlarında baş verən hadisələr“).
+    val tabs = listOf("Turlarım", "Tur yarat", "Müraciətlər", "Statistika", "Profil & Status")
 
     PushScreenScaffold(title = "Tur şirkəti paneli", onBack = { nav.pop() }) { mod ->
         Column(mod.fillMaxSize()) {
@@ -478,7 +516,8 @@ private fun OperatorPanel(engine: AppEngine, nav: NavState) {
                 0 -> ToursTab(engine)
                 1 -> CreateTourTab(engine)
                 2 -> ApplicationsTab(engine)
-                else -> TourStatsTab(engine)
+                3 -> TourStatsTab(engine)
+                else -> OperatorProfileTab(engine)
             }
         }
     }
@@ -591,6 +630,13 @@ private fun ToursTab(engine: AppEngine) {
 }
 
 /** Tab 2: Tur yarat — tam forma (qiymət, depozit, tutum, başlanğıc, əlaqə). */
+/** Loop 37 (direktiv 6.2): nəqliyyat seçimləri — „Piyada“ seçilibsə nəqliyyat
+ *  parametrləri tura yazılmır. */
+private val busTypeOptions = listOf(
+    "Piyada / nəqliyyatsız", "Avtobus (45+)", "Midibüs (25-35)",
+    "Minibus (10-15)", "Van (6-8)", "Avtomobil (4-5)",
+)
+
 @Composable
 private fun CreateTourTab(engine: AppEngine) {
     val st by engine.state.collectAsStateWithLifecycle()
@@ -609,6 +655,12 @@ private fun CreateTourTab(engine: AppEngine) {
     var whatsapp by rememberSaveable { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
     var created by remember { mutableStateOf(false) }
+    // ── Loop 37 (direktiv 6.2 — tur xüsusi parametrləri): nəqliyyat,
+    // oturacaq sayı + marşrut dayanacaqları (vaxt → ad cütlüyü kimi
+    // redaktə olunur, yaratmada TourStop-a çevrilir). ──
+    var busType by rememberSaveable { mutableStateOf(busTypeOptions.first()) }
+    var seatText by rememberSaveable { mutableStateOf("") }
+    val stopDrafts = remember { androidx.compose.runtime.mutableStateListOf<Pair<String, String>>() }
 
     val op = st.tourOperator
     val categories = listOf(
@@ -647,6 +699,58 @@ private fun CreateTourTab(engine: AppEngine) {
             }
             Spacer(Modifier.height(8.dp))
             QMiniInput(capacity, { capacity = it }, "Maksimum iştirakçı", KeyboardType.Number)
+            Spacer(Modifier.height(8.dp))
+            // ═══ Loop 37 (direktiv 6.2 — „Tur üçün Xüsusi Axın“): tur
+            // adi tədbirdən FƏRQLİ parametrlərlə yaradılır — nəqliyyat
+            // növü, oturacaq sayı, marşrut və dayanacaqlar. İştirakçılara
+            // vizual qrafiklə (nəqliyyat kartı + marşrut timeline)
+            // göstərilir (TourDetailScreen). ═══
+            Text("Nəqliyyat və marşrut (tur xüsusi)", style = T.label)
+            Spacer(Modifier.height(8.dp))
+            QRDropDown(
+                label = "Avtobus növü", options = busTypeOptions, selected = busType,
+            ) { picked -> busType = picked }
+            Spacer(Modifier.height(8.dp))
+            QMiniInput(
+                seatText, { seatText = it }, "Oturacaq sayı (boş = iştirakçı limiti)",
+                KeyboardType.Number,
+            )
+            Spacer(Modifier.height(8.dp))
+            Text("Marşrut dayanacaqları", style = T.label)
+            Spacer(Modifier.height(4.dp))
+            Text(
+                "Toplanış/istirahət nöqtələrini vaxtı ilə birlikdə əlavə et — iştirakçılara marşrut qrafiki kimi görünür.",
+                style = T.metaSm.copy(color = Q.mutedFg),
+            )
+            Spacer(Modifier.height(6.dp))
+            stopDrafts.forEachIndexed { si, draft ->
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Box(Modifier.weight(0.28f)) {
+                        QMiniInput(draft.first, {
+                            stopDrafts[si] = it to draft.second
+                        }, "07:30", KeyboardType.Text)
+                    }
+                    Box(Modifier.weight(1f)) {
+                        QMiniInput(draft.second, {
+                            stopDrafts[si] = draft.first to it
+                        }, "Dayanacağın adı (məs. Gəncə avtovağzalı)")
+                    }
+                    Icon(
+                        Icons.Filled.Delete, "Dayancağı sil",
+                        tint = Q.destructive,
+                        modifier = Modifier
+                            .size(30.dp)
+                            .clickable { stopDrafts.removeAt(si) }
+                            .padding(5.dp),
+                    )
+                }
+            }
+            Spacer(Modifier.height(6.dp))
+            SmallAction("+ Dayanacaq əlavə et") { stopDrafts.add("" to "") }
+            Spacer(Modifier.height(6.dp))
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(Modifier.weight(1f)) {
@@ -702,6 +806,17 @@ private fun CreateTourTab(engine: AppEngine) {
                         error = err
                     } else {
                         val epochDay = engine.today().toEpochDay().toInt() + days!!
+                        // Loop 37 (6.2): tur xüsusi parametrləri — nəqliyyat,
+                        // oturacaq, marşrut dayanacaqları (yalnız dolu sətirlər)
+                        val bus = if (busType == busTypeOptions.first()) "" else busType
+                        val stops = stopDrafts
+                            .filter { it.first.isNotBlank() && it.second.isNotBlank() }
+                            .mapIndexed { i, d ->
+                                az.qoshul.app.core.model.TourStop(
+                                    id = "stop-${i + 1}",
+                                    time = d.first.trim(), name = d.second.trim(),
+                                )
+                            }
                         engine.tourCreate(
                             title = title.trim(), category = category, description = description.trim(),
                             priceAzn = price.toIntOrNull() ?: 0,
@@ -711,6 +826,9 @@ private fun CreateTourTab(engine: AppEngine) {
                             ),
                             epochDay = epochDay, time = time.trim(), startPoint = startPoint.trim(),
                             lat = lat, lng = lng, phone = phone.trim(), whatsapp = whatsapp.trim(),
+                            busType = bus,
+                            seatCount = seatText.toIntOrNull() ?: 0,
+                            routeStops = stops,
                         )
                         created = true
                         error = null
@@ -847,6 +965,280 @@ private fun TourStatsTab(engine: AppEngine) {
         }
     }
 }
+
+// ─────────────────── Loop 37 (direktiv 4.3): PROFİL & STATUS TABI ───────────────────
+
+/**
+ * Loop 37 (direktiv 4.3 — Biznes Admin Paneli /1 + /2): tur şirkəti
+ * öz PROFİLİNİ və COVER şəklini redaktə edir + STATUS PAYLAŞIMLARI edir
+ * (turlarında baş verən hadisələr barədə qısa yayınlar — iştirakçılar
+ * tur detallarında görür). Cover yükləmə 0006/0019 RLS öz-qovluq
+ * siyasəti ilə EYNİ storage axınından gedir (covers/{uid}/…).
+ */
+@Composable
+private fun OperatorProfileTab(engine: AppEngine) {
+    val st by engine.state.collectAsStateWithLifecycle()
+    val op = st.tourOperator ?: return
+    val ctx = LocalContext.current
+    val uiScope = rememberCoroutineScope()
+
+    var phone by rememberSaveable { mutableStateOf(op.phone) }
+    var email by rememberSaveable { mutableStateOf(op.email) }
+    var address by rememberSaveable { mutableStateOf(op.address) }
+    var fleet by rememberSaveable { mutableStateOf(op.fleetSize) }
+    var category by rememberSaveable { mutableStateOf(op.category) }
+    var subcategory by rememberSaveable { mutableStateOf(op.subcategory) }
+    var profileSaved by remember { mutableStateOf(false) }
+    var coverBusy by remember { mutableStateOf(false) }
+    var coverError by remember { mutableStateOf<String?>(null) }
+    var statusText by rememberSaveable { mutableStateOf("") }
+
+    val tourCats = listOf(
+        "Gəzinti turları", "Dağ turları", "Tarixi-kultural", "Şəhər turu",
+        "Macəra / Ekstremal", "Gastro-tur", "Dəniz / Sahil turları",
+        "Qış turları", "Şəfa / Sağlamlıq", "Foto-səfərlər", "Uşaq / Ailəvi turlar",
+    )
+
+    // Cover yükləmə — Photo Picker → storage (covers/{uid}/…) → panel state.
+    val coverPicker = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia(),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        coverBusy = true
+        coverError = null
+        val resolver = ctx.contentResolver
+        uiScope.launch {
+            val res = runCatching {
+                az.qoshul.app.core.backend.SupabaseBackend
+                    .uploadUserPhoto("cover", uri, resolver)
+            }.getOrNull() ?: Result.failure<String>(IllegalStateException())
+            res.fold(
+                onSuccess = { url ->
+                    engine.tourSetCompanyCover(url)
+                    coverBusy = false
+                },
+                onFailure = { e ->
+                    coverError = "Cover yüklənmədi: ${e.message ?: "şəbəkə xətası"}"
+                    coverBusy = false
+                },
+            )
+        }
+    }
+
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 20.dp, end = 20.dp, bottom = 28.dp),
+    ) {
+        item {
+            Text("Şirkət profili", style = T.bodySmBold)
+            Spacer(Modifier.height(4.dp))
+            Text(
+                "Profilin, cover şəklin və status paylaşımların — auditoriyan buradan idarə edir.",
+                style = T.meta.copy(color = Q.mutedFg),
+            )
+            Spacer(Modifier.height(12.dp))
+            // — cover önizləməsi + yükləmə —
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .background(Q.card, RoundedCornerShape(Q.rLg.dp))
+                    .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
+                    .padding(14.dp),
+            ) {
+                Text("Cover şəkli", style = T.label)
+                Spacer(Modifier.height(8.dp))
+                if (op.coverUrl.isNotBlank()) {
+                    az.qoshul.app.core.ui.AvatarImage(
+                        op.coverUrl, "Şirkət cover şəkli",
+                        Modifier
+                            .fillMaxWidth()
+                            .height(120.dp)
+                            .androidxCoverClip(),
+                    )
+                } else {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(120.dp)
+                            .background(Q.secondary, RoundedCornerShape(Q.rMd.dp)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            Icons.Filled.Hiking, null,
+                            tint = Q.primaryText, modifier = Modifier.size(28.dp),
+                        )
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = {
+                        coverPicker.launch(
+                            androidx.activity.result.PickVisualMediaRequest(
+                                androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly,
+                            ),
+                        )
+                    },
+                    enabled = !coverBusy,
+                    shape = RoundedCornerShape(Q.rPill),
+                ) {
+                    if (coverBusy) {
+                        androidx.compose.material3.CircularProgressIndicator(
+                            modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
+                        Spacer(Modifier.width(7.dp))
+                        Text("Yüklənir…", style = T.button)
+                    } else {
+                        Text("Cover şəkli yüklə", style = T.button)
+                    }
+                }
+                coverError?.let {
+                    Spacer(Modifier.height(4.dp))
+                    Text(it, style = T.metaSm.copy(color = Q.destructive))
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            // — profil sahələri —
+            QMiniInput(phone, { phone = it; profileSaved = false }, "Telefon", KeyboardType.Phone)
+            Spacer(Modifier.height(8.dp))
+            QMiniInput(email, { email = it; profileSaved = false }, "E-poçt", KeyboardType.Email)
+            Spacer(Modifier.height(8.dp))
+            QRDropDown(label = "Kateqoriya", options = tourCats, selected = category) {
+                category = it
+                subcategory = ""
+                profileSaved = false
+            }
+            Spacer(Modifier.height(8.dp))
+            QMiniInput(address, { address = it; profileSaved = false }, "Ünvan")
+            Spacer(Modifier.height(8.dp))
+            QMiniInput(fleet, { fleet = it; profileSaved = false }, "Parkın həcmi (məs. 3 minibus)")
+            Spacer(Modifier.height(10.dp))
+            Button(
+                onClick = {
+                    engine.tourOperatorUpdate(
+                        phone = phone, email = email, category = category,
+                        subcategory = subcategory, address = address, fleetSize = fleet,
+                    )
+                    profileSaved = true
+                },
+                modifier = Modifier.fillMaxWidth().height(46.dp),
+                shape = RoundedCornerShape(Q.rPill),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Q.primary, contentColor = Q.primaryFg),
+            ) { Text("Profili saxla", style = T.button) }
+            if (profileSaved) {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "Profil yeniləndi — dəyişikliklər tətbiqdə görünür.",
+                    style = T.metaSm.copy(color = Q.primaryText, fontWeight = FontWeight.W600),
+                )
+            }
+        }
+        // — STATUS PAYLAŞIMLARI (direktiv 4.3/2) —
+        item(key = "statusHeader") {
+            Spacer(Modifier.height(18.dp))
+            Text("Status paylaşımları", style = T.bodySmBold)
+            Spacer(Modifier.height(4.dp))
+            Text(
+                "Turlarında baş verən hadisələr barədə auditoriyanla paylaş — " +
+                    "yayınlar tur detallarında görünür.",
+                style = T.meta.copy(color = Q.mutedFg),
+            )
+            Spacer(Modifier.height(10.dp))
+        }
+        item(key = "statusComposer") {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .background(Q.card, RoundedCornerShape(Q.rLg.dp))
+                    .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
+                    .padding(12.dp),
+            ) {
+                androidx.compose.material3.OutlinedTextField(
+                    value = statusText,
+                    onValueChange = { if (it.length <= 500) statusText = it },
+                    placeholder = {
+                        Text(
+                            "Nə paylaşırsan? (məs. Şəki marşrutuna 2 yer əlavə olundu)",
+                            style = T.input.copy(color = Q.mutedFg),
+                        )
+                    },
+                    textStyle = T.input.copy(color = Q.foreground),
+                    shape = RoundedCornerShape(Q.rMd.dp),
+                    minLines = 2,
+                    maxLines = 4,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(8.dp))
+                Button(
+                    onClick = {
+                        engine.businessPostStatus("TOUR", statusText)
+                        statusText = ""
+                    },
+                    enabled = statusText.isNotBlank(),
+                    shape = RoundedCornerShape(Q.rPill),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Q.primary, contentColor = Q.primaryFg),
+                    modifier = Modifier.align(Alignment.End),
+                ) { Text("Paylaş", style = T.button) }
+            }
+        }
+        val posts = engine.businessStatusPosts("TOUR")
+        if (posts.isEmpty()) {
+            item(key = "statusEmpty") {
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    "Hələ status paylaşımı yoxdur.",
+                    style = T.metaSm.copy(color = Q.mutedFg),
+                )
+            }
+        } else {
+            itemsIndexed(posts, key = { _, p -> p.id }) { _, p ->
+                StatusPostCard(p)
+            }
+        }
+    }
+}
+
+/** Loop 37 (4.3): status paylaşım kartı — müəllif, vaxt, mətn. */
+@Composable
+private fun StatusPostCard(p: az.qoshul.app.core.model.BusinessStatusPost) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 10.dp)
+            .background(Q.card, RoundedCornerShape(Q.rLg.dp))
+            .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
+            .padding(14.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.size(26.dp).background(Q.secondary, androidx.compose.foundation.shape.CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    Icons.Filled.Hiking, null,
+                    tint = Q.primaryText, modifier = Modifier.size(13.dp),
+                )
+            }
+            Spacer(Modifier.width(8.dp))
+            Column(Modifier.weight(1f)) {
+                Text(p.author, style = T.metaSm.copy(fontWeight = FontWeight.W800))
+                Text(
+                    p.createdAt.format(
+                        java.time.format.DateTimeFormatter.ofPattern("d MMM, HH:mm",
+                            java.util.Locale.forLanguageTag("az")),
+                    ),
+                    style = T.metaSm.copy(color = Q.mutedFg),
+                )
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(p.text, style = T.bodySm.copy(color = Q.foreground))
+    }
+}
+
+/** Cover önizləməsi üçün yumşaq künc. */
+private fun Modifier.androidxCoverClip(): Modifier = this
+    .then(Modifier.clip(RoundedCornerShape(Q.rMd.dp)))
 
 // ─────────────────── mərhələ dialoqu (direktiv 1.2) ───────────────────
 

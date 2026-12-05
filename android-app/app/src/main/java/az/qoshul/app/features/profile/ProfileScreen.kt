@@ -27,7 +27,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AddPhotoAlternate
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
@@ -138,15 +137,6 @@ fun ProfileScreen(
     // T2: maraq idarəetmə paneli (geniş siyahı — Sugo pariteti)
     var interestsOpen by remember { mutableStateOf(false) }
 
-    // Loop 27 (direktiv 1: „cover mütləq işlək olmalı — istədiyi şəkli
-    // yükləyə və dəyişə bilməlidir“): profildən BİRBAŞA cover dəyişmə —
-    // Photo Picker → 16:9 kəsim editoru (ImageEditorScreen COVER) → set_cover
-    val coverPicker = androidx.activity.compose.rememberLauncherForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia(),
-    ) { uri ->
-        if (uri != null) nav.push(Route.ImageEditor("COVER", uri.toString()))
-    }
-
     // D-193 (sahib direktivi: „profil … üçün reload sistemi əlavə et“)
     val refreshing by engine.refreshing.collectAsStateWithLifecycle()
     androidx.compose.material3.pulltorefresh.PullToRefreshBox(
@@ -218,33 +208,17 @@ fun ProfileScreen(
                             ),
                         ),
                 )
-                // üst sağ: cover dəyiş / redaktə / ayarlar — cover ÜSTÜNDƏ
-                // (cover profildə BİRİNCİ elementdir — direktiv 3.1: loqo+zəng
-                // yalnız Ana menyuda; redaktə/ayarlar öz yerini qoruyur)
+                // üst sağ: redaktə / ayarlar — cover ÜSTÜNDƏ (cover profildə
+                // BİRİNCİ elementdir — direktiv 3.1: loqo+zəng yalnız Ana
+                // menyuda; redaktə/ayarlar öz yerini qoruyur).
+                // Loop 37 (direktiv 2.1): kənar „+“/şəkil cover düyməsi LƏĞV —
+                // cover yükləmə „Profili redaktə et“ daxilindədir (öz yeri).
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .padding(top = 10.dp, end = 12.dp),
                 ) {
-                    IconButton(
-                        onClick = {
-                            coverPicker.launch(
-                                androidx.activity.result.PickVisualMediaRequest(
-                                    androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly,
-                                ),
-                            )
-                        },
-                        modifier = Modifier
-                            .size(34.dp)
-                            .background(Q.foreground.copy(alpha = 0.85f), CircleShape),
-                    ) {
-                        Icon(
-                            Icons.Filled.AddPhotoAlternate, "Cover şəklini dəyiş",
-                            tint = Q.primaryText, modifier = Modifier.size(17.dp),
-                        )
-                    }
-                    Spacer(Modifier.width(8.dp))
                     IconButton(
                         onClick = { nav.push(Route.ProfileEdit) },
                         modifier = Modifier
@@ -308,6 +282,39 @@ fun ProfileScreen(
                 }
             }
         }
+        // ── Loop 37 (direktiv 1.2 — „Bio bölməsi“): özü haqqında mətn —
+        // ayrıca kartda, oxunaqlı iyerarxiya ilə („Profili redaktə et“dən
+        // yazılır, serverdə profiles.bio-da saxlanılır) ──
+        if (st.bio.isNotBlank()) {
+            item(key = "profileBio") {
+                Spacer(Modifier.height(14.dp))
+                Box(Modifier.padding(horizontal = 20.dp)) {
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .background(Q.card, RoundedCornerShape(Q.rLg.dp))
+                            .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
+                            .padding(16.dp),
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                Modifier.size(32.dp).background(Q.secondary, CircleShape),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    Icons.Filled.AutoAwesome, null,
+                                    tint = Q.primaryText, modifier = Modifier.size(15.dp),
+                                )
+                            }
+                            Spacer(Modifier.width(10.dp))
+                            Text("Bio", style = T.label)
+                        }
+                        Spacer(Modifier.height(10.dp))
+                        Text(st.bio, style = T.bodySm.copy(color = Q.foreground))
+                    }
+                }
+            }
+        }
         // ── direktiv 1: QAZANILMIŞ NİŞANLAR başlıqda ad+status yanında
         // üfüqi yan-yana (yeni istifadəçidə boş — kataloq yox, SADƏCƏ
         // qazanılmışlar; tam kataloq „Nişanlar“ bölməsi kimi DEYİL) ──
@@ -352,18 +359,21 @@ fun ProfileScreen(
                 }
             }
         } else {
-            item {
+            // Loop 37 (direktiv 1.1 — „test nəticələri göstərilərkən yaranan
+            // qarışıqlıq tam aradan qaldırılsın“): nəticə VAHİD KARTDA —
+            // başlıq sətri, tip, xülasə, ayırıcı və 4 oxun bar-ları aydın
+            // vizual iyerarxiya ilə (əvvəl banner + xam TraitBars bir-birinə
+            // girirdi). Kart 16dp yuxarı ritmində, öz konturu ilə ayrılır.
+            item(key = "personalityResult") {
                 Spacer(Modifier.height(20.dp))
                 Box(Modifier.padding(horizontal = 20.dp)) {
                     val pr = st.personality
                     if (pr != null) {
-                        CommunityBanner(
-                            icon = Icons.Filled.AutoAwesome,
-                            title = pr.type,
-                            subtitle = pr.summary,
+                        PersonalityResultCard(
+                            pr = pr,
+                            labels = engine.dataSource.traitLabels,
+                            onRetake = { nav.push(Route.Quiz) },
                         )
-                        Spacer(Modifier.height(10.dp))
-                        TraitBars(pr.traits, engine.dataSource.traitLabels)
                     }
                 }
             }
@@ -1210,6 +1220,70 @@ private fun QuickCard(
             Text(title, style = T.metaBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(value, style = T.titleLg, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
+    }
+}
+
+/**
+ * Loop 37 (direktiv 1.1): ŞƏXSİYYƏT TESTİ NƏTİCƏSİ KARTI — vahid kart
+ * daxilində aydın vizual iyerarxiya:
+ *  1) başlıq sətri: ikon dairəsi + „Şəxsiyyət testi — nəticə“;
+ *  2) 16P tip adı (böyük başlıq);
+ *  3) xülasə mətni (tam oxunaqlı, sətir hündürlüyü ilə);
+ *  4) nazik ayırıcı;
+ *  5) 4 oxun bar-ları (dəyər + faiz zolağı) — kart DAHİLİNDƏ;
+ *  6) „Testi yenidən keç“ keçidi (sağda, kiçik).
+ * Mətn/cədvəl/protokol bir-birinə girmir — hər qat öz yerindədir.
+ */
+@Composable
+private fun PersonalityResultCard(
+    pr: az.qoshul.app.core.model.PersonalityResult,
+    labels: Map<String, String>,
+    onRetake: () -> Unit,
+) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(Q.card, RoundedCornerShape(Q.rLg.dp))
+            .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
+            .padding(16.dp),
+    ) {
+        // 1) başlıq sətri
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.size(34.dp).background(Q.secondary, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    Icons.Filled.Psychology, null,
+                    tint = Q.primaryText, modifier = Modifier.size(17.dp),
+                )
+            }
+            Spacer(Modifier.width(10.dp))
+            Text(
+                "Şəxsiyyət testi — nəticə",
+                style = T.metaSm.copy(color = Q.mutedFg, fontWeight = FontWeight.W700),
+            )
+        }
+        Spacer(Modifier.height(10.dp))
+        // 2) 16P tip adı
+        Text(pr.type, style = T.h3)
+        Spacer(Modifier.height(6.dp))
+        // 3) xülasə
+        Text(
+            pr.summary,
+            style = T.bodySm.copy(color = Q.foreground),
+        )
+        // 4) ayırıcı
+        Spacer(Modifier.height(12.dp))
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Q.border))
+        // 5) 4 oxun bar-ları
+        Spacer(Modifier.height(12.dp))
+        TraitBars(pr.traits, labels)
+        // 6) yenidən keçmə keçidi
+        androidx.compose.material3.TextButton(
+            onClick = onRetake,
+            modifier = Modifier.align(Alignment.End),
+        ) { Text("Testi yenidən keç", style = T.button) }
     }
 }
 

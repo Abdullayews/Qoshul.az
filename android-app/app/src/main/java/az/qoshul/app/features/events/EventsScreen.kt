@@ -55,6 +55,8 @@ import androidx.compose.material.icons.filled.VolunteerActivism
 import androidx.compose.material.icons.filled.Flight
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Hiking
+import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material.icons.filled.TableRestaurant
 import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material.icons.outlined.AddCircleOutline
@@ -261,6 +263,67 @@ fun EventsScreen(
                     }
                 }
                 item(key = "cityHitsSpace") { Spacer(Modifier.height(12.dp)) }
+            }
+            // ── Loop 37 (direktiv 5.3 — „Tədbirlər bölməsindəki axtarış
+            // sisteminə turlar və məkanlar da inteqrasiya edilsin. Axtarış
+            // nəticələri alt-alta, vizual olaraq zəngin və estetik kartlarla
+            // göstərilsin“): axtarış aktiv olanda TUR və MƏKAN nəticələri
+            // tam-en zəngin kartlarla göstərilir (tədbirlər öz siyahısında
+            // aşağıda davam edir). ──
+            if (search.trim().length >= 2) {
+                val qLow = search.trim().lowercase()
+                val tourHits = st.tours.filter {
+                    !it.cancelled &&
+                        "${it.title} ${it.company} ${it.category} ${it.startPoint}"
+                            .lowercase().contains(qLow)
+                }
+                val venueHits = engine.partners.filter { v ->
+                    (st.city.isBlank() || v.city == st.city) &&
+                        "${v.name} ${v.category} ${v.address}".lowercase().contains(qLow)
+                }
+                if (tourHits.isNotEmpty()) {
+                    item(key = "tourHitsHeading") {
+                        SectionHeading(
+                            title = "Turlar", icon = Icons.Filled.Hiking,
+                            trailing = {
+                                Text(
+                                    "${tourHits.size} nəticə",
+                                    style = T.chipXs.copy(fontWeight = FontWeight.W600, color = Q.mutedFg),
+                                )
+                            },
+                        )
+                    }
+                    items(tourHits, key = { "srch-tour-${it.id}" }) { t ->
+                        TourResultCard(t) { nav.push(Route.TourDetail(t.id)) }
+                        Spacer(Modifier.height(12.dp))
+                    }
+                }
+                if (venueHits.isNotEmpty()) {
+                    item(key = "venueHitsHeading") {
+                        SectionHeading(
+                            title = "Məkanlar", icon = Icons.Filled.Storefront,
+                            trailing = {
+                                Text(
+                                    "${venueHits.size} nəticə",
+                                    style = T.chipXs.copy(fontWeight = FontWeight.W600, color = Q.mutedFg),
+                                )
+                            },
+                        )
+                    }
+                    items(venueHits, key = { "srch-venue-${it.id}" }) { v ->
+                        VenueResultCard(v) { nav.push(Route.VenueDetail(v.id)) }
+                        Spacer(Modifier.height(12.dp))
+                    }
+                }
+                if (tourHits.isEmpty() && venueHits.isEmpty()) {
+                    item(key = "tourVenueNoHit") {
+                        Text(
+                            "„$search“ üzrə tur və ya məkan tapılmadı (tədbirlər aşağıda).",
+                            style = T.metaSm.copy(color = Q.mutedFg),
+                            modifier = Modifier.padding(vertical = 6.dp),
+                        )
+                    }
+                }
             }
                 // — kateqoriya çipləri —
                 item {
@@ -855,4 +918,129 @@ private fun eventDistanceKm(
         Math.cos(Math.toRadians(cityPos.lat)) * Math.cos(Math.toRadians(e.lat)) *
         Math.sin(dLng / 2) * Math.sin(dLng / 2)
     return 2 * r * Math.asin(Math.sqrt(a))
+}
+
+/**
+ * Loop 37 (direktiv 5.3): TUR NƏTİCƏ KARTI — axtarış nəticələri üçün
+ * tam-en zəngin kart: ikon dairəsi + başlıq + şirkət/tarix/başlanğıc
+ * sətri + qiymət/doluluq çipi + açılış istiqaməti.
+ */
+@Composable
+private fun TourResultCard(
+    t: az.qoshul.app.core.model.Tour,
+    onClick: () -> Unit,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .pressable(onClick = onClick)
+            .background(Q.card, RoundedCornerShape(Q.rLg.dp))
+            .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
+            .padding(12.dp),
+    ) {
+        Box(
+            Modifier.size(42.dp).background(Q.secondary, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                Icons.Filled.Hiking, null,
+                tint = Q.primaryText, modifier = Modifier.size(20.dp),
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                t.title,
+                style = T.bodySm.copy(fontWeight = FontWeight.W800),
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                "${t.company} · ${t.startDate} ${t.time} · ${t.startPoint}",
+                style = T.metaSm.copy(color = Q.mutedFg),
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                if (t.isFull) "DOLUDUR — gözləmə açıqdır" else "${t.spotsLeft} yer qalıb",
+                style = T.metaSm.copy(
+                    color = if (t.isFull) Q.primaryText else Q.mutedFg,
+                    fontWeight = if (t.isFull) FontWeight.W800 else FontWeight.W500,
+                ),
+            )
+        }
+        Spacer(Modifier.width(8.dp))
+        Text(
+            if (t.priceAzn > 0) "${t.priceAzn} ₼" else "Ödənişsiz",
+            style = T.metaSm.copy(color = Q.primaryText, fontWeight = FontWeight.W800),
+        )
+        Spacer(Modifier.width(4.dp))
+        Icon(
+            Icons.Filled.NorthEast, null,
+            tint = Q.mutedFg, modifier = Modifier.size(15.dp),
+        )
+    }
+}
+
+/**
+ * Loop 37 (direktiv 5.3): MƏKAN NƏTİCƏ KARTI — axtarış nəticələri üçün
+ * tam-en zəngin kart: kateqoriya ikonu + ad + ünvan/saat + endirim çipi.
+ */
+@Composable
+private fun VenueResultCard(
+    v: az.qoshul.app.core.model.Partner,
+    onClick: () -> Unit,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .pressable(onClick = onClick)
+            .background(Q.card, RoundedCornerShape(Q.rLg.dp))
+            .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
+            .padding(12.dp),
+    ) {
+        Box(
+            Modifier.size(42.dp).background(Q.secondary, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                Icons.Filled.Storefront, null,
+                tint = Q.primaryText, modifier = Modifier.size(20.dp),
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                v.name,
+                style = T.bodySm.copy(fontWeight = FontWeight.W800),
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                "${v.category} · ${v.address}",
+                style = T.metaSm.copy(color = Q.mutedFg),
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                "${v.hours} · ${v.priceRange}",
+                style = T.metaSm.copy(color = Q.mutedFg),
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Spacer(Modifier.width(8.dp))
+        if (v.hasDiscount) {
+            Text(
+                "-${v.discountPercent}%",
+                style = T.metaSm.copy(color = Q.accentFg, fontWeight = FontWeight.W800),
+            )
+        }
+        Spacer(Modifier.width(4.dp))
+        Icon(
+            Icons.Filled.NorthEast, null,
+            tint = Q.mutedFg, modifier = Modifier.size(15.dp),
+        )
+    }
 }
