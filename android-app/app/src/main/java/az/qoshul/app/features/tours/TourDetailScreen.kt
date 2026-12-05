@@ -10,7 +10,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -22,6 +24,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.DirectionsBus
 import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.Hiking
@@ -142,6 +145,129 @@ fun TourDetailScreen(engine: AppEngine, nav: NavState, tourId: String) {
                     InfoRow(Icons.Filled.Hiking, "${tour.stages.size} mərhələ")
                     Spacer(Modifier.height(10.dp))
                     Text(tour.description, style = T.meta.copy(color = Q.foreground))
+                }
+            }
+            // ── Loop 37 (direktiv 6.2): NƏQLİYYAT KARTI — avtobus növü,
+            // oturacaq sayı və DOLULUQ PROGRESSİ (iştirakçı/oturacaq) —
+            // iştirakçılara vizual qrafiklə təqdim olunur. ──
+            if (tour.busType.isNotBlank()) {
+                item(key = "tourTransport") {
+                    Spacer(Modifier.height(12.dp))
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .background(Q.card, RoundedCornerShape(Q.rLg.dp))
+                            .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
+                            .padding(14.dp),
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                Modifier.size(30.dp).background(Q.secondary, CircleShape),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    Icons.Filled.DirectionsBus, null,
+                                    tint = Q.primaryText, modifier = Modifier.size(16.dp),
+                                )
+                            }
+                            Spacer(Modifier.width(10.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text("Nəqliyyat", style = T.metaSm.copy(color = Q.mutedFg, fontWeight = FontWeight.W700))
+                                Text(tour.busType, style = T.bodySm.copy(fontWeight = FontWeight.W800))
+                            }
+                            if (tour.seatCount > 0) {
+                                Text(
+                                    "${tour.seatCount} oturacaq",
+                                    style = T.metaSm.copy(color = Q.mutedFg),
+                                )
+                            }
+                        }
+                        if (tour.seatCount > 0) {
+                            Spacer(Modifier.height(10.dp))
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                Text(
+                                    "Doluluk: ${tour.participants}/${tour.seatCount} oturacaq",
+                                    style = T.metaSm.copy(color = Q.foreground),
+                                )
+                                Text(
+                                    "${tour.seatFillPct}%",
+                                    style = T.metaSm.copy(
+                                        color = if (tour.seatFillPct >= 100) Q.primaryText else Q.mutedFg,
+                                        fontWeight = FontWeight.W800,
+                                    ),
+                                )
+                            }
+                            Spacer(Modifier.height(6.dp))
+                            // VİZUAL DOLULUQ ZOLAĞI — oturacaqların dolma faizi
+                            Box(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .height(8.dp)
+                                    .background(Q.muted, RoundedCornerShape(Q.rPill.dp)),
+                            ) {
+                                Box(
+                                    Modifier
+                                        .fillMaxWidth(tour.seatFillPct / 100f)
+                                        .height(8.dp)
+                                        .background(Q.primary, RoundedCornerShape(Q.rPill.dp)),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            // ── Loop 37 (direktiv 6.2): MARŞRUT DAYANACAQLARI — VERTİKAL
+            // TİMELAYN qrafiki (nöqtə + bağlayıcı xətt + vaxt çipi + ad). ──
+            if (tour.routeStops.isNotEmpty()) {
+                item(key = "tourRoute") {
+                    Spacer(Modifier.height(14.dp))
+                    Text("Marşrut və dayanacaqlar", style = T.bodySmBold)
+                    Spacer(Modifier.height(8.dp))
+                    RouteTimeline(tour.routeStops)
+                }
+            }
+            // ── Loop 37 (direktiv 4.3): tur şirkətinin STATUS PAYLAŞIMLARI —─
+            val opPosts = engine.businessStatusPosts("TOUR")
+            if (opPosts.isNotEmpty()) {
+                item(key = "tourStatus") {
+                    Spacer(Modifier.height(14.dp))
+                    Text("Şirkət statusları", style = T.bodySmBold)
+                    Spacer(Modifier.height(8.dp))
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .background(Q.card, RoundedCornerShape(Q.rLg.dp))
+                            .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
+                            .padding(14.dp),
+                    ) {
+                        opPosts.take(3).forEachIndexed { i, p ->
+                            if (i > 0) {
+                                Spacer(Modifier.height(8.dp))
+                                Box(
+                                    Modifier.fillMaxWidth()
+                                        .height(1.dp)
+                                        .background(Q.border),
+                                )
+                                Spacer(Modifier.height(8.dp))
+                            }
+                            Text(
+                                p.text,
+                                style = T.bodySm.copy(color = Q.foreground),
+                            )
+                            Text(
+                                p.createdAt.format(
+                                    java.time.format.DateTimeFormatter.ofPattern(
+                                        "d MMM, HH:mm",
+                                        java.util.Locale.forLanguageTag("az"),
+                                    ),
+                                ),
+                                style = T.metaSm.copy(color = Q.mutedFg),
+                            )
+                        }
+                    }
                 }
             }
             // 3.1: qoşulma axını (2.2b: doludursa gözləmə)
@@ -420,4 +546,72 @@ private fun ReportTourDialog(engine: AppEngine, tour: Tour, onDismiss: () -> Uni
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Bağla", style = T.button) } },
     )
+}
+
+/**
+ * Loop 37 (direktiv 6.2): MARŞRUT TİMELAYNI — dayanacaqların VİZUAL
+ * QRAFİKİ: yaşıl nöqtə + bağlayıcı xətt + vaxt çipi + dayanacağın adı.
+ * Xətt IntrinsicSize.Min ilə sətirin tam hündürlüyünü tutur (iki sətirli
+ * dayanacaqlarda da kəsilmir).
+ */
+@Composable
+private fun RouteTimeline(stops: List<az.qoshul.app.core.model.TourStop>) {
+    Column(Modifier.fillMaxWidth()) {
+        stops.forEachIndexed { i, s ->
+            Row(Modifier.height(IntrinsicSize.Min)) {
+                // sol sütun: nöqtə + bağlayıcı xətt (son dayanacaqda yox)
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.fillMaxHeight().width(20.dp),
+                ) {
+                    Box(
+                        Modifier
+                            .size(14.dp)
+                            .background(Q.primary, CircleShape),
+                    )
+                    if (i < stops.size - 1) {
+                        Box(
+                            Modifier
+                                .width(2.dp)
+                                .weight(1f)
+                                .padding(top = 2.dp)
+                                .background(Q.primary.copy(alpha = 0.35f)),
+                        )
+                    }
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .padding(bottom = if (i < stops.size - 1) 16.dp else 0.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            s.time,
+                            style = T.metaSm.copy(
+                                color = Q.primaryText,
+                                fontWeight = FontWeight.W800,
+                            ),
+                            modifier = Modifier
+                                .background(Q.secondary, RoundedCornerShape(Q.rPill.dp))
+                                .padding(horizontal = 8.dp, vertical = 2.dp),
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            if (i == 0) "Toplanış" else if (i == stops.size - 1) "Son nöqtə" else "Dayanacaq",
+                            style = T.metaSm.copy(color = Q.mutedFg),
+                        )
+                    }
+                    Spacer(Modifier.height(3.dp))
+                    Text(
+                        s.name,
+                        style = T.bodySm.copy(color = Q.foreground, fontWeight = FontWeight.W700),
+                    )
+                    if (s.note.isNotBlank()) {
+                        Text(s.note, style = T.metaSm.copy(color = Q.mutedFg))
+                    }
+                }
+            }
+        }
+    }
 }

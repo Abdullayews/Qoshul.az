@@ -72,7 +72,7 @@ private const val STYLE_TEXT_FONT = "Noto Sans Regular"
  * silindi, bax D-187 MapScreen; lisenziya krediti Ayarlar→Haqqında-da
  * qalır — hüquqi tələb qorunur).
  */
-private const val MAP_STYLE_URL = "https://tiles.openfreemap.org/styles/liberty"
+internal const val MAP_STYLE_URL = "https://tiles.openfreemap.org/styles/liberty"
 
 /**
  * D-183 (P1 §5.2): xəritə attribution mətni — OSM + provayder.
@@ -109,7 +109,7 @@ fun warmNoLabelStyle() {
 
 /** D-197: base stil yüklə → symbol layer-ları sil → keşlə. Yalnız mətnləri
  * deyil, POI ikon qliflərini də gizlədir (istiqamət: „görünməsin“). */
-private suspend fun fetchNoLabelStyle(): String? =
+internal suspend fun fetchNoLabelStyle(): String? =
     kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         noLabelStyleCache?.let { return@withContext it }
         runCatching {

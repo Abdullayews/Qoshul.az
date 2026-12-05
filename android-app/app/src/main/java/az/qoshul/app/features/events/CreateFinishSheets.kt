@@ -5,6 +5,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.filled.Hiking
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -117,7 +118,14 @@ fun CreateEventSheet(
     initial: az.qoshul.app.core.model.EventProposal? = null,
     presetCity: String = "",
     venue: az.qoshul.app.core.model.Partner? = null,
+    // Loop 37 (direktiv 6.1/6.2): „Tur“ kateqoriyası seçiləndə xüsusi
+    // tur axınına yönləndirmə (tur şirkəti paneli / qeydiyyatı).
+    onOpenTourFlow: () -> Unit = {},
 ) {
+    // Loop 37 (6.1): „Tur“ axını üçün operator statusu — StateFlow.value
+    // kompozisiya DAXILINDA çağırıla bilməz (StateFlowValueCalledInComposition);
+    // state collectAsStateWithLifecycle ilə toplanır.
+    val st by engine.state.collectAsStateWithLifecycle()
     // U2.2 (UI-02): forma sahələri proses ölümündən sağ qalır (audit:
     // „CreateFinishSheets formaları sıfırlanır“). LocalDate/Boolean — Serializable.
     var title by rememberSaveable { mutableStateOf(initial?.title ?: "") }
@@ -333,11 +341,64 @@ fun CreateEventSheet(
             FormLine("Kateqoriya") {
                 DropdownLine(
                     host = pickHost, key = "cat",
-                    options = engine.dataSource.allCategories,
+                    // Loop 37 (direktiv 6.1): kateqoriyalara „Tur“ əlavəsi —
+                    // seçiləndə adi tədbir forması yerinə TUR XÜSÜSİ AXINI.
+                    options = listOf("Tur") + engine.dataSource.allCategories,
                     selected = category, onSelect = { category = it },
                 )
             }
-            Row {
+            // ═══ Loop 37 (direktiv 6.1 + 6.2 — „Tur üçün Xüsusi Axın“): „Tur“
+            // seçilibsə adi tədbir forması GİZLİDİR — tur şirkətləri avtobus
+            // növü, oturacaq sayı, marşrut və dayanacaqlar kimi xüsusi
+            // parametrlərlə xüsusi interfeysə yönləndirilir. ═══
+            if (category == "Tur") {
+                Spacer(Modifier.height(12.dp))
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .background(Q.card, RoundedCornerShape(Q.rLg.dp))
+                        .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
+                        .padding(16.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            Icons.Filled.Hiking, null,
+                            tint = Q.primaryText, modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(Modifier.width(10.dp))
+                        Text("Turlar xüsusi interfeyslə yaradılır", style = T.bodySmBold)
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        "Tur şirkəti təsdiqlənibsə tur buradan yayımlanır — avtobus " +
+                            "növü, oturacaq sayı, marşrut və dayanacaqlar xüsusi tur " +
+                            "formasında daxil edilir. Şirkət deyilsənsə — bir dəqiqəlik " +
+                            "qeydiyyatdan keç.",
+                        style = T.meta.copy(color = Q.mutedFg),
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    val opActive = st.tourOperator != null
+                    Button(
+                        onClick = {
+                            onOpenTourFlow()
+                            onDismiss()
+                        },
+                        modifier = Modifier.fillMaxWidth().height(48.dp),
+                        shape = RoundedCornerShape(Q.rPill),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Q.primary, contentColor = Q.primaryFg),
+                    ) {
+                        Text(
+                            if (opActive) "Tur panelini aç — xüsusi formada yarat"
+                            else "Tur şirkəti kimi qeydiyyatdan keç",
+                            style = T.button,
+                        )
+                    }
+                }
+                Spacer(Modifier.height(16.dp))
+            }
+            if (category != "Tur") {
+              Row {
                 Box(Modifier.weight(1f)) {
                     FormLine("Format") {
                         DropdownLine(host = pickHost, key = "format", options = listOf("Oflayn", "Onlayn"), selected = format, onSelect = { format = it })
@@ -535,6 +596,7 @@ fun CreateEventSheet(
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 )
             }
+            } // Loop 37: category != "Tur" bağlanışı
             Spacer(Modifier.height(16.dp))
         }
     }

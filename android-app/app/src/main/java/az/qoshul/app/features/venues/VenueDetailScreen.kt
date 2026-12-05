@@ -36,6 +36,7 @@ import androidx.compose.material.icons.filled.NearMe
 import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.Percent
 import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material.icons.filled.RateReview
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Star
@@ -201,6 +202,46 @@ fun VenueDetailScreen(engine: AppEngine, nav: NavState, venueId: String,
                     subtitle = if (venue.autoAccept) "Rezerv avtomatik təsdiqlənir."
                     else "Rezerv partnyorun təsdiqini gözləyir (GÖZLƏYİR).",
                 )
+            }
+            // ── Loop 37 (direktiv 4.3/2): məkanın STATUS PAYLAŞIMLARI —
+            // sahib panelindən paylaşılan son hadisələr (məkan
+            // admininin öz auditoriyasına yayını) ──
+            val venuePosts = engine.businessStatusPosts("VENUE")
+            if (venuePosts.isNotEmpty()) {
+                Spacer(Modifier.height(14.dp))
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .androidxInfoCard()
+                        .padding(14.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            Icons.Filled.Storefront, null,
+                            tint = Q.primaryText, modifier = Modifier.size(16.dp),
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text("Məkan statusları", style = T.bodySmBold)
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    venuePosts.take(3).forEachIndexed { i, p ->
+                        if (i > 0) {
+                            androidx.compose.material3.HorizontalDivider(
+                                color = Q.border, modifier = Modifier.padding(vertical = 8.dp),
+                            )
+                        }
+                        Text(p.text, style = T.bodySm.copy(color = Q.foreground))
+                        Text(
+                            p.createdAt.format(
+                                java.time.format.DateTimeFormatter.ofPattern(
+                                    "d MMM, HH:mm",
+                                    java.util.Locale.forLanguageTag("az"),
+                                ),
+                            ),
+                            style = T.metaSm.copy(color = Q.mutedFg),
+                        )
+                    }
+                }
             }
 
             // ── D-205 (Loop 16, sahib direktivi): MƏKAN QALEREYASI ──

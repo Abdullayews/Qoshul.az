@@ -95,6 +95,8 @@ fun ProfileEditScreen(engine: AppEngine, nav: NavState) {
     // D-184: rememberSaveable — proses death bərpası (6.1 tələbi)
     var first by rememberSaveable { mutableStateOf(st.firstName) }
     var last by rememberSaveable { mutableStateOf(st.lastName) }
+    // Loop 37 (direktiv 1.2 — „Bio“): redaktordan yazılır, profildə görünür
+    var bio by rememberSaveable { mutableStateOf(st.bio) }
     var avatar by rememberSaveable { mutableStateOf(st.avatar) }
     // D-187: cover (uzun şəkil) seçimi — profil başlığı fonu
     var cover by rememberSaveable { mutableStateOf(st.coverImageKey) }
@@ -369,6 +371,33 @@ fun ProfileEditScreen(engine: AppEngine, nav: NavState) {
             QoshulTextField(value = last, onValueChange = { if (it.length <= 30) last = it },
                 hint = "Soyadın")
 
+            // ═══ Loop 37 (direktiv 1.2 — „Bio“): özü haqqında mətn — profil
+            // redaktəsində yazılır, profildə ayrıca kartda görünür; serverdə
+            // profiles.bio-da saxlanılır (save_profile p_bio, 0014). ═══
+            Spacer(Modifier.height(14.dp))
+            Text("Bio", style = T.label)
+            Spacer(Modifier.height(7.dp))
+            androidx.compose.material3.OutlinedTextField(
+                value = bio,
+                onValueChange = { if (it.length <= 280) bio = it },
+                placeholder = {
+                    Text(
+                        "Özün haqqında qısa yaz — maraqların, işin, həyat tərzin…",
+                        style = T.input.copy(color = Q.mutedFg),
+                    )
+                },
+                textStyle = T.input.copy(color = Q.foreground),
+                shape = RoundedCornerShape(Q.rMd.dp),
+                minLines = 3,
+                maxLines = 5,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                "${bio.length}/280 — profildə „Bio“ kartında görünür.",
+                style = T.metaSm.copy(color = Q.mutedFg),
+            )
+
             // ═══ D-196: USERNAME (ad.soyad nöqtə formatı — asan axtarış) ═══
             // Qrup formatından TAM AYRIDIR (qruplarda alt xətt var, burada
             // nöqtə ayırıcı MƏCBURİDİR deyil — amma a-z0-9+noxta). Boş
@@ -559,8 +588,13 @@ fun ProfileEditScreen(engine: AppEngine, nav: NavState) {
             )
             Spacer(Modifier.height(9.dp))
             // cari seçilmiş dillər — çip kimi, "+" ilə əlavə
-            Row(
+            // Loop 37 (direktiv 3.1 — „etiketlərin ekran kənarına çıxması və
+            // „+ Əlavə et“ düyməsinin yoxa çıxması“): düz Row LƏĞV — FLEXBOX
+            // WRAP (FlowRow) ilə əvəz olundu; 3-cü dildən sonra çiplər
+            // avtomatik alt sətrə keçir, „+ Əlavə et“ həmişə görünən qalır.
+            androidx.compose.foundation.layout.FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 langsKnown.forEach { entry ->
@@ -603,6 +637,8 @@ fun ProfileEditScreen(engine: AppEngine, nav: NavState) {
             Button(
                 onClick = {
                     engine.setProfileFullName(first.trim(), last.trim())
+                    // Loop 37 (direktiv 1.2): bio — serverdə profiles.bio
+                    engine.setBio(bio)
                     // D-196: username serverə yazılır (save_profile
                     // p_username; unikal yoxlaması serverdə — USERNAME_MESGUL)
                     if (username.isNotBlank() && usernameValid) {

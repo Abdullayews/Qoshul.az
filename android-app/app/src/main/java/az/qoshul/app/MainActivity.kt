@@ -319,6 +319,14 @@ fun QoshulApp(engineOverride: AppEngine? = null) {
             },
             initial = assistantProposal,
             venue = createVenue,
+            // Loop 37 (direktiv 6.1/6.2): „Tur“ kateqoriyası → xüsusi tur
+            // axını (tur şirkəti paneli: avtobus, oturacaq, marşrut, dayanacaqlar)
+            onOpenTourFlow = {
+                createOpen = false
+                createVenue = null
+                assistantProposal = null
+                nav.push(Route.TourCompany)
+            },
         )
     }
     // D-055: finishEvent axını İNDİ canlıdır — əvvəl heç kim bu state-i
