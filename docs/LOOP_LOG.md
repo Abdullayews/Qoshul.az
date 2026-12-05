@@ -2314,3 +2314,38 @@ nöqtəsi: format→UI adapter, of→konstruktor, plusDays(Long→Int)); DataSou
 (macOS agent lazımdır — framework linki).
 
 **Versiya: v0.91.0 / versionCode 100.** Push + CI + release bu qeyddən əvvəl.
+
+### Loop 34 — YOXLAMA PASS-2: kod doğruluğu və mükəmməlliyi dəfələrlə (2026-12-05)
+
+Sahib direktivi: „kodun doğruluğunu və mükəmməlliyini dəfələrlə yoxla“ —
+7 qat audit keçidi icra olundu, hər qat sübuta bağlandı:
+
+1. **Statik pass:** TOML/YAML parse ✓; dublikat simvol YOX (City/AzCollation/
+   CategoryGroupData/ImageKey app-də yox, shared-də tək) ✓; shared commonMain-də
+   platforma API qalığı SIFIR ✓; versiya tutarlılığı 0.91.0/100 (build + audit
+   test + LOOP_LOG + status.json) ✓; „javax.time“ typo yoxdur ✓.
+2. **Mətn eyniliyi (4ffc99b baza ilə hərfi müqayisə):** ImageKey/AzCollation/
+   City/CategoryGroupData BİREBİR ✓; Taxonomy təmiz rename ✓; Safety YALNIZ
+   Volatile importu (5 sətir, məntiq eyni) ✓.
+3. **CI addım-səviyyəli faktiki nəticə (e17bbfa):** „iOS klib (KMP shared)“
+   SUCCESS + „Vahid testlər“ SUCCESS + konan keşi qeydə alındı ✓.
+4. **Yeni commonTest — KmpSharedTest (29 invariant testi):** 79 şəhər/unikal/
+   A-Z sıra/koordinat zərfi, 12 qrup/89 kateqoriya/slüq unikallıq-format-
+   roundtrip/İ-decompose/FK-safe qrup seçimi/groupOf/imageKey qapıları,
+   AzCollation 32-hərf əlifbası, Safety fallback/cancellation/sink, onboarding
+   strukturu (statuses/universitetlər/28 müsaitlik/60 sual=5×12), ImageKey
+   sabitləri. AGP KMP pluginində host testi `withHostTest {}` açır; task adı
+   `testAndroid` (testDebugUnitTest YOX).
+5. **Pass-2 öz dərsləri (hamısı TEST-də idi, kod sağlam):** (a) ilk iddiada
+   q<k YANLIŞ idi — Azərbaycan əlifbasında k(15) q(16)-dan əvvəldir; (b)
+   „imtihan“ orfoqrafik səhv — düzgünü „imtahan“; (c) backtick test adında
+   mötərizə JVM-da olur, Kotlin/NATIVE-da QADAĞANDIR (compileTestKotlinIosArm64
+   yaxaladı) — adlar iki platformada da tərtib olunacaq şəkildə yazıldı.
+6. **Disk insidenti:** təmiz yenidənqurmanın ilk icrasında 105 test xətası
+   „No space left on device“ (Robolectric tmp) — ƏTRAF MÜHİT, kod deyil;
+   jdk tarball/konan zips/tmp təmizləndi → yenidən icra: XML-əsaslı fakt —
+   **app 550 test/0 xəta/13 ötürülüb, shared 29/0, iOS main+test klib-lər
+   YAŞIL** (CI-də eyni testlər 2 dəfə yaşıl keçmişdi — əlavə təsdiq).
+7. **CI gücləndirildi:** Vahid testlər addımı indi `testDebugUnitTest
+   :shared:testAndroid` (app 550 + shared 29); iOS klib addımına
+   `:shared:compileTestKotlinIosArm64` (commonTest native-də tərtib olunur).

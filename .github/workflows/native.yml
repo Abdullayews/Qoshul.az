@@ -134,7 +134,7 @@ jobs:
         # API sızıntısı (java.*/android.*) hər push-da yaxalanır.
         # Linux-da KLIB mümkündür; framework LİNKİ macOS tələb edir —
         # iOS app layihəsi açılanadək lazım deyil.
-        run: ./gradlew :shared:compileKotlinIosArm64 :shared:compileKotlinIosX64 :shared:compileKotlinIosSimulatorArm64 --no-daemon
+        run: ./gradlew :shared:compileKotlinIosArm64 :shared:compileKotlinIosX64 :shared:compileKotlinIosSimulatorArm64 :shared:compileTestKotlinIosArm64 --no-daemon
 
       - name: Vahid testlər (JVM — məntiq + QR sübutu + Robolectric UI, D-041/D-042)
         env:
@@ -146,7 +146,9 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
           GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
-        run: ./gradlew testDebugUnitTest --no-daemon
+        # Loop 34 (yoxlama pass-2): app (550) + shared invariant testləri
+        # (AGP KMP pluginində task adı testAndroid-dir — testDebugUnitTest YOX)
+        run: ./gradlew testDebugUnitTest :shared:testAndroid --no-daemon
 
       - name: Test nəticələri (artifact)
         uses: actions/upload-artifact@v4
