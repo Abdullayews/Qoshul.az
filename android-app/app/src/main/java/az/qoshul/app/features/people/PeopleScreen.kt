@@ -234,6 +234,20 @@ fun PeopleScreen(
     }
     val top = deck.firstOrNull()
 
+    // Loop 39 (sahib direktivi: „sənə uyğun insanlar yerində əvvəlkilər
+    // görünmür … user hansı pəncərəni açsa anlıq olaraq ordakı fielddən
+    // databaseyə info versin“): dest boşalan kimi serverdən YENİDƏN çəkilir
+    // — yeni qoşulan/swipe-lənməmiş insanlar dərhal görünür. Qoruma:
+    // ekran açılışında yalnız BİR dəfə (sonsuz dövr yoxdur — server boş
+    // qayıdarsa avto-yeniləmə dayanır).
+    var autoReloaded by remember { mutableStateOf(false) }
+    LaunchedEffect(deck.size, loading) {
+        if (deck.isEmpty() && !loading && !autoReloaded) {
+            autoReloaded = true
+            reload()
+        }
+    }
+
     // match dialoqu — Söhbətə keç / Davam et
     var matchDialog by remember { mutableStateOf<PeopleCardData?>(null) }
     // maraq (match-siz) → uçuş animasiyası bitəndən sonra birbaşa söhbət

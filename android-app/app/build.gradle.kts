@@ -69,8 +69,16 @@ android {
         // + „Yenidən yaz“ crash fix + xəritə QARA MOD (şüşə panellər tünd,
         // OpenFreeMap dark stili, MapPalette DARK dəsti, Google dark JSON)
         // + tarixçə düyməsi sağa keçirildi.
-        versionCode = 102
-        versionName = "0.93.0"
+        // + tarixçə düyməsi sağa keçirildi.
+        // Loop 39: v0.94.0 = 103 — ÇAT V4 kök düzəlişi (prod diaqnoz:
+        // chat_send('PERSONAL')→INVALID_KIND + chat_open prod-da yox idi;
+        // SQL 0030: PERSONAL≡DM normallaşdırma + chat_open + hamısı
+        // idempotent) + ANLIQ DB (hər tab açılışında canlı sorğu, çat poll
+        // 5s, people avto-yeniləmə) + xəritə BOZUMTUL tünd (DarkStyle
+        // transformu — mat qara YOX; DARK_SET + şüşələr bozumtul)
+        // + profil ayarlar/edit düymələri: dairə ləğv, ağ ikonlar.
+        versionCode = 103
+        versionName = "0.94.0"
         // D-201 (APK ölçüsü): yalnız EN/AZ kitabxana lokalizasiyaları —
         // resources.arsc-dan onlarla artıq dil kəsilir (app stringləri
         // values/-da sabit Azərbaycan dilidir, toxunulmur).

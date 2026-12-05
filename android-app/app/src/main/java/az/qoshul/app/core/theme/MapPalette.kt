@@ -56,46 +56,46 @@ object MapPalette {
     const val LABEL_HALO = 0xFFFFFFFF.toInt()
 
     // ═══════════════════════════════════════════════════════════════════
-    // Loop 38 (sahib direktivi: „qara moda keçəndə xəritənin özü də qara
-    // moda keçməlidir rəng şeması olaraq“) — QARA XƏRİTƏ PALİTRASI.
-    //
-    // Dizayn dili: Google Maps / Apple Maps „night mode“ qaydası — tünd
-    // neytral baza (isti-yaşıl çalarlı, Qara moddakı card #141B16 ailəsi),
-    // yollar bir dərəcə açıq (səviyyə ayrımı görünür), su və yaşıllıq
-    // doyğun lakin saxturulmuş tonlarda. Kontrast qaydası (WCAG 1.4.11
-    // non-text ≥ 3:1) QARA dəst üçün də PaletteContrastTest-də sübutlu.
+    // Loop 38: QARA XƏRİTƏ PALİTRASI → Loop 39 REVİZYA (sahib direktivi:
+    // „xəritəni tam mat qara edibsən, bunu nəzərdə tutmamışdım — tünd
+    // rəng olmalıd idi, BOZUMTUL bir rəng“): dəst MAT QARADAN orta-
+    // bozumtul-tündə keçirildi — neutral-boz ailə, yollar torpaqdan bir
+    // dərəcə açıq (ayrım görünür), su/yaşıllıq soyuq-boz tonlarda.
+    // OpenFreeMap dark stili də EYNİ dillə çevrilir (DarkStyle.grayify —
+    // işıqlılıq qalxır+sıxılır, doyma azalır). Kontrast (WCAG 1.4.11
+    // ≥ 3:1) qara dəst üçün də PaletteContrastTest-də sübutlu.
     // ═══════════════════════════════════════════════════════════════════
 
-    /** Torpaq / fon — tünd neytral (qara mod card ailəsi, isti çalar) */
-    const val DARK_LAND = 0xFF121712.toInt()
+    /** Torpaq / fon — bozumtul tünd (mat qara DEYİL — Loop 39) */
+    const val DARK_LAND = 0xFF23262B.toInt()
 
-    /** Yol şəbəkəsi — lokal küçələr (bir dərəcə açıq — ayrım görünür) */
-    const val DARK_ROAD_LOCAL = 0xFF2A302A.toInt()
+    /** Yol şəbəkəsi — lokal küçələr (bir dərəcə açıq boz — ayrım görünür) */
+    const val DARK_ROAD_LOCAL = 0xFF3A3E45.toInt()
 
     /** Arterial yollar + kontur */
-    const val DARK_ROAD_ARTERIAL = 0xFF3A4038.toInt()
-    const val DARK_ROAD_ARTERIAL_STROKE = 0xFF6E7A6E.toInt()
+    const val DARK_ROAD_ARTERIAL = 0xFF454A52.toInt()
+    const val DARK_ROAD_ARTERIAL_STROKE = 0xFF7C848E.toInt()
 
-    /** Magistrallar + kontur (imza rəng saxlanılır — açıq ton) */
-    const val DARK_ROAD_HIGHWAY = 0xFF5C5348.toInt()
-    const val DARK_ROAD_HIGHWAY_STROKE = 0xFF9C8F7A.toInt()
+    /** Magistrallar + kontur (imza rəng açıq saxlanılır) */
+    const val DARK_ROAD_HIGHWAY = 0xFF565B64.toInt()
+    const val DARK_ROAD_HIGHWAY_STROKE = 0xFF9AA3AE.toInt()
 
-    /** Su — tünd göy-yaşıl (açıq mod pale mavisi ilə eyni rola) */
-    const val DARK_WATER = 0xFF13202B.toInt()
+    /** Su — tünd boz-göy */
+    const val DARK_WATER = 0xFF1F2933.toInt()
     const val DARK_WATER_STROKE = 0xFF4A85A0.toInt()
 
-    /** Yaşıllıq — tünd yaşıl iki tonu + etiket */
-    const val DARK_PARK = 0xFF16281C.toInt()
-    const val DARK_NATURE = 0xFF12241B.toInt()
+    /** Yaşıllıq — tünd boz-yaşıl iki tonu + etiket */
+    const val DARK_PARK = 0xFF26302B.toInt()
+    const val DARK_NATURE = 0xFF232C27.toInt()
     const val DARK_PARK_LABEL = 0xFF9FD4AC.toInt()
 
     /** Binalar / POI — tünd boz */
-    const val DARK_BUILDING = 0xFF1C211D.toInt()
-    const val DARK_POI = 0xFF20261F.toInt()
+    const val DARK_BUILDING = 0xFF2C2F34.toInt()
+    const val DARK_POI = 0xFF2E3136.toInt()
 
-    /** Etiketlər — açıq mətn + tünd halo (açıq modun əksi) */
-    const val DARK_LABEL_FILL = 0xFFD6DED8.toInt()
-    const val DARK_LABEL_HALO = 0xFF000000.toInt()
+    /** Etiketlər — açıq mətn + tünd halo */
+    const val DARK_LABEL_FILL = 0xFFD9DEDA.toInt()
+    const val DARK_LABEL_HALO = 0xFF101214.toInt()
 
     /**
      * Bir modun tam rəng dəsti — Google stil JSON-u üçün vahid daşıyıcı

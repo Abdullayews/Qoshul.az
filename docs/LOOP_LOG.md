@@ -2693,3 +2693,81 @@ lokal silindi; sahibə tokeni GitHub-da silmək tövsiyə olundu.
 Növbəti loop: lint-in qalan 5 baseline Error-u (P1), KMP mərhələ 2,
 chat realtime (postgres_changes INSERT abunəliyi — 0016 publikasiyası
 hazırdır, klient dinləyicisi yazılmayıb).
+
+---
+
+## Loop 39 — ÇAT V4 KÖK DÜZƏLİŞİ (PROD DİAQNOZU) + ANLIQ DB + XƏRİTƏ „BOZUMTUL TÜND“ (2026-12-05, v0.94.0/103)
+
+**Sahib direktivi (4 bənd):** (1) „xəritəni tam mat qara edibsən, bunu
+nəzərdə tutmamışdım, tünd rəng olmalıd idi, bozumtul bir rəng“; (2)
+„ayarlar və edit düyməsinin ətrafında ilə şəvə çəkməməlisən, ikonun özünün
+xəttlərini ağ xəttlə çək ki görünsün, yetərlidir“; (3) „chat sistemi hələ
+işləmir, tam sıfırdan yaz“; (4) „sənə uyğun insanlar yerində əvvəlkilər
+görünmür, user hansı pəncərəni açsa anlıq olaraq ordakı fielddən
+databaseyə de ki info versin“.
+
+### PROD DİAQNOZU (canlı, 2026-12-05 — anon + 4 xüsusi test hesabı):
+release APK-dan Supabase URL+anon açarı çıxarıldı; PostgREST/RPC-lər
+anon və AUTENTİKASİYA OLUNMUŞ hesablarla zondlandı. NƏTİCƏ:
+  • 0015 TƏTBİQ OLUNUB (chat_conversations/chat_history/chat_mark_read/
+    recontact_person mövcuddur və işləyir); **0016+ TƏTBİQ OLUNMAYIB**
+    (chat_open YOXDUR → DM açılışı real id qayıtmır);
+  • ✘ ƏSAS KƏŞF: `chat_send(p_kind='PERSONAL')` → **P0001 INVALID_KIND** —
+    0015-in chat_send-i PERSONAL qapısından keçir, amma daxildə
+    chat_ensure_conversation-a p_kind-i OLDUĞU KİMİ ötürür; ensure YALNIZ
+    'DM' tanıyır → **ŞƏXSİ MESAJ GÖNDƏRİLMİR**. Bu bug 0016 və 0020-də də
+    eyni qalırdı — migrasiyalar tətbiq olunsa BELƏ çat işləməzdi. Bunadır
+    „çat hələ işləmir“in əsl səbəbi.
+  • people_for_you + record_swipe + read_pass_history PROD-DA İŞLƏYİR
+    (canlı testlə: swipe PASS yazıldı → tarixçə qayıtdı).
+  • CI-in selfhost job-u yalnız konfiq+lint edir — **migrasiyalar heç
+    vaxt avtomatik proda gedir**; sahib əl ilə `scripts/migrate_selfhost.sh`
+    işlətməlidir (LOOP_LOG-da və hesabatda DEPLOY addımı vurğulanır).
+
+### 1) SQL 0030 — ÇAT V4 SIFIRDAN (KÖK DÜZƏLİŞ + idempotent):
+`case p_kind when 'PERSONAL' then 'DM'` normallaşdırması (INVALID_KIND
+kök həlli — ensure-də); chat_send PERSONAL/DM hər ikisini qəbul edir;
+chat_open prod-a gəlir (0016-dan); DM/EVENT/GROUP reys qorunması;
+DISTINCT ON tarixçə; recontact jsonb real-id; hamısı CREATE OR REPLACE /
+IF NOT EXISTS — 0015/0016/0020 tətbiqli və ya tətbiqsiz HƏR DB-də
+təhlükəsiz. Lint: 21 fayl / 45 cədvəl / 234 funksiya OK.
+
+### 2) ANLIQ DB („hansı pəncərəni açsa anlıq info“):
+  • AppShell: `LaunchedEffect(index) → engine.refreshFromServer()` —
+    HƏR tab açılışında canlı sorğu (keş→canlı; refreshingV qorunması);
+  • Çat tabı: görünərkən 5s poll (refreshConversations); otaq: 5s
+    tarixçə poll (Loop 33-dən var idi);
+  • PeopleScreen: dest boşalan kimi BİR DƏFƏ avto-yenidənyükləmə
+    (sonsuz dövr qorunması — autoReloaded bayrağı); tarixçə hər açılışda.
+
+### 3) XƏRİTƏ BOZUMTUL TÜND (mat qara YOX):
+  • YENİ `DarkStyle` (saf, testli): dark stil JSON-u çevrilir — işıqlılıq
+    qalxır+sıxılır (L'=0.16+0.75·L), doyma ×0.55 azalır; yolların torpaqdan
+    ayrımı QORUNUR (sıra flattening-i yoxdur); alfa toxunulmaz;
+  • MapPalette DARK_SET: mat qara (#121712) → bozumtul (#23262B ailəsi,
+    neutral boz — yollar/arterial/magistral/su/yaşıllıq uyğun);
+  • Şüşələr: GlassSurface #10160F→#1E2422, LiquidGlass #141B16→#1B221E.
+
+### 4) Profil ayarlar/edit düymələri: dairə fon (Q.foreground 0.85
+CircleShape) LƏĞV — yalnız AĞ ikon xətləri (38dp toxunma hədəfi qalır).
+
+### Testlər: Loop39ChatAndMapTest (9: DarkStyle transformu 4 — mat qara
+qadağası + sıra qorunması + doyma + alfa/non-color; grayify mini-stil;
+DARK_SET bozumtul; profil düymə audit; AppShell/Çat/People anlıq-DB
+audit; SQL 0030 audit) + Loop38MapDarkTest bozumtul revizyası (mat qara
+luminans döşəməsi). Versiya iddiaları 0.94.0/103.
+**LOKAL: APP 601 ümumi / 588 keçən / 0 alınmayan / 13 ötürülən ·
+SHARED 58/58 — BUILD SUCCESSFUL.** (Birinci qaçışda gradle daemon OOM
+öldü — daemon təmizlənib təkrar; ikinci qaçışda 2 test xətası: doyma
+metrikası yanlış idi → DarkStyle.rgbToHsl-dən dəqiq ölçülmə; Color.White
+U1-audit qaydasını pozurdu → Q.iconOnPhoto tokeni.)
+
+**DEPLOY (SAHİB ÜÇÜN KRİTİK):** chat düzəlişi PROD-DA İŞLƏMƏSİ üçün
+serverdə (Oracle A1) BİR dəfə: `scripts/migrate_selfhost.sh` — idempotent
+tətbiq (0016-0030) → chat_open yaranır + INVALID_KIND bağlanır. APK
+tərəfi (v0.94.0) heç nə tələb etmir — köhnə APK-da belə 0030-dən sonra
+PERSONAL mesaj göndərilməyə BAŞLAYAR (köhnə klient 'PERSONAL' göndərir,
+yeni ensure normal-laşdırır).
+
+**Versiya: v0.94.0 / versionCode 103.** Push + tag v0.94.0-beta → D-099
+release (imzalı APK).

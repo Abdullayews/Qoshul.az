@@ -184,6 +184,15 @@ fun AppShell(
         if (chatFocus?.request != null) index = 2
     }
 
+    // Loop 39 (sahib direktivi: „user hansı pəncərəni açsa anlıq olaraq
+    // ordakı fielddən databaseyə de ki info versin“): HƏR TAB AÇILIŞINDA
+    // canlı DB sorğusu — refreshFromServer keşdən DƏRHAL UI verib sonra
+    // serverdən təzə məlumatla əvəz edir (feed/tədbirlər/partnyorlar/
+    // insanlar/çat siyahısı hamısı). Qoruma: paralel çağırış refreshingV
+    // bayrağı ilə udulur (AppEngine) — tab tez-tez dəyişsə belə həddindən
+    // artıq sorğu yoxdur.
+    LaunchedEffect(index) { engine.refreshFromServer() }
+
     // D-105: collapse/expand scroll keçidi — komponentin öz
     // NestedScrollConnection-ı. 14dp hədd — D-098/7 tuningi miras alınır;
     // istiqamət dəyişəndə akkumulyator sıfırlanır (komponent daxilində).

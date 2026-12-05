@@ -213,6 +213,10 @@ fun ProfileScreen(
                 // menyuda; redaktə/ayarlar öz yerini qoruyur).
                 // Loop 37 (direktiv 2.1): kənar „+“/şəkil cover düyməsi LƏĞV —
                 // cover yükləmə „Profili redaktə et“ daxilindədir (öz yeri).
+                // Loop 39 (sahib direktivi: „ayarlar və edit düyməsinin
+                // ətrafında ilə şəvə çəkməməlisən, ikonun özünün xəttlərini
+                // ağ xəttlə çək ki görünsün, yetərlidir“): dairə fon LƏĞV —
+                // yalnız AĞ ikon xətləri (cover şəkli üzərində, iOS dil).
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
@@ -221,25 +225,23 @@ fun ProfileScreen(
                 ) {
                     IconButton(
                         onClick = { nav.push(Route.ProfileEdit) },
-                        modifier = Modifier
-                            .size(34.dp)
-                            .background(Q.foreground.copy(alpha = 0.85f), CircleShape),
+                        modifier = Modifier.size(38.dp),
                     ) {
                         Icon(
                             Icons.Filled.Edit, "Profili redaktə et",
-                            tint = Q.primaryText, modifier = Modifier.size(17.dp),
+                            tint = Q.iconOnPhoto,
+                            modifier = Modifier.size(19.dp),
                         )
                     }
-                    Spacer(Modifier.width(8.dp))
+                    Spacer(Modifier.width(4.dp))
                     IconButton(
                         onClick = { nav.push(Route.Settings) },
-                        modifier = Modifier
-                            .size(34.dp)
-                            .background(Q.foreground.copy(alpha = 0.85f), CircleShape),
+                        modifier = Modifier.size(38.dp),
                     ) {
                         Icon(
                             Icons.Filled.Settings, "Ayarlar",
-                            tint = Q.primaryText, modifier = Modifier.size(17.dp),
+                            tint = Q.iconOnPhoto,
+                            modifier = Modifier.size(19.dp),
                         )
                     }
                 }
