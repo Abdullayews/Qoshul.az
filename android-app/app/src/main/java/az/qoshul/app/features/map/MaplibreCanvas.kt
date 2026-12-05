@@ -65,10 +65,10 @@ private const val STYLE_TEXT_FONT = "Noto Sans Regular"
  * F.2 (D-170): bright — yollar ağ-sarı, su canlı göy, yaşıllıq doyğun.
  * D-183 (P1 §5.3): URL BuildConfig.MAP_STYLE_URL-dan gəlir.
  * D-187 (sahib direktivi: „xəritədə openstreetmap sözünü sil … openstreetmap
- * üçün rəng temasından istifadə et"): DEFAULT stil liberty — OpenFreeMap-in
+ * üçün rəng temasından istifadə et“): DEFAULT stil liberty — OpenFreeMap-in
  * OSM Carto klassik görünüşünə ən yaxın stili (OpenStreetMap.org saytının
  * standart rəng dili: açıq bej torpaq, mavi su, yaşıl yaşıllıq, sarı
- * magistral yollar). „OpenStreetMap" SÖZÜ xəritə üzərində GÖRÜNMÜR (çip
+ * magistral yollar). „OpenStreetMap“ SÖZÜ xəritə üzərində GÖRÜNMÜR (çip
  * silindi, bax D-187 MapScreen; lisenziya krediti Ayarlar→Haqqında-da
  * qalır — hüquqi tələb qorunur).
  */
@@ -76,7 +76,7 @@ internal const val MAP_STYLE_URL = "https://tiles.openfreemap.org/styles/liberty
 
 /**
  * Loop 38 (sahib direktivi: „qara moda keçəndə xəritənin özü də qara moda
- * keçməlidir rəng şeması olaraq"): QARA MOD STİLİ — eyni provayderin
+ * keçməlidir rəng şeması olaraq“): QARA MOD STİLİ — eyni provayderin
  * (OpenFreeMap) tünd stili: tünd torpaq, tünd yollar, zəif işıqlı etiket
  * dili. Stil dəyişəndə xəritə səthi (tiles) tamamilə qara sxemə keçir.
  */
@@ -85,7 +85,7 @@ internal const val MAP_STYLE_URL_DARK = "https://tiles.openfreemap.org/styles/da
 /**
  * D-183 (P1 §5.2): xəritə attribution mətni — OSM + provayder.
  * D-187: xəritə ÜZƏRİNDƏ GÖSTƏRİLMİR (sahib direktivi: „xəritədə
- * openstreetmap sözünü sil"). Sabit yalnız Ayarlar→Haqqında üçün saxlanılır
+ * openstreetmap sözünü sil“). Sabit yalnız Ayarlar→Haqqında üçün saxlanılır
  * (SettingsScreen D-117 bölməsi — lisenziya krediti tələbi).
  */
 internal const val MAP_ATTRIBUTION =
@@ -93,7 +93,7 @@ internal const val MAP_ATTRIBUTION =
 
 /**
  * D-197 (sahib direktivi: „openstreetmap ilə əlaqəli ama biz tərəfindən
- * yerləşdirilməyən mətnləri gizlət — görünməsin"): base stildəki BÜTÜN
+ * yerləşdirilməyən mətnləri gizlət — görünməsin“): base stildəki BÜTÜN
  * symbol (mətn + POI qlif) layer-ları stildən SİLİNİR — bizim pinlərimiz
  * (qoshul-* prefiksli layerlar) sonradan ayrıca əlavə olunduğundan təsirlənmir.
  * Nəticə: xəritədə görünən YEGANƏ mətnlər bizim yerləşdirdiklərimizdir.
@@ -119,7 +119,7 @@ fun warmNoLabelStyle() {
 }
 
 /** D-197: base stil yüklə → symbol layer-ları sil → keşlə. Yalnız mətnləri
- * deyil, POI ikon qliflərini də gizlədir (istiqamət: „görünməsin").
+ * deyil, POI ikon qliflərini də gizlədir (istiqamət: „görünməsin“).
  * Loop 38: [dark] — true halda OpenFreeMap DARK stili keşlənir. */
 internal suspend fun fetchNoLabelStyle(dark: Boolean = false): String? =
     kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
@@ -172,24 +172,24 @@ private fun pinFeatures(pins: List<MapPin>): FeatureCollection<Point, JsonObject
  *
  * D-117 (v0.42.0, direktiv 2026-11-10: „xəritədə openstreetmap xəttini,
  * üst solda olan miqyas göstəricisini və maplibre xəttini gizlət (import
- * konfiqurasiyasında elə ayarlar var)" + „üst hissədə olan qaranlıq
- * hissəni bərpa et"):
+ * konfiqurasiyasında elə ayarlar var)“ + „üst hissədə olan qaranlıq
+ * hissəni bərpa et“):
  *  - OVERLAY LƏĞV — MaplibreMap-in default overlay dəsti (MapLibre loqosu,
- * atribusiya ⓘ düyməsi + „OpenFreeMap © OpenMapTiles" sətri, üst-sol
+ * atribusiya ⓘ düyməsi + „OpenFreeMap © OpenMapTiles“ sətri, üst-sol
  * miqyas göstəricisi, compass) maplibre-compose konfiqurasiyasından
  * (overlay parametri — SDK-in öz hissələri) söndürülüb: `overlay = {}`.
  * OSM/OpenFreeMap lisenziya krediti Ayarlar → Haqqında-da qalır (D-117).
- *  - QARA ZOLAQ TAMİRİ — üst ~50dp-dəki saf-qara „deşik" (SurfaceView
+ *  - QARA ZOLAQ TAMİRİ — üst ~50dp-dəki saf-qara „deşik“ (SurfaceView
  * kompozitinq bug-ı: xəritə səthi pəncərənin ARXASINDA ayrı qatdadır,
  * ilk kadrla sinxronlaşmayan sahə qara görünür — maplibre-compose#1125
- * „blank/black hole until a redraw") render rejiminin Surface → TEXTURE
+ * „blank/black hole until a redraw“) render rejiminin Surface → TEXTURE
  * keçirilməsi ilə aradan qaldırıldı (AndroidRenderMode.Texture: kanvas
  * adi TextureView kimi pəncərə İÇİNDə kompositə olunur — deşik yoxdur;
  * bonus: glass səthlər artıq xəritəni nümunə görə bilir).
  *
  * Pin qatları (D-027 render dili): seçim halosu → məkan yaşal dot +
  * storefront qlifi → tədbir narıncı dot + təqvim qlifi → insan tünd dot +
- * baş hərf → „mənim yerim" dotu. Boş toxunma = seçimi buraxır.
+ * baş hərf → „mənim yerim“ dotu. Boş toxunma = seçimi buraxır.
  */
 @Composable
 internal fun MaplibreCanvas(
@@ -201,7 +201,7 @@ internal fun MaplibreCanvas(
     myBearing: Float? = null,
     selectedKey: String?,
     pendingCamera: Pair<Double, Double>?,
-    // D-184: izləmə rejimi („Mənim yerim" + jest ləğvi)
+    // D-184: izləmə rejimi („Mənim yerim“ + jest ləğvi)
     followMe: Boolean = false,
     onUserGesture: () -> Unit = {},
     onPinTap: (MapPin) -> Unit,
@@ -209,14 +209,14 @@ internal fun MaplibreCanvas(
     onCameraConsumed: () -> Unit,
     onMyLocationRequest: () -> Unit,
 ) {
-    // D-061: key(mapRetry) — „Yenidən dənə" bütün xəritə alt-ağacını
+    // D-061: key(mapRetry) — „Yenidən dənə“ bütün xəritə alt-ağacını
     // (rememberMapState daxil) söküb yenidən qurur: təzə stil yükləmə cəhdi.
     var mapRetry by remember { mutableStateOf(0) }
     // D-197: no-label stil — keşdədirsə birbaşa Json (yükləməsiz); deyilsə
     // URI ilə başlayır, fetch bitəndə təmiz stilə keçir (ilk açılış).
     //
     // Loop 38 (sahib direktivi: „qara moda keçəndə xəritənin özü də qara
-    // moda keçməlidir"): stil Q.isDark-a görə SEÇİLİR — dark keşindən /
+    // moda keçməlidir“): stil Q.isDark-a görə SEÇİLİR — dark keşindən /
     // dark URL-dən. Mövzu dəyişəndə LaunchedEffect(dark) yeni modun stilini
     // qoyur və key(mapRetry, dark) xəritəni tünd sxemlə YENİDƏN qurur.
     val dark = Q.isDark
@@ -249,7 +249,7 @@ internal fun MaplibreCanvas(
             )
         }
 
-        // D-061 „nə olar əgər…": stil yüklənməsə (offline/DNS/server 503)
+        // D-061 „nə olar əgər…“: stil yüklənməsə (offline/DNS/server 503)
         // fallback kart (MapScreen-də render olunur — styleFailed state-i
         // burada izlənilir). loadState = MutableState-backed (maplibre-compose
         // 0.20 classes.jar sübutu — D-061-in düzəlişi).
@@ -260,7 +260,7 @@ internal fun MaplibreCanvas(
         }
 
         // D-050: fokus istəyi → kameranı pinə uçur (zoom ≥ 15).
-        // D-184 (Loop 3): „Mənim yerimə get" → zoom 16 (küçə səviyyəsi,
+        // D-184 (Loop 3): „Mənim yerimə get“ → zoom 16 (küçə səviyyəsi,
         // master prompt §6.5: 16-17 aralığının alt həddi — pinç-zoom
         // hələ də istifadəçinin ixtiyarındadır).
         LaunchedEffect(pendingCamera) {
@@ -331,7 +331,7 @@ internal fun MaplibreCanvas(
         )
 
         // — kamera həbləri (D-143: +/− ləğv; düzləşdirmə üst, „mənim
-        // yerim" alt) — kamera animasiyası ilə —
+        // yerim“ alt) — kamera animasiyası ilə —
         MapControls(
             onResetBearing = {
                 scope.launch {
@@ -363,7 +363,7 @@ internal fun MaplibreCanvas(
  * Pin qatları — MapLibre stil kompozisiyası (rememberMapState content).
  *
  * Render ardıcıllığı (elan sırası): seçim halosu → məkan dot+qlif →
- * tədbir dot+qlif → insan dot+baş hərf → „mənim yerim" dotu.
+ * tədbir dot+qlif → insan dot+baş hərf → „mənim yerim“ dotu.
  */
 @Composable
 private fun QoshulPinLayers(
@@ -377,7 +377,7 @@ private fun QoshulPinLayers(
 ) {
     val pinByKey = remember(pins) { pins.associateBy { it.key() } }
 
-    // Qat klikləri: feature „key" xassəsindən pin tapılır
+    // Qat klikləri: feature „key“ xassəsindən pin tapılır
     val pinClick: FeaturesClickHandler = { feats ->
         feats.firstNotNullOfOrNull { f ->
             pinByKey[f.properties?.get("key")?.jsonPrimitive?.contentOrNull]
@@ -509,7 +509,7 @@ private fun QoshulPinLayers(
         )
     }
 
-    // — „mənin yerim" dəqiqlik halosu (G.2, D-170): accuracyM > 0 olanda
+    // — „mənin yerim“ dəqiqlik halosu (G.2, D-170): accuracyM > 0 olanda
     // dot-un arxasında yarımşəffaf dairə (radius metr → piksel təxmini:
     // zoom 13-də ~1m ≈ 0.12dp; real hesab kamera zoom-u tələb edir, amma
     // sabit təxmini göstəriş kifayətdir — dəqiqlik HİSSİ göstərilir)
@@ -525,7 +525,7 @@ private fun QoshulPinLayers(
         )
     }
 
-    // — „mənim yerim" (üst qat) —
+    // — „mənim yerim“ (üst qat) —
     CircleLayer(
         id = "qoshul-me-dot",
         source = meSource,
