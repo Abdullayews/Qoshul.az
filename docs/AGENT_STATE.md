@@ -267,7 +267,7 @@ and will be reproduced in the audit phase named.
 | SEC-005 | S4 | Security | `supabase/migrations/0002_rls.sql` and later migrations | Several tables can be read by every signed-in user or by everyone. Each case must be confirmed as intended or narrowed. To confirm per table in the security audit | Policies with `using (true)` | open | — | `pg_policies` on the server: 79 policies; reads as a signed-in user without a profile returned 7 profiles, 3 groups and 3 group members |
 | SRV-003 | S4 | Service | `service/src/admin.rs:52` | The admin action log cannot show which administrator acted | `actor_id` is always written as the all-zero identifier | open | — | Source read |
 | INF-001 | S4 | Infrastructure | `infra/selfhost/docker-compose.yml:374`; server container list | The "typing" indicator cannot work even after AND-001 is fixed, because no Realtime service is running in production | The `realtime` profile of the Compose file is not deployed | open | — | `docker ps` lists no Realtime container (`server_6.txt`, section 48; `server_db5.txt`, section 46) |
-| DB-001 | S4 | Database | `scripts/reset_selfhost.sh`; `supabase/migrations/0001_schema.sql` | A database rebuilt from zero with the reset script may fail or keep PostGIS in the wrong schema. To confirm by running it in the database audit | The reset script creates PostGIS in schema `public`; the migrations expect schema `extensions` | open | — | Source read |
+| DB-001 | S4 | Database | `scripts/reset_selfhost.sh`; `supabase/migrations/0001_schema.sql:206` | A database rebuilt from zero with the reset script may fail or keep PostGIS in the wrong schema. To confirm by running it in the database audit | The reset script creates PostGIS in schema `public`; the migrations expect schema `extensions` | open | — | Source read; the local attempt without PostGIS in schema `extensions` failed at exactly this line (`extensions.geography` does not exist) |
 | DB-002 | S5 | Database | `supabase/migrations/0001_schema.sql:439-444` | The table `categories` has no primary key and no unique constraint. To confirm in the database audit whether later migrations add one, and what this means for updates and replication | Columns `slug`, `title`, `group_title`, `sort` are declared without a key | open | — | Source read; an anonymous read of `categories` through PostgREST answered 400 for the column `id`, which does not exist (`.verify/server_8.txt`) |
 | INF-004 | S4 | Infrastructure | `infra/selfhost/docker-compose.m4.yml:45-57`; `service/src/config.rs:33-35` | Settings that the service reads are silently ignored when it runs in the container: the mail key can never be switched on, and the job interval always stays at the default of 60 seconds | The Compose file lists which variables reach the container, and `BREVO_API_KEY` and `JOBS_INTERVAL_SECS` are not among them. `--env-file` only fills values for the listed names | open | — | Source read; the running container has eight settings and neither name (`.verify/server_7.txt`, section 54) |
 | INF-005 | S5 | Infrastructure | `infra/selfhost/docker-compose.m4.yml:30,57`; `service/src/main.rs:34-35`; `infra/selfhost/.env.example:27-29` | The service settings are documented inconsistently: `GOOGLE_CLIENT_IDS` is still passed to the container although no code reads it; `GOTRUE_ADMIN_URL` is read but listed in no template; `BREVO_API_KEY` is listed in the Supabase template, where nothing uses it | Templates and Compose file were not updated when the service changed | open | — | `grep` for each name in `service/src`, both Compose files and both templates |
@@ -275,7 +275,7 @@ and will be reproduced in the audit phase named.
 | SRV-002 | S5 | Service | `service/src/admin.rs:68-74` | The `status` filter value is pasted into the database query text | String formatting without validation. The route needs the admin token, so only an administrator can reach it | open | — | Source read |
 | SRV-004 | S5 | Service | `service/src/fcm.rs:181-222` | The JWT test can fail when run twice at the same time or from another folder | Fixed temporary directory, depends on the `openssl` binary and on the working directory | open | — | Source read |
 | SRV-005 | S5 | Service | `service/src/jobs.rs:245-272` | Reviews that nobody moderates for 7 days are approved automatically, with experience points | Moderation job design; needs a product decision | open | — | Source read |
-| DOC-001 | S5 | Documentation | `supabase/README.md`; `infra/selfhost/README.md` | Both guides named migration files, a `BACKEND_MODE` switch and table counts that no longer exist | Documentation was not updated with the code | fixed | first documentation commit of 2026-12-06 (SHA recorded in section 5) | Both files compared with `supabase/migrations/`, `docker-compose.yml` and the app build file |
+| DOC-001 | S5 | Documentation | `supabase/README.md`; `infra/selfhost/README.md` | Both guides named migration files, a `BACKEND_MODE` switch and table counts that no longer exist | Documentation was not updated with the code | fixed | `4e85f15` | Both files compared with `supabase/migrations/`, `docker-compose.yml`, `docker-compose.m4.yml` and the app build file; function names checked with `grep` over all migrations |
 | DOC-002 | S5 | Documentation | `docs/decisions.md` | Decision numbers D-152, D-155, D-156, D-161, D-162, D-188, D-189 and D-202 to D-209 are cited in code but have no entry | Entries were not added | open | — | `comm` of decision numbers found in code against those in the document |
 | DOC-003 | S5 | Documentation | `docs/decisions.md:185-221` | Entries D-175 to D-201 stand after the three-column table of open items without a header of their own, so they do not render as a table | Rows were appended at the end of the file | open | — | Structure of the file read on 2026-12-06; new entries since D-210 use their own table (D-219) |
 | HYI-001 | S5 | Repository hygiene | `scripts/e2e_profile_flow.sh:6` | A JSON web token is hard-coded in a script | Convenience copy of the public anonymous key | open | — | `grep` for a token pattern (value not printed) |
@@ -295,26 +295,30 @@ and will be reproduced in the audit phase named.
 | 2026-12-06 | A2 repository type | Asked whether the repository is FORMAL or CASUAL. No answer, so FORMAL is assumed |
 | 2026-12-06 | A3 inspection | Repository, production server and database inspected read-only; Rust and Android gates run; facts recorded in sections 1 and 2 |
 | 2026-12-06 | A4 state document | This file created |
-| 2026-12-06 | A5 documentation | `README.md` rewritten in English from the repository contents; the two backend guides corrected; commit SHA: recorded here after the push |
+| 2026-12-06 | A5 documentation | Commit `4e85f15` ("docs: Rewrite README and add agent state document"), pushed to `main` as a fast-forward. `README.md` and the two backend guides rewritten in English; decisions D-210 to D-219 added. Identity on GitHub checked: author and committer `Abdullayews` `<08abdullayevv@gmail.com>`, author login `Abdullayews` |
 
 ## 6. In-progress work
 
-Exact step: A5 — committing and pushing the documentation update (`README.md`,
-`supabase/README.md`, `infra/selfhost/README.md`, this file, `docs/decisions.md`).
+Exact step: B1 database audit. A local PostgreSQL 17.12 cluster was built in the sandbox
+(`scripts/pg_setup.sh`), but PostGIS could not be installed in its unpacked layout, so
+`scripts/pg_zero.sh` stops at migration 0001 (`extensions.geography`, line 206). Next: make
+PostGIS available in that cluster, run `CONTINUE=1 bash scripts/pg_zero.sh` again, compare
+the result with production, then check constraints and indexes. Output of the attempt:
+`.verify/pg_zero.txt`.
 
 ## 7. Next steps
 
-1. A5: push the documentation commit and check the commit identity on GitHub.
-2. A6: list what cannot be accessed and ask the owner for the first item.
-3. Database audit: constraints, indexes, and running all migrations from zero on a
+1. A6: list what cannot be accessed and ask the owner for the first item (part of the
+   owner report).
+2. Database audit: constraints, indexes, and running all migrations from zero on a
    non-production database.
-4. Security audit: row-level security checked as anonymous, user A, user B and
+3. Security audit: row-level security checked as anonymous, user A, user B and
    `service_role`; storage policies; keys; secrets in history.
-5. Server-side logic audit: RPC functions, triggers, Realtime, rate limits.
-6. Infrastructure and CI audit.
-7. Android audit: read every module.
-8. Rust core audit.
-9. Fix ledger items from S1 to S5, Android first inside each severity, one commit
+4. Server-side logic audit: RPC functions, triggers, Realtime, rate limits.
+5. Infrastructure and CI audit.
+6. Android audit: read every module.
+7. Rust core and service audit.
+8. Fix ledger items from S1 to S5, Android first inside each severity, one commit
    per fix, each with a test that fails without the fix.
 
 ## 8. Decisions and reasons
