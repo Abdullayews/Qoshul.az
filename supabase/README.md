@@ -1,124 +1,91 @@
-# Qoshul.az — Supabase backend (M1)
+# Database (Supabase)
 
-> **Status:** M1 sxem + server qaydaları hazırdır (D-076/D-077).
-> Tətbiq **tək rejimdə — SUPABASE** işləyir (D-151/D-170: ikili rejim
-> qoşulanda `BACKEND_MODE=SUPABASE` ilə keçilir.
->
-> **Deploy (M5):** cloud Supabase LƏĞV EDİLİB — **self-host Supabase**
-> Oracle Always Free serverdə işləyir (istifadəçi direktivi, 2026-11-07).
-> Bax: [`infra/selfhost/README.md`](../infra/selfhost/README.md) (D-083..D-087).
->
-> **İstifadəçidən gözlənilən dəyərlər (PLACEHOLDER):** 🔶 ilə işarələnib —
-> tətbiq tərəfində hələ `PLACEHOLDER_…` makrosları durur (D-079). Real
-> dəyərlər gələndə yalnız `android-app/local.properties` dəyişdirilir,
-> kod YENİDƏN YAZILMIR.
+This folder holds the database of Qoshul.az: tables, row-level security policies, the
+server functions that contain the business rules, and optional test data. The database
+runs inside the self-hosted Supabase described in
+[`infra/selfhost/README.md`](../infra/selfhost/README.md).
 
-## 1. Fayllar
+## Files
 
-| Fayl | Məzmun |
+| File | Content |
 |---|---|
-| `migrations/0001_schema.sql` | 30 cədvəl + FK + indekslər (PostGIS GiST) + RLS siyasətləri + ULID |
-| `migrations/0002_server_rules.sql` | SECURITY DEFINER funksiyalar — XP/kupon/rezerv qaydaları (qayda 8/9) |
-| `migrations/0003_seed.sql` | Səviyyələr, 12 kateqoriya qrupu, 6 obyekt (v1..v6), 5 təklif (o1..o5) |
+| `migrations/0001_schema.sql` | Tables, columns, constraints and indexes; the migration registry `_qoshul_migrations`; the trigger that creates a profile for every new user |
+| `migrations/0002_rls.sql` | Row-level security on every table, the base policies and the grants |
+| `migrations/0003_views.sql` | The views `profile_cards` and `venue_reviews_public` |
+| `migrations/0004_functions.sql` | Server functions for experience points, coupons, reservations, events, reviews, reports and messages |
+| `migrations/0005_seed.sql` | Start-up data: levels, category groups, venues, offers |
+| `migrations/0006_storage.sql` | The storage buckets `avatars` and `covers` and their policies |
+| `migrations/0007` to `0030` | Later changes, one file each: JSON function results and usernames, performance and race-condition fixes, profile fields, friends and tasks, chat versions 2 to 4, QR tokens, account deletion, storage policies |
+| `testdata/` | 100 demo users for tests; not part of the migration chain |
 
-## 2. Quraşdırma — ƏSAS YOL: self-host (Oracle Always Free)
+The 21 migration files build 45 tables in schema `public`, 144 functions (84 of them
+`SECURITY DEFINER`) and 79 policies. These numbers come from the production database on
+2026-12-06 and are listed in [`docs/AGENT_STATE.md`](../docs/AGENT_STATE.md).
 
-Tam guide: [`infra/selfhost/README.md`](../infra/selfhost/README.md) — Oracle VM
-(2 OCPU/12 GB ARM), docker compose core stack + Caddy TLS, `generate-keys.sh`
-ilə sirlər. Qısa variant:
+## Rules for changes
+
+- Every change is a new numbered file. A file that has been applied is never edited.
+- Table and column names are English words in `snake_case`. Function names follow the
+  pattern verb_noun (`load_home`, `chat_send`).
+- Row-level security stays enabled on every table, and every table keeps explicit
+  policies.
+- `python3 scripts/lint_sql.py` checks the structure of the migration files. CI
+  runs it whenever a file under `supabase/` or `scripts/` changes.
+- A migration is tested on a non-production database before it is applied to production.
+
+## Applying migrations
 
 ```bash
-cd infra/selfhost
-cp .env.example .env && sh generate-keys.sh --update-env
-# 🔶 .env: domeni doldur (SUPABASE_PUBLIC_URL, API_EXTERNAL_URL, PROXY_DOMAIN)
-docker compose --profile edge up -d
-cd ../.. && scripts/migrate_selfhost.sh   # 0001 → 0002 → 0003 (idempotent)
+# from the repository root, with the server running and infra/selfhost/.env present
+scripts/migrate_selfhost.sh                  # apply the files that are not applied yet
+DRY_RUN=1 scripts/migrate_selfhost.sh        # show the status only
+scripts/migrate_selfhost.sh --with-testdata  # also load the demo users (tests only)
 ```
 
-Sonra `android-app/local.properties`:
+The script applies the files in file-name order inside one `psql` call per file with
+`ON_ERROR_STOP=1`, so it stops at the first error. Each applied file is recorded in
+`_qoshul_migrations` and is skipped on later runs.
 
-```properties
-SUPABASE_URL=https://supabase.<domain>
-SUPABASE_ANON_KEY=<generate-keys.sh ANON_KEY çıxışı>
-BACKEND_MODE=SUPABASE
-```
+`scripts/reset_selfhost.sh` deletes the whole schema and rebuilds it. It is meant for
+test servers only and must not be run against production.
 
-### Alternativ: cloud Supabase layihəsi
+## How the app reaches the data
 
-İstəsən eyni sxem cloud-da da işləyir (SQL Editor ilə 0001→0002→0003 Run;
-Project URL + anon açar local.properties-ə) — amma M5-dən etibarən
-**ilkin yol self-host-dur** (D-084).
+The app signs in through Supabase Auth and calls the server through PostgREST with the
+public anonymous key and the user's session token. It reads tables and views and calls
+functions; it does not write tables directly. Each function checks the caller with
+`auth.uid()` and enforces the rule on the server.
 
-## 3. Cədvəl xəritəsi (spec J ↔ M1)
+The main read functions the app depends on:
 
-| Spec J | M1 | Qeyd |
-|---|---|---|
-| `users` | `profiles` (+`profile_cards` görünüşü) | koordinat/restriction kartda YOX (ROL I) |
-| `user_interests` | `user_interests` | limitsiz (D-074) |
-| `categories` | `categories` | 12 qrup seed |
-| `venues` | `venues` (+`venue_slots`) | + `xp_config` sütunları (L.3) |
-| `reservations` | `reservations` (+`share_claims`) | N8 paylaşma tokeni |
-| `events` | `events` (+`event_participants`) | N1: ULID |
-| `matches` / `swipes` | `matches` / `swipes` | a<b kanonik; XP cap gündə 3 |
-| `xp_events` | `xp_events` | immutable + idempotensiya |
-| `xp_balances` | `venue_xp_accounts` + `venue_xp_ledger` | L.2/L.4 |
-| `levels` | `levels` | seed (XpRules pariteti) |
-| `coupons_offers` | `coupons_offers` | |
-| `user_coupons` | `user_coupons` | 14 gün, təkistifadə |
-| `reviews` | `reviews` | B4: PENDING → APPROVED → XP |
-| `reports` | `reports` (+`admin_actions`) | N9 audit |
-| `blocks` | `blocks` | |
-| `notifications` | `notifications` (+`notification_settings`, `push_tokens`) | M4 FCM üçün hazır |
-
-## 4. Server qaydaları (yalnız funksiyalar — RLS + revoke)
-
-| Funksiya | Qayda (paritet: AppEngine.kt M0) |
+| Function | Purpose |
 |---|---|
-| `fn_daily_login` | D-073: 1-2 gün dondurulma, 3+ sıfırlanma; +5; 7-də +30 |
-| `fn_award_xp` | idempotent (`xp_events.unique(profile_id,key)`) |
-| `fn_record_swipe` | D-074: hərəkət limitsiz; XP gündə max 3; qarşılıqlı → `matches` |
-| `fn_preview_spend`/`fn_spend_venue_xp` | A1 typed xətalar; B6 mənfi qadağan; atomik UPDATE |
-| `fn_buy_coupon` | D-072: balansda var olandan; REDD (CLAMP yox) |
-| `fn_issue_xp_card_nonce`/`fn_consume_xp_card_nonce` | B5: CSPRNG (`gen_random_bytes`); 60 s TTL; təkistifadə |
-| `fn_check_in_event` | B1: `ST_DWithin(200m)`; hosting ≥3 iştirakçı; B3 dəvət XP ilk check-in-də |
-| `fn_create_event`/`fn_join_event`/`fn_approve_participant` | N1 ULID; approval axını; FULL/PAST yoxlamaları |
-| `fn_create_reservation`/`fn_confirm_reservation`/`fn_use_reservation`/`fn_mark_no_show` | ROL E 6-status; QR server-generated; no-show ×3 → 7 gün restrict |
-| `fn_claim_share` | N8: "Qoşul" iddiası |
-| `fn_add_review`/`fn_moderate_review` | B4: moderasiyadan sonra XP; həftədə max 3 |
-| `fn_report` | 3+ müxtəlif reporter → avto-restrict (N9) |
-| `fn_send_message` | N6: saatlıq 20; 60 s dublikat spam filtri; blok cütləri |
-| `fn_match_candidates` | D-070: `ST_DWithin` + GiST; görünüş/blok/restricted filtri (B7) |
+| `load_home` | Most of the home screen in one call |
+| `chat_conversations`, `chat_history`, `chat_send`, `chat_mark_read`, `chat_clear_for_me` | Chat |
+| `people_for_you` | People nearby |
+| `venues_nearby` | Venues on the map |
+| `recommend_events` | Event suggestions |
+| `my_referral_links`, `list_activity`, `read_swipes`, `read_pass_history`, `recontact_person` | Referrals, activity, matching history |
+| `assistant_reply` | Fallback reply of the assistant |
 
-## 5. Realtime (M1 → M4-də klient kodu)
+The app sends its changes by calling functions such as `daily_login`, `record_swipe`,
+`award_xp`, `buy_coupon`, `create_reservation`, `use_reservation`, `create_event`,
+`join_event`, `check_in_event`, `add_review`, `report` and `delete_account`.
 
-Cədvəllər hazırdır (`notifications`, `messages`, `reservations` + `push_tokens`).
-Klient tərəfdə abunə kodu (`realtime-kt`) **istifadə kodu gələndə** əlavə
-olunacaq (M4 push fazası); Supabase Dashboard → Database → Replication →
-həmin 3 cədvəl üçün "Send to realtime" aktivləşdirilir.
+## Storage
 
-## 6. Storage (M1 — şəkil moderasiyası infra)
+Two public buckets exist: `avatars` (images up to 5 MB) and `covers` (images up to
+10 MB). Each user may write only inside the folder named after their own user id. The
+app uploads images with a direct request to the Storage API.
 
-Bucket: `event-photos` (public read, write yalnız auth). Dashboard → Storage →
-New bucket. Moderasiya işi (şəkli gizlətmə) M4 mikroservisində gəlir;
-`storage-kt` 3.9.0-da JVM artifaktı YOXDUR (repo1 404) — app tərəfli yükləmə
-inteqrasiyası M4-də qiymətləndiriləcək.
+## Service settings
 
-## 7. M4 mikroservisi (`service/`)
+The service (`service/`) connects to this database through PostgREST with the
+`service_role` key. Its settings are listed in
+[`service/.env.example`](../service/.env.example).
 
-| Env | Default (PLACEHOLDER) | Nə vaxt lazımdır |
-|---|---|---|
-| `SUPABASE_URL` | `PLACEHOLDER` | deployda |
-| `SUPABASE_SERVICE_ROLE_KEY` | `PLACEHOLDER` | deployda — 🔶 YALNIZ burada; tətbiqə YAZILMIR |
-| `FCM_SERVICE_ACCOUNT_JSON` | `PLACEHOLDER` | push aktivləşəndə (service-account JSON bütöv) |
-| `ADMIN_TOKEN` | `PLACEHOLDER` | admin API istifadəsi üçün (X-Admin-Token başlığı) |
-| `PORT` | `8080` | — |
-| `JOBS_INTERVAL_SECS` | `60` | — |
+## Status of optional parts
 
-```bash
-cd service && cargo run --release
-curl http://localhost:8080/health
-```
-
-Joblar: `POST /jobs/reminders/run` (24s/2s — DB sütunları ilə idempotent),
-`POST /jobs/moderation/run` (stale report-lar DISMISSED; 7+ günlük PENDING
-review-lər avtomatik APPROVE → XP SQL-də). Admin API: `/admin/*` (D-082).
+- The Realtime service is defined in the Compose file (profile `realtime`) but is not
+  running in production.
+- Push notifications are not configured; the table `push_tokens` is ready and empty.
