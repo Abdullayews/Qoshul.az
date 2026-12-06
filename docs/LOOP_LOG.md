@@ -2771,3 +2771,48 @@ yeni ensure normal-laşdırır).
 
 **Versiya: v0.94.0 / versionCode 103.** Push + tag v0.94.0-beta → D-099
 release (imzalı APK).
+
+---
+
+## Loop 39 — ƏLAVƏ: SERVER DEPLOY (SSH, sahib: „özün elə“ — 2026-12-06)
+
+Sahib SSH açarlarını yüklədi (qoshul.key/.pub) → tutorial docx-dən server
+tapıldı: **ubuntu@89.168.117.146** (hostname: qoshul-server — tam self-host
+Supabase stack + qoshul-m4 Rust servisi; repo: /home/ubuntu/Qoshul.az).
+
+### SERVERDƏ TAPILAN KÖK PROBLEMLƏR (D-193 restore-un fallout-u):
+  1. `public` sxemasının sahibi supabase_admin idi → `postgres` rolu CREATE
+     edə bilmirdi → **migrate_selfhost.sh heç vaxt işləmirdi** (permission
+     denied). Registry 0013-də qalırdı.
+  2. **profile_cards view prod-da YOX idi** → `load_home` (əsas feed RPC)
+     sınqdır — „anlıq məlumat gəlmir“nin əlavə kökü.
+  3. Çat cədvəlləri əl ilə tətbiq edilmişdi (0015 qeydiyyatsız), 0016+
+     heç vaxt tətbiq olunmamışdı (chat_open yox idi).
+
+### GÖRÜLƏN ADDIMLAR:
+  • pg_dump backup: ~/backups/pre_loop39_20261206_0034.sql.gz (132 KB);
+  • ALTER SCHEMA public OWNER TO postgres + GRANT supabase_admin TO
+    postgres (skript gələcəkdə adi yolla işləyir);
+  • profile_cards view bərpa (0007 tərifi + 0009 app_role rename);
+  • Server repousu: stash (əl ilə overlay — stash@{0}-da qalır, itmir) →
+    pull → 176 commit gerilik bağlandı (cca6441 → 5ab916b);
+  • Migrasiyalar 0014-0030 tətbiq + 0015/0019 (əvvələn tətbiqli — canlı
+    sübutla) qeydiyyat; 0007/0008 obyekt-sübutu ilə qeydiyyat;
+  • **0030 üzərində 2 prod-reysi fix (repoya push edildi):**
+    - aff2c0e: recontact_person return-tip dəyişməsi (0015 boolean →
+      jsonb) DROP IF EXISTS ilə;
+    - 5ab916b: chat_send 42702 „conversation_id ambiguous“ — RETURNS
+      TABLE OUT parametri WHERE-də sütunla toqquşur (0015/0020-də latent
+      idi — INVALID_KIND daha tez qırdığı üçün görünmürdü!) → cp. alias;
+  • DİQQƏT dərsi: `docker exec -i` olmadan stdin keçmir → psql boş oxuyub
+    exit 0 verir (no-op!) — bir neçə direct apply-ın yenidən, -i ilə
+    tətbiqi tələb olundu.
+
+### CANLI SÜBUT (prod API, 2 təzə hesab): **12 ✓ / 0 ✗**
+chat_open (real conversation_id) · **chat_send PERSONAL ok:true + message_id
+(ƏSAS BUG HƏLL OLDU)** · əks-cavab (DM) · hər iki tərəfin siyahısı · unread
+sayı · tarixçə (2 mesaj) · oxundu işarəsi · recontact jsonb real-id · pass
+tarixçəsi · **load_home işləyir (view bərpası)** · people_for_you 7 kart.
+Test izləri təmizləndi (20 hesab + 5 DM); 7 real istifadəçi toxunulmaz.
+
+**Nəticə: çat sistemi İLK DƏFƏ tam işləyir; feed də bərpa olundu.**
