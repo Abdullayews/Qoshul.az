@@ -605,7 +605,12 @@ GRANT EXECUTE ON FUNCTION public.chat_clear_for_me(uuid) TO service_role;
 
 -- ════════════════════════════════════════════════════════════════════════
 -- 7. YENİDƏN YAZ — recontact_person (jsonb: LIKE + DM + REAL id)
+-- PROD-SPECİFİK: 0015-in boolean variantı qayıdış TİPİNİ dəyişməyə imkan
+-- vermir (PGRST "cannot change return type") → əvvəlcədən təhlükəsiz
+-- DROP (yalnız köhnə/köhnə imzalar; yeni jsonb dərhal yaradılır).
 -- ════════════════════════════════════════════════════════════════════════
+
+DROP FUNCTION IF EXISTS public.recontact_person(uuid);
 
 CREATE OR REPLACE FUNCTION public.recontact_person(p_target_id uuid)
  RETURNS jsonb
