@@ -426,9 +426,13 @@ begin
   insert into public.chat_messages (conversation_id, sender_id, body)
     values (v_conv, me, v_msg) returning id into v_mid;
   update public.conversations set last_message_at = now() where id = v_conv;
-  -- göndərən öz mesajını oxunmuş kimi işarələyir
-  update public.conversation_participants set last_read_at = now()
-    where conversation_id = v_conv and profile_id = me;
+  -- göndərən öz mesajını oxunmuş kimi işarələyir.
+  -- PROD REYSİ KƏŞFİ: RETURNS TABLE-in OUT parametri „conversation_id“
+  -- WHERE-dəki eyniadlı sütunla 42702 „ambiguous“ verirdi → alias ilə
+  -- dəqiqləşdirilir (cp.) — bu, 0015/0020-də də latent idi, amma
+  -- INVALID_KIND daha tez qırdığı üçün heç vaxt çatılmırdı.
+  update public.conversation_participants as cp set last_read_at = now()
+    where cp.conversation_id = v_conv and cp.profile_id = me;
   return query select true, ''::text, v_mid, v_conv;
 end;
 $function$;
