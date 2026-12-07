@@ -286,6 +286,7 @@ and will be reproduced in the audit phase named.
 | DB-002 | S5 | Database | `supabase/migrations/0001_schema.sql:439-444` | The table `categories` has no primary key and no unique constraint. To confirm in the database audit whether later migrations add one, and what this means for updates and replication | Columns `slug`, `title`, `group_title`, `sort` are declared without a key | open | — | Source read; an anonymous read of `categories` through PostgREST answered 400 for the column `id`, which does not exist (`.verify/server_8.txt`) |
 | INF-004 | S3 | Infrastructure | `infra/selfhost/docker-compose.m4.yml` | The service never received `BREVO_API_KEY`, so mail was always off | The compose file did not pass the setting | fixed | 2e7d4b5 | The compose file passes `BREVO_API_KEY` (an empty value keeps the mail off); the container is recreated on the server and its environment shows the name |
 | INF-005 | S4 | Infrastructure | `infra/selfhost/docker-compose.m4.yml` | The service never received `JOBS_INTERVAL_SECS`, and a setting no code reads (`GOOGLE_CLIENT_IDS`) was passed | The compose file was not updated when the service changed (D-191) | fixed | 2e7d4b5 | The compose file passes `JOBS_INTERVAL_SECS` (default 60) and no longer passes `GOOGLE_CLIENT_IDS`; no code reads it |
+| INF-006 | S2 | Infrastructure | Server: `service/.env.m4`; `infra/selfhost/docker-compose.m4.yml` | The m4 service could never reach the database: its jobs answered 401, the admin API stayed closed and `/config` served no Google client id | The container ran with the environment of the self-host stack, in which the names of the service role key and the admin token do not exist; the compose header documents that the service needs its own environment file, but that invocation was never used on the server | fixed | server | Rebuilt and started with `--env-file ../../service/.env.m4`; the health report now shows `supabase: CONFIGURED` and `admin_api: CONFIGURED`, `/config` serves the client id, and the report filter answers 400 for an injected status value (D-236) |
 | INF-006 | S5 | Infrastructure | Server: `/home/ubuntu/bin/backup-qoshul.sh`, `/home/ubuntu/bin/health-check.sh` | Two operational scripts that run every day on the server are not in the repository, so they cannot be reviewed or rebuilt from it | They were created directly on the server | open | — | Cron listing and search of the repository for the script name (`.verify/server_7.txt`, section 56) |
 | SRV-002 | S3 | Service | `service/src/admin.rs:68-74` | The `status` value of `/admin/reports` was placed into the database query string without a check | The value came from the request and had no allowlist | fixed | 92135ed | The service accepts only OPEN, RESOLVED and DISMISSED and answers 400 otherwise; the new test fails without the check and all nine service tests pass with it |
 | SRV-004 | S5 | Service | `service/src/fcm.rs:181-222` | The JWT test can fail when run twice at the same time or from another folder | Fixed temporary directory, depends on the `openssl` binary and on the working directory | open | — | Source read |
@@ -315,7 +316,8 @@ and will be reproduced in the audit phase named.
 | 2026-12-08 | D3 Lint | Commits `545be70`, `4f9f427`, `37c099e`: compose state read through a collected value, camera optional, Lint as a CI gate |
 | 2026-12-08 | D4 service and runner | Commits `92135ed`, `2e7d4b5`, `e85772a + 6946e6f`: admin filter allowlist, service settings passed, migrations as `supabase_admin` |
 | 2026-12-08 | D5 Realtime deployed | Container `realtime-dev.supabase-realtime` runs healthy; routes verified through the gateway |
-| 2026-12-08 | D6 release | Version `0.95.0` (`versionCode` 104); tag `v0.95.0-beta` with the release notes; CI built the APK |
+| 2026-12-08 | D7 m4 service working for the first time | Rebuilt and started with its own environment file; Supabase access, the admin API and `/config` are configured (INF-006, D-236) |
+| 2026-12-08 | D6 release | Version `0.95.0` (`versionCode` 104) in `7013412`; the audit tests that pin the version were updated in `9ed7246`, after CI failed on them; tag `v0.95.0-beta` was set again at `9ed7246` because its first build failed and no release was published from the old tag (D-235). The release asset is checked below |
 
 ## 6. In-progress work
 
@@ -327,8 +329,8 @@ Exact step: none. The work of this session is complete; section 7 lists what is 
    AND-003, AND-004 and the rest of the open rows).
 2. Cloudflare R2 for the off-site backups once the owner has an account (INF-002).
 3. Push notifications need a Firebase project (INF-003).
-4. Remove the two test containers and the test checkout on the server when no
-   database work is open.
+4. Nothing else open. The two test containers and the test checkout on the server
+   were removed at the end of the session (no database work is open).
 
 ## 8. Decisions and reasons
 
@@ -355,6 +357,8 @@ file). The entries of 2026-12-06 and 2026-12-07 (D-210 to D-228) are unchanged.
 - Release builds made outside CI are signed with the debug key.
 - The app fixes of 2026-12-08 were checked with unit tests, Lint and the build,
   not on a device.
+- The tag `v0.95.0-beta` was moved once, 30 minutes after it was pushed, because
+  its build failed and nothing was published from it (D-235).
 - The rollback file for 0031 to 0033 also reopens the private profile columns. To
   return to the secured state, the three files have to be applied again in the
   order 0031, 0032, 0033 (`supabase/README.md`).
