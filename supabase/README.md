@@ -75,7 +75,7 @@ If 0031, 0032 or 0033 stops the app or the service, the privileges of the time b
 them can be restored with one file:
 
 ```bash
-docker exec -i supabase-db psql -U postgres -d postgres -v ON_ERROR_STOP=1 \
+docker exec -i supabase-db psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 \
   -f - < supabase/rollback/0031_0032_restore_previous_grants.sql
 ```
 
@@ -90,7 +90,7 @@ in this order (each of them can be run again safely):
 
 ```bash
 for f in 0031_least_privilege_grants 0032_function_repairs_and_locks 0033_profile_private_columns; do
-  docker exec -i supabase-db psql -U postgres -d postgres -v ON_ERROR_STOP=1 \
+  docker exec -i supabase-db psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 \
     -f - < supabase/migrations/$f.sql
 done
 ```

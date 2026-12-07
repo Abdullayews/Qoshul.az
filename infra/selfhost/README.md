@@ -161,8 +161,8 @@ applied. The migration files are described in
 every migration file in order, starting with `0000_extensions.sql`, and records
 them in the registry. It works on a database of the image `supabase/postgres` that
 was used before. On an empty database of that image the files 0031 to 0033 stop with a
-message, because the role `postgres` is not a member of `supabase_admin` there; this is
-an open item (`docs/AGENT_STATE.md`, ledger DB-005). Before a migration is applied to production, run
+message, because the role `postgres` is not a member of `supabase_admin` there. The
+migration runner and the reset script therefore connect as `supabase_admin` (2026-12-08). Before a migration is applied to production, run
 this script against a separate test database that was started from the same image,
 so that the whole chain is checked. The script is meant for test servers only and
 must not be run against production.
