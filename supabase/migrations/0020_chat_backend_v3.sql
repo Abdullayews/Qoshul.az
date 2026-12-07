@@ -541,6 +541,10 @@ GRANT EXECUTE ON FUNCTION public.chat_clear_for_me(uuid) TO service_role;
 --    LIKE yaz + DM YARAT + REAL conversation_id qaytar)
 -- ════════════════════════════════════════════════════════════════════════
 
+-- 0015 boolean variant yaradıb; qayıdış tipini CREATE OR REPLACE ilə
+-- dəyişmək olmur → əvvəlcə köhnə imza silinir (0030-da eyni qayda).
+DROP FUNCTION IF EXISTS public.recontact_person(uuid);
+
 CREATE OR REPLACE FUNCTION public.recontact_person(p_target_id uuid)
  RETURNS jsonb
  LANGUAGE plpgsql

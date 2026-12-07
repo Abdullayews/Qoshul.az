@@ -4,7 +4,7 @@
 -- FK-lar auth.users (Supabase) + daxili cədvəllərə.
 -- ══════════════════════════════════════════════════════════════════
 -- Miqrasiya ledqeri (idempotent kitabça)
-CREATE TABLE public._qoshul_migrations (
+CREATE TABLE IF NOT EXISTS public._qoshul_migrations (
     filename text PRIMARY KEY,
     applied_at timestamptz NOT NULL DEFAULT now()
 );
