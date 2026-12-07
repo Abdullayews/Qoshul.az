@@ -13,6 +13,7 @@ import az.qoshul.app.core.model.ResvStatus
 import az.qoshul.app.core.model.UserCoupon
 import az.qoshul.app.core.model.VenueXpAccount
 import az.qoshul.app.core.model.VenueXpConfig
+import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.postgrest
 import kotlinx.serialization.json.Json
@@ -886,10 +887,28 @@ object SupabaseReader {
 
     private suspend fun readMyProfile(): MyProfile? {
         val c = SupabaseBackend.client ?: return null
+        val uid = SupabaseBackend.currentUserId() ?: return null
+        return readOwnProfile(c, uid)
+    }
+
+    /**
+     * The profile row of the signed-in user [uid]. The read policy of
+     * `profiles` also returns the rows of other visible people, so the own row
+     * is asked for by its id. Without the filter the first row of that list was
+     * used, which belongs to another user for everyone but the first account.
+     * The client and the id are parameters so that a test can call this with a
+     * client that talks to a local server.
+     */
+    internal suspend fun readOwnProfile(c: SupabaseClient, uid: String): MyProfile? {
         val rows: List<JsonObject> = c.postgrest.from("profiles")
             .select(Columns.raw("id,first_name,last_name,city,bio,xp,onboarded,photo_count," +
                 "gender,status,university,work_field,languages,goals,group_size,budget,availability,photo_urls,cover_image_key," +
-                "height_cm,weight_kg"))
+                "height_cm,weight_kg")) {
+                filter {
+                    eq("id", uid)
+                }
+                limit(1)
+            }
             .decodeAs()
         val p = rows.firstOrNull() ?: return null
         // D-152: maraqlar (user_interests) ayrı cədvəldən oxunur
