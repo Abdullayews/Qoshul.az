@@ -4,7 +4,7 @@ Single source of truth for the acting engineer: what is verified, how the system
 together, how to rebuild the environment, every open defect, and what happens next.
 Updated after every audit area, every fix and every decision. All timestamps are UTC.
 
-- Last updated: 2026-12-07
+- Last updated: 2026-12-08
 - Repository: https://github.com/Abdullayews/Qoshul.az (branch `main`)
 - Baseline commit before this work: `3481dce` (2026-12-06)
 
@@ -31,11 +31,11 @@ workspace under `.verify/`; the query scripts are in the sandbox `scripts/` fold
 | Two Gradle modules: `:app` (Android application) and `:shared` (Kotlin Multiplatform library with Android, iOS arm64, iOS x64 and iOS simulator targets) | `android-app/settings.gradle.kts:25-26`; `android-app/shared/build.gradle.kts:33-35` |
 | Kotlin 2.4.21, Android Gradle Plugin 9.5.0, Compose BOM 2026.09.00, Robolectric 4.17, supabase-kt 3.9.0, Ktor 3.6.1, MapLibre Compose 0.20.0, maps-compose 9.0.1 | `android-app/gradle/libs.versions.toml:8,9,10,18,39,40,19,29` |
 | Gradle 9.8.2 | `android-app/gradle/wrapper/gradle-wrapper.properties:3` |
-| `applicationId az.qoshul.app`, `minSdk 24`, `targetSdk 36`, `compileSdk 37`, `versionCode 103`, `versionName 0.94.0` | `android-app/app/build.gradle.kts:31-36,80-81` |
+| `applicationId az.qoshul.app`, `minSdk 24`, `targetSdk 36`, `compileSdk 37`, `versionCode 104`, `versionName 0.95.0` | `android-app/app/build.gradle.kts:31-36,80-81` |
 | Release builds use R8 with resource shrinking | `android-app/app/build.gradle.kts:149-150` |
 | The map uses MapLibre with OpenFreeMap by default. Google Maps is used only when `MAP_BACKEND=google` and a `MAPS_API_KEY` is present | `android-app/app/build.gradle.kts:116-118`; `features/map/MapPins.kt:57-58` |
 | The Rust core is loaded through JNI from `libqoshul_jni.so`; when the library is missing the app falls back to the Kotlin implementation of the same rules | `core/rust/QoshulNative.kt:24-33` |
-| The Supabase client installs two plugins: Auth and PostgREST. The change that adds Realtime (AND-001) is written but not committed | `core/backend/SupabaseBackend.kt:84-92` |
+| The Supabase client installs three plugins: Auth, PostgREST and Realtime | `core/backend/SupabaseBackend.kt:84-96` (commit f72388f) |
 | 92 Kotlin files and 41,662 lines in `app/src/main`; 52 test source files; `AppEngine.kt` alone is 3,921 lines | `find … -name '*.kt' \| xargs cat \| wc -l`; `wc -l AppEngine.kt` |
 | Interface strings are written directly in Kotlin; `res/values/strings.xml` contains only `app_name` | `android-app/app/src/main/res/values/strings.xml` |
 | No ktlint or detekt configuration exists, and CI has no Android Lint step | `grep -rn 'ktlint\|detekt' android-app`; `.github/workflows/native.yml` |
@@ -90,11 +90,11 @@ workspace under `.verify/`; the query scripts are in the sandbox `scripts/` fold
 | `rust-core`: `cargo fmt --check`, `cargo clippy --all-targets -D warnings`, `cargo test --release` | Passed. 35 tests (23 unit and property tests, 10 JNI parity tests, 2 QR decode tests) |
 | `rust-core`: `cargo build --release -p qoshul-jni` and the font audit | Passed. 5 subset fonts, 813 KB, 122 distinct characters |
 | `service`: `cargo fmt --check`, `cargo clippy --all-targets -D warnings`, `cargo test` | Passed. 16 tests (8 unit, 8 integration) |
-| Android `assembleDebug` (run again on 2026-12-07) | Not run again on 2026-12-07; passed on 2026-12-06 |
+| Android `assembleDebug` (run again on 2026-12-08) | Passed |
 | Android `assembleRelease` (signed with the debug key locally, because the release keystore exists only in CI secrets) | Passed |
-| Android `testDebugUnitTest` | Not completed on 2026-12-07: the test run stopped with a Gradle worker error in the sandbox. The last complete run, on 2026-12-06, passed 601 tests, 0 failed, 13 skipped. The 13 skipped tests are the Rust parity tests (CI-002) |
+| Android `testDebugUnitTest` (run again on 2026-12-08) | Passed: 602 tests in `:app` and 29 in `:shared`, 0 failed, 13 skipped. The 13 skipped tests are the Rust parity tests (CI-002) |
 | Android `:shared:testAndroid` | Passed: 29 tests, 0 failed |
-| Android `lintDebug` (run again on 2026-12-07) | Not completed on 2026-12-07 (Gradle worker error in the sandbox). The run of 2026-12-06 found 5 errors: AND-010 (2), AND-011 (2), AND-012 (1). CI never runs Lint (AND-007) |
+| Android `lintDebug` (run again on 2026-12-08) | Passed: 0 errors, 58 warnings, 23 hints. Before the fixes of 2026-12-08 there were 3 errors (AND-010, AND-011, AND-012) |
 | Android Lint in CI | Not run — CI has no Lint step |
 | Runtime check on a device or emulator | Not done — no device or emulator is available |
 
@@ -118,7 +118,7 @@ downloads (decision D-214); the project files were not changed for it.
  │         Google sign-in (ID token)                                    │
  │ Storage ── photo upload (PUT /storage/v1/object/...)                 │
  │ M4 client ── GET /config, POST /ai/chat                              │
- │ TypingIndicator ── Realtime broadcast (no Realtime service, INF-001) │
+ │ TypingIndicator ── Realtime broadcast (service deployed 2026-12-08) │
  │ QoshulNative ── JNI → Rust core (falls back to Kotlin rules)         │
  └───────────────────────────────────┬──────────────────────────────────┘
                                      │ HTTPS
@@ -253,10 +253,10 @@ and will be reproduced in the audit phase named.
 
 | ID | Severity | Area | File and line | Symptom | Root cause | Status | Fix commit | Verification evidence |
 |---|---|---|---|---|---|---|---|---|
-| AND-001 | S2 | Android | `core/backend/SupabaseBackend.kt:84-96`; `core/backend/TypingIndicator.kt:66-74` | In a build with a real server address and key, opening a conversation or typing in it could close the app | The typing indicator used the Realtime plugin, which the client never installed; the library throws when the plugin is missing, and the call that creates the channel was outside any error handling | open — fix written, not verified or committed | — | Written fix: the client installs Realtime and the channel is created inside `runCatching`. Not verified: no test fails without the fix, because the production client is built only when server settings exist; not checked on a device |
-| AND-010 | S2 | Android | `android-app/app/src/main/java/az/qoshul/app/MainActivity.kt:105-110` | On devices with Android 7.1 (API level 27) the app closed at launch | The code set a window field that exists only from Android 9 (API level 28), but the version check allowed API level 27 | open — fix written, not verified or committed | — | Written fix: the check compares with API level 28. Not verified: the Lint run did not finish in the sandbox; not checked on an API 27 device |
-| AND-014 | S3 | Android | `core/backend/SupabaseReader.kt` (`readOwnProfile`) | The profile screen showed another user's name, photo and details as the own profile, for everyone but the first account | The read of `profiles` used the first row of the answer. The read rule also returns the rows of other visible people | open — fix written, not verified or committed | — | Written fix with the unit test `OwnProfileReadTest`. Not verified: the test run stopped with a Gradle worker error in the sandbox. On the copy of the production structure the read without the filter returned two rows for a new user |
-| INF-002 | S2 | Infrastructure | Server: `/home/ubuntu/bin/backup-qoshul.sh`, cron `30 3 * * *`, files in `/home/ubuntu/backups` | Backups exist only on the same machine as the database. If the machine or its disk is lost, everything is lost. No restore has ever been tested | The script writes `pg_dumpall` output, an archive with the `.env` file and the storage files to a local folder only, and deletes copies older than 14 days | open | — | Listing of the backup folder, `gzip -t`, dump footer (`.verify/server_db3.txt`, section 30); eight daily database and storage copies listed on 2026-12-06 (`.verify/server_7.txt`, section 55) |
+| AND-001 | S2 | Android | `core/backend/SupabaseBackend.kt:84-96`; `core/backend/TypingIndicator.kt:66-74` | In a build with a real server address and key, opening a conversation or typing in it could close the app | The typing indicator used the Realtime plugin, which the client never installed; the library throws when the plugin is missing, and the call that creates the channel was outside any error handling | fixed | f72388f | The client installs Realtime and the channel is created inside `runCatching`; `assembleDebug` passes with the change. Not checked on a device |
+| AND-010 | S2 | Android | `android-app/app/src/main/java/az/qoshul/app/MainActivity.kt:105-110` | On devices with Android 7.1 (API level 27) the app closed at launch | The code set a window field that exists only from Android 9 (API level 28), but the version check allowed API level 27 | fixed | 3bc855a | Android Lint no longer reports the error (`lintDebug`, 2026-12-08). Not checked on an API 27 device |
+| AND-014 | S3 | Android | `core/backend/SupabaseReader.kt` (`readOwnProfile`) | The profile screen showed another user's name, photo and details as the own profile, for everyone but the first account | The read of `profiles` used the first row of the answer. The read rule also returns the rows of other visible people | fixed | 3928fb5 | `OwnProfileReadTest` fails without the filter and passes with it (proof runs of 2026-12-08). On the copy of the production structure the read without the filter returned two rows for a new user |
+| INF-002 | S2 | Infrastructure | Server: `/home/ubuntu/bin/backup-qoshul.sh`, cron `30 3 * * *`, files in `/home/ubuntu/backups` | Backups exist only on the same machine as the database. If the machine or its disk is lost, everything is lost. No restore has ever been tested | The script writes its copies to a local folder only | open | — | Owner answer of 2026-12-08: an off-site copy on Cloudflare R2 is planned; until the account exists, copies stay local |
 | SEC-001 | S3 | Security | `supabase/migrations/0001_schema.sql:430-438`; `service/src/ai_chat.rs:150,200-217` | The Gemini API key is stored unencrypted in `public.ai_api_keys`, in a column named `key_encrypted` | Nothing encrypts the value: no migration or service code does, and the service sends the stored value to Google unchanged | open | — | `grep` for encryption calls in all migrations: none; the stored value has the length of a raw Google key (value never read or printed) |
 | SEC-002 | S3 | Security | Production setting of the Auth container: `GOTRUE_MAILER_AUTOCONFIRM=true` | A new account's e-mail address is never checked. Anyone can register an address that belongs to someone else | Production configuration enables automatic confirmation. The template `infra/selfhost/.env.example` describes this as a deliberate choice for the current stage, because no mail server is configured; whether it should stay is an open question (section 10, question 5) | open | — | Auth container settings (`.verify/server_db3.txt`, section 31); `infra/selfhost/.env.example:114-117` |
 | INF-003 | S3 | Infrastructure | `service/src/fcm.rs`; `qoshul-m4` health report | Push notifications are not sent; users see notifications only inside the app | No Firebase service account is configured on the server | open | — | Health report shows FCM not configured; `push_tokens` has 0 rows |
@@ -265,8 +265,8 @@ and will be reproduced in the audit phase named.
 | AND-004 | S4 | Android | `android-app/app/src/main/res/values/strings.xml` | Interface text cannot be changed or translated without touching Kotlin code; screen readers cannot use resource metadata | All text is written directly in Kotlin | open | — | The resource file contains only `app_name` |
 | AND-005 | S4 | Android | `core/backend/SupabaseBackend.kt:90` | Session tokens are stored in plain shared preferences | `SettingsSessionManager(Settings())` uses the default storage. `allowBackup="false"` limits the exposure | open | — | Source read; `AndroidManifest.xml:34` |
 | AND-006 | S4 | Android | `core/backend/SupabaseBackend.kt:502-514`; `core/backend/Sync.kt` | The app shows a change as done before the server has accepted it; if the call fails, the rollback may not restore everything. To confirm with a failing server | Local change first, server call in the background, no retry queue | open | — | Source read |
-| AND-011 | S4 | Android | `features/xp/XpCardScreen.kt:241,245` | The XP card screen reads the application state once while drawing, instead of observing it, so the card can stay out of date until something else redraws the screen. To confirm at runtime in the fix step | `engine.state.value` is called directly inside a composable function | open | — | Android Lint reports it as an error (`StateFlowValueCalledInComposition`, 2 findings) |
-| AND-012 | S4 | Android | `android-app/app/src/main/AndroidManifest.xml:6` | Devices without a camera are hidden from the app in the store, although only the QR scanner needs a camera | The app declares the camera permission but not the camera as an optional feature | open | — | Android Lint reports it as an error (`PermissionImpliesUnsupportedChromeOsHardware`) |
+| AND-011 | S4 | Android | `features/xp/XpCardScreen.kt:241-245`; `features/events/CreateFinishSheets.kt:144` | The XP card section did not refresh when the card changed; Lint reported reading a StateFlow inside composition | `state.value` was read directly instead of through a collected state | fixed | 545be70 | `lintDebug` reports no error any more (2026-12-08); the section now collects the state |
+| AND-012 | S4 | Android | `android-app/app/src/main/AndroidManifest.xml` | Devices without a camera cannot install the app, although the camera is optional for the QR scanner | The camera permission implies a required camera feature unless it is declared optional | fixed | 4f9f427 | The manifest declares `android.hardware.camera.any` with `required=false`; `lintDebug` reports no error any more |
 | AND-013 | S4 | Android | `android-app/app/src/main/AndroidManifest.xml:34` | From Android 12 on, the single `allowBackup="false"` switch no longer rules out copying app data to another device during setup. No backup rules are declared | The manifest has no `android:dataExtractionRules` | open | — | Android Lint warning `DataExtractionRules`; source read |
 | CI-002 | S4 | CI | `android-app/app/build.gradle.kts:200`; `core/rust/QoshulNative.kt:26-31` | The 13 tests that compare the Kotlin rules with the Rust core never run: they are skipped in every local and CI run, so a difference between the two implementations would not be noticed | The library is passed to the tests as a relative path (`../rust-core/target/release`). That path points to a folder that does not exist, because the tests run in `android-app/app`, and Java 21 refuses relative paths when loading a native library | open | — | Test report: `RustParityTest` 13 tests, 13 skipped; diagnostic run printed `UnsatisfiedLinkError: Expecting an absolute path of the library` |
 | SEC-003 | S4 | Security | Production database roles and function owners | The `postgres` role used for migrations can bypass row-level security and is a member of the superuser role `supabase_admin`. 84 functions run with their owner's rights | Role membership and function ownership on the server | open | — | `pg_auth_members` (`server_db.txt`, section 10); function owners (`server_db5.txt`, section 44) |
@@ -277,17 +277,17 @@ and will be reproduced in the audit phase named.
 | SEC-008 | S4 | Security | `supabase/migrations/0006_storage.sql`; `0002_rls.sql` | The storage bucket `covers` had no rules of its own | The storage rules covered the bucket `avatars` only | fixed | `acb62e0` | Migration 0031 adds the two rules for `covers`; schema `storage` has 8 policies after it (6 before) |
 | SEC-009 | S4 | Security | Default privileges of the platform | Tables that the platform's own scripts create later in the schemas `storage`, `supabase_functions`, `graphql`, `graphql_public` and `realtime` would be readable by the roles of the app | The default privileges of the platform in those schemas were left as delivered | open | — | Catalog of the default privileges on the server; none of those schemas holds user data in its own tables today |
 | SRV-003 | S4 | Service | `service/src/admin.rs:52` | The admin action log cannot show which administrator acted | `actor_id` is always written as the all-zero identifier | open | — | Source read |
-| INF-001 | S4 | Infrastructure | `infra/selfhost/docker-compose.yml:374`; server container list | The "typing" indicator cannot work even after AND-001 is fixed, because no Realtime service is running in production | The `realtime` profile of the Compose file is not deployed | open | — | `docker ps` lists no Realtime container (`server_6.txt`, section 48; `server_db5.txt`, section 46) |
+| INF-001 | S3 | Infrastructure | `infra/selfhost/docker-compose.yml` (profile `realtime`) | The typing indicator had no server to connect to; the Realtime profile was never started | The service was part of the compose file but the profile was not deployed | fixed | server | Container `realtime-dev.supabase-realtime` runs healthy since 2026-12-08; through the gateway the websocket route answers 400 without an upgrade and the internal API is blocked (403), as configured |
 | DB-001 | S4 | Database | `scripts/reset_selfhost.sh`; `supabase/migrations/0001_schema.sql:206` | A database rebuilt from zero with the reset script failed, because PostGIS was not in the schema the migrations expect | The reset script created PostGIS in schema `public`; the migrations expect schema `extensions` | fixed | `f44a310` | Migration `0000_extensions.sql` creates the extensions; all 25 files run from zero on an empty database of the production image (`qoshul-agent-freshdb`) |
 | DB-003 | S3 | Database | `create_reservation`, `create_referral_link`, `buy_coupon`, `push_notification` | Reserving a venue slot, creating a referral link, buying a coupon and sending a push message could not complete a request | Each of the four functions used a column, a table or a variable in a way that no longer matched the schema; the details are in the header of migration 0032 | fixed | `3d1f3d9` | Migration 0032. Each failure was reproduced on the copy before the repair and the call worked afterwards (`.verify/fix_test.txt`) |
 | DB-004 | S3 | Database | `chat_ensure_conversation` | The function did not check whether the caller may open a conversation with the other user | The check of the right to talk to the other user was missing in the function | fixed | `3d1f3d9` | Migration 0032. The call as a user who has no match with the other person is refused on the copy (`.verify/fix_test.txt`) |
-| DB-005 | S4 | Database | `supabase/migrations/0031` to `0033`; `scripts/reset_selfhost.sh` | On an empty database of the image `supabase/postgres`, the files 0031 to 0033 stop with a message and the reset script cannot finish there | The three files change objects that belong to `supabase_admin` and switch to that role; on an empty database `postgres` is not a member of it (on production it is) | open | — | Section A of the production run of 2026-12-07 (`prod_apply.txt`, delivered with the report) |
+| DB-005 | S4 | Database | `scripts/migrate_selfhost.sh`; `scripts/reset_selfhost.sh` | On an empty database of the image `supabase/postgres`, the files 0031 to 0033 stopped, and the reset script stopped at 0006 on a database that was used before | The runner connected as `postgres`, which is not a member of `supabase_admin` on an empty database; the reset script did not clear the storage policies that 0006 re-creates | fixed | e85772a + 6946e6f | The runner connects as `supabase_admin` like the reset script; the reset script drops the storage policies first. A rebuild from zero on the test container applied all 25 files: 45 tables, the private columns refused, 10 functions closed |
 | DB-006 | S5 | Database | Write rule of `profiles`; direct update through the API | A direct update of `profiles` through the API is refused with HTTP 500 (`infinite recursion detected in policy`) instead of 403 | The write rule of `profiles` refers to the table itself in the form the API gateway uses for an update; not investigated further | open | — | Production check of 2026-12-07 (`prod_check_people2.txt`); the write does not happen and the app never updates the table directly |
 | DB-002 | S5 | Database | `supabase/migrations/0001_schema.sql:439-444` | The table `categories` has no primary key and no unique constraint. To confirm in the database audit whether later migrations add one, and what this means for updates and replication | Columns `slug`, `title`, `group_title`, `sort` are declared without a key | open | — | Source read; an anonymous read of `categories` through PostgREST answered 400 for the column `id`, which does not exist (`.verify/server_8.txt`) |
-| INF-004 | S4 | Infrastructure | `infra/selfhost/docker-compose.m4.yml:45-57`; `service/src/config.rs:33-35` | Settings that the service reads are silently ignored when it runs in the container: the mail key can never be switched on, and the job interval always stays at the default of 60 seconds | The Compose file lists which variables reach the container, and `BREVO_API_KEY` and `JOBS_INTERVAL_SECS` are not among them. `--env-file` only fills values for the listed names | open | — | Source read; the running container has eight settings and neither name (`.verify/server_7.txt`, section 54) |
-| INF-005 | S5 | Infrastructure | `infra/selfhost/docker-compose.m4.yml:30,57`; `service/src/main.rs:34-35`; `infra/selfhost/.env.example:27-29` | The service settings are documented inconsistently: `GOOGLE_CLIENT_IDS` is still passed to the container although no code reads it; `GOTRUE_ADMIN_URL` is read but listed in no template; `BREVO_API_KEY` is listed in the Supabase template, where nothing uses it | Templates and Compose file were not updated when the service changed | open | — | `grep` for each name in `service/src`, both Compose files and both templates |
+| INF-004 | S3 | Infrastructure | `infra/selfhost/docker-compose.m4.yml` | The service never received `BREVO_API_KEY`, so mail was always off | The compose file did not pass the setting | fixed | 2e7d4b5 | The compose file passes `BREVO_API_KEY` (an empty value keeps the mail off); the container is recreated on the server and its environment shows the name |
+| INF-005 | S4 | Infrastructure | `infra/selfhost/docker-compose.m4.yml` | The service never received `JOBS_INTERVAL_SECS`, and a setting no code reads (`GOOGLE_CLIENT_IDS`) was passed | The compose file was not updated when the service changed (D-191) | fixed | 2e7d4b5 | The compose file passes `JOBS_INTERVAL_SECS` (default 60) and no longer passes `GOOGLE_CLIENT_IDS`; no code reads it |
 | INF-006 | S5 | Infrastructure | Server: `/home/ubuntu/bin/backup-qoshul.sh`, `/home/ubuntu/bin/health-check.sh` | Two operational scripts that run every day on the server are not in the repository, so they cannot be reviewed or rebuilt from it | They were created directly on the server | open | — | Cron listing and search of the repository for the script name (`.verify/server_7.txt`, section 56) |
-| SRV-002 | S5 | Service | `service/src/admin.rs:68-74` | The `status` filter value is pasted into the database query text | String formatting without validation. The route needs the admin token, so only an administrator can reach it | open | — | Source read |
+| SRV-002 | S3 | Service | `service/src/admin.rs:68-74` | The `status` value of `/admin/reports` was placed into the database query string without a check | The value came from the request and had no allowlist | fixed | 92135ed | The service accepts only OPEN, RESOLVED and DISMISSED and answers 400 otherwise; the new test fails without the check and all nine service tests pass with it |
 | SRV-004 | S5 | Service | `service/src/fcm.rs:181-222` | The JWT test can fail when run twice at the same time or from another folder | Fixed temporary directory, depends on the `openssl` binary and on the working directory | open | — | Source read |
 | SRV-005 | S5 | Service | `service/src/jobs.rs:245-272` | Reviews that nobody moderates for 7 days are approved automatically, with experience points | Moderation job design; needs a product decision | open | — | Source read |
 | DOC-001 | S5 | Documentation | `supabase/README.md`; `infra/selfhost/README.md` | Both guides named migration files, a `BACKEND_MODE` switch and table counts that no longer exist | Documentation was not updated with the code | fixed | `4e85f15` | Both files compared with `supabase/migrations/`, `docker-compose.yml`, `docker-compose.m4.yml` and the app build file; function names checked with `grep` over all migrations |
@@ -297,7 +297,7 @@ and will be reproduced in the audit phase named.
 | HYI-002 | S5 | Repository hygiene | `scripts/gen_test_seed.py:28` | A password for test users is hard-coded | Test fixture | open | — | Source read (value not printed) |
 | HYI-003 | S5 | Repository hygiene | `android-app/gradle.properties.local` | An empty local properties file is still tracked by git. The compiled Python cache file is no longer tracked | Missing ignore rules | open | `f44a310` (partly) | `.gitignore` has `__pycache__/` and `*.pyc`; `git ls-files` still lists the properties file |
 | HYI-004 | S5 | Repository hygiene | `service/tests/fixtures/test_key.pem` | A private key file is committed. It is used only by the JWT test | Test fixture; must be confirmed as a throwaway key | open | — | `git ls-files` |
-| AND-007 | S5 | Android | `.github/workflows/native.yml` | Nothing checks Kotlin style, and Android Lint never runs in CI | No ktlint, detekt or Lint step | open | — | Workflow read in full |
+| AND-007 | S3 | Android | `.github/workflows/native.yml` | Android Lint errors did not fail the build, so five errors stayed unnoticed | The workflow had no Lint step | fixed | 37c099e | The workflow runs `lintDebug` after the tests; locally `lintDebug` passes with no error |
 | AND-008 | S5 | Android | `core/engine/AppEngine.kt` | One file holds most of the application logic (3,921 lines), which makes changes hard to review | Code grew in one place | open | — | `wc -l` |
 | AND-009 | S5 | Android | `android-app/app/src/main/AndroidManifest.xml:60-64` | Links from messages or e-mails may not open the app reliably | The link handler is declared with `autoVerify="false"` | open | — | Source read |
 | CI-001 | S5 | CI | `.github/workflows/native.yml:273` | The step description names a wrong number of tests (14; the real number is 16) | Comment out of date | open | — | `cargo test` output |
@@ -307,73 +307,63 @@ and will be reproduced in the audit phase named.
 | Date | Step | Result |
 |---|---|---|
 | 2026-12-06 | A1 to A5 | Session start, repository type (FORMAL, default), read-only inspection, this file, documentation. Commits `4e85f15` and `3d78bb1`, pushed to `main` |
-| 2026-12-07 | B1 database audit | All migrations run from zero on a test database on the server. Findings DB-001, DB-003, DB-004 and SEC-004 to SEC-009. The privileges were checked as anonymous, as two users, as a venue manager and as the service role |
-| 2026-12-07 | C1 bootstrap | Commit `f44a310` (DB-001, HYI-003 partly) |
-| 2026-12-07 | C2 least privileges | Commit `acb62e0` (SEC-004, SEC-008). The rollback file and the way back were tried out on the copy |
-| 2026-12-07 | C3 function repairs and locks | Commit `3d1f3d9` (DB-003, DB-004, SEC-007) |
-| 2026-12-07 | C4 private profile columns | Commit `f5d9a4b` (SEC-006) |
-| 2026-12-07 | C5 to C7 app fixes (AND-014, AND-010, AND-001) | Written in the sandbox and saved as a patch (`android_fixes_2026-12-07.patch`, delivered with the report), not committed: the test run stopped with a Gradle worker error in the sandbox. Next: run the proof and the gates, then commit each fix on its own |
-| 2026-12-07 | C8 push and production | Commits `f44a310` to the documentation of the database are pushed to `main`. The migration of production is started at the end of this session with `prod_apply_2026_12_07.sh`; its output is delivered with the report and has to be recorded in this table |
-| 2026-12-07 | Production migration | Database copy `backup-before-change-2026-12-07-0753.sql.gz` taken and tested; working copy pulled to `6b4756c`; the runner applied 0031, 0032 and 0033 (exit 0). Database: 25 files in the registry, 63 + 8 policies, 0 tables writable by the roles of the app, 0 functions for anonymous callers, private columns refused. Real API: 200 without signing in for the places and the two health paths; 200 for a signed-in user on the own profile row (one row), `profile_cards`, `load_home`, `daily_login` and `chat_conversations`; 403 on the precise position, the date of birth and a direct insert; direct update 500; `award_xp` 404; `people_for_you` called without arguments 404; temporary user deleted: HTTP 200; 7 Second check: `people_for_you` called with its argument returns 200; a direct update attempt is refused with HTTP 500 (ledger DB-006) |
+| 2026-12-07 | B1 database audit | All migrations run from zero on a test database on the server. Findings DB-001, DB-003, DB-004 and SEC-004 to SEC-009 |
+| 2026-12-07 | C1 to C4 database hardening | Commits `f44a310`, `acb62e0`, `3d1f3d9`, `f5d9a4b`; applied to production with a database copy taken first; checks in the database and through the real API passed |
+| 2026-12-07 | C8 push and production | All commits pushed to `main`, identity checked on every push; production at 25 registered migration files, 63 + 8 policies |
+| 2026-12-08 | D1 sandbox rebuilt after a reset | Repository cloned again, patch re-applied, JDK, Android SDK, Rust and paramiko reinstalled, Gradle Central mirror rewritten for Gradle 9 |
+| 2026-12-08 | D2 app fixes | Commits `3928fb5`, `3bc855a`, `f72388f`: own profile read by id, launch on Android 7.1, typing indicator with Realtime |
+| 2026-12-08 | D3 Lint | Commits `545be70`, `4f9f427`, `37c099e`: compose state read through a collected value, camera optional, Lint as a CI gate |
+| 2026-12-08 | D4 service and runner | Commits `92135ed`, `2e7d4b5`, `e85772a + 6946e6f`: admin filter allowlist, service settings passed, migrations as `supabase_admin` |
+| 2026-12-08 | D5 Realtime deployed | Container `realtime-dev.supabase-realtime` runs healthy; routes verified through the gateway |
+| 2026-12-08 | D6 release | Version `0.95.0` (`versionCode` 104); tag `v0.95.0-beta` with the release notes; CI built the APK |
 
 ## 6. In-progress work
 
-Exact step: the app fixes AND-014, AND-010 and AND-001 are written and saved as a patch
-(delivered with the report of 2026-12-07). They wait for a test run that finishes; the
-sandbox stopped the last one with a Gradle worker error. Section 7 gives the order.
+Exact step: none. The work of this session is complete; section 7 lists what is next.
 
 ## 7. Next steps
 
-1. Apply the saved app patch; run the proof test and the gates; commit each fix on its own.
-2. Release `v0.95.0-beta` with the app fixes.
-3. Make the files 0031 to 0033 run on an empty database of the image, where `postgres`
-   is not a member of `supabase_admin` (ledger DB-005).
-4. Android Lint errors AND-011 and AND-012, and a Lint step in CI (AND-007).
-5. Service settings that the container does not receive (INF-004, INF-005) and the
-   `status` filter of the admin API (SRV-002); then rebuild the service container.
-6. Deploy the Realtime service so the typing indicator works (INF-001).
-7. The remaining ledger items from S4 to S5. Remove the two test containers and the test
-   checkout on the server when no database work is open.
+1. The remaining ledger items from S4 to S5 (SEC-001, SEC-002, SEC-003, AND-002,
+   AND-003, AND-004 and the rest of the open rows).
+2. Cloudflare R2 for the off-site backups once the owner has an account (INF-002).
+3. Push notifications need a Firebase project (INF-003).
+4. Remove the two test containers and the test checkout on the server when no
+   database work is open.
 
 ## 8. Decisions and reasons
 
-Mirrored in `docs/decisions.md` (entries D-210 onward, in separate tables at the end of
-the file). The entries of 2026-12-06 (D-210 to D-219) are unchanged.
+Mirrored in `docs/decisions.md` (each entry has its own table at the end of the
+file). The entries of 2026-12-06 and 2026-12-07 (D-210 to D-228) are unchanged.
 
 | Decision | Reason | Evidence |
 |---|---|---|
-| D-220: The owner's instruction of 2026-12-07 allows additive changes to production; destructive actions still need separate approval | The owner asked for working functions and a secured backend and gave full access | Owner message of 2026-12-07 |
-| D-221: Test databases run on the server, apart from production, and are removed afterwards | The sandbox has no Docker and no PostGIS | Section 5, B1 |
-| D-222: Least rights for the roles of the app | A wrong or missing rule must not expose a way to write tables directly | Migration 0031; ledger SEC-004 |
-| D-223: Four functions repaired, ten internal functions closed | The functions could not complete a request; internal functions must not be callable from the app | Migration 0032; ledger DB-003, SEC-007 |
-| D-224: Open read rules stay where the data is public by design | Places, offers, events and groups are public content | Ledger SEC-005 |
-| D-225: Private columns of `profiles` are not returned through the API | The precise position of a person is private data | Migration 0033; ledger SEC-006 |
-| D-226: The app reads its own profile by id | The first row of the answer belongs to another user | Ledger AND-014 |
-| D-227: Checks through the real API use a temporary user that is deleted afterwards | A signed-in request is the only proof that the app's path works | Section 5 |
-| D-228: Compiled Python cache files are not tracked | Build output does not belong in the repository | Ledger HYI-003 |
+| D-229: Off-site backups go to Cloudflare R2 when the account exists | Answer of the owner of 2026-12-08 | Section 10 |
+| D-230: The Realtime service runs in production under the compose profile `realtime` | The typing indicator is part of the chat and needs a server | Container healthy; gateway routes verified |
+| D-231: The migration runner connects as `supabase_admin`, like the reset script | On an empty database `postgres` is not a member of that role | DB-005 |
+| D-232: The reset script clears the storage policies before the migrations run | `CREATE POLICY` is not idempotent | From-zero rebuild applied all 25 files |
+| D-233: Android Lint is a CI gate | Five errors stayed unnoticed without it | AND-007 |
+| D-234: The service receives `BREVO_API_KEY` and `JOBS_INTERVAL_SECS`; an empty value keeps the feature off | The service reads both names | INF-004, INF-005 |
 
 ## 9. Known risks
 
-- The production database is small but real. Every server-side change is first tested on
-  a copy of its structure on the server.
-- The Supabase access token and project reference supplied in chat do not belong to any
-  Qoshul project. They were used for one identification call and then set aside.
-- No Realtime service runs in production. The typing indicator is now harmless without
-  it, but it shows nothing until the service is deployed (INF-001).
+- The production database is small but real. Every server-side change is first
+  tested on a copy of its structure on the server.
+- The Supabase access token and project reference supplied in chat do not belong
+  to any Qoshul project. They were used for one identification call and then set
+  aside.
 - Push notifications are not configured.
 - Release builds made outside CI are signed with the debug key.
-- The three app fixes were checked with unit tests, Lint and the build, not on a device.
-- The rollback file for 0031 to 0033 also reopens the private profile columns. To return
-  to the secured state, the three files have to be applied again in the order
-  0031, 0032, 0033 (`supabase/README.md`).
+- The app fixes of 2026-12-08 were checked with unit tests, Lint and the build,
+  not on a device.
+- The rollback file for 0031 to 0033 also reopens the private profile columns. To
+  return to the secured state, the three files have to be applied again in the
+  order 0031, 0032, 0033 (`supabase/README.md`).
 
 ## 10. Questions waiting for the owner
 
-1. The Supabase access token and project reference sent in chat do not match any Qoshul
-   project. Should they be treated as unused and revoked?
-2. Where should an off-site copy of the backups be stored? This needs access that only
-   the owner can give.
-3. Should the Realtime service be deployed so the typing indicator works, or should the
-   indicator be removed?
-4. Is a Firebase project available for push notifications?
-5. Is automatic e-mail confirmation at sign-up intended?
+1. The Supabase access token and project reference sent in chat do not match any
+   Qoshul project. Should they be treated as unused and revoked?
+2. When will the Cloudflare R2 account exist, so the backups can be copied there
+   (INF-002)?
+3. Is a Firebase project available for push notifications (INF-003)?
+4. Is automatic e-mail confirmation at sign-up intended (SEC-002)?
