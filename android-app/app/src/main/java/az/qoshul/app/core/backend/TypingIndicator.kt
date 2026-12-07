@@ -65,9 +65,12 @@ object TypingIndicator {
 
     private fun channelFor(chatKey: String): io.github.jan.supabase.realtime.RealtimeChannel? {
         val c = SupabaseBackend.client ?: return null
-        return channels.getOrPut(chatKey) {
-            TypingChannel(c, c.realtime.channel("typing:chat:$chatKey"))
-        }.channel
+        // AND-001: plugin quraşdırılmayıbsa və ya kanal açılmırsa ekran çökməsin.
+        return runCatching {
+            channels.getOrPut(chatKey) {
+                TypingChannel(c, c.realtime.channel("typing:chat:$chatKey"))
+            }.channel
+        }.getOrNull()
     }
 
     private const val SHOW_TTL_MS = 6000L

@@ -38,6 +38,7 @@ import io.github.jan.supabase.auth.providers.builtin.OTP
 import io.github.jan.supabase.postgrest.Postgrest
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.rpc
+import io.github.jan.supabase.realtime.Realtime
 import io.github.jan.supabase.auth.SettingsSessionManager
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -90,6 +91,9 @@ object SupabaseBackend {
                 sessionManager = SettingsSessionManager(Settings())
             }
             install(Postgrest)
+            // AND-001: "yazır" göstəricisi realtime kanallarından istifadə edir; plugin
+            // quraşdırılmayıbsa kitabxana `client.realtime` çağırışında istisna atır.
+            install(Realtime)
         }
     }.getOrElse {
         if (BackendConfig.isConfigured) {
