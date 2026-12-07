@@ -48,10 +48,12 @@ fi
 
 # Docker kompozisiya əmri (hər çağırışda eyni arqumentlər)
 DC="docker compose -f ${COMPOSE_FILE} --env-file ${ENV_FILE}"
-PSQL="${DC} exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d postgres"
+# DB-005: fayllar supabase_admin kimi icra olunur (reset_selfhost.sh kimi) —
+# boş bazada postgres, supabase_admin-in üzvü deyil və 0031-0033 dayanır.
+PSQL="${DC} exec -T db psql -v ON_ERROR_STOP=1 -U supabase_admin -d postgres"
 
 # DB konteyneri sağlamdırmı?
-if ! ${DC} exec -T db pg_isready -U postgres -d postgres -q 2>/dev/null; then
+if ! ${DC} exec -T db pg_isready -U supabase_admin -d postgres -q 2>/dev/null; then
   echo "XƏTA: db konteyneri cavab vermir — 'docker compose -f ${COMPOSE_FILE} --env-file ${ENV_FILE} up -d' işə salın." >&2
   exit 1
 fi
