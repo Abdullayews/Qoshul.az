@@ -71,7 +71,7 @@ Qoshul.az/
 ├── android-app/          Android app (:app) and shared Kotlin Multiplatform library (:shared)
 │   └── app/src/main/     core/ (backend, data, engine, model, rust, theme, ui, ...)
 │                         features/ (one package per screen)
-├── supabase/             Database migrations (21 files), optional test data, database guide
+├── supabase/             Database migrations (25 files), rollback file, optional test data, database guide
 ├── service/              Rust service: assistant proxy, scheduled jobs, admin API
 ├── rust-core/            Rust core (rules, QR, geometry), JNI bridge, font audit tool
 ├── infra/selfhost/       Docker Compose files for the server and its deployment guide
@@ -153,7 +153,9 @@ gateway, Storage and TLS. The deployment guide is
 - `scripts/migrate_selfhost.sh` applies the files that are not applied yet and records
   them in the table `_qoshul_migrations`. It stops at the first error.
 - Row-level security is enabled on every table. The app sends its changes by calling
-  server functions, which enforce the rules.
+  server functions, which enforce the rules. The app's database roles can read
+  tables and call functions; they cannot write tables directly, call internal
+  functions, or read private columns of a profile such as the precise position.
 - Optional test data (100 demo users) is applied only with
   `scripts/migrate_selfhost.sh --with-testdata`.
 

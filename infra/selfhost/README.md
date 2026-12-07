@@ -156,6 +156,15 @@ first error. `DRY_RUN=1 scripts/migrate_selfhost.sh` shows what would be
 applied. The migration files are described in
 [`supabase/README.md`](../../supabase/README.md).
 
+`scripts/reset_selfhost.sh` rebuilds a database from zero. It removes the schema
+`public`, the user accounts and the file list of the Storage service, then applies
+every migration file in order, starting with `0000_extensions.sql`, and records
+them in the registry. It works on a fresh database of the image `supabase/postgres`
+and on one that was used before. Before a migration is applied to production, run
+this script against a separate test database that was started from the same image,
+so that the whole chain is checked. The script is meant for test servers only and
+must not be run against production.
+
 ### Checking the installation
 
 The gateway accepts requests to the API paths only when they carry the
@@ -231,8 +240,8 @@ docker compose logs --tail 200 auth
 git pull
 docker compose --profile edge --profile storage --profile dashboard up -d
 
-# apply new migration files
-cd ../.. && scripts/migrate_selfhost.sh && cd infra/selfhost
+# apply new migration files (take a database copy first, see below)
+cd ../.. && DRY_RUN=1 scripts/migrate_selfhost.sh && scripts/migrate_selfhost.sh && cd infra/selfhost
 
 # rebuild the Rust service after a change in service/
 docker compose -f docker-compose.m4.yml --env-file ../../service/.env.m4 up -d --build
@@ -253,8 +262,16 @@ machine does not exist yet (`docs/AGENT_STATE.md`, item INF-002).
 
 Restoring a copy overwrites the current database. It counts as a destructive
 action: it needs the written approval of the owner and is first tried out on a
-test server. `scripts/reset_selfhost.sh` deletes the schema and rebuilds it
-from the migration files. It is meant for test servers only.
+test server.
+
+A copy taken by hand before a change is made in the database uses the same
+command with its own name, and is not removed by the 14-day rule of the daily
+script:
+
+```bash
+docker compose exec -T db pg_dumpall -U postgres --clean --if-exists | gzip > backup-before-change-$(date +%F-%H%M).sql.gz
+gzip -t backup-before-change-*.sql.gz
+```
 
 ## Security notes
 
@@ -267,6 +284,12 @@ from the migration files. It is meant for test servers only.
   themselves. The app receives the public key only.
 - Access to the data is controlled by row-level security in the database. The
   rules are in `supabase/migrations/0002_rls.sql` and the later migration files.
+- The app's database roles can read tables and call functions; they cannot write
+  tables directly (`supabase/migrations/0031_least_privilege_grants.sql`).
+  Anonymous callers can read the public places and offers and nothing else, and
+  cannot call a function. Private columns of the profiles, such as the precise
+  position, are not returned to the app
+  (`supabase/migrations/0033_profile_private_columns.sql`).
 - The dashboard is protected by the login from `.env`.
 - Caddy sends the `Strict-Transport-Security` header.
 
