@@ -317,7 +317,7 @@ and will be reproduced in the audit phase named.
 | 2026-12-08 | D4 service and runner | Commits `92135ed`, `2e7d4b5`, `e85772a + 6946e6f`: admin filter allowlist, service settings passed, migrations as `supabase_admin` |
 | 2026-12-08 | D5 Realtime deployed | Container `realtime-dev.supabase-realtime` runs healthy; routes verified through the gateway |
 | 2026-12-08 | D7 m4 service working for the first time | Rebuilt and started with its own environment file; Supabase access, the admin API and `/config` are configured (INF-006, D-236) |
-| 2026-12-08 | D6 release | Version `0.95.0` (`versionCode` 104) in `7013412`; the audit tests that pin the version were updated in `9ed7246`, after CI failed on them; tag `v0.95.0-beta` was set again at `9ed7246` because its first build failed and no release was published from the old tag (D-235). The release asset is checked below |
+| 2026-12-08 | D6 release | Version `0.95.0` (`versionCode` 104) in `7013412`; the audit tests that pin the version were updated in `9ed7246`, after CI failed on them; tag `v0.95.0-beta` was set again at `9ed7246` because its first build failed and no release was published from the old tag (D-235). The release run completed successfully and the release `Qoshul.az v0.95.0 (Beta)` was published with the asset `Qoshul.az-v0.95.0.apk` (17,917,363 bytes) |
 
 ## 6. In-progress work
 
