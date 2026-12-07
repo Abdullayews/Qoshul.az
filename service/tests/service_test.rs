@@ -270,6 +270,32 @@ async fn admin_token_qapısı() {
         .any(|(t, b)| t == "admin_actions" && b["action"] == json!("REPORT_RESOLVED")));
 }
 
+/// SRV-002: /admin/reports status filtri yalnız cədvəlin çek etdiyi üç
+/// dəyəri qəbul edir; başqa dəyər (sorğu sətrinə sızma cəhdi) 400 alır.
+#[tokio::test]
+async fn admin_status_filtri_icazəsiz_dəyər_rədd_edir() {
+    let fake = Arc::new(FakeBackend::new(vec![]));
+    let router = build_router(test_state(fake.clone()));
+    // icazəsiz dəyər → 400
+    let (s, v) = get_json(
+        router.clone(),
+        "/admin/reports?status=OPEN%26select=password:*",
+        Some("test-admin-token"),
+    )
+    .await;
+    assert_eq!(s, axum::http::StatusCode::BAD_REQUEST, "{v}");
+    assert!(v["error"].is_string());
+    // icazəli dəyər → 200 + sıra
+    let (s, v) = get_json(
+        router.clone(),
+        "/admin/reports?status=RESOLVED",
+        Some("test-admin-token"),
+    )
+    .await;
+    assert_eq!(s, axum::http::StatusCode::OK, "{v}");
+    assert!(v.as_array().is_some());
+}
+
 #[tokio::test]
 async fn admin_placeholder_qapalı() {
     // ADMIN_TOKEN PLACEHOLDER → admin 403, /health açıq

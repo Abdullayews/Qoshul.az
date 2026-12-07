@@ -66,6 +66,18 @@ pub async fn list_reports(
         return forbidden();
     }
     let status = q.get("status").and_then(Value::as_str).unwrap_or("OPEN");
+    // SRV-002: status yalnız cədvəlin çek etdiyi üç dəyərdən ola bilər;
+    // başqa dəyər sorğu sətrinə düşməzdən əvvəl rədd edilir.
+    let status = match status {
+        "OPEN" | "RESOLVED" | "DISMISSED" => status,
+        _ => {
+            return (
+                StatusCode::BAD_REQUEST,
+                Json(json!({"error": "status must be OPEN, RESOLVED or DISMISSED"})),
+            )
+                .into_response()
+        }
+    };
     match st
         .db
         .select(
