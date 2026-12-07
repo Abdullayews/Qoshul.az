@@ -146,9 +146,14 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
           GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
-        # Loop 34 (yoxlama pass-2): app (550) + shared invariant testləri
+        # Loop 34 (yoxlama pass-2): app (602) + shared invariant testləri
         # (AGP KMP pluginində task adı testAndroid-dir — testDebugUnitTest YOX)
         run: ./gradlew testDebugUnitTest :shared:testAndroid --no-daemon
+
+      # AND-007 (D-216): Android Lint — 5 xəta CI-da gizli qalırdı, indi
+      # build qapısıdır (AND-010/011/012 həmin xətalar idi).
+      - name: Android Lint (AND-007)
+        run: ./gradlew lintDebug --no-daemon
 
       - name: Test nəticələri (artifact)
         uses: actions/upload-artifact@v4
