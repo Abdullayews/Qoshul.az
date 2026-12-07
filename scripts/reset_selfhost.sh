@@ -62,6 +62,20 @@ begin
   end if;
 end $$;
 SQL
+# istifadə olunmuş bazada 0006/0019-in storage siyasətləri artıq var —
+# migrate yenidən yaradacağı üçün köhnələri sil (CREATE POLICY idempotent deyil)
+$PSQL -q -v ON_ERROR_STOP=1 <<'SQL'
+do $$
+declare r record;
+begin
+  if exists (select 1 from pg_namespace where nspname = 'storage') then
+    for r in select schemaname, tablename, policyname from pg_policies where schemaname = 'storage'
+    loop
+      execute format('drop policy if exists %I on %I.%I', r.policyname, r.schemaname, r.tablename);
+    end loop;
+  end if;
+end $$;
+SQL
 
 echo "── 2. SXEMLƏR (API rollarına yalnız USAGE — istehsaldakı vəziyyət;
        extensions sxemini və extension-ları 0000_extensions.sql yaradır)"
