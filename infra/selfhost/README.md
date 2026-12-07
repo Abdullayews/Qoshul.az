@@ -159,8 +159,10 @@ applied. The migration files are described in
 `scripts/reset_selfhost.sh` rebuilds a database from zero. It removes the schema
 `public`, the user accounts and the file list of the Storage service, then applies
 every migration file in order, starting with `0000_extensions.sql`, and records
-them in the registry. It works on a fresh database of the image `supabase/postgres`
-and on one that was used before. Before a migration is applied to production, run
+them in the registry. It works on a database of the image `supabase/postgres` that
+was used before. On an empty database of that image the files 0031 to 0033 stop with a
+message, because the role `postgres` is not a member of `supabase_admin` there; this is
+an open item (`docs/AGENT_STATE.md`, ledger DB-005). Before a migration is applied to production, run
 this script against a separate test database that was started from the same image,
 so that the whole chain is checked. The script is meant for test servers only and
 must not be run against production.
