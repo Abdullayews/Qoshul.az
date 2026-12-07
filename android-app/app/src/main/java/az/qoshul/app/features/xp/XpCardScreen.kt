@@ -228,6 +228,9 @@ private fun DynamicQrSection(account: VenueXpAccount, engine: AppEngine) {
     // deyil; NIA time-axını eyni patterndədir). delay() cancellable-dir —
     // LaunchedEffect ləğvində dövr avtomatik dayanır. MapScreen-in 1.5s
     // style-polling-i isə snapshotFlow ilə əvəz olundu (orada state VAR idi).
+    // AND-011: state canlı abunə ilə oxunur — `state.value` composition
+    // daxilində qadağandır (dəyişən kart bölməni recompose ETMİR).
+    val st by engine.state.collectAsStateWithLifecycle()
     var tick by remember { mutableStateOf(0) }
     androidx.compose.runtime.LaunchedEffect(account.venueId) {
         while (true) {
@@ -238,11 +241,11 @@ private fun DynamicQrSection(account: VenueXpAccount, engine: AppEngine) {
             engine.reissueExpiredXpCard()
         }
     }
-    val card = engine.state.value.xpCard
+    val card = st.xpCard
     // A2: kartın etibarlığı/saniyə sayğacı vahid clock-dan (engine.now())
     val now = engine.now()
     val valid = card != null &&
-        engine.state.value.xpCardVenueId == account.venueId && card.isValid(now)
+        st.xpCardVenueId == account.venueId && card.isValid(now)
     val seconds = card?.secondsLeft(now) ?: 0
 
     Column {
