@@ -102,7 +102,9 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // D-051: full-screen sizing — çentikli (cutout) ekranlarda məzmun
         // bütün displeyə yayılır (default letterbox/qara zolaqlar əvəzinə).
-        if (android.os.Build.VERSION.SDK_INT >= 27) {
+        // AND-010: bu sahə yalnız Android 9-dan (API 28) etibarən mövcuddur; 27 yazılışı
+        // Android 7.1-də (API 27) tətbiqi başlanğıcda bağlayır.
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
             window.attributes = window.attributes.apply {
                 layoutInDisplayCutoutMode =
                     android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
