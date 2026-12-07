@@ -141,7 +141,7 @@ fun CreateEventSheet(
         mutableStateOf(
             presetCity.ifEmpty {
                 venue?.city
-                    ?: engine.state.value.city.ifBlank {
+                    ?: st.city.ifBlank {
                         engine.dataSource.cities.firstOrNull()?.name ?: ""
                     }
             }
