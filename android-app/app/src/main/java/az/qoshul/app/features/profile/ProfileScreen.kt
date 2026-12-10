@@ -42,7 +42,7 @@ import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.PhotoCamera
-import androidx.compose.material.icons.filled.Send
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.LocationCity
 import androidx.compose.material.icons.filled.MilitaryTech
 import androidx.compose.material.icons.filled.NorthEast
@@ -442,7 +442,7 @@ fun ProfileScreen(
                                     .padding(horizontal = 12.dp, vertical = 8.dp),
                             ) {
                                 Icon(
-                                    Icons.Filled.Send, "Telegram",
+                                    Icons.AutoMirrored.Filled.Send, "Telegram",
                                     tint = az.qoshul.app.core.ui.V2Brand.emerald,
                                     modifier = Modifier.size(13.dp),
                                 )
@@ -476,16 +476,11 @@ fun ProfileScreen(
                 }
             }
         }
-        // ── 2) SUGO TEQLƏRİ: yığcam maraq blokları + idarəetmə ──
-        item {
-            Spacer(Modifier.height(16.dp))
-            Box(Modifier.padding(horizontal = 20.dp)) {
-                InterestTags(
-                    interests = st.interests,
-                    onManage = { interestsOpen = true },
-                )
-            }
-        }
+        // ═══ V2 (Addım 1): İYERARXİYA YENİDƏN QURULDU — 16Personalities
+        // kartı, Qoshul Coin balansı və „Tədbirlərim“ tabları YUXARI
+        // qalxdı (specs: „immediately visible without excessive
+        // scrolling“); maraq teqləri (maks 6), Məlumatlar və quick
+        // kartlar aşağıda qalırlar. ═══
         // şəxsiyyət testi — D-056: nəticə YOXDURSA CTA, VARSA 16P nəticəsi
         if (st.personality == null) {
             item {
@@ -518,6 +513,67 @@ fun ProfileScreen(
                         )
                     }
                 }
+            }
+        }
+        // ── V2: Qoshul Coin balans kartı — YUXARIDA (wallet) ──
+        item {
+            Spacer(Modifier.height(12.dp))
+            Box(Modifier.padding(horizontal = 20.dp)) {
+                WalletPanel(
+                    coinXp = st.xp,
+                    discountXp = st.discountXpTotal,
+                    eventCount = st.joined.size,
+                    loginStreak = st.loginStreak,
+                    rank = st.rank,
+                    progress = prog,
+                )
+            }
+        }
+        // ── V2: „Tədbirlərim“ tabları — YUXARIDA (Coin-dən dərhal sonra) ──
+        item {
+            Spacer(Modifier.height(16.dp))
+            Box(Modifier.padding(horizontal = 20.dp)) {
+                Segmented(
+                    labels = listOf("Tədbirlərim", "Yadda saxlanılanlar", "Dostlar"),
+                    active = tab, onChanged = { tab = it },
+                )
+            }
+        }
+        when (tab) {
+            0, 1 -> if (tabList.isEmpty()) {
+                item {
+                    Box(Modifier.padding(horizontal = 20.dp)) {
+                        EmptyState(icon = Icons.Filled.Event,
+                            text = "Burada hələ tədbir yoxdur.\nYeni bir plana qoşulmağa nə deyirsən?")
+                    }
+                }
+            } else {
+                items(tabList, key = { it.id }) { e ->
+                    Spacer(Modifier.height(16.dp))
+                    Box(Modifier.padding(horizontal = 20.dp)) {
+                        EventCard(
+                            event = e, joined = e.id in st.joined, pending = e.id in st.pending,
+                            saved = e.id in st.saved, showLevel = false,
+                            onToggleSave = { engine.toggleSave(e.id) },
+                            // D-055: ölü klik YOX — kart detal sheetini açır
+                            onOpen = { detailEvent = e },
+                            onJoin = { engine.join(e.id) },
+                        )
+                    }
+                }
+            }
+            else -> item {
+                Box(Modifier.padding(horizontal = 20.dp)) { FriendsTab(engine) }
+            }
+        }
+        // ── 2) SUGO TEQLƏRİ: yığcam maraq blokları + idarəetmə ──
+        item {
+            Spacer(Modifier.height(16.dp))
+            Box(Modifier.padding(horizontal = 20.dp)) {
+                InterestTags(
+                    interests = st.interests,
+                    onManage = { interestsOpen = true },
+                )
             }
         }
         // ── 4) INFORMATION BLOKU: Loop 33 (direktiv 3.3) — müasir kart
@@ -557,20 +613,6 @@ fun ProfileScreen(
                         value = "${st.discountXpTotal} Coin", modifier = Modifier.weight(1f),
                         onClick = { nav.push(Route.XpCard) })
                 }
-            }
-        }
-        // ── 5) ALT PANEL: vahid balanslı statistika kartı (2×2 + səviyyə) ──
-        item {
-            Spacer(Modifier.height(12.dp))
-            Box(Modifier.padding(horizontal = 20.dp)) {
-                WalletPanel(
-                    coinXp = st.xp,
-                    discountXp = st.discountXpTotal,
-                    eventCount = st.joined.size,
-                    loginStreak = st.loginStreak,
-                    rank = st.rank,
-                    progress = prog,
-                )
             }
         }
         // Tapşırıqlar Mərkəzi + Kuponlarım — Loop 27 (qazanım sayı ilə)
@@ -616,43 +658,6 @@ fun ProfileScreen(
                     )
                 }
             }
-            }
-        }
-        // ── 6) tablar: Nailiyyətlər LƏĞV — Dostlar ƏVƏZ ──
-        item {
-            Spacer(Modifier.height(16.dp))
-            Box(Modifier.padding(horizontal = 20.dp)) {
-                Segmented(
-                    labels = listOf("Tədbirlərim", "Yadda saxlanılanlar", "Dostlar"),
-                    active = tab, onChanged = { tab = it },
-                )
-            }
-        }
-        when (tab) {
-            0, 1 -> if (tabList.isEmpty()) {
-                item {
-                    Box(Modifier.padding(horizontal = 20.dp)) {
-                        EmptyState(icon = Icons.Filled.Event,
-                            text = "Burada hələ tədbir yoxdur.\nYeni bir plana qoşulmağa nə deyirsən?")
-                    }
-                }
-            } else {
-                items(tabList, key = { it.id }) { e ->
-                    Spacer(Modifier.height(16.dp))
-                    Box(Modifier.padding(horizontal = 20.dp)) {
-                        EventCard(
-                            event = e, joined = e.id in st.joined, pending = e.id in st.pending,
-                            saved = e.id in st.saved, showLevel = false,
-                            onToggleSave = { engine.toggleSave(e.id) },
-                            // D-055: ölü klik YOX — kart detal sheetini açır
-                            onOpen = { detailEvent = e },
-                            onJoin = { engine.join(e.id) },
-                        )
-                    }
-                }
-            }
-            else -> item {
-                Box(Modifier.padding(horizontal = 20.dp)) { FriendsTab(engine) }
             }
         }
     }

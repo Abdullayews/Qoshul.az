@@ -100,7 +100,7 @@ class CreateEventFlowTest {
         compose.onNodeWithText("Birlikdə nə edəcəyik?").performTextInput("Sınaq təsviri")
 
         // 4) Yarat düyməsi (sheet daxilində)
-        compose.onNodeWithText("Tədbir yarat").performScrollTo().performClick()
+        compose.onNodeWithText("Planı Paylaş").performClick()
         compose.waitForIdle()
 
         // 5) sheet bağlandı; "Yaratdığım" tabında yeni tədbir görünür

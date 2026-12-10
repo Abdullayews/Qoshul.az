@@ -119,6 +119,13 @@ fun ProfileEditScreen(engine: AppEngine, nav: NavState) {
     val heightValid = heightText.isBlank() || (heightText.toIntOrNull() in 120..250)
     val weightValid = weightText.isBlank() || (weightText.toIntOrNull() in 30..300)
 
+    // ── V2 (Addım 1): Məqsəd Nişanı + sosial linklər — profil vitrinində
+    // Boy/Çəki-nin əvəzi kimi göstərilən sahələr (0034 columns) ──
+    var intentBadge by rememberSaveable { mutableStateOf(st.intentBadge) }
+    var ig by rememberSaveable { mutableStateOf(st.socialLinks.instagram) }
+    var tt by rememberSaveable { mutableStateOf(st.socialLinks.tiktok) }
+    var tg by rememberSaveable { mutableStateOf(st.socialLinks.telegram) }
+
     // „Öz aralığım“ büdcə sahələri (yalnız custom rejim aktiv olanda görsənir)
     var budgetCustom by rememberSaveable { mutableStateOf(false) }
     var budgetMin by rememberSaveable { mutableStateOf("") }
@@ -398,6 +405,102 @@ fun ProfileEditScreen(engine: AppEngine, nav: NavState) {
                 style = T.metaSm.copy(color = Q.mutedFg),
             )
 
+            // ═══ V2 (Addım 1): MƏQSƏD NİŞANI — profil şəklinin üstündəki
+            // niyyət etiketi (3 variant; boş = nişan yoxdur). Profildə
+            // DynamicStatus altında rəngli həb kimi görünür. ═══
+            Spacer(Modifier.height(18.dp))
+            Text("Məqsəd Nişanı", style = T.label)
+            Spacer(Modifier.height(4.dp))
+            Text(
+                "Profil şəklinin üstündə görünən niyyət etiketi.",
+                style = T.chipXs.copy(color = Q.mutedFg),
+            )
+            Spacer(Modifier.height(9.dp))
+            androidx.compose.foundation.layout.FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                // „Heç biri“ çipi — nişanı silir
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .background(
+                            if (intentBadge.isBlank()) Q.primary else Q.card,
+                            RoundedCornerShape(Q.rPill.dp),
+                        )
+                        .border(
+                            1.dp,
+                            if (intentBadge.isBlank()) Q.primary else Q.border,
+                            RoundedCornerShape(Q.rPill.dp),
+                        )
+                        .clickable { intentBadge = "" }
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                ) {
+                    Text(
+                        "Heç biri",
+                        style = T.chipXs.copy(
+                            color = if (intentBadge.isBlank()) Q.primaryFg else Q.mutedFg,
+                            fontWeight = FontWeight.W600,
+                        ),
+                    )
+                }
+                az.qoshul.app.core.model.intentBadgeOptions.forEach { option ->
+                    val sel = option == intentBadge
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .background(
+                                if (sel) az.qoshul.app.core.ui.V2Brand.mint else Q.card,
+                                RoundedCornerShape(Q.rPill.dp),
+                            )
+                            .border(
+                                1.dp,
+                                if (sel) az.qoshul.app.core.ui.V2Brand.emerald else Q.border,
+                                RoundedCornerShape(Q.rPill.dp),
+                            )
+                            .clickable { intentBadge = if (sel) "" else option }
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                    ) {
+                        Text(
+                            option,
+                            style = T.chipXs.copy(
+                                color = if (sel) az.qoshul.app.core.ui.V2Brand.emeraldDeep else Q.foreground,
+                                fontWeight = if (sel) FontWeight.W700 else FontWeight.W500,
+                            ),
+                        )
+                    }
+                }
+            }
+
+            // ═══ V2 (Addım 1): SOSIAL ŞƏBƏKƏ LİNKLƏRİ — Boy/Çəki vitrin
+            // əvəzi; yalnız istifadəçi adı yazılır (tam URL yox) ═══
+            Spacer(Modifier.height(18.dp))
+            Text("Sosial şəbəkə linkləri", style = T.label)
+            Spacer(Modifier.height(4.dp))
+            Text(
+                "Profilində kliklənən çiplər kimi görünür — yalnız adını yaz.",
+                style = T.chipXs.copy(color = Q.mutedFg),
+            )
+            Spacer(Modifier.height(9.dp))
+            QoshulTextField(
+                value = ig,
+                onValueChange = { ig = it.trimStart('@').take(40) },
+                hint = "Instagram adı (məs: aysel.i)",
+            )
+            Spacer(Modifier.height(9.dp))
+            QoshulTextField(
+                value = tt,
+                onValueChange = { tt = it.trimStart('@').take(40) },
+                hint = "TikTok adı",
+            )
+            Spacer(Modifier.height(9.dp))
+            QoshulTextField(
+                value = tg,
+                onValueChange = { tg = it.trimStart('@').take(40) },
+                hint = "Telegram adı",
+            )
+
             // ═══ D-196: USERNAME (ad.soyad nöqtə formatı — asan axtarış) ═══
             // Qrup formatından TAM AYRIDIR (qruplarda alt xətt var, burada
             // nöqtə ayırıcı MƏCBURİDİR deyil — amma a-z0-9+noxta). Boş
@@ -639,6 +742,14 @@ fun ProfileEditScreen(engine: AppEngine, nav: NavState) {
                     engine.setProfileFullName(first.trim(), last.trim())
                     // Loop 37 (direktiv 1.2): bio — serverdə profiles.bio
                     engine.setBio(bio)
+                    // V2 (Addım 1): Məqsəd Nişanı + sosial linklər
+                    // (serverdə 0034 sütunları — save_profile)
+                    engine.setIntentBadge(intentBadge)
+                    engine.setSocialLinks(
+                        az.qoshul.app.core.model.SocialLinks(
+                            instagram = ig.trim(), tiktok = tt.trim(), telegram = tg.trim(),
+                        ),
+                    )
                     // D-196: username serverə yazılır (save_profile
                     // p_username; unikal yoxlaması serverdə — USERNAME_MESGUL)
                     if (username.isNotBlank() && usernameValid) {

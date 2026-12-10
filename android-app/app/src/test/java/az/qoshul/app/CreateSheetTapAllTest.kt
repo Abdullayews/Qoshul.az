@@ -97,7 +97,7 @@ class CreateSheetTapAllTest {
         // form doldur + yarat
         compose.onNodeWithText("Məsələn, şənbə günü qəhvə görüşü").performTextInput("Sınaq görüşü")
         compose.onNodeWithText("Birlikdə nə edəcəyik?").performTextInput("Sınaq təsviri")
-        compose.onNodeWithText("Tədbir yarat").performScrollTo().performClick()
+        compose.onNodeWithText("Planı Paylaş").performClick()
         compose.waitForIdle()
 
         // "Yaratdığım" tabında yeni tədbir
