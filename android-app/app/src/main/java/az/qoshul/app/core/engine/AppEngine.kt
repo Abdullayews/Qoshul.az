@@ -166,6 +166,12 @@ class AppEngine(
     private var birthDateV: LocalDate? = null
     private var genderV = ""
     private var bioV = ""
+    /** V2 (Addım 1): Məqsəd Nişanı — profil şəklinin üstündəki etiket. */
+    private var intentBadgeV = ""
+    /** V2 (Addım 1): sosial şəbəkə linkləri (Boy/Çəki vitrin əvəzi). */
+    private var socialLinksV = az.qoshul.app.core.model.SocialLinks()
+    /** V2 (Addım 1): öz istifadəçi ID-m — self-match filtri üçün. */
+    private var myUserIdV = ""
     // E (D-170): şəkil backendi hələ AKTİV DEYİL — photo_count 0-dan
     // başlayır; storage API hazır olanda redaktə ekranı açılacaq
     private var photoCountV = 0
@@ -381,6 +387,9 @@ class AppEngine(
         personality = personalityV, availability = availabilityV,
         groupSize = groupSizeV, budget = budgetV,
         birthDate = birthDateV, gender = genderV, bio = bioV,
+        // V2 (Addım 1): Məqsəd Nişanı + sosial linklər
+        intentBadge = intentBadgeV,
+        socialLinks = socialLinksV,
         photoCount = photoCountV, phoneVerified = phoneVerifiedV,
         profileCompleted = profileCompletedV,
         mapVisibility = mapVisibilityV, showDistance = showDistanceV,
@@ -818,6 +827,11 @@ class AppEngine(
             // 0014 (Loop 27): boy/çəki serverdən (null = doldurulmayıb qalır)
             heightCmV = me.heightCm
             weightKgV = me.weightKg
+            // V2 (Addım 1): Məqsəd Nişanı + sosial linklər serverdən
+            if (me.intentBadge.isNotBlank()) intentBadgeV = me.intentBadge else intentBadgeV = ""
+            socialLinksV = me.socialLinks
+            // V2 (Addım 1): öz ID — „Sənə uyğun insanlar“ self-match filtri
+            myUserIdV = me.id
         }
         // listlər — ServerDataSource mutable konteynerlərinə yazılır
         (dataSource as? ServerDataSource)?.apply {
@@ -1064,6 +1078,27 @@ class AppEngine(
         report(SyncEvent.SaveProfileIntent(bio = v.ifBlank { null }))
     }
 
+    /**
+     * V2 (Addım 1): Məqsəd Nişanı — profil şəklinin üstündəki niyyət etiketi.
+     * Yalnız [az.qoshul.app.core.model.intentBadgeOptions] siyahısından
+     * qəbul olunur; boş string seçimi silir.
+     */
+    fun setIntentBadge(badge: String) {
+        val v = badge.trim().takeIf {
+            it in az.qoshul.app.core.model.intentBadgeOptions
+        } ?: ""
+        intentBadgeV = v
+        emit()
+        report(SyncEvent.SaveProfileIntent(intentBadge = v))
+    }
+
+    /** V2 (Addım 1): sosial şəbəkə linkləri — Boy/Çəki vitrin əvəzi. */
+    fun setSocialLinks(links: az.qoshul.app.core.model.SocialLinks) {
+        socialLinksV = links
+        emit()
+        report(SyncEvent.SaveProfileIntent(socialLinks = links))
+    }
+
     /** ROL B axınının sonu: +50 XP, günlük giriş, onboarded. A2: default clock-dan. */
     fun finishOnboarding(today: LocalDate = now().toLocalDate()) {
         completeRegistration()
@@ -1091,6 +1126,9 @@ class AppEngine(
                 status = statusV.takeIf { it.isNotBlank() },
                 gender = genderV.takeIf { it.isNotBlank() },
                 bio = bioV.takeIf { it.isNotBlank() },
+                // V2 (Addım 1): Məqsəd Nişanı + sosial linklər final paketdə
+                intentBadge = intentBadgeV.ifBlank { null },
+                socialLinks = socialLinksV.takeIf { !it.isEmpty },
                 university = universityV.takeIf { it.isNotBlank() },
                 workField = workFieldV.takeIf { it.isNotBlank() },
                 languages = languagesV.takeIf { it.isNotEmpty() },
@@ -1428,6 +1466,9 @@ class AppEngine(
         source: EventSource = EventSource.USER,
         tourId: String? = null,
         rules: String = "",
+        // V2 (Addım 1): media karusel — foto URL-ləri + qısa video
+        mediaUrls: List<String> = emptyList(),
+        videoUrl: String = "",
     ) {
         val c = dataSource.findCity(city) // D-050: naməlum şəhər → Bakı mərkəzi
         val id = "c${eventsV.size + 1}-${now().nano / 1_000_000 % 100000}"
@@ -1453,6 +1494,7 @@ class AppEngine(
                 // server tərəfinə əlavə lokal tərəf)
                 venueId = venueId,
                 source = source, tourId = tourId, rules = rules,
+                mediaUrls = mediaUrls, videoUrl = videoUrl,
             ),
         )
         joinedV.add(id)
@@ -1468,6 +1510,7 @@ class AppEngine(
                 format = format, approval = approval, recurring = recurring,
                 lat = lat ?: c?.lat, lng = lng ?: c?.lng, venueId = venueId,
                 imageKey = dataSource.imageForCategory(category),
+                mediaUrls = mediaUrls, videoUrl = videoUrl,
             )
         )
         emit()
@@ -1501,10 +1544,17 @@ class AppEngine(
 
     // ═════════════════════════ Match (ROL D) ═════════════════════════
 
-    /** Match namizədləri: swipe edilməyib, bloklanıb YOX, məhdudlaşdırılıb YOX. */
+    /**
+     * Match namizədləri: swipe edilməyib, bloklanıb YOX, məhdudlaşdırılıb YOX.
+     * V2 (Addım 1, self-match bug): cari istifadəçinin ÖZ kartı da mütləq
+     * süzülür (`candidate.id !== currentUser.id`) — people_for_you RPC bu
+     * qayğıyı serverdə artıq edir; buradaki filter Feed karuseli və xəritə
+     * pinlərinə (people siyahısı) ikinci qat kimi gəlir.
+     */
     val matchCandidates: List<Person>
         get() = dataSource.people.filter { p ->
-            !swipesV.containsKey(p.id) && !blockedV.contains(p.id) &&
+            p.id != myUserIdV &&
+                !swipesV.containsKey(p.id) && !blockedV.contains(p.id) &&
                 !restrictedUsersV.contains(p.id)
         }
 
@@ -3819,6 +3869,10 @@ data class AppUiState(
     val birthDate: LocalDate?,
     val gender: String,
     val bio: String,
+    /** V2 (Addım 1): Məqsəd Nişanı (profil şəklinin üstündəki etiket). */
+    val intentBadge: String = "",
+    /** V2 (Addım 1): sosial şəbəkə linkləri (Boy/Çəki vitrin əvəzi). */
+    val socialLinks: az.qoshul.app.core.model.SocialLinks = az.qoshul.app.core.model.SocialLinks(),
     val photoCount: Int,
     val phoneVerified: Boolean,
     val profileCompleted: Boolean,

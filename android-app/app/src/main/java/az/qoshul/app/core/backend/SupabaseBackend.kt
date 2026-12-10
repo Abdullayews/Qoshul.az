@@ -547,21 +547,37 @@ object SupabaseBackend {
      * @return public URL (`/storage/v1/object/public/...`) — photo_urls[0]-a yazılır
      */
     suspend fun uploadPhoto(path: String, bytes: ByteArray): Result<String> {
+        if (!path.startsWith("avatars/") && !path.startsWith("covers/") &&
+            !path.startsWith("event-media/") && !path.startsWith("snaps/") &&
+            !path.startsWith("posts/")
+        ) {
+            return Result.failure(IllegalArgumentException(
+                "yalnız avatars/, covers/, event-media/, snaps/ və posts/ qovluqları"))
+        }
+        return uploadFile(path, bytes, "image/jpeg")
+    }
+
+    /**
+     * V2 (Addım 1): ümumi fayl yükləmə — storage REST PUT.Foto və qısa
+     * video (mp4) üçün; contentType parametri ilə. Yalnız V2 bucket
+     * prefiksləri qəbul olunur (snaps/, posts/, event-media/).
+     */
+    suspend fun uploadFile(path: String, bytes: ByteArray, contentType: String): Result<String> {
         val c = requireClient()
-        if (!path.startsWith("avatars/") && !path.startsWith("covers/")) {
-            return Result.failure(IllegalArgumentException("yalnız avatars/ və covers/ qovluqları"))
+        val allowed = listOf("avatars/", "covers/", "event-media/", "snaps/", "posts/")
+        if (allowed.none { path.startsWith(it) }) {
+            return Result.failure(IllegalArgumentException(
+                "yalnız icazəli qovluqlar: ${allowed.joinToString()}"))
         }
         return runCatching {
             val token = c.auth.currentAccessTokenOrNull()
-                ?: error("sessiya yoxdur — şəkil yükləmək üçün giriş lazımdır")
+                ?: error("sessiya yoxdur — fayl yükləmək üçün giriş lazımdır")
             val base = BackendConfig.supabaseUrl.trimEnd('/')
-            // Loop 17: paylaşılan storageHttp (keep-alive) — əvvəl hər yükləmədə
-            // yeni klient + yeni TLS əl sıxması
             val resp = storageHttp.put("$base/storage/v1/object/$path") {
                 header("Authorization", "Bearer $token")
                 header("apikey", BackendConfig.supabaseAnonKey)
                 header("x-upsert", "true")
-                header("Content-Type", "image/jpeg")
+                header("Content-Type", contentType)
                 setBody(bytes)
             }
             check(resp.status.isSuccess()) {

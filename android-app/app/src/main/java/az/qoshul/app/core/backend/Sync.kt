@@ -41,6 +41,10 @@ sealed interface SyncEvent {
         val language: String, val level: String, val format: String,
         val approval: Boolean, val recurring: String,
         val lat: Double?, val lng: Double?, val venueId: String?, val imageKey: String,
+        /** V2 (Addım 1): media karusel fotoları (storage URL-ləri; maks. 6). */
+        val mediaUrls: List<String> = emptyList(),
+        /** V2 (Addım 1): karusel üçün qısa video URL (boş = video yoxdur). */
+        val videoUrl: String = "",
     ) : SyncEvent
 
     /** preview_spend — A1 typed xəta serverdə. */
@@ -154,6 +158,10 @@ sealed interface SyncEvent {
         val heightCm: String? = null,
         /** 0014 (Loop 27): çəki (kq) — heightCm ilə eyni semantika (30-300). */
         val weightKg: String? = null,
+        /** V2 (Addım 1): Məqsəd Nişanı (3 dəyərdən biri; null = dəyişməz, "" = sil). */
+        val intentBadge: String? = null,
+        /** V2 (Addım 1): sosial linklər (null = dəyişməz). */
+        val socialLinks: az.qoshul.app.core.model.SocialLinks? = null,
     ) : SyncEvent
 
     /**

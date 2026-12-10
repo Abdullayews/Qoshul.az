@@ -31,7 +31,9 @@ import androidx.compose.material.icons.outlined.Circle
 import androidx.compose.material.icons.filled.AddPhotoAlternate
 import androidx.compose.material.icons.filled.AutoFixHigh
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.OndemandVideo
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.WorkspacePremium
@@ -172,6 +174,64 @@ fun CreateEventSheet(
     var aiLocation by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
 
+    // ── V2 (Addım 1): MEDIA KARUSEL — foto (maks. 6) + qısa video ──────
+    // Yükləmə SEÇİM ANINDA gedir (storage event-media bucket, 1280px
+    // sıxma — MediaUpload); submit anında URL-lər create_event-ə birləşir.
+    var mediaUrls by rememberSaveable {
+        mutableStateOf(listOf<String>())
+    }
+    var mediaBusy by remember { mutableStateOf(0) }
+    var mediaError by remember { mutableStateOf("") }
+    var videoUrl by rememberSaveable { mutableStateOf("") }
+    var videoBusy by remember { mutableStateOf(false) }
+    val mediaCtx = LocalContext.current
+
+    fun uploadPhotos(uris: List<android.net.Uri>) {
+        val room = (6 - mediaUrls.size).coerceAtLeast(0)
+        if (uris.size > room) {
+            mediaError = "Karuseldə maksimum 6 foto ola bilər — ilk $room əlavə olundu."
+        }
+        uris.take(room).forEachIndexed { i, uri ->
+            scope.launch {
+                mediaBusy++
+                az.qoshul.app.core.backend.MediaUpload.uploadImage(
+                    uri = uri,
+                    resolver = mediaCtx.contentResolver,
+                    bucket = "event-media",
+                    prefix = "event",
+                    index = i,
+                ).onSuccess { url -> mediaUrls = mediaUrls + url }
+                    .onFailure { t ->
+                        mediaError = "Foto yüklənmədi: ${t.message?.take(60)}"
+                    }
+                mediaBusy--
+            }
+        }
+    }
+
+    fun uploadVideo(uri: android.net.Uri) {
+        scope.launch {
+            videoBusy = true
+            az.qoshul.app.core.backend.MediaUpload.uploadVideo(
+                uri = uri,
+                resolver = mediaCtx.contentResolver,
+                bucket = "event-media",
+                prefix = "event-video",
+            ).onSuccess { videoUrl = it }
+                .onFailure { t ->
+                    mediaError = "Video yüklənmədi: ${t.message?.take(80)}"
+                }
+            videoBusy = false
+        }
+    }
+
+    val mediaPhotoPicker = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.PickMultipleVisualMedia(6),
+    ) { uris -> if (uris.isNotEmpty()) uploadPhotos(uris) }
+    val mediaVideoPicker = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia(),
+    ) { uri -> if (uri != null) uploadVideo(uri) }
+
     // ── D-206 (Loop 16, sahib direktivi): MƏKAN AVTO-TAMAMLAMA ──
     // „Sahəyə toxunulduqdan dərhal sonra istifadəçinin cari mövqeyinə ən
     // yaxın və tədbirin kateqoriyasına uyğun tərəfdaş məkanların siyahısı
@@ -278,6 +338,9 @@ fun CreateEventSheet(
             lat = chosen?.lat?.takeIf { it != 0.0 },
             lng = chosen?.lng?.takeIf { it != 0.0 },
             venueId = chosen?.id,
+            // V2 (Addım 1): media karusel URL-ləri create_event-ə gedir
+            mediaUrls = mediaUrls,
+            videoUrl = videoUrl,
         )
         onDismiss()
     }
@@ -294,12 +357,59 @@ fun CreateEventSheet(
                 placement = PickPlacement.CENTERED,
             )
         },
+        // V2 (Addım 1): STICKY FOOTER — „Planı Paylaş“ + „Tədbiri AI ilə
+        // doldur“ daimi sabit; klaviatura açılanda da kliklənən (92vh cap).
+        footer = {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
+                if (title.isBlank() || desc.isBlank()) {
+                    Text(
+                        "Davam etmək üçün tədbirin adı və təsviri mütləqdir",
+                        style = T.chipXs.copy(color = Q.mutedFg),
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
+                    )
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Button(
+                        onClick = { aiFill() },
+                        enabled = !aiBusy && idea.isNotBlank(),
+                        modifier = Modifier.weight(1f).height(52.dp),
+                        shape = RoundedCornerShape(Q.rPill),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Q.secondary, contentColor = Q.primaryText,
+                            disabledContainerColor = Q.muted, disabledContentColor = Q.mutedFg),
+                    ) {
+                        if (aiBusy) {
+                            CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(14.dp))
+                        } else {
+                            Icon(Icons.Filled.AutoFixHigh, null, modifier = Modifier.size(16.dp))
+                        }
+                        Spacer(Modifier.width(6.dp))
+                        Text("Tədbiri AI ilə doldur", style = T.button, maxLines = 1)
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    Button(
+                        onClick = { if (title.isNotBlank() && desc.isNotBlank()) submit() },
+                        enabled = title.isNotBlank() && desc.isNotBlank(),
+                        modifier = Modifier.weight(1.3f).height(52.dp),
+                        shape = RoundedCornerShape(Q.rPill),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Q.primary, contentColor = Q.primaryFg),
+                    ) {
+                        Icon(Icons.Filled.Add, null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Planı Paylaş", style = T.button)
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+            }
+        },
     ) {
         Column(Modifier.padding(horizontal = 20.dp)) {
             Text("Birlikdə yeni plan quraq", style = T.h2)
             Spacer(Modifier.height(4.dp))
             Text("İstədiyin formada tədbir yarat və maraqlarını bölüşən insanlarla tanış ol.", style = T.subtitle)
-            // — AI bloku —
+            // — AI bloku (V2: ideya sahəsi burada, düymə STICKY FOOTER-də) —
             AiBox {
                 Column {
                     Text("AI köməkçisi: fikrini qısa yaz",
@@ -313,23 +423,130 @@ fun CreateEventSheet(
                                 hint = "Məsələn, şənbə səhəri dağa yürüş")
                         }
                     }
-                    // Loop 21: ikili spacer (8dp+4dp) → tək 12dp (vahid şəbəkə)
-                    Button(
-                        onClick = { aiFill() },
-                        enabled = !aiBusy && idea.isNotBlank(),
-                        modifier = Modifier.fillMaxWidth().height(52.dp),
-                        shape = RoundedCornerShape(Q.rPill),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Q.secondary, contentColor = Q.primaryText,
-                            disabledContainerColor = Q.muted, disabledContentColor = Q.mutedFg),
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        "„Tədbiri AI ilə doldur“ düyməsi aşağıdakı sabit paneldədir.",
+                        style = T.chipXs.copy(color = Q.mutedFg),
+                    )
+                }
+            }
+            // ── V2 (Addım 1): media karuseli — foto (maks. 6) + qısa video ──
+            FormLine("Media (şəkillər + qısa video)") {
+                Column {
+                    Row(
+                        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
                     ) {
-                        if (aiBusy) {
-                            CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(14.dp))
-                        } else {
-                            Icon(Icons.Filled.AutoFixHigh, null, modifier = Modifier.size(16.dp))
+                        mediaUrls.forEachIndexed { i, url ->
+                            Box(
+                                Modifier
+                                    .size(72.dp)
+                                    .background(Q.card, RoundedCornerShape(Q.rMd.dp))
+                                    .border(1.dp, Q.border, RoundedCornerShape(Q.rMd.dp)),
+                            ) {
+                                VenueImage(
+                                    imageUrl = url, assetKey = "", category = "",
+                                    contentDescription = "Tədbir şəkli ${i + 1}",
+                                    modifier = Modifier.fillMaxWidth().height(72.dp),
+                                )
+                                Box(
+                                    Modifier
+                                        .align(Alignment.TopEnd)
+                                        .padding(4.dp)
+                                        .size(22.dp)
+                                        .background(Q.foreground.copy(alpha = 0.55f), CircleShape)
+                                        .pressable(onClick = {
+                                            mediaUrls = mediaUrls.toMutableList().apply { removeAt(i) }
+                                        }),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(
+                                        androidx.compose.material.icons.Icons.Filled.Close, null,
+                                        tint = androidx.compose.ui.graphics.Color.White,
+                                        modifier = Modifier.size(13.dp),
+                                    )
+                                }
+                            }
                         }
-                        Spacer(Modifier.width(6.dp))
-                        Text(if (aiBusy) "Hazırlanır..." else "Tədbiri AI ilə doldur", style = T.button)
+                        if (mediaUrls.size < 6) {
+                            Box(
+                                Modifier
+                                    .size(72.dp)
+                                    .background(Q.muted, RoundedCornerShape(Q.rMd.dp))
+                                    .border(1.dp, Q.border, RoundedCornerShape(Q.rMd.dp))
+                                    .pressable(onClick = {
+                                        mediaError = ""
+                                        mediaPhotoPicker.launch(
+                                            androidx.activity.result.PickVisualMediaRequest(
+                                                androidx.activity.result.contract.ActivityResultContracts
+                                                    .PickVisualMedia.ImageOnly,
+                                            ))
+                                    }),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Icon(Icons.Filled.AddPhotoAlternate, null, tint = Q.mutedFg, modifier = Modifier.size(20.dp))
+                                    Spacer(Modifier.height(2.dp))
+                                    Text("Foto", style = T.chipXs.copy(color = Q.mutedFg))
+                                }
+                            }
+                        }
+                        if (videoUrl.isBlank()) {
+                            Box(
+                                Modifier
+                                    .size(72.dp)
+                                    .background(Q.muted, RoundedCornerShape(Q.rMd.dp))
+                                    .border(1.dp, Q.border, RoundedCornerShape(Q.rMd.dp))
+                                    .pressable(onClick = {
+                                        mediaError = ""
+                                        mediaVideoPicker.launch(
+                                            androidx.activity.result.PickVisualMediaRequest(
+                                                androidx.activity.result.contract.ActivityResultContracts
+                                                    .PickVisualMedia.VideoOnly,
+                                            ))
+                                    }),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Icon(Icons.Filled.OndemandVideo, null, tint = Q.mutedFg, modifier = Modifier.size(20.dp))
+                                    Spacer(Modifier.height(2.dp))
+                                    Text("Video", style = T.chipXs.copy(color = Q.mutedFg))
+                                }
+                            }
+                        }
+                    }
+                    if (mediaBusy > 0) {
+                        Spacer(Modifier.height(6.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(12.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Şəkil yüklənir (${mediaUrls.size} hazır)...", style = T.chipXs.copy(color = Q.mutedFg))
+                        }
+                    }
+                    if (videoBusy) {
+                        Spacer(Modifier.height(6.dp))
+                        Text("Video yüklənir...", style = T.chipXs.copy(color = Q.mutedFg))
+                    } else if (videoUrl.isNotBlank()) {
+                        Spacer(Modifier.height(6.dp))
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .background(Q.secondary, RoundedCornerShape(Q.rPill))
+                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                        ) {
+                            Icon(Icons.Filled.OndemandVideo, null, tint = Q.primaryText, modifier = Modifier.size(14.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Qısa video əlavə olundu", style = T.chipXs.copy(color = Q.primaryText))
+                            Spacer(Modifier.weight(1f))
+                            Text(
+                                "Sil",
+                                style = T.chipXs.copy(color = Q.destructive),
+                                modifier = Modifier.pressable(onClick = { videoUrl = "" }),
+                            )
+                        }
+                    }
+                    if (mediaError.isNotBlank()) {
+                        Spacer(Modifier.height(6.dp))
+                        Text(mediaError, style = T.chipXs.copy(color = Q.destructive))
                     }
                 }
             }
@@ -573,29 +790,9 @@ fun CreateEventSheet(
                 QoshulTextField(value = desc, onValueChange = { if (it.length <= 2000) desc = it },
                     maxLines = 4, hint = "Birlikdə nə edəcəyik?")
             }
-            Spacer(Modifier.height(16.dp))
-            Button(
-                onClick = { if (title.isNotBlank() && desc.isNotBlank()) submit() },
-                enabled = title.isNotBlank() && desc.isNotBlank(),
-                modifier = Modifier.fillMaxWidth().height(52.dp),
-                shape = RoundedCornerShape(Q.rPill),
-                colors = ButtonDefaults.buttonColors(containerColor = Q.primary, contentColor = Q.primaryFg),
-            ) {
-                Icon(Icons.Filled.Add, null, modifier = Modifier.size(16.dp))
-                Spacer(Modifier.width(6.dp))
-                Text("Tədbir yarat", style = T.button)
-            }
-            // U4-2 (D-097): disabled CTA səbəbsiz boz görünürdü (testçi onu
-            // xəta sanırdı — 31.10 skrinşotu) — FinishActivitySheet-in
-            // "Ən azı bir şəkil seç" pattern-i buraya da gətirilir.
-            if (title.isBlank() || desc.isBlank()) {
-                Text(
-                    "Davam etmək üçün tədbirin adı və təsviri mütləqdir",
-                    style = T.chipXs.copy(color = Q.mutedFg),
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                )
-            }
+            // V2 (Addım 1): köhnə inline „Tədbir yarat“ düyməsi + ipucu
+            // mətni silindi — STICKY FOOTER-dəki „Planı Paylaş“ onları əvəz
+            // edir (klaviatura açılanda kəsilmir — 92vh cap).
             } // Loop 37: category != "Tur" bağlanışı
             Spacer(Modifier.height(16.dp))
         }

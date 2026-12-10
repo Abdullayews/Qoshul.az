@@ -49,6 +49,10 @@ data class QoshulEvent(
     val rules: String = "",
     /** Direktiv 4.2: moderasiya status etiketi (təsdiqlənib/gözləmədə/ləğv). */
     var modStatus: EventModStatus = EventModStatus.APPROVED,
+    /** V2 (Addım 5): media karusel fotoları (storage URL; maks. 6). */
+    val mediaUrls: List<String> = emptyList(),
+    /** V2 (Addım 5): karusel üçün qısa video URL; boş = video yoxdur. */
+    val videoUrl: String = "",
 ) {
     val spotsLeft: Int get() = (capacity - participants).coerceAtLeast(0)
     val isFull: Boolean get() = participants >= capacity
@@ -60,6 +64,28 @@ data class QoshulEvent(
 // Loop 34: ImageKey → shared/commonMain (SharedDomain.kt)
 
 // ═════════════════════════ İnsan ═════════════════════════
+
+/**
+ * V2 (Addım 1): Məqsəd Nişanı kataloqu — profil şəklinin üstündəki
+ * niyyət etiketi. Yalnız bu 3 dəyər qəbul olunur (0034 CHECK ilə eyni).
+ */
+val intentBadgeOptions = listOf(
+    "Dostluq üçün buradayam",
+    "Tədbir axtarıram",
+    "Səyahət yoldaşı axtarıram",
+)
+
+/**
+ * V2 (Addım 1): sosial şəbəkə linkləri — profil vitrinində Boy/Çəki
+ * əvəzinə göstərilən kliklənə bilən linklər (0034 profiles.social_links).
+ */
+data class SocialLinks(
+    val instagram: String = "",
+    val tiktok: String = "",
+    val telegram: String = "",
+) {
+    val isEmpty: Boolean get() = instagram.isBlank() && tiktok.isBlank() && telegram.isBlank()
+}
 
 data class Person(
     val id: String,
@@ -86,6 +112,8 @@ data class Person(
      * köhnə sahə SİLİNDİ: match qərarı serverin cavabıdır, klient proqnozu yox.
      */
     val likedMe: Boolean = false,
+    /** V2 (Addım 1): Məqsəd Nişanı — profil şəklinin üstündəki niyyət etiketi. */
+    val intentBadge: String = "",
 ) {
     val fullName: String get() = "$firstName $lastName"
 

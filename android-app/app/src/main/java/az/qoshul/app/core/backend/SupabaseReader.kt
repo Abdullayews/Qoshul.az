@@ -155,9 +155,30 @@ object SupabaseReader {
         val heightCm: Int? = null,
         /** 0014 (Loop 27): çəki (kq) — Information bloku; null = doldurulmayıb. */
         val weightKg: Int? = null,
+        /** V2 (Addım 1): Məqsəd Nişanı („Dostluq üçün buradayam“...). */
+        val intentBadge: String = "",
+        /** V2 (Addım 1): sosial şəbəkə linkləri. */
+        val socialLinks: az.qoshul.app.core.model.SocialLinks =
+            az.qoshul.app.core.model.SocialLinks(),
     )
 
     private val DATE_FMT = DateTimeFormatter.ISO_LOCAL_DATE_TIME
+
+    /**
+     * V2 (Addım 1): {instagram, tiktok, telegram} jsonb → SocialLinks
+     * (hostile-parse: qeyri-object/qeyri-string dəyərlər səssizcə düşür).
+     */
+    internal fun parseSocialLinks(el: kotlinx.serialization.json.JsonElement?):
+        az.qoshul.app.core.model.SocialLinks {
+        val o = el as? kotlinx.serialization.json.JsonObject ?: return az.qoshul.app.core.model.SocialLinks()
+        fun s(k: String) = (o[k] as? kotlinx.serialization.json.JsonPrimitive)
+            ?.takeIf { it.isString }?.contentOrNull?.takeIf { it.isNotBlank() } ?: ""
+        return az.qoshul.app.core.model.SocialLinks(
+            instagram = s("instagram"),
+            tiktok = s("tiktok"),
+            telegram = s("telegram"),
+        )
+    }
 
     /**
      * D-187 (profil yüklənmə sürəti): SORĞU PARALELLƏŞDİRMƏSİ.
@@ -261,6 +282,8 @@ object SupabaseReader {
                     coverImageKey = p["cover_image_key"]?.jsonPrimitive?.contentOrNull ?: "",
                     heightCm = p["height_cm"]?.jsonPrimitive?.intOrNull,
                     weightKg = p["weight_kg"]?.jsonPrimitive?.intOrNull,
+                    intentBadge = p["intent_badge"]?.jsonPrimitive?.contentOrNull ?: "",
+                    socialLinks = parseSocialLinks(p["social_links"]),
                 )
             }.getOrNull()
         }
@@ -305,6 +328,7 @@ object SupabaseReader {
                         ?: p["work_field"]?.jsonPrimitive?.contentOrNull ?: "",
                     interest = p["goals"]?.jsonArray?.joinToString(" · ") { it.jsonPrimitive.content } ?: "",
                     match = 50, reason = "",
+                    intentBadge = p["intent_badge"]?.jsonPrimitive?.contentOrNull ?: "",
                 )
             }.getOrNull()
         } ?: emptyList()
@@ -709,7 +733,7 @@ object SupabaseReader {
     ): List<QoshulEvent> {
         val c = SupabaseBackend.client ?: return emptyList()
         val rows: List<JsonObject> = c.postgrest.from("events")
-            .select(Columns.raw("id,title,category,city,location,location_geo,epoch_day,event_time,event_date,capacity,description,price_azn,age_limit,language,level,format,approval,recurring,tags,image,image_url,host_profile_id,venue_id"))
+            .select(Columns.raw("id,title,category,city,location,location_geo,epoch_day,event_time,event_date,capacity,description,price_azn,age_limit,language,level,format,approval,recurring,tags,image,image_url,media_urls,video_url,host_profile_id,venue_id"))
             .decodeAs()
         // host adları ayrıca profillərdən (D-187: paylaşdırılmış sorğu)
         val hosts = namesDef.await()
@@ -759,6 +783,17 @@ object SupabaseReader {
             recurring = this["recurring"]?.jsonPrimitive?.content ?: "Bir dəfəlik",
             tags = this["tags"]?.jsonArray?.mapNotNull { it.jsonPrimitive.contentOrNull } ?: emptyList(),
             venueId = this["venue_id"]?.jsonPrimitive?.contentOrNull,
+            // V2 (Addım 1): media karusel — photo_urls patterni ilə eyni
+            // hostile-parse (qeyri-string elementlər SKIP)
+            mediaUrls = runCatching {
+                (this["media_urls"] as? kotlinx.serialization.json.JsonArray)
+                    ?.mapNotNull { e ->
+                        (e as? kotlinx.serialization.json.JsonPrimitive)
+                            ?.takeIf { it.isString }?.contentOrNull?.takeIf { it.isNotBlank() }
+                    }
+                    ?: emptyList()
+            }.getOrDefault(emptyList()),
+            videoUrl = this["video_url"]?.jsonPrimitive?.contentOrNull ?: "",
         )
     }.getOrNull()
 
@@ -847,7 +882,7 @@ object SupabaseReader {
     private suspend fun readPeople(): List<Person> {
         val c = SupabaseBackend.client ?: return emptyList()
         val rows: List<JsonObject> = c.postgrest.from("profile_cards")
-            .select(Columns.raw("id,first_name,last_name,city,status,university,work_field,goals,xp,map_lat,map_lng,cover_image_key"))
+            .select(Columns.raw("id,first_name,last_name,city,status,university,work_field,goals,xp,map_lat,map_lng,cover_image_key,intent_badge"))
             .decodeAs()
         return rows.mapNotNull { p ->
             runCatching {
@@ -878,6 +913,7 @@ object SupabaseReader {
                     interest = p["goals"]?.jsonArray?.joinToString(" · ") { it.jsonPrimitive.content } ?: "",
                     match = 50, // real uyğunluq skoru M3 (matchmaking alqoritmi)
                     reason = "",
+                    intentBadge = p["intent_badge"]?.jsonPrimitive?.contentOrNull ?: "",
                 )
             }.getOrNull()
         }
@@ -903,7 +939,7 @@ object SupabaseReader {
         val rows: List<JsonObject> = c.postgrest.from("profiles")
             .select(Columns.raw("id,first_name,last_name,city,bio,xp,onboarded,photo_count," +
                 "gender,status,university,work_field,languages,goals,group_size,budget,availability,photo_urls,cover_image_key," +
-                "height_cm,weight_kg")) {
+                "height_cm,weight_kg,intent_badge,social_links")) {
                 filter {
                     eq("id", uid)
                 }
@@ -942,6 +978,8 @@ object SupabaseReader {
                 coverImageKey = p["cover_image_key"]?.jsonPrimitive?.contentOrNull ?: "",
                 heightCm = p["height_cm"]?.jsonPrimitive?.intOrNull,
                 weightKg = p["weight_kg"]?.jsonPrimitive?.intOrNull,
+                intentBadge = p["intent_badge"]?.jsonPrimitive?.contentOrNull ?: "",
+                socialLinks = parseSocialLinks(p["social_links"]),
             )
         }.getOrNull()
         // maraqlar ayrıca (yalnız profil uğurla oxulanda — əks halda boşdur)

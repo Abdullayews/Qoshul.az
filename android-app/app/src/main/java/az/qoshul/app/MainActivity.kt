@@ -264,6 +264,9 @@ fun QoshulApp(engineOverride: AppEngine? = null) {
         //      → onboarding (yalnız yeni hesab; profil gələndə phase yenilənir).
         // Restart-da disk sessiyası AuthManager.start ilə sinxron oxunur —
         // istifadəçi dərhal ana menyu görür, heç bir loader yoxdur.
+        // V2 (Addım 1): qərar gözlənilən iki an (start + onboarded=null)
+        // artıq BREND SPLASH göstərir — ağ ekran flaşı yoxdur; məlumat
+        // yükləmə əvvəlki kimi arxa planda asinxron gedir (splash bloklamır).
         val phase = engineOverride?.let {
             // test engine-i: köhnə signedIn/onboarded qapıları
             if (!st.signedIn) az.qoshul.app.core.auth.AuthManager.Phase.SignedOut
@@ -291,9 +294,12 @@ fun QoshulApp(engineOverride: AppEngine? = null) {
                 )
             }
             is az.qoshul.app.core.auth.AuthManager.Phase.SignedIn -> when (phase.onboarded) {
-                // null → profil qərarı gözlənilir: loader YOX (sahib
-                // direktivi), sadəcə tematik fon <1 s, sonra qərar
-                null -> Unit
+                // null → profil qərarı gözlənilir. V2 (Addım 1): bu an
+                // artıq BOŞ deyil — brend splash (maskot dueti + „Bir
+                // salamla başla!“) göstərilir; profil sorğusu arxa planda
+                // gedir (D-188-in „loader YOX“ dili V2 ilə brendləşdi —
+                // məlumat yüklənməsi ASİNXRON qalır, sadəcə ağ ekran yox).
+                null -> az.qoshul.app.core.ui.QoshulSplash()
                 true -> MainShell(
                     engine = engine, nav = nav, focus = focus, chatFocus = chatFocus,
                     openCreate = openCreate, finishActivity = finishActivity,
@@ -304,7 +310,8 @@ fun QoshulApp(engineOverride: AppEngine? = null) {
                 // false → yalnız YENİ hesab (serverdən onboarded=false)
                 false -> OnboardingScreen(engine, nav)
             }
-            null -> Unit // app start anı (<1 kadr) — loader YOX
+            // app start anı (<1 kadr — sessiya diskdən oxunur): V2 splash
+            null -> az.qoshul.app.core.ui.QoshulSplash()
         }
         // D-176 (ikinci dalğa): sync xətaları Snackbar — BoxScope daxilində
         SyncErrorSnackbar(st.syncError)
