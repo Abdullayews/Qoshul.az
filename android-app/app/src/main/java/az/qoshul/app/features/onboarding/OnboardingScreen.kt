@@ -37,6 +37,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Female
+import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.GroupAdd
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Male
@@ -148,17 +149,20 @@ fun OnboardingScreen(engine: AppEngine, nav: az.qoshul.app.core.ui.NavState) {
         when (s) {
             0 -> WelcomeStep(onNext = { step = 1 })
             1 -> ProfileStep(engine, onNext = { step = 2 })
-            2 -> InterestsStep(engine, onNext = { step = 3 })
+            // V2 (Addım 3, spec sırası): ŞƏHƏR → MƏQSƏD NİŞANI → MARAQLAR
+            // (əvvəl maraqlar əvvəl idi; city statusa bağlı sahələrlə birlikdə
+            // AboutStep daxilində qalır).
+            2 -> AboutStep(engine, onNext = { step = 3 })
+            3 -> IntentBadgeStep(engine, onNext = { step = 4 })
+            4 -> InterestsStep(engine, onNext = { step = 5 })
             // 0009 (sahib direktivi: „databasedə olan hər field proqramda
             // istifadə olunmalıdır, qeydiyyat hissəsini genişləndir“):
-            // qeydiyyat artıq BÜTÜN profil sahələrini işləyir — şəhər/status/
-            // təhsil-iş, dillər (səviyyə ilə), hədəflər, şəxsiyyət testi
-            // (sürətli 12 sual), üstünlüklər (müsaitlik, qrup ölçüsü, büdcə).
-            3 -> AboutStep(engine, onNext = { step = 4 })
-            4 -> LanguagesStep(engine, onNext = { step = 5 })
-            5 -> GoalsStep(engine, onNext = { step = 6 })
-            6 -> PersonalityStep(engine, onNext = { step = 7 })
-            7 -> PreferencesStep(engine, onNext = { step = 8 })
+            // qeydiyyat artıq BÜTÜN profil sahələrini işləyir — dillər
+            // (səviyyə ilə), hədəflər, şəxsiyyət testi, üstünlüklər.
+            5 -> LanguagesStep(engine, onNext = { step = 6 })
+            6 -> GoalsStep(engine, onNext = { step = 7 })
+            7 -> PersonalityStep(engine, onNext = { step = 8 })
+            8 -> PreferencesStep(engine, onNext = { step = 9 })
             else -> PermissionsStep(engine)
         }
     }
@@ -1131,6 +1135,86 @@ private fun LanguagesStep(engine: AppEngine, onNext: () -> Unit) {
             ),
         ) {
             Text(if (ok) "Davam et (${selected.value.size} dil)" else "Ən azı bir dil seç", style = T.button)
+        }
+    }
+}
+
+// ═══════════════════ V2 Addım 3: MƏQSƏD NİŞANI (profil etiketi) ═══════════════════
+
+/**
+ * V2 (Addım 3, docs/QOSHUL_V2_MASTER_SPEC.md „Addım B“): hazırkı məqsədin
+ * seçimi — profil şəklinin üstündəki rəngli „Məqsəd Nişanı“ həbi.
+ * Seçim dərhal engine.setIntentBadge ilə serverə yazılır (0034
+ * profiles.intent_badge); keçmək olar (boş = nişan yoxdur).
+ */
+@Composable
+private fun IntentBadgeStep(engine: AppEngine, onNext: () -> Unit) {
+    val st by engine.state.collectAsStateWithLifecycle()
+    var picked by rememberSaveable(st.intentBadge) { mutableStateOf(st.intentBadge) }
+
+    OnbStepScaffold(
+        "Hazırkı məqsədin nədir?",
+        "Məqsəd Nişanı profil şəklinin üstündə görünür — insanlar səni görən kimi nə axtardığını bilir.",
+    ) {
+        FormFieldX("Məqsəd Nişanı") {
+            Column {
+                az.qoshul.app.core.model.intentBadgeOptions.forEach { option ->
+                    val sel = option == picked
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 8.dp)
+                            .background(
+                                if (sel) az.qoshul.app.core.ui.V2Brand.mint else Q.card,
+                                RoundedCornerShape(Q.rLg.dp),
+                            )
+                            .border(
+                                1.dp,
+                                if (sel) az.qoshul.app.core.ui.V2Brand.emerald else Q.border,
+                                RoundedCornerShape(Q.rLg.dp),
+                            )
+                            .clickable { picked = if (sel) "" else option }
+                            .padding(horizontal = 14.dp, vertical = 13.dp),
+                    ) {
+                        Icon(
+                            Icons.Filled.Flag, null,
+                            tint = if (sel) az.qoshul.app.core.ui.V2Brand.emerald else Q.mutedFg,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Text(
+                            option,
+                            style = T.body.copy(
+                                fontWeight = if (sel) androidx.compose.ui.text.font.FontWeight.W700
+                                else androidx.compose.ui.text.font.FontWeight.W500,
+                            ),
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (sel) {
+                            Icon(
+                                Icons.Filled.CheckCircle, null,
+                                tint = az.qoshul.app.core.ui.V2Brand.emerald,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        Button(
+            onClick = { engine.setIntentBadge(picked); onNext() },
+            modifier = Modifier.fillMaxWidth().height(52.dp),
+            shape = RoundedCornerShape(Q.rPill),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = Q.primary, contentColor = Q.primaryFg,
+            ),
+        ) {
+            Text(
+                if (picked.isBlank()) "İndi keç, sonra seçərəm" else "Davam et",
+                style = T.button,
+            )
         }
     }
 }

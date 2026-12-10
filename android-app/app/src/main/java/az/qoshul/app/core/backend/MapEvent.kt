@@ -249,6 +249,9 @@ internal fun mapEventImpl(e: SyncEvent): BackendCall? = when (e) {
         rpcCall("tours_leave", "p_tour_id" to e.tourId)
     is SyncEvent.CommunityChatJoinIntent ->
         rpcCall("community_chat_join", "p_city" to e.city)
+    // V2: bələdçi salamı — parametrsiz RPC (auth.uid serverdə)
+    is SyncEvent.GuideBotIntent ->
+        rpcCall("guide_bot_ensure")
 }
 
 internal data class RpcCall(

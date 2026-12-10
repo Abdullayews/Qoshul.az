@@ -29,6 +29,8 @@ import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.Category
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.EmojiEvents
@@ -129,6 +131,8 @@ fun EventsScreen(
     // D-125: üst tab zolağı (FeedScreen-dən) — opsional, LC-nin ilk elementi
     // kimi məzmunla birgə sürüşür; birbaşa istifadədə (PickerOverlayTest) yoxdur.
     tabs: (@Composable () -> Unit)? = null,
+    /** V2 (Addım 3): „İlk Planı Sən Yarat!“ CTA kartı üçün create açarı. */
+    onCreate: (() -> Unit)? = null,
 ) {
     var tab by remember { mutableIntStateOf(0) }
     var search by remember { mutableStateOf("") }
@@ -590,6 +594,99 @@ fun EventsScreen(
                         },
                     )
                     Spacer(Modifier.height(16.dp))
+                }
+                // ═══ V2 (Addım 3, spec „Addım C“): COLD-START FALLBACK ═══
+                // Yaxın 10 km radiusda tədbir 3-dən azdırsa „0 nəticə“
+                // məyusluğu olmur: (1) İlk Planı Sən Yarat! CTA, (2) bütün
+                // Azərbaycan üzrə populyar tədbirlər, (3) keçmiş uğurlu
+                // görüşlər arxivi (social proof). Axtarış/filtr aktiv olanda
+                // göstərilmir (o, axtarış nəticəsidir, boşluq deyil).
+                if (tab == 0 && list.size < 3 && q.isEmpty() &&
+                    dateFilter == "Hamısı" && distanceFilter == "Hamısı"
+                ) {
+                    if (onCreate != null) {
+                        item(key = "v2-create-cta") {
+                            CommunityBanner(
+                                icon = Icons.Filled.AddCircleOutline,
+                                title = "İlk Planı Sən Yarat!",
+                                subtitle = "Yaxınlıqda plan yoxdur — bir addımda hamının qoşulacağı ilk tədbiri sən qur.",
+                                onClick = onCreate,
+                                trailing = { Icon(Icons.Filled.NorthEast, null, tint = Q.primaryText, modifier = Modifier.height(20.dp)) },
+                            )
+                        }
+                    }
+                    val popularAz = upcoming
+                        .filter { e -> e.id !in list.map { it.id } }
+                        .sortedByDescending { it.participants }
+                        .take(5)
+                    if (popularAz.isNotEmpty()) {
+                        item(key = "v2-popular-heading") {
+                            SectionHeading(
+                                title = "Azərbaycan üzrə Populyar Tədbirlər",
+                                icon = Icons.Filled.WorkspacePremium,
+                            )
+                        }
+                        items(popularAz, key = { "v2pop-${it.id}" }) { e ->
+                            EventCard(
+                                event = e, joined = e.id in st.joined, pending = e.id in st.pending,
+                                saved = e.id in st.saved, showLevel = false,
+                                onToggleSave = { engine.toggleSave(e.id) },
+                                onOpen = { detailEvent = e },
+                                onJoin = {
+                                    val okJoin = engine.join(e.id)
+                                    if (okJoin) scope.launch {
+                                        snackbar.showSnackbar(
+                                            if (e.approval) "Sorğun təşkilatçıya göndərildi."
+                                            else "Tədbirə qoşuldun! +${XpRules.JOIN_XP} Qoşul Coin"
+                                        )
+                                    }
+                                },
+                            )
+                            Spacer(Modifier.height(14.dp))
+                        }
+                    }
+                    val pastHits = st.events
+                        .filter { it.past && it.participants >= 2 }
+                        .sortedByDescending { it.participants }
+                        .take(5)
+                    if (pastHits.isNotEmpty()) {
+                        item(key = "v2-past-heading") {
+                            SectionHeading(
+                                title = "Keçmiş Uğurlu Görüşlər",
+                                icon = Icons.Filled.EmojiEvents,
+                            )
+                        }
+                        items(pastHits, key = { "v2past-${it.id}" }) { e ->
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(bottom = 10.dp)
+                                    .background(Q.card, RoundedCornerShape(Q.rLg.dp))
+                                    .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
+                                    .pressable(onClick = { detailEvent = e })
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                            ) {
+                                Icon(
+                                    Icons.Filled.CheckCircle, null,
+                                    tint = Q.primaryText, modifier = Modifier.size(18.dp),
+                                )
+                                Spacer(Modifier.width(10.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(e.title, style = T.bodySemi, maxLines = 1)
+                                    Text(
+                                        "${e.participants} nəfər qoşulmuşdu · ${e.city}",
+                                        style = T.metaSm.copy(color = Q.mutedFg),
+                                        maxLines = 1,
+                                    )
+                                }
+                                Icon(
+                                    Icons.Filled.NorthEast, null,
+                                    tint = Q.mutedFg, modifier = Modifier.size(16.dp),
+                                )
+                            }
+                        }
+                    }
                 }
                 if (tab == 0) {
                     item {

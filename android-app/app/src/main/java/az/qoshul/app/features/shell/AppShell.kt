@@ -338,6 +338,9 @@ fun AppShell(
                                 // Axtarış yalnız Ana menyu görünüşlərində filtrləyir
                                 if (it.isNotEmpty() && index != 0) index = 0
                             },
+                            // V2 (Addım 3): „İlk Planı Sən Yarat!“ CTA açarı
+                            // (Tədbirlər görünüşünün cold-start fallback-i)
+                            onCreate = onOpenCreate,
                         )
                         1 -> MapScreen(engine, nav, focus)
                         2 -> ChatsScreen(engine, chatFocus)
