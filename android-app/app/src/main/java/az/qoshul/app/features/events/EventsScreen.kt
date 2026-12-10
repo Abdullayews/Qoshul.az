@@ -639,6 +639,27 @@ fun EventsScreen(
                     )
                     Spacer(Modifier.height(16.dp))
                 }
+                // ═══ V2 (Addım 6): TURLAR & EKSKURSİYALAR — server turları
+                // (0035 tours): marşrut həbi + müddət + canlı yer sayğacı +
+                // iştirakçı avatarları + „Tura Qoşul“ (auto qrup çatı). ═══
+                if (tab == 0 && (st.toursEco.isNotEmpty()) &&
+                    (tourOnly || !tourOnly && list.size < 3 && stripDay == null)
+                ) {
+                    item(key = "v2-tours-heading") {
+                        SectionHeading(
+                            title = "Turlar & Ekskursiyalar",
+                            icon = Icons.Filled.Hiking,
+                        )
+                    }
+                    items(st.toursEco.take(6), key = { "v2tour-${it.id}" }) { tour ->
+                        TourEcoCard(
+                            tour = tour,
+                            onJoin = { engine.joinTourEco(tour.id) },
+                            onLeave = { engine.leaveTourEco(tour.id) },
+                        )
+                        Spacer(Modifier.height(14.dp))
+                    }
+                }
                 // ═══ V2 (Addım 3, spec „Addım C“): COLD-START FALLBACK ═══
                 // Yaxın 10 km radiusda tədbir 3-dən azdırsa „0 nəticə“
                 // məyusluğu olmur: (1) İlk Planı Sən Yarat! CTA, (2) bütün
@@ -1262,5 +1283,116 @@ private fun VenueResultCard(
             Icons.Filled.NorthEast, null,
             tint = Q.mutedFg, modifier = Modifier.size(15.dp),
         )
+    }
+}
+
+
+/* ═════════════ V2 (Addım 6): SERVER TUR KARTI (TourEco) ═════════════ */
+
+/**
+ * V2 tur kartı — marşrut etiketi („Bakı → Şəki → Qax“), müddət nişanı,
+ * çıxış vaxtı, qiymət, daxil xidmətlər, canlı yer sayğacı + avatar
+ * stack və „Tura Qoşul“ CTA (qoşulma avtomatik qrup çatını açır —
+ * server tərəfində 0035 tours_join).
+ */
+@Composable
+private fun TourEcoCard(
+    tour: az.qoshul.app.core.model.TourEco,
+    onJoin: () -> Unit,
+    onLeave: () -> Unit,
+) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(Q.card, RoundedCornerShape(Q.rLg.dp))
+            .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
+            .padding(16.dp),
+    ) {
+        // marşrut həbi + müddət
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                tour.routePill.ifBlank { tour.startPoint.ifBlank { tour.title } },
+                style = T.bodySemi.copy(color = Q.primaryText),
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                tour.durationText.ifBlank { "~1 gün" },
+                style = T.chipXs.copy(color = az.qoshul.app.core.ui.V2Brand.emeraldDeep),
+                modifier = Modifier
+                    .background(az.qoshul.app.core.ui.V2Brand.mint, RoundedCornerShape(Q.rPill))
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
+            )
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(tour.title, style = T.body, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Spacer(Modifier.height(4.dp))
+        Text(
+            "Çıxış: " + tour.startDatetimeIso.substringBefore("T") +
+                (if (tour.priceAzn > 0) " · ${tour.priceAzn} ₼" else " · Ödənişsiz") +
+                (if (tour.company.isNotBlank()) " · ${tour.company}" else ""),
+            style = T.metaSm.copy(color = Q.mutedFg), maxLines = 1,
+        )
+        // daxil xidmətlər
+        if (tour.includedServices.isNotEmpty()) {
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "Daxildir: " + tour.includedServices.joinToString(" · "),
+                style = T.chipXs.copy(color = Q.mutedFg), maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Spacer(Modifier.height(10.dp))
+        // canlı yer sayğacı + avatar stack + CTA
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "${tour.participants}/${tour.maxParticipants} yer",
+                style = T.metaSm.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.W700),
+            )
+            if (tour.participantAvatars.isNotEmpty()) {
+                Spacer(Modifier.width(6.dp))
+                tour.participantAvatars.take(3).forEachIndexed { i, av ->
+                    Box(
+                        Modifier
+                            .padding(start = if (i == 0) 0.dp else (-8).dp)
+                            .size(22.dp)
+                            .background(Q.card, CircleShape)
+                            .border(1.5.dp, Q.card, CircleShape),
+                    ) {
+                        az.qoshul.app.core.ui.AvatarImage(
+                            av.avatar.ifBlank { av.name.take(1) }, "İştirakçı", Modifier.fillMaxSize(),
+                        )
+                    }
+                }
+                if (tour.participants > tour.participantAvatars.size) {
+                    Text(
+                        "+${tour.participants - tour.participantAvatars.size}",
+                        style = T.chipXs.copy(color = Q.primaryText),
+                        modifier = Modifier.padding(start = 4.dp),
+                    )
+                }
+            }
+            Spacer(Modifier.weight(1f))
+            Button(
+                onClick = onJoin,
+                enabled = !tour.joined && !tour.isFull,
+                shape = RoundedCornerShape(Q.rPill),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = az.qoshul.app.core.ui.V2Brand.emerald,
+                    contentColor = androidx.compose.ui.graphics.Color.White,
+                    disabledContainerColor = Q.muted, disabledContentColor = Q.mutedFg),
+                modifier = Modifier.height(40.dp),
+            ) {
+                Text(
+                    when {
+                        tour.joined -> "Qoşulubsan"
+                        tour.isFull -> "Doludur"
+                        else -> "Tura Qoşul"
+                    },
+                    style = T.button,
+                )
+            }
+        }
     }
 }
