@@ -279,6 +279,9 @@ sealed interface SyncEvent {
 
     /** V2: Şəhər icma çatına qoşul (onboarding + icma bölməsi). */
     data class CommunityChatJoinIntent(val city: String) : SyncEvent
+
+    /** V2: „Qoshul Bələdçi“ pinli salamlama dialoqu (ilk girişdə yaranır). */
+    data object GuideBotIntent : SyncEvent
 }
 
 /** Güzgü çıxışı — implementasiyalar bloklamamalı, heç vaxt atılmamalıdır. */

@@ -113,6 +113,8 @@ fun FeedScreen(
     // Loop 28: axtarış üst paneldən (Header) gəlir — burada daxili state YOX
     search: String = "",
     onSearchChange: (String) -> Unit = {},
+    /** V2 (Addım 3): „İlk Planı Sən Yarat!“ CTA — Tədbirlər görünüşünə ötürülür. */
+    onCreate: (() -> Unit)? = null,
 ) {
     var view by remember { mutableIntStateOf(0) }
 
@@ -157,7 +159,7 @@ fun FeedScreen(
                 tabs = tabs)
         } else {
             EventsScreen(engine, nav, focus, onFinishActivity = onFinishActivity, onOpenChat = onOpenChat,
-                tabs = tabs)
+                tabs = tabs, onCreate = onCreate)
         }
     }
     } // D-193: PullToRefreshBox bağlanışı

@@ -1130,6 +1130,11 @@ class AppEngine(
         // D-188: ana menyu ANİ açılır — AuthManager phase final qərarı
         // alır (onboarded=true) + keşə yazılır (restart-da da birbaşa)
         az.qoshul.app.core.auth.AuthManager.onProfileLoaded(true)
+        // V2 (Addım 3, spec „Addım B“): onboarding bitən kimi istifadəçi
+        // (1) öz şəhərinin icma çatına qoşulur və (2) „Qoshul Bələdçi“
+        // salamlama dialoqu alır — çat siyahısı heç vaxt boş açılmır.
+        if (cityV.isNotBlank()) communityChatJoin(cityV)
+        report(SyncEvent.GuideBotIntent)
         // D-152: onboarded=true serverdə qeyd alınır — restart-dan sonra
         // istifadəçi bir daha onboarding görmür; şəhər/status və s. də
         // bu son paketdə göndərilir (boş olmayanlar).
