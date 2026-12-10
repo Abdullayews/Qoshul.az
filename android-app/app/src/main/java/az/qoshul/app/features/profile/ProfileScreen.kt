@@ -36,7 +36,13 @@ import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Height
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.PhotoCamera
+import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.LocationCity
 import androidx.compose.material.icons.filled.MilitaryTech
 import androidx.compose.material.icons.filled.NorthEast
@@ -273,6 +279,38 @@ fun ProfileScreen(
                     Spacer(Modifier.height(8.dp))
                     // ── DINAMIK STATUS (Loop 27, direktiv 1) ──
                     DynamicStatusRow(st)
+                    // ── V2 (Addım 1): MƏQSƏD NİŞANI — profil şəklinin
+                    // üstündəki niyyət etiketi (rəngli həb; redaktorda seçilir)
+                    if (st.intentBadge.isNotBlank()) {
+                        Spacer(Modifier.height(8.dp))
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .background(
+                                    az.qoshul.app.core.ui.V2Brand.mint,
+                                    RoundedCornerShape(Q.rPill),
+                                )
+                                .border(
+                                    1.dp, az.qoshul.app.core.ui.V2Brand.emerald,
+                                    RoundedCornerShape(Q.rPill),
+                                )
+                                .padding(horizontal = 12.dp, vertical = 7.dp),
+                        ) {
+                            Icon(
+                                Icons.Filled.Flag, null,
+                                tint = az.qoshul.app.core.ui.V2Brand.emerald,
+                                modifier = Modifier.size(13.dp),
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                st.intentBadge,
+                                style = T.chipXs.copy(
+                                    color = az.qoshul.app.core.ui.V2Brand.emeraldDeep,
+                                    fontWeight = FontWeight.W700,
+                                ),
+                            )
+                        }
+                    }
                     Spacer(Modifier.height(10.dp))
                     // şəhər · status · təhsil/iş (D-207: profil redaktəsindən)
                     Text(
@@ -313,6 +351,108 @@ fun ProfileScreen(
                         }
                         Spacer(Modifier.height(10.dp))
                         Text(st.bio, style = T.bodySm.copy(color = Q.foreground))
+                    }
+                }
+            }
+        }
+        // ── V2 (Addım 1): SOSIAL ŞƏBƏKƏ LİNKLƏRİ — Boy/Çəki vitrin əvəzi;
+        // kliklənə bilən çiplər (brauzer/uyğun tətbiq açılır) ──
+        if (!st.socialLinks.isEmpty) {
+            item(key = "profileSocialLinks") {
+                Spacer(Modifier.height(10.dp))
+                Box(Modifier.padding(horizontal = 20.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        val ctx = androidx.compose.ui.platform.LocalContext.current
+                        fun openLink(handle: String, url: String) {
+                            runCatching {
+                                ctx.startActivity(
+                                    android.content.Intent(
+                                        android.content.Intent.ACTION_VIEW,
+                                        android.net.Uri.parse(url),
+                                    ),
+                                )
+                            }
+                        }
+                        if (st.socialLinks.instagram.isNotBlank()) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .background(Q.card, RoundedCornerShape(Q.rPill))
+                                    .border(1.dp, Q.border, RoundedCornerShape(Q.rPill))
+                                    .pressable(onClick = {
+                                        openLink(
+                                            st.socialLinks.instagram,
+                                            "https://instagram.com/" +
+                                                st.socialLinks.instagram.removePrefix("@").removePrefix("https://instagram.com/"),
+                                        )
+                                    })
+                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                            ) {
+                                Icon(
+                                    Icons.Filled.PhotoCamera, "Instagram",
+                                    tint = az.qoshul.app.core.ui.V2Brand.amberDeep,
+                                    modifier = Modifier.size(13.dp),
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    st.socialLinks.instagram.take(20),
+                                    style = T.chipXs.copy(fontWeight = FontWeight.W600),
+                                )
+                            }
+                        }
+                        if (st.socialLinks.tiktok.isNotBlank()) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .background(Q.card, RoundedCornerShape(Q.rPill))
+                                    .border(1.dp, Q.border, RoundedCornerShape(Q.rPill))
+                                    .pressable(onClick = {
+                                        openLink(
+                                            st.socialLinks.tiktok,
+                                            "https://tiktok.com/@" +
+                                                st.socialLinks.tiktok.removePrefix("@"),
+                                        )
+                                    })
+                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                            ) {
+                                Icon(
+                                    Icons.Filled.MusicNote, "TikTok",
+                                    tint = Q.foreground, modifier = Modifier.size(13.dp),
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    st.socialLinks.tiktok.take(20),
+                                    style = T.chipXs.copy(fontWeight = FontWeight.W600),
+                                )
+                            }
+                        }
+                        if (st.socialLinks.telegram.isNotBlank()) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .background(Q.card, RoundedCornerShape(Q.rPill))
+                                    .border(1.dp, Q.border, RoundedCornerShape(Q.rPill))
+                                    .pressable(onClick = {
+                                        openLink(
+                                            st.socialLinks.telegram,
+                                            "https://t.me/" +
+                                                st.socialLinks.telegram.removePrefix("@"),
+                                        )
+                                    })
+                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                            ) {
+                                Icon(
+                                    Icons.Filled.Send, "Telegram",
+                                    tint = az.qoshul.app.core.ui.V2Brand.emerald,
+                                    modifier = Modifier.size(13.dp),
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    st.socialLinks.telegram.take(20),
+                                    style = T.chipXs.copy(fontWeight = FontWeight.W600),
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -386,9 +526,12 @@ fun ProfileScreen(
             Spacer(Modifier.height(20.dp))
             Box(Modifier.padding(horizontal = 20.dp)) {
                 SectionHeading(title = "Məlumatlar", icon = Icons.Filled.Info)
+                // V2 (Addım 1): Boy/Çəki ƏSAS VİTRİNDƏN ÇIXARILDI —
+                // yerinə Bio + Məqsəd Nişanı + sosial linklər gəldi
+                // (dəyərlər redaktorda qalır, burada göstərilmir).
                 InfoPanel(
-                    heightCm = st.heightCm,
-                    weightKg = st.weightKg,
+                    heightCm = null,
+                    weightKg = null,
                     workField = st.workField,
                     university = st.university,
                     city = st.city,
@@ -594,12 +737,17 @@ private fun StatusPill(icon: androidx.compose.ui.graphics.vector.ImageVector, te
  */
 @Composable
 private fun InterestTags(interests: List<String>, onManage: () -> Unit) {
+    // V2 (Addım 1): 25+ açıq teq aşağı itələyirdi — maksimum 6 göstərilir,
+    // qalanları „+N daha“ açılan həbi ilə (cüt sıra yığılmış görünüş).
+    var expanded by remember { mutableStateOf(false) }
+    val shown = if (expanded) interests else interests.take(6)
+    val hidden = interests.size - shown.size
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.pressable(onClick = onManage),
     ) {
-        interests.forEach { interest ->
+        shown.forEach { interest ->
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
@@ -616,6 +764,28 @@ private fun InterestTags(interests: List<String>, onManage: () -> Unit) {
                 Text(
                     interest,
                     style = T.chipXs.copy(color = Q.primaryText, fontWeight = FontWeight.W600),
+                )
+            }
+        }
+        if (hidden > 0) {
+            // V2 (Addım 1): „+N daha“ — açılıb-yığılan həb
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .background(Q.card, RoundedCornerShape(10.dp))
+                    .border(1.dp, Q.primary, RoundedCornerShape(10.dp))
+                    .pressable(onClick = { expanded = !expanded })
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+            ) {
+                Icon(
+                    if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                    if (expanded) "Teqləri yığ" else "Daha çox teq göstər",
+                    tint = Q.primaryText, modifier = Modifier.size(12.dp),
+                )
+                Spacer(Modifier.width(4.dp))
+                Text(
+                    if (expanded) "Yığ" else "+$hidden daha",
+                    style = T.chipXs.copy(color = Q.primaryText, fontWeight = FontWeight.W700),
                 )
             }
         }

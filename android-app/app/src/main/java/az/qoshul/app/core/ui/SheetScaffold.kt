@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -21,6 +22,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import az.qoshul.app.core.theme.Q
 
@@ -31,6 +33,12 @@ import az.qoshul.app.core.theme.Q
  * D-089: [overlay] — sheet-in KÖK Box-una son uşaq kimi çəkilən qat
  * (DropdownLine pick panelləri üçün): bütün forma məzmununun ÜZƏRİNƏ
  * düşür, heç bir sahəyə görə sıxılmır.
+ *
+ * V2 (Addım 1): [footer] — daimi sabit (sticky) alt panel. Footer
+ * verildikdə sheet maksimum EKRANIN 92%-i qədər yüksəlir, məzmun
+ * scrollable kölgədə qalır, footer isə klaviatura açılanda da (imePadding
+ * + SafeArea) görünən və kliklənən qalır („Planı Paylaş“ düyməsi heç
+ * vaxt kəsilmir — köhnə modalda klaviatura alt düymələri sıxırdı).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -38,6 +46,8 @@ fun SheetScaffold(
     onDismiss: () -> Unit,
     scrollable: Boolean = true,
     overlay: (@Composable BoxScope.() -> Unit)? = null,
+    /** V2: sticky alt panel (düymə zolağı); null = köhnə vahid-scroll rejimi. */
+    footer: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
@@ -50,30 +60,69 @@ fun SheetScaffold(
         scrimColor = Q.foreground.copy(alpha = 0.45f),
     ) {
         Box(Modifier.fillMaxWidth()) {
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .then(if (scrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier)
-                    // D-053 fix: imePadding — mətn sahəli sheet-lərdə (Yarat, Rezerv,
-                    // rəy) klaviatura məzmunu örtürdü. Inset istehlakı qaydasına görə
-                    // navigationBarsPadding + imePadding = max(nav, ime) — klaviatura
-                    // açıqda yalnız ime, qapalıyken yalnız nav tətbiq olunur.
-                    .navigationBarsPadding()
-                    .imePadding()
-                    // D-063: 12→24dp — son düymə/sahə sheet-in alt kənarından
-                    // uzaq dursun (gesture nav təhlükəsi, vizual audit tapıntısı)
-                    .padding(bottom = 24.dp)
-            ) {
-                // tutamaq xətti (Flutter-dəki 36x4 qapaq)
-                Box(
+            if (footer != null) {
+                // ── V2: STICKY FOOTER rejimi — 92vh + scrollable məzmun ──
+                Column(
                     Modifier
-                        .padding(top = 10.dp, bottom = 14.dp)
-                        .width(36.dp)
-                        .height(4.dp)
-                        .align(Alignment.CenterHorizontally)
-                        .background(Q.border, RoundedCornerShape(2.dp))
-                )
-                content()
+                        .fillMaxWidth()
+                        // max-height: 92vh (spec dili) — kiçik ekranda da
+                        // tam-ekran sheet-den fərqlənir, alt düymə həmişə görünür
+                        .heightIn(
+                            max = (LocalConfiguration.current.screenHeightDp * 0.92f).dp,
+                        )
+                        // D-053 fix: imePadding — klaviatura FOOTER-i örtmür;
+                        // qayda: navigationBarsPadding + imePadding = max(nav, ime)
+                        .navigationBarsPadding()
+                        .imePadding(),
+                ) {
+                    // tutamaq xətti
+                    Box(
+                        Modifier
+                            .padding(top = 10.dp, bottom = 14.dp)
+                            .width(36.dp)
+                            .height(4.dp)
+                            .align(Alignment.CenterHorizontally)
+                            .background(Q.border, RoundedCornerShape(2.dp))
+                    )
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .weight(1f, fill = false)
+                            .then(if (scrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier)
+                    ) {
+                        content()
+                        // scroll məzmununun footer-in altında itməməsi üçün
+                        // son boşluq (footer padding-i özündə daşıyır)
+                        Spacer(Modifier.height(8.dp))
+                    }
+                    footer()
+                }
+            } else {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .then(if (scrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier)
+                        // D-053 fix: imePadding — mətn sahəli sheet-lərdə (Yarat, Rezerv,
+                        // rəy) klaviatura məzmunu örtürdü. Inset istehlakı qaydasına görə
+                        // navigationBarsPadding + imePadding = max(nav, ime) — klaviatura
+                        // açıqda yalnız ime, qapalıyken yalnız nav tətbiq olunur.
+                        .navigationBarsPadding()
+                        .imePadding()
+                        // D-063: 12→24dp — son düymə/sahə sheet-in alt kənarından
+                        // uzaq dursun (gesture nav təhlükəsi, vizual audit tapıntısı)
+                        .padding(bottom = 24.dp)
+                ) {
+                    // tutamaq xətti (Flutter-dəki 36x4 qapaq)
+                    Box(
+                        Modifier
+                            .padding(top = 10.dp, bottom = 14.dp)
+                            .width(36.dp)
+                            .height(4.dp)
+                            .align(Alignment.CenterHorizontally)
+                            .background(Q.border, RoundedCornerShape(2.dp))
+                    )
+                    content()
+                }
             }
             // D-089: pick overlay qatı — formanın ÜZƏRİNƏ (D-062 dərsi: bu qat
             // scroll Column-un İÇINDƏ deyil, yanında — sıxılma mümkün deyil).

@@ -52,6 +52,9 @@ internal fun mapEventImpl(e: SyncEvent): BackendCall? = when (e) {
             "p_approval" to e.approval, "p_recurring" to e.recurring,
             "p_lat" to e.lat, "p_lng" to e.lng, "p_venue_id" to e.venueId,
             "p_image" to e.imageKey,
+            // V2 (Addım 1): media karusel — server 6 https URL-dən çoxunu süzür
+            "p_media_urls" to e.mediaUrls,
+            "p_video_url" to e.videoUrl.ifBlank { null },
         )
     is SyncEvent.PreviewSpendIntent ->
         rpcCall(
@@ -151,6 +154,15 @@ internal fun mapEventImpl(e: SyncEvent): BackendCall? = when (e) {
         // 0014 (Loop 27): boy/çəki (xam string: null = dəyişməz, "" = sil)
         "p_height_cm" to e.heightCm,
         "p_weight_kg" to e.weightKg,
+        // V2 (Addım 1): Məqsəd Nişanı + sosial linklər (3 icazəli açar)
+        "p_intent_badge" to e.intentBadge,
+        "p_social_links" to e.socialLinks?.let { s ->
+            kotlinx.serialization.json.buildJsonObject {
+                put("instagram", s.instagram)
+                put("tiktok", s.tiktok)
+                put("telegram", s.telegram)
+            }
+        },
     )
     is SyncEvent.SetAvatarIntent -> rpcCall("set_avatar", "p_image_key" to e.imageKey)
     is SyncEvent.AddProfilePhotoIntent ->
