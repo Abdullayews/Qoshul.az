@@ -139,7 +139,7 @@ fun SnapsTray(
                     ) {
                         Icon(
                             Icons.Filled.CameraAlt, "Şip-Şak çək",
-                            tint = Color.White, modifier = Modifier.size(13.dp),
+                            tint = Q.photoFg, modifier = Modifier.size(13.dp),
                         )
                     }
                 }
@@ -233,7 +233,7 @@ private fun TrayFriendCard(snap: SnapTrayItem, onOpen: () -> Unit) {
                         Text(
                             "1x",
                             style = T.chipXs.copy(
-                                color = Color.White, fontWeight = FontWeight.W800,
+                                color = Q.photoFg, fontWeight = FontWeight.W800,
                             ),
                         )
                     }

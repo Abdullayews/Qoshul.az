@@ -93,7 +93,7 @@ fun CommunityFeedView(engine: AppEngine) {
                         shape = RoundedCornerShape(Q.rPill),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = V2Brand.emerald,
-                            contentColor = androidx.compose.ui.graphics.Color.White),
+                            contentColor = Q.photoFg),
                     ) {
                         Icon(Icons.Filled.Add, null, modifier = Modifier.size(16.dp))
                         Text("Yaz", style = T.button)
