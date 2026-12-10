@@ -100,7 +100,7 @@ import az.qoshul.app.features.events.EventsScreen
  * Loop 28 (sahib direktivi 2026-12-03): AXTARIŞ ARTIQ ÜST PANELDƏDİR
  * (AppShell Header-in mərkəzi — state AppShell-də hoist olunub, buraya
  * parametrlə ötürülür); „Endirimli təkliflər“ bölməsi + ayrıca məkanlar
- * zolağı LƏĞV — yerinə vahid „Partnyor endirimləri“ bloku (bütün
+ * zolağı LƏĞV — yerinə vahid „Seçilmiş Partnyor Məkanlar“ bloku (bütün
  * partnyor məkanlar + təklifləri bir yerdə, direktiv 2.3).
  */
 @Composable
