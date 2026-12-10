@@ -296,6 +296,20 @@ pub async fn run_account_deletion(db: &dyn SupabaseRest) -> Result<usize, String
     Ok(purged)
 }
 
+/// V2 (Addım 2, 0035): 24 saatı bitmiş status qeydləri və Şip-Şak
+/// snaplarını təmizləyir — `purge_expired_ecosystem` SQL (idempotent;
+/// hər turda yalnız vaxtı keçmiş sətirlər silinir). Snap storage
+/// faylları sətirlərlə birlikdə növbəti təmizlik turunda çıxar.
+pub async fn run_ecosystem_purge(db: &dyn SupabaseRest) -> Result<(usize, usize), String> {
+    let res = db
+        .rpc("purge_expired_ecosystem", json!({}))
+        .await
+        .map_err(|e| e.to_string())?;
+    let notes = res.get("notes_purged").and_then(Value::as_i64).unwrap_or(0) as usize;
+    let snaps = res.get("snaps_purged").and_then(Value::as_i64).unwrap_or(0) as usize;
+    Ok((notes, snaps))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -202,6 +202,53 @@ internal fun mapEventImpl(e: SyncEvent): BackendCall? = when (e) {
         rpcCall("join_group", "p_group_username" to e.groupUsername)
     is SyncEvent.LeaveGroupIntent ->
         rpcCall("leave_group", "p_group_id" to e.groupId)
+    // ═══ V2 (Addım 2): ekosistem RPC-ləri ═══
+    is SyncEvent.NoteSetIntent ->
+        rpcCall("notes_set", "p_text" to e.text, "p_audience" to e.audience)
+    is SyncEvent.SnapSendIntent ->
+        rpcCall(
+            "snaps_send",
+            "p_media_url" to e.mediaUrl, "p_caption" to e.caption,
+            "p_linked_event_id" to e.linkedEventId,
+            "p_linked_venue_id" to e.linkedVenueId,
+            "p_allowed_viewer_ids" to e.allowedViewerIds,
+        )
+    is SyncEvent.PostCreateIntent ->
+        rpcCall(
+            "posts_create",
+            "p_content" to e.content, "p_media_urls" to e.mediaUrls,
+            "p_linked_event_id" to e.linkedEventId,
+            "p_linked_venue_id" to e.linkedVenueId,
+        )
+    is SyncEvent.PostLikeIntent ->
+        rpcCall("posts_like", "p_post_id" to e.postId)
+    is SyncEvent.PostReplyIntent ->
+        rpcCall("posts_reply", "p_post_id" to e.postId, "p_body" to e.body)
+    is SyncEvent.PostRepostIntent ->
+        rpcCall("posts_repost", "p_post_id" to e.postId)
+    is SyncEvent.PostBookmarkIntent ->
+        rpcCall("posts_bookmark", "p_post_id" to e.postId)
+    is SyncEvent.TourCreateIntent ->
+        rpcCall(
+            "tours_create",
+            "p_title" to e.title, "p_category" to e.category,
+            "p_company" to e.company, "p_description" to e.description,
+            "p_route_points" to e.routePoints, "p_duration_text" to e.durationText,
+            "p_start_datetime" to e.startIso,
+            "p_price_azn" to e.priceAzn, "p_deposit_azn" to e.depositAzn,
+            "p_included_services" to e.includedServices,
+            "p_max_participants" to e.maxParticipants,
+            "p_bus_type" to e.busType, "p_seat_count" to e.seatCount,
+            "p_phone" to e.phone, "p_whatsapp" to e.whatsapp,
+            "p_start_point" to e.startPoint,
+            "p_lat" to e.lat, "p_lng" to e.lng,
+        )
+    is SyncEvent.TourJoinIntent ->
+        rpcCall("tours_join", "p_tour_id" to e.tourId)
+    is SyncEvent.TourLeaveIntent ->
+        rpcCall("tours_leave", "p_tour_id" to e.tourId)
+    is SyncEvent.CommunityChatJoinIntent ->
+        rpcCall("community_chat_join", "p_city" to e.city)
 }
 
 internal data class RpcCall(
