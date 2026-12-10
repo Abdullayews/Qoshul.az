@@ -3127,6 +3127,50 @@ class AppEngine(
         report(SyncEvent.PostBookmarkIntent(postId))
     }
 
+    /**
+     * V2 (Addım 6): icma ekskursiyası yarat — „Öz Ekskursiyanı Qur“.
+     * Server: tours_create (0035) + avtomatik „Səyahət Qrup Çatı“.
+     */
+    fun createTourEco(
+        title: String, category: String, company: String,
+        description: String, routePoints: List<String>,
+        durationText: String, startIso: String,
+        priceAzn: Int, depositAzn: Int,
+        includedServices: List<String>, maxParticipants: Int,
+        busType: String, seatCount: Int,
+        phone: String, whatsapp: String, startPoint: String,
+        lat: Double?, lng: Double?,
+    ) {
+        val v = title.trim().take(120)
+        if (v.isBlank() || startIso.isBlank() || maxParticipants < 2) return
+        report(
+            SyncEvent.TourCreateIntent(
+                title = v, category = category.trim().take(40),
+                company = company.trim().take(120),
+                description = description.trim().take(2000),
+                routePoints = routePoints.map { it.trim() }.filter { it.isNotBlank() }.take(12),
+                durationText = durationText.trim().take(60),
+                startIso = startIso,
+                priceAzn = priceAzn.coerceAtLeast(0),
+                depositAzn = depositAzn.coerceAtLeast(0),
+                includedServices = includedServices.map { it.trim() }
+                    .filter { it.isNotBlank() }.take(8),
+                maxParticipants = maxParticipants.coerceIn(2, 100),
+                busType = busType.trim().take(60),
+                seatCount = seatCount.coerceAtLeast(0),
+                phone = phone.trim().take(40),
+                whatsapp = whatsapp.trim().take(40),
+                startPoint = startPoint.trim().take(160),
+                lat = lat, lng = lng,
+            ),
+        )
+        scope?.launch {
+            kotlinx.coroutines.delay(600)
+            refreshEcosystem()
+            refreshConversations()
+        }
+    }
+
     /** V2: server turuna qoşul → avtomatik qrup çatı (serverdə). */
     fun joinTourEco(tourId: String) {
         if (tourId.isBlank()) return

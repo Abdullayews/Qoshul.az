@@ -40,6 +40,7 @@ import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -173,6 +174,8 @@ fun CreateEventSheet(
     var aiBusy by remember { mutableStateOf(false) }
     // V2 (Addım 5): müddət (dəqiqə) — default „2 saat“
     var durationMin by rememberSaveable { mutableStateOf(120) }
+    // V2 (Addım 6): „Öz Ekskursiyanı Qur“ — icma turu forması
+    var communityTourOpen by remember { mutableStateOf(false) }
     var aiLocation by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
 
@@ -615,6 +618,25 @@ fun CreateEventSheet(
                             style = T.button,
                         )
                     }
+                    Spacer(Modifier.height(8.dp))
+                    // V2 (Addım 6): icma istifadəçisi üçün — öz ekskursiyasını
+                    // birbaşa buradan yarat (şirkət qeydiyyatı GƏRƏK MİR; AI doldurma)
+                    OutlinedButton(
+                        onClick = { communityTourOpen = true },
+                        modifier = Modifier.fillMaxWidth().height(46.dp),
+                        shape = RoundedCornerShape(Q.rPill),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = Q.card, contentColor = Q.foreground),
+                        border = androidx.compose.foundation.BorderStroke(
+                            1.dp, az.qoshul.app.core.ui.V2Brand.emerald),
+                    ) {
+                        Icon(
+                            Icons.Filled.Hiking, null, modifier = Modifier.size(16.dp),
+                            tint = az.qoshul.app.core.ui.V2Brand.emerald,
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text("Öz Ekskursiyanı Qur — icma turu", style = T.button)
+                    }
                 }
                 Spacer(Modifier.height(16.dp))
             }
@@ -882,6 +904,13 @@ fun CreateEventSheet(
             dismissButton = {
                 TextButton(onClick = { timeOpen = false }) { Text("Ləğv et") }
             },
+        )
+    }
+    // V2 (Addım 6): icma turu forması (tam-ekran dialoq overlay-i)
+    if (communityTourOpen) {
+        CommunityTourForm(
+            engine = engine,
+            onDismiss = { communityTourOpen = false },
         )
     }
 }
