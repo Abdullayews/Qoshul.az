@@ -1492,6 +1492,8 @@ class AppEngine(
         // V2 (Addım 1): media karusel — foto URL-ləri + qısa video
         mediaUrls: List<String> = emptyList(),
         videoUrl: String = "",
+        // V2 (Addım 5): müddət (dəqiqə) — 3-lü info kartı üçün
+        durationMinutes: Int = 60,
     ) {
         val c = dataSource.findCity(city) // D-050: naməlum şəhər → Bakı mərkəzi
         val id = "c${eventsV.size + 1}-${now().nano / 1_000_000 % 100000}"
@@ -1518,6 +1520,7 @@ class AppEngine(
                 venueId = venueId,
                 source = source, tourId = tourId, rules = rules,
                 mediaUrls = mediaUrls, videoUrl = videoUrl,
+                durationMinutes = durationMinutes,
             ),
         )
         joinedV.add(id)
@@ -1534,6 +1537,7 @@ class AppEngine(
                 lat = lat ?: c?.lat, lng = lng ?: c?.lng, venueId = venueId,
                 imageKey = dataSource.imageForCategory(category),
                 mediaUrls = mediaUrls, videoUrl = videoUrl,
+                durationMinutes = durationMinutes,
             )
         )
         emit()

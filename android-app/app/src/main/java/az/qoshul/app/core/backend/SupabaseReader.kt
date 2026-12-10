@@ -794,6 +794,18 @@ object SupabaseReader {
                     ?: emptyList()
             }.getOrDefault(emptyList()),
             videoUrl = this["video_url"]?.jsonPrimitive?.contentOrNull ?: "",
+            durationMinutes = this["duration_minutes"]?.jsonPrimitive?.intOrNull ?: 60,
+            participantAvatars = runCatching {
+                (this["participant_avatars"] as? kotlinx.serialization.json.JsonArray)
+                    ?.mapNotNull { el ->
+                        val o = el as? JsonObject ?: return@mapNotNull null
+                        az.qoshul.app.core.model.TourParticipantAvatar(
+                            id = o["id"]?.jsonPrimitive?.contentOrNull ?: "",
+                            name = o["name"]?.jsonPrimitive?.contentOrNull ?: "",
+                            avatar = o["avatar"]?.jsonPrimitive?.contentOrNull ?: "",
+                        )
+                    } ?: emptyList()
+            }.getOrDefault(emptyList()),
         )
     }.getOrNull()
 

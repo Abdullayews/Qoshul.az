@@ -53,7 +53,18 @@ data class QoshulEvent(
     val mediaUrls: List<String> = emptyList(),
     /** V2 (Addım 5): karusel üçün qısa video URL; boş = video yoxdur. */
     val videoUrl: String = "",
+    /** V2 (Addım 5): müddət (dəqiqə) — 3-lü info kartının „Müddət“ hüceyrəsi. */
+    val durationMinutes: Int = 60,
+    /** V2 (Addım 5): kart avatar stack — ilk 3 qoşulan (0037). */
+    val participantAvatars: List<TourParticipantAvatar> = emptyList(),
 ) {
+    /** V2: insan-oxunan müddət etiketi („2 saat“, „45 dəqiqə“). */
+    val durationLabel: String
+        get() = when {
+            durationMinutes >= 60 && durationMinutes % 60 == 0 -> "${durationMinutes / 60} saat"
+            durationMinutes >= 60 -> "${durationMinutes / 60}s ${durationMinutes % 60}dk"
+            else -> "$durationMinutes dəqiqə"
+        }
     val spotsLeft: Int get() = (capacity - participants).coerceAtLeast(0)
     val isFull: Boolean get() = participants >= capacity
 

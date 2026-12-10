@@ -74,6 +74,19 @@ import az.qoshul.app.core.theme.T
 import az.qoshul.app.core.ui.ShadedImage
 import az.qoshul.app.features.auth.QoshulTextField
 import az.qoshul.app.core.ui.SheetScaffold
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
+import android.content.Intent
+import android.widget.Toast
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.Repeat
+import androidx.compose.material.icons.filled.Share
 
 /**
  * Tədbir detalı — Flutter event_detail_sheet.dart portu (bottom sheet).
@@ -106,19 +119,151 @@ fun EventDetailSheet(
     val isJoined = event.id in st.joined
     val isPending = event.id in st.pending
 
-    SheetScaffold(onDismiss = onDismiss) {
+    // V2 (Addım 5): yerli yardımçılar — paylaş/repost/əlfəcin
+    val ctxShare = LocalContext.current
+    val isSaved = event.id in st.saved
+    SheetScaffold(
+        onDismiss = onDismiss,
+        // ═══ V2: STICKY ALT PANEL — geniş zümrüdü CTA + Paylaş/Repost/Yadda
+        // saxla ikonları (spec: „Bottom Sticky Action Bar“; skroll zamanı
+        // itməz, məzmun altından həmişə padding qorunur). ═══
+        footer = {
+            val ctaLabel = when {
+                event.past -> "Keçibdir — nəticəyə bax"
+                isJoined || isPending -> "Qrup söhbətinə bax"
+                event.isFull -> "Gözləmə siyahısına yazıl"
+                event.approval -> "Qoşulmaq üçün sorğu göndər"
+                else -> "Qoşulmaq üçün sorğu göndər"
+            }
+            Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Button(
+                        onClick = {
+                            when {
+                                event.past -> Unit
+                                isJoined || isPending -> { onDismiss(); onOpenChat(event) }
+                                event.isFull -> engine.joinOrWaitlist(event.id)
+                                else -> engine.join(event.id)
+                            }
+                        },
+                        modifier = Modifier.weight(1.6f).height(52.dp),
+                        shape = RoundedCornerShape(Q.rPill),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Q.primary, contentColor = Q.primaryFg,
+                            disabledContainerColor = Q.muted, disabledContentColor = Q.mutedFg),
+                    ) {
+                        Icon(Icons.Filled.NorthEast, null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            if (event.approval && !isJoined && !isPending && !event.isFull)
+                                "Qoşulmaq üçün sorğu göndər" else ctaLabel,
+                            style = T.button, maxLines = 1,
+                        )
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    // PAYLAŞ — sistem paylaşma dialoqu
+                    V2FooterIcon(
+                        icon = Icons.Filled.Share, label = "Paylaş",
+                        onClick = {
+                            val send = Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(Intent.EXTRA_TEXT,
+                                    "Qoshul-da „${event.title}“ tədbirinə qoşul: ${event.date}, ${event.time} · ${event.location}")
+                            }
+                            ctxShare.startActivity(Intent.createChooser(send, "Tədbiri paylaş"))
+                        },
+                    )
+                    // REPOST — icma lentinə bağlı paylaşım (posts_create)
+                    V2FooterIcon(
+                        icon = Icons.Filled.Repeat, label = "Repost",
+                        onClick = {
+                            engine.createPost(
+                                "Tədbiri bölüşürüm: ${event.title} — ${event.date}, ${event.time}",
+                                emptyList(), linkedEventId = event.id,
+                            )
+                            Toast.makeText(ctxShare, "Paylaşımlar lentinə əlavə olundu", Toast.LENGTH_SHORT).show()
+                        },
+                    )
+                    // YADDA SAXLA (favorit)
+                    V2FooterIcon(
+                        icon = if (isSaved) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                        label = "Yadda saxla",
+                        tint = if (isSaved) Q.primaryText else Q.mutedFg,
+                        onClick = { engine.toggleSave(event.id) },
+                    )
+                }
+                Spacer(Modifier.height(12.dp))
+            }
+        },
+    ) {
         // D-051 fix: daxili verticalScroll silindi — SheetScaffold-ın öz scrollable
         // Column-u içində nested scroll = IllegalStateException (infinity constraints).
         Column(Modifier.padding(horizontal = 20.dp)) {
-            // D-202: istifadəçi şəkli (URL) varsa VenueImage (URL + paket
-            // fallback); yoxsa paket ikonu (ShadedImage kimi)
-            Box(Modifier.fillMaxWidth().height(180.dp).androidxDetailClip()) {
-                az.qoshul.app.core.ui.VenueImage(
-                    imageUrl = event.imageUrl.takeIf { it.isNotBlank() },
-                    assetKey = event.image,
-                    category = "",
-                    contentDescription = "Tədbir şəkli",
-                    modifier = Modifier.fillMaxHeight(),
+            // ═══ V2 (Addım 5): MEDIA KARUSELİ — sürüşdürülən qalereya:
+            // əsas şəkil + yüklənmiş fotolar (maks. 6) + qısa video səhifəsi.
+            // Kateqoriya həbləri sol-altda (spec dili).
+            val mediaPhotos = (listOf(event.imageUrl.takeIf { it.isNotBlank() }) +
+                event.mediaUrls).filterNotNull().distinct()
+            val pagerState = rememberPagerState { mediaPhotos.size + if (event.videoUrl.isNotBlank()) 1 else 0 }
+            Box(Modifier.fillMaxWidth().height(220.dp).androidxDetailClip()) {
+                HorizontalPager(state = pagerState) { page ->
+                    if (page < mediaPhotos.size) {
+                        az.qoshul.app.core.ui.VenueImage(
+                            imageUrl = mediaPhotos[page],
+                            assetKey = event.image,
+                            category = "",
+                            contentDescription = "Tədbir şəkli ${page + 1}",
+                            modifier = Modifier.fillMaxHeight(),
+                        )
+                    } else {
+                        // INLINE QISA VIDEO PLAYER (media3)
+                        az.qoshul.app.features.media.InlineVideoPlayer(
+                            url = event.videoUrl,
+                            modifier = Modifier.fillMaxHeight(),
+                        )
+                    }
+                }
+                // kateqoriya həbi — sol alt künc
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(8.dp)
+                        .background(Q.card.copy(alpha = 0.92f), RoundedCornerShape(Q.rPill))
+                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                ) {
+                    Icon(Icons.Filled.Event, null, tint = Q.primaryText, modifier = Modifier.size(12.dp))
+                    Spacer(Modifier.width(5.dp))
+                    Text(event.category, style = T.chipXs.copy(color = Q.primaryText))
+                }
+                // səhifə göstəricisi (N-dən M)
+                if (pagerState.pageCount > 1) {
+                    Text(
+                        "${pagerState.currentPage + 1}/${pagerState.pageCount}",
+                        style = T.chipXs.copy(color = Q.primaryFg),
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(8.dp)
+                            .background(Q.primary.copy(alpha = 0.85f), RoundedCornerShape(8.dp))
+                            .padding(horizontal = 7.dp, vertical = 3.dp),
+                    )
+                }
+            }
+            // ═══ V2 (Addım 5): 3-LÜ SÜRƏTLİ MƏLUMAT KARTI — Müddət |
+            // Tarix & Saat | Qiymət (medianın dərhal altında, bərabər en) ═══
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                V2InfoCard(
+                    title = "Müddət", value = event.durationLabel,
+                    icon = Icons.Filled.HourglassEmpty, modifier = Modifier.weight(1f),
+                )
+                V2InfoCard(
+                    title = "Tarix & Saat", value = "${event.date}, ${event.time}",
+                    icon = Icons.Filled.CalendarMonth, modifier = Modifier.weight(1f),
+                )
+                V2InfoCard(
+                    title = "Qiymət",
+                    value = event.price?.let { "$it ₼" } ?: "Ödənişsiz",
+                    icon = Icons.Filled.Payments, modifier = Modifier.weight(1f),
                 )
             }
             // D-063: şəkil→başlıq 14→16dp (vizual audit: "very little separation")
@@ -353,21 +498,62 @@ fun EventDetailSheet(
                 }
             }
             if (event.format != "Onlayn") {
-                Spacer(Modifier.height(12.dp))
-                // D-050: "Yol göstər" AKTİV — xəritəyə keçib tədbir pininə uçur
-                // (A3-ün "xəritə fazasında" qeydi D-048 MapLibre ilə bağlandı)
-                OutlinedButton(
-                    onClick = { onDismiss(); onShowOnMap(event) },
-                    modifier = Modifier.fillMaxWidth().height(52.dp),
-                    shape = RoundedCornerShape(Q.rPill),
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        containerColor = Q.card, contentColor = Q.foreground),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Q.border),
-                ) {
+                // ═══ V2 (Addım 5): ÜNVAN BLOKU — 1-toxunuşlu „Ünvanı
+                // kopyala“ + DAXİLİ MİNİ-XƏRİTƏ (pin qoyulub; toxunanda
+                // tam xəritəyə uçur) — spec Addım 5 „Location Block“. ═══
+                val clipboard = LocalClipboardManager.current
+                val ctx = LocalContext.current
+                Spacer(Modifier.height(14.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Filled.LocationOn, null, tint = Q.primaryText, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Yol göstər (${event.distance} km)", style = T.button)
+                    Text(
+                        event.location, style = T.bodySemi,
+                        maxLines = 2, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    // 1-toxunuşlu kopyala ikonu + „Ünvan kopyalandı!“ toast
+                    Icon(
+                        androidx.compose.material.icons.Icons.Filled.ContentCopy,
+                        "Ünvanı kopyala",
+                        tint = Q.primaryText, modifier = Modifier
+                            .size(22.dp)
+                            .pressable(onClick = {
+                                clipboard.setText(AnnotatedString(event.location))
+                                Toast.makeText(ctx, "Ünvan kopyalandı!", Toast.LENGTH_SHORT).show()
+                            })
+                            .padding(horizontal = 6.dp),
+                    )
                 }
+                Spacer(Modifier.height(10.dp))
+                // DAXİLİ MİNİ-XƏRİTƏ — zümrüd pin (toxun → tam xəritə)
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(150.dp)
+                        .androidxDetailClip()
+                        .pressable(onClick = { onDismiss(); onShowOnMap(event) }),
+                ) {
+                    az.qoshul.app.features.map.MaplibreCanvas(
+                        pins = listOf(az.qoshul.app.features.map.MapPin.Event(event)),
+                        myLat = event.lat,
+                        myLng = event.lng,
+                        myAccuracyM = null,
+                        myBearing = null,
+                        selectedKey = "e${event.id}",
+                        pendingCamera = event.lat to event.lng,
+                        followMe = false,
+                        onPinTap = { },
+                        onPinDismiss = { },
+                        onCameraConsumed = { },
+                        onMyLocationRequest = { },
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "Xəritəyə toxun — bütöv görüntü + yol göstər (${event.distance} km)",
+                    style = T.metaSm.copy(color = Q.mutedFg),
+                )
             }
             // D-056: "Xatırlat" — engine.eventReminder əvvəlcədən var idi, UI yox idi
             if (!event.past) {
@@ -419,64 +605,8 @@ fun EventDetailSheet(
                     Text("Şikayət et (moderasiya)", style = T.metaSm.copy(color = Q.mutedFg))
                 }
             }
-            if (!event.past) {
-                Spacer(Modifier.height(8.dp))
-                if (isJoined || isPending) {
-                    // D-055: qoşulubsa düymə DEAKTİV "Qoşuldun" deyil — qrup
-                    // söhbətini açır (ChatFocusState → Söhbətlər tabı + konkret çat).
-                    Button(
-                        onClick = { onDismiss(); onOpenChat(event) },
-                        modifier = Modifier.fillMaxWidth().height(52.dp),
-                        shape = RoundedCornerShape(Q.rPill),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Q.primary, contentColor = Q.primaryFg),
-                    ) {
-                        Icon(Icons.Filled.ChatBubbleOutline, null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text("Qrup söhbətinə bax", style = T.button)
-                    }
-                } else {
-                    // Loop 30 (direktiv 2.2b): boş yer QALMADIQDA avtomatik
-                    // „doludur / yer bitib“ + GÖZLƏMƏ SİYAHISI düyməsi — yer
-                    // açılan kimi ilk gözləyən keçir + bildiriş alır.
-                    val inWaitlist = event.id in st.waitlists.keys &&
-                        engine.waitlistFor(event.id).contains(st.profileName.ifBlank { "İstifadəçi" })
-                    if (event.isFull) {
-                        if (inWaitlist) {
-                            Text(
-                                "Doludur — gözləmə siyahısındasan, yer açılarsa bildiriş gələcək.",
-                                style = T.meta.copy(color = Q.primaryText, fontWeight = FontWeight.W600),
-                            )
-                        } else {
-                            Button(
-                                onClick = { engine.joinOrWaitlist(event.id) },
-                                modifier = Modifier.fillMaxWidth().height(52.dp),
-                                shape = RoundedCornerShape(Q.rPill),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = Q.secondary, contentColor = Q.primaryText),
-                            ) {
-                                Text("Doludur — gözləmə siyahısına yazıl", style = T.button)
-                            }
-                        }
-                    } else {
-                        Button(
-                            onClick = { engine.join(event.id) },
-                            modifier = Modifier.fillMaxWidth().height(52.dp),
-                            shape = RoundedCornerShape(Q.rPill),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = Q.primary, contentColor = Q.primaryFg,
-                                disabledContainerColor = Q.secondary, disabledContentColor = Q.primary),
-                        ) {
-                            Icon(Icons.Filled.NorthEast, null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text(
-                                if (event.approval) "Qoşulma istəyi göndər" else "Tədbirə qoşul",
-                                style = T.button,
-                            )
-                        }
-                    }
-                }
-            }
+            // V2 (Addım 5): CTA artıq STICKY FOOTER-dədir (aşağıdakı
+            // SheetScaffold footer parametrində) — skroll zamanı itməz.
             Spacer(Modifier.height(24.dp))
         }
     }
@@ -578,3 +708,47 @@ private fun Modifier.androidxFactsBorder(): Modifier = this.then(
 private fun Modifier.androidxFactsBorderStroke(): Modifier = this.then(
     Modifier.border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
 )
+
+
+/* ═════════════ V2 (Addım 5): 3-lü məlumat kartı + sticky ikonlar ═════════════ */
+
+/** Yan-yana 3 bərabən-en sürətli məlumat kartı (Müddət/Tarix/Qiymət). */
+@Composable
+private fun V2InfoCard(
+    title: String,
+    value: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier
+            .background(Q.card, RoundedCornerShape(Q.rMd.dp))
+            .border(1.dp, Q.border, RoundedCornerShape(Q.rMd.dp))
+            .padding(vertical = 10.dp, horizontal = 6.dp),
+    ) {
+        Icon(icon, null, tint = Q.primaryText, modifier = Modifier.size(16.dp))
+        Spacer(Modifier.height(4.dp))
+        Text(value, style = T.chipXs.copy(fontWeight = FontWeight.W700), maxLines = 1)
+        Text(title, style = T.metaSm.copy(color = Q.mutedFg))
+    }
+}
+
+/** Sticky alt panelin kiçik ikon düyməsi (Paylaş/Repost/Yadda saxla). */
+@Composable
+private fun V2FooterIcon(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    tint: androidx.compose.ui.graphics.Color = Q.mutedFg,
+    onClick: () -> Unit,
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .pressable(onClick = onClick)
+            .padding(horizontal = 8.dp),
+    ) {
+        Icon(icon, label, tint = tint, modifier = Modifier.size(22.dp))
+        Text(label.substringBefore(" ").take(8), style = T.metaSm.copy(color = tint))
+    }
+}

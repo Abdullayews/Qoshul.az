@@ -55,6 +55,7 @@ internal fun mapEventImpl(e: SyncEvent): BackendCall? = when (e) {
             // V2 (Addım 1): media karusel — server 6 https URL-dən çoxunu süzür
             "p_media_urls" to e.mediaUrls,
             "p_video_url" to e.videoUrl.ifBlank { null },
+            "p_duration_minutes" to e.durationMinutes,
         )
     is SyncEvent.PreviewSpendIntent ->
         rpcCall(
