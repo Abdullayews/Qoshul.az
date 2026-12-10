@@ -38,6 +38,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import az.qoshul.app.core.motion.pressable
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -148,6 +149,8 @@ private fun ApplyForm(engine: AppEngine, onSent: () -> Unit, onOpenWorker: () ->
     // — 1.2b: kateqoriya / alt-kateqoriya —
     var category by rememberSaveable { mutableStateOf("") }
     var subcategory by rememberSaveable { mutableStateOf("") }
+    // V2 (Addım 6): orta hesab kateqoriyası — ₼ / ₼₼ / ₼₼₼
+    var priceTier by rememberSaveable { mutableStateOf("₼₼") }
     // — 1.2c: xəritə pin + ünvan təsdiqi —
     var address by rememberSaveable { mutableStateOf("") }
     var lat by rememberSaveable { mutableStateOf(40.4093) }
@@ -240,6 +243,29 @@ private fun ApplyForm(engine: AppEngine, onSent: () -> Unit, onOpenWorker: () ->
                 label = "", options = subcategories[category] ?: emptyList(),
                 selected = subcategory, allowEmpty = true, emptyLabel = "Alt-kateqoriya seç",
             ) { subcategory = it }
+        }
+        // V2 (Addım 6): ORTA HESAB — ₼ (<25) · ₼₼ (25-70) · ₼₼₼ (>70 AZN)
+        FormFieldX(label = "Orta hesab (ortalama qonaq xərci)", hint = "₼ = 25 AZN-a qədər · ₼₼ = 25-70 · ₼₼₼ = 70+") {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("₼", "₼₼", "₼₼₼").forEach { tier ->
+                    val sel = priceTier == tier
+                    Text(
+                        tier,
+                        style = T.chipXs.copy(
+                            color = if (sel) Q.primaryText else Q.mutedFg,
+                            fontWeight = androidx.compose.ui.text.font.FontWeight.W800,
+                        ),
+                        modifier = Modifier
+                            .background(
+                                if (sel) Q.secondary else Q.card,
+                                androidx.compose.foundation.shape.RoundedCornerShape(Q.rPill),
+                            )
+                            .androidxTierBorder(sel)
+                            .pressable(onClick = { priceTier = tier })
+                            .padding(horizontal = 14.dp, vertical = 7.dp),
+                    )
+                }
+            }
         }
 
         // — 1.2c: xəritədə dəqiq konum —
@@ -385,6 +411,7 @@ private fun ApplyForm(engine: AppEngine, onSent: () -> Unit, onOpenWorker: () ->
                         val body = "Məkan adı: ${application.venueName}\n" +
                             "Telefon: ${application.phone}\nE-poçt: ${application.email}\n" +
                             "Kateqoriya: ${application.category} / ${application.subcategory}\n" +
+                            "Orta hesab: $priceTier\n" +
                             "Ünvan: ${application.address}\n" +
                             "Konum: ${"%.5f".format(application.lat)}, ${"%.5f".format(application.lng)}\n" +
                             "Tutum: ${application.capacity} nəfər · ${application.sizeSqm} m²\n" +
@@ -636,3 +663,11 @@ private fun AsyncThumb(uri: String, modifier: Modifier = Modifier) {
         Icon(Icons.Filled.Image, uri, tint = Q.primaryText, modifier = Modifier.size(20.dp))
     }
 }
+
+
+/** V2 (Addım 6): qiymət kateqoriyası çipi üçün kontur. */
+private fun Modifier.androidxTierBorder(sel: Boolean): Modifier = this.border(
+    1.dp,
+    if (sel) Q.primaryText else Q.border,
+    androidx.compose.foundation.shape.RoundedCornerShape(Q.rPill),
+)

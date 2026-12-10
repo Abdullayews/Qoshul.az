@@ -44,6 +44,14 @@ import androidx.compose.material.icons.filled.TableRestaurant
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.WhereToVote
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.NorthEast
+import androidx.compose.material.icons.filled.Event
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
+import android.widget.Toast
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -177,6 +185,46 @@ fun VenueDetailScreen(engine: AppEngine, nav: NavState, venueId: String,
                 Spacer(Modifier.width(10.dp))
                 Text("${venue.category} · ${venue.priceRange}", style = T.meta)
             }
+            // ═══ V2 (Addım 6): ÜNVAN + 1-toxunuşlu „Ünvanı kopyala“ +
+            // Qızılı-Zümrüdü „Qoshul Partnyor“ nişanı ═══
+            val clipboard = LocalClipboardManager.current
+            val ctxV = LocalContext.current
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Filled.LocationOn, null, tint = Q.primaryText, modifier = Modifier.size(15.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    venue.address, style = T.meta, maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                Icon(
+                    Icons.Filled.ContentCopy, "Ünvanı kopyala",
+                    tint = Q.primaryText,
+                    modifier = Modifier
+                        .size(19.dp)
+                        .pressable(onClick = {
+                            clipboard.setText(AnnotatedString(venue.address))
+                            Toast.makeText(ctxV, "Ünvan kopyalandı!", Toast.LENGTH_SHORT).show()
+                        })
+                        .padding(horizontal = 4.dp),
+                )
+                // Qızılı-Zümrüdü partnyor nişanı (B2B status)
+                Text(
+                    "Qoshul Partnyor",
+                    style = T.chipXs.copy(
+                        color = az.qoshul.app.core.ui.V2Brand.emeraldDeep,
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.W800,
+                    ),
+                    modifier = Modifier
+                        .padding(start = 4.dp)
+                        .background(
+                            az.qoshul.app.core.ui.V2Brand.mint,
+                            androidx.compose.foundation.shape.RoundedCornerShape(Q.rPill),
+                        )
+                        .androidxPartnerBorder()
+                        .padding(horizontal = 8.dp, vertical = 3.dp),
+                )
+            }
             Spacer(Modifier.height(14.dp))
             // info kart
             Column(
@@ -241,6 +289,52 @@ fun VenueDetailScreen(engine: AppEngine, nav: NavState, venueId: String,
                             style = T.metaSm.copy(color = Q.mutedFg),
                         )
                     }
+                }
+            }
+
+            // ═══ V2 (Addım 6): BU MƏKANDA TƏDBİRLƏR — bu partnyor obyektində
+            // keçirilən / planlaşdırılan görüşlər (event.venueId bağı) ═══
+            val venueEvents = st.events.filter { it.venueId == venueId }.take(4)
+            if (venueEvents.isNotEmpty()) {
+                Spacer(Modifier.height(14.dp))
+                SectionHeading(title = "Bu Məkanda Tədbirlər", icon = Icons.Filled.Event)
+                Spacer(Modifier.height(8.dp))
+                var detailEvent by remember {
+                    mutableStateOf<az.qoshul.app.core.model.QoshulEvent?>(null)
+                }
+                venueEvents.forEach { e ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 8.dp)
+                            .background(Q.card, androidx.compose.foundation.shape.RoundedCornerShape(Q.rLg.dp))
+                            .androidxPartnerBorder()
+                            .pressable(onClick = { detailEvent = e })
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                    ) {
+                        Icon(Icons.Filled.Event, null, tint = Q.primaryText, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(e.title, style = T.bodySemi, maxLines = 1)
+                            Text(
+                                "${e.date}, ${e.time} · ${e.participants}/${e.capacity} nəfər",
+                                style = T.metaSm.copy(color = Q.mutedFg), maxLines = 1,
+                            )
+                        }
+                        Icon(
+                            androidx.compose.material.icons.Icons.Filled.NorthEast, null,
+                            tint = Q.mutedFg, modifier = Modifier.size(15.dp),
+                        )
+                    }
+                }
+                // tədbir detalı (Bu Məkanda Tədbirlər sətirlərindən)
+                detailEvent?.let { ev ->
+                    az.qoshul.app.features.events.EventDetailSheet(
+                        engine = engine, nav = nav, event = ev,
+                        onDismiss = { detailEvent = null },
+                        onShowOnMap = { }, onOpenChat = { },
+                    )
                 }
             }
 
@@ -855,3 +949,10 @@ private fun VenueGalleryThumb(
         )
     }
 }
+
+
+/** V2 (Addım 6): partnyor nişanı konturu — zümrüd kənar (1dp). */
+private fun Modifier.androidxPartnerBorder(): Modifier = this.border(
+    1.dp, az.qoshul.app.core.ui.V2Brand.emerald,
+    androidx.compose.foundation.shape.RoundedCornerShape(Q.rPill),
+)
