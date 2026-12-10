@@ -461,7 +461,7 @@ fun CreateEventSheet(
                                 ) {
                                     Icon(
                                         androidx.compose.material.icons.Icons.Filled.Close, null,
-                                        tint = androidx.compose.ui.graphics.Color.White,
+                                        tint = Q.primaryFg,
                                         modifier = Modifier.size(13.dp),
                                     )
                                 }

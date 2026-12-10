@@ -160,7 +160,7 @@ class CreateSheetDirectTest {
         compose.waitForIdle()
 
         // ── Yarat (performClick real toxunmadır — əvvəl görünəndə gətir) ──
-        compose.onNodeWithText("Tədbir yarat").performScrollTo().performClick()
+        compose.onNodeWithText("Planı Paylaş").performClick()
         settle()
 
         // ── Yoxlama: mühərrik state-ində yeni tədbir (UI-dan asılı olmayaraq) ──
