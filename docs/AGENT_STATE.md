@@ -371,3 +371,24 @@ file). The entries of 2026-12-06 and 2026-12-07 (D-210 to D-228) are unchanged.
    (INF-002)?
 3. Is a Firebase project available for push notifications (INF-003)?
 4. Is automatic e-mail confirmation at sign-up intended (SEC-002)?
+
+## 2. V2.0 Ekosistem Yenilənməsi (2026-12-10/11 — docs/QOSHUL_V2_MASTER_SPEC.md)
+
+Addım-addım icra (hər addım ayrı commit + push edilmişdir):
+
+| Addım | Commit | Nə oldu |
+|---|---|---|
+| Spec | 4b5f957 | docs/QOSHUL_V2_MASTER_SPEC.md (docx → markdown) |
+| 1 | 25057b7, 1faaded | Brend splash (windowBackground + maskot dueti), self-match fix (`p.id != myUserIdV`), create sheet 92vh sticky footer („Planı Paylaş“ + AI), media uploader (event-media bucket), profil: maks 6 teq + „+N daha“, Boy/Çəki vitrindən çıxıb, Məqsəd Nişanı + sosial linklər |
+| 2 | dcb9d7f | 0035 miqrasiyası: user_notes, ship_shak_snaps (1x + 24s), community_posts(+replies/bookmarks), coin_transactions view, tours(+participants), conversations.tour_id/community_key/title; EcosystemBackend + SyncEvent/MapEvent + engine axınları; service-də run_ecosystem_purge |
+| 3 | 67930d4 | 0036 seed: 12 partnyor məkan, 8 tur, 10 tədbir, 15 paylaşım, 12 seed profil + „Qoshul Bələdçi“ botu (guide_bot_ensure); onboarding: Şəhər→Məqsəd→Maraqlar sırası + icma çatı + bələdçi; EventsScreen cold-start fallback (İlk Planı Sən Yarat / Populyar Tədbirlər / Keçmiş Uğurlu Görüşlər) |
+| 4 | f5cc9b1 | Şip-Şak: CameraX 9:16 kamera (ön/arxa, flaş, auditoriya), zolaq (24s qeyd + gradient halqa + „1x“), 1x viewer (6s progress, FLAG_SECURE, 6 emoji + cavab → DM), snaps bucket |
+| 5 | 8947f6d | 0037: events.duration_minutes + participant avatars preview + load_home; EventsScreen: 7 günlük tarix lenti, V2 pillər (Yaxınlıqda/Partnyor Məkan/Ödənişsiz/Turlar/Kateqoriyalar), kart avatar stack; EventDetail: media karuseli (media3 video), 3-lü info kartı, ünvan kopyala + mini-xəritə, sticky alt panel (CTA + Paylaş/Repost/Yadda saxla) |
+| 6 (qismən) | 16c02fa | EventsScreen-də server turları bölməsi (TourEcoCard — marşrut həbi, müddət, avatar stack, „Tura Qoşul“), Feed-də „Seçilmiş Partnyor Məkanlar“ |
+
+PRODUKSİYA DEPLOY (2026-12-11): 0034-0037 tətbiq edildi (backup: `~/backups/pre_v2_20261211_0332.sql.gz`, 160KB). Yoxlama: 52 cədvəl, 8 tur, 15 seed post, 1 bot. Sandboxda hər miqrasiya əvvəlcə produksiya NÜSXƏSİNDə (qoshul_migtest scratch DB) sınaqlıdı.
+
+### QALAN İŞ (V2 CONTINUATION — scripts-də saxlanılır)
+- Addım 6 qalıqları: VenueDetail partnyor nişanı + ünvan kopyalama + „Bu Məkanda Tədbirlər“; AdminApply qiymət kateqoriyası; „Öz Ekskursiyanı Qur“ forma + turlar üçün AI doldurma.
+- Addım 7: FeedScreen-də „Paylaşımlar“ tabı (CommunityPostCard + yazma dialoqu + like/comment/repost/bookmark) — engine funksiyaları HAZIRDIR (createPost/likePost/replyPost/repostPost/bookmarkPost + postsByAuthor/repliesByAuthor); profil tabları (Görüşlər/Paylaşımlar/Cavablar).
+- Addım 8: xəritə pin rəngləri (V2Brand) + istiqamət konusu + aşağı üzən panellər (Hamını gör/Yalnız onlayn + Məni hamıya göstər + Filtrlər); ChatsScreen-də bələdçi pin + İstəklər tabı; alt panel 5 slot (Ana Səhifə/Tədbirlər/Xəritə/Söhbətlər/Profil) — D-106/D-111 test yeniləmələri ilə.
