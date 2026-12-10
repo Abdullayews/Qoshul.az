@@ -242,6 +242,11 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.activity.compose)
+    // V2 (Addım 4): Şip-Şak canlı kamerası — CameraX (9:16 capture)
+    implementation(libs.androidx.camera.core)
+    implementation(libs.androidx.camera.camera2)
+    implementation(libs.androidx.camera.lifecycle)
+    implementation(libs.androidx.camera.view)
     // Baseline profile quraşdırıcısı — API 24-27-də profile install üçün (D-043);
     // transitive 1.4.0 gəlirdi, açıq pin 1.4.1 (son stable)
     implementation(libs.androidx.profileinstaller)

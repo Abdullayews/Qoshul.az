@@ -191,6 +191,18 @@ private fun ConversationList(engine: AppEngine) {
     }
     var searchBusy by remember { mutableStateOf(false) }
     var joinError by remember { mutableStateOf("") }
+    // ═══ V2 (Addım 4): ŞİP-ŞAK & QEYDLƏR — zolaq + kamera + viewer ═══
+    var snapCameraOpen by remember { mutableStateOf(false) }
+    var viewingSnap by remember {
+        mutableStateOf<az.qoshul.app.core.model.SnapTrayItem?>(null)
+    }
+    // Auditoriya üçün qarşılıqlı dostlar (id → ad)
+    val friendOptions = remember(st.friendships, st.version) {
+        st.friendships.filterValues { it == "accepted" }.keys.mapNotNull { id ->
+            val p = engine.personById(id)
+            (p?.firstName?.ifBlank { null } ?: "Dost").let { name -> id to "$name ${p?.lastName ?: ""}".trim() }
+        }
+    }
     LaunchedEffect(searchQuery) {
         val q = searchQuery.trim()
         if (q.length < 2) {
@@ -270,6 +282,18 @@ private fun ConversationList(engine: AppEngine) {
                         modifier = Modifier.padding(top = 6.dp),
                     )
                 }
+            }
+            // — V2 (Addım 4): ŞİP-ŞAK & QEYDLƏR ZOLAĞI — axtarışın
+            // dərhal altında, kateqoriya tablarının ÜSTÜNDƏ (spec dili):
+            // öz kartın (24s qeyd + kamera) + dostların 1x snap halqaları.
+            item(key = "snapsTray") {
+                az.qoshul.app.features.snaps.SnapsTray(
+                    engine = engine,
+                    myNote = st.myNote,
+                    tray = st.snapTray,
+                    onOpenCamera = { snapCameraOpen = true },
+                    onOpenViewer = { viewingSnap = it },
+                )
             }
             // — Loop 37 (texniki tələb 2): KATEQORİYA KEÇİDLƏRİ axtarış
             // panelinin ALTINDA — Hamısı · Şəxsi · Qruplar + oxunmamış badge.
@@ -398,8 +422,21 @@ private fun ConversationList(engine: AppEngine) {
             }
         }
     }
+    // ═══ V2 (Addım 4): Şip-Şak tam-ekran qatları ═══
+    if (snapCameraOpen) {
+        az.qoshul.app.features.snaps.SnapCameraSheet(
+            engine = engine,
+            friendIds = friendOptions,
+            onDismiss = { snapCameraOpen = false },
+        )
+    }
+    viewingSnap?.let { snap ->
+        az.qoshul.app.features.snaps.SnapViewerOverlay(
+            engine = engine, snap = snap,
+            onDismiss = { viewingSnap = null },
+        )
+    }
 }
-
 /** Axtarış zolağı — Loop 33 (direktiv 6.1: „yalnız bir ədəd, müasir dizaynlı
  *  axtarış paneli saxla“): doldurulmuş kapsul, ikon + təmizlə düyməsi. */
 @Composable
