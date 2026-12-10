@@ -247,6 +247,9 @@ dependencies {
     implementation(libs.androidx.camera.camera2)
     implementation(libs.androidx.camera.lifecycle)
     implementation(libs.androidx.camera.view)
+    // V2 (Addım 5): tədbir karuselində qısa video (inline player)
+    implementation(libs.androidx.media3.exoplayer)
+    implementation(libs.androidx.media3.ui)
     // Baseline profile quraşdırıcısı — API 24-27-də profile install üçün (D-043);
     // transitive 1.4.0 gəlirdi, açıq pin 1.4.1 (son stable)
     implementation(libs.androidx.profileinstaller)

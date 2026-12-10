@@ -148,6 +148,13 @@ fun EventsScreen(
     var distanceFilter by remember { mutableStateOf("Hamısı") }
     var priceFilter by remember { mutableStateOf("Hamısı") }
     var interestOnly by remember { mutableStateOf(false) }
+    // ═══ V2 (Addım 5): 7 günlük tarix lenti + sürətli açarlar ═══
+    // stripDay: null = Hamısı; seçilən gün = 1-toxunuşlu filtr.
+    var stripDay by remember { mutableStateOf<Int?>(null) }
+    var nearOnly by remember { mutableStateOf(false) }
+    var partnerOnly by remember { mutableStateOf(false) }
+    var freeOnly by remember { mutableStateOf(false) }
+    var tourOnly by remember { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     var detailEvent by remember { mutableStateOf<QoshulEvent?>(null) }
@@ -394,67 +401,91 @@ fun EventsScreen(
                         )
                     }
                 }
-                // — Loop 33 (direktiv 2.2): FİLTRLƏR zolağı — tarix, məsafə,
-                // ödəniş, maraq (kompakt çiplər; hər biri overlay panel açır).
+                // ═══ V2 (Addım 5): 7 GÜNLÜK ÜFİQİ TARİX LENTİ — „B.e 10“
+                // .. „B. 16“ dinamik, bu günündən başlayır; bir toxunuşla
+                // həmin günün tədbirləri süzülür (ağır təqvim menyusu YOX).
+                item(key = "v2DateStrip") {
+                    val todayD = java.time.LocalDate.now()
+                    val days = (0..6).map { todayD.plusDays(it.toLong()) }
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                    ) {
+                        // „Hamısı“ — lenti sıfırlayır
+                        DateStripCell(
+                            top = "Hamısı", bottom = "",
+                            active = stripDay == null,
+                        ) { stripDay = null }
+                        days.forEach { d ->
+                            val epoch = d.toEpochDay().toInt()
+                            val dow = when (d.dayOfWeek) {
+                                java.time.DayOfWeek.MONDAY -> "B.e"
+                                java.time.DayOfWeek.TUESDAY -> "Ç.a"
+                                java.time.DayOfWeek.WEDNESDAY -> "Ç"
+                                java.time.DayOfWeek.THURSDAY -> "C.a"
+                                java.time.DayOfWeek.FRIDAY -> "C"
+                                java.time.DayOfWeek.SATURDAY -> "Ş"
+                                else -> "B"
+                            }
+                            DateStripCell(
+                                top = dow, bottom = "${d.dayOfMonth}",
+                                active = stripDay == epoch,
+                            ) { stripDay = if (stripDay == epoch) null else epoch }
+                        }
+                    }
+                }
+                // — V2 (Addım 5): SÜRƏTLİ FİLTR AÇARLARI — bir-toxunuşlu
+                // toggle pillər (spec: Yaxınlıqda · Partnyor Məkan ·
+                // Ödənişsiz · Turlar & Ekskursiyalar · Kateqoriyalar).
                 item(key = "eventFilters") {
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        // Loop 33: horizontalScroll LƏĞV — pill-lər weight(1f,
-                        // fill=false) ilə dar ekranda ellipsislə sığır (üfüqi
-                        // scrollablenin lazy-scroll ilə toqquşması da aradan qalxır)
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         FilterPill(
-                            label = if (dateFilter == "Hamısı") "Tarix" else "Tarix: $dateFilter",
-                            active = dateFilter != "Hamısı",
-                            icon = Icons.Filled.DateRange,
-                            modifier = Modifier.pickAnchor(pickHost, "date").weight(1f, fill = false),
-                            onClick = {
-                                pickHost.toggle(
-                                    "date",
-                                    listOf(
-                                        PickOption("Hamısı", Icons.Filled.DateRange, "Bütün tarixlər"),
-                                        PickOption("Bu gün", Icons.Filled.CalendarToday, "Bugünkü tədbirlər"),
-                                        PickOption("Bu həftə", Icons.Filled.DateRange, "Növbəti 7 gün"),
-                                        PickOption("Bu ay", Icons.Filled.CalendarMonth, "Bu ayın tədbirləri"),
-                                    ),
-                                    dateFilter,
-                                ) { dateFilter = it }
-                            },
-                        )
-                        FilterPill(
-                            label = if (distanceFilter == "Hamısı") "Məsafə" else "Məsafə: $distanceFilter",
-                            active = distanceFilter != "Hamısı",
+                            label = "Yaxınlıqda",
+                            active = nearOnly,
                             icon = Icons.Filled.NearMe,
-                            modifier = Modifier.pickAnchor(pickHost, "dist").weight(1f, fill = false),
-                            onClick = {
-                                pickHost.toggle(
-                                    "dist",
-                                    listOf(
-                                        PickOption("Hamısı", Icons.Filled.NearMe, "Bütün məsafələr"),
-                                        PickOption("1 km-ə qədər", Icons.Filled.LocationOn, "Şəhər mərkəzinə yaxın"),
-                                        PickOption("5 km-ə qədər", Icons.Filled.LocationOn, "Qısa məsafə"),
-                                        PickOption("20 km-ə qədər", Icons.Filled.LocationOn, "Şəhər daxili/ətrafı"),
-                                    ),
-                                    distanceFilter,
-                                ) { distanceFilter = it }
-                            },
+                            modifier = Modifier.weight(1f, fill = false),
+                            onClick = { nearOnly = !nearOnly },
                         )
                         FilterPill(
-                            label = if (priceFilter == "Hamısı") "Ödəniş" else "Ödəniş: $priceFilter",
-                            active = priceFilter != "Hamısı",
-                            icon = Icons.Filled.Payments,
-                            modifier = Modifier.pickAnchor(pickHost, "price").weight(1f, fill = false),
+                            label = "Partnyor Məkan",
+                            active = partnerOnly,
+                            icon = Icons.Filled.Storefront,
+                            modifier = Modifier.weight(1f, fill = false),
+                            onClick = { partnerOnly = !partnerOnly },
+                        )
+                        FilterPill(
+                            label = "Ödənişsiz",
+                            active = freeOnly,
+                            icon = Icons.Filled.VolunteerActivism,
+                            modifier = Modifier.weight(1f, fill = false),
+                            onClick = { freeOnly = !freeOnly },
+                        )
+                        FilterPill(
+                            label = "Turlar",
+                            active = tourOnly,
+                            icon = Icons.Filled.Hiking,
+                            modifier = Modifier.weight(1f, fill = false),
+                            onClick = { tourOnly = !tourOnly },
+                        )
+                        FilterPill(
+                            label = "Kateqoriyalar",
+                            active = category != "Hamısı" || subcategory != "Bütün",
+                            icon = Icons.Filled.Category,
+                            modifier = Modifier.pickAnchor(pickHost, "cat-v2").weight(1f, fill = false),
                             onClick = {
                                 pickHost.toggle(
-                                    "price",
-                                    listOf(
-                                        PickOption("Hamısı", Icons.Filled.Payments, "Pulsuz və ödənişli"),
-                                        PickOption("Pulsuz", Icons.Filled.VolunteerActivism, "Ödənişsiz tədbirlər"),
-                                        PickOption("Ödənişli", Icons.Filled.Payments, "Bileti olan tədbirlər"),
-                                    ),
-                                    priceFilter,
-                                ) { priceFilter = it }
+                                    "cat-v2",
+                                    groupIcons.map { PickOption(it.key, it.value, groupHints[it.key]) },
+                                    category,
+                                ) { picked ->
+                                    category = picked
+                                    subcategory = "Bütün"
+                                }
                             },
                         )
                         FilterPill(
@@ -465,7 +496,7 @@ fun EventsScreen(
                         )
                     }
                 }
-                // D-063: çiplər → seqment 20dp ayrılıq (tək kontrol zolağı kimi
+                // D-063: çiplər → seqment                // D-063: çiplər → seqment 20dp ayrılıq (tək kontrol zolağı kimi
                 // birləşib görünürdü — vizual audit tapıntısı)
                 item { Spacer(Modifier.height(4.dp)) }
                 item {
@@ -521,7 +552,20 @@ fun EventsScreen(
                     }
                     val interestOk = !interestOnly ||
                         az.qoshul.app.core.data.Taxonomy.slugOf(e.category) in myInterests
-                    groupOk && subOk && dateOk && distOk && priceOk && interestOk
+                    // ═══ V2 (Addım 5) filtrləri ═══
+                    // tarix lenti: seçilən gün
+                    val stripOk = stripDay == null || e.epochDay == stripDay
+                    // Yaxınlıqda: şəhər mərkəzindən 20 km-ə qədər
+                    val nearOk = !nearOnly ||
+                        eventDistanceKm(e, cityPos)?.let { it <= 20.0 } == true
+                    // Partnyor Məkan: partnyor obyektində keçirilir
+                    val partnerOk = !partnerOnly || (e.venueId != null || e.source == az.qoshul.app.core.model.EventSource.PARTNER)
+                    // Ödənişsiz
+                    val freeOk = !freeOnly || (e.price ?: 0) == 0
+                    // Turlar & Ekskursiyalar
+                    val tourOk = !tourOnly || e.source == az.qoshul.app.core.model.EventSource.TUR
+                    groupOk && subOk && dateOk && distOk && priceOk && interestOk &&
+                        stripOk && nearOk && partnerOk && freeOk && tourOk
                 }
 
                 // D-026 (L.1): "Sənin səviyyənə görə"
@@ -852,12 +896,47 @@ fun EventCard(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.padding(top = 12.dp),
                 ) {
-                    // A4: iştirakçı sayı çipi (saxta avatar stack əvəzinə)
+                    // V2 (Addım 5): CANLI yer sayğacı + qoşulmuş iştirakçıların
+                    // dairəvi avatar stack-i („+N“) — real simalar social proof.
+                    // A4-ün „saxta avatar“ qadağası pozulmur: bunlar SERVERDƏN
+                    // gələn REAL iştirakçı şəkilləridir (0037 preview).
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Filled.Groups, null, tint = Q.mutedFg, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(5.dp))
+                        if (event.participantAvatars.isNotEmpty()) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                event.participantAvatars.take(3).forEachIndexed { i, av ->
+                                    Box(
+                                        Modifier
+                                            .padding(start = if (i == 0) 0.dp else (-8).dp)
+                                            .size(24.dp)
+                                            .background(Q.card, CircleShape)
+                                            .border(1.5.dp, Q.card, CircleShape),
+                                    ) {
+                                        az.qoshul.app.core.ui.AvatarImage(
+                                            av.avatar.ifBlank { av.name.take(1) },
+                                            "İştirakçı ${av.name}",
+                                            Modifier.fillMaxSize(),
+                                        )
+                                    }
+                                }
+                                if (event.participants > event.participantAvatars.size) {
+                                    Text(
+                                        "+${event.participants - event.participantAvatars.size}",
+                                        style = T.chipXs.copy(
+                                            color = Q.primaryText,
+                                            fontWeight = androidx.compose.ui.text.font.FontWeight.W700,
+                                        ),
+                                        modifier = Modifier.padding(start = 5.dp),
+                                    )
+                                }
+                                Spacer(Modifier.width(8.dp))
+                            }
+                        } else {
+                            Icon(Icons.Filled.Groups, null, tint = Q.mutedFg, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(5.dp))
+                        }
                         Text(
-                            "${event.participants} nəfər qoşulub · ${event.spotsLeft} yer qalıb",
+                            "${event.participants}/${event.capacity} yer" +
+                                if (event.spotsLeft > 0) " · ${event.spotsLeft} boş" else " · DOLUDUR",
                             maxLines = 1, overflow = TextOverflow.Ellipsis,
                             style = T.metaSm,
                             modifier = Modifier.weight(1f, fill = false),
@@ -955,6 +1034,50 @@ private fun Modifier.androidxMinTouch(onClick: () -> Unit): Modifier = this.then
  * Loop 33 (direktiv 2.2): filtr çipi — tarix/məsafə/ödəniş/maraq filtrləri
  * üçün kompakt pill; overlay paneli (PickHostOverlay) açır və ya toggle edir.
  */
+/**
+ * V2 (Addım 5): tarix lenti hüceyrəsi — üst: gün qısası („B.e“), alt:
+ * gün rəqəmi („10“); seçili = zümrüd dolgu. Bir toxunuş = həmin gün.
+ */
+@Composable
+private fun DateStripCell(
+    top: String,
+    bottom: String,
+    active: Boolean,
+    onClick: () -> Unit,
+) {
+    Column(
+        horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+        modifier = Modifier
+            .background(
+                if (active) Q.primary else Q.card,
+                RoundedCornerShape(14.dp),
+            )
+            .border(
+                1.dp,
+                if (active) Q.primary else Q.border,
+                RoundedCornerShape(14.dp),
+            )
+            .pressable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+    ) {
+        Text(
+            top,
+            style = T.chipXs.copy(
+                color = if (active) Q.primaryFg else Q.mutedFg,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.W700,
+            ),
+        )
+        if (bottom.isNotEmpty()) {
+            Text(
+                bottom,
+                style = T.h3.copy(
+                    color = if (active) Q.primaryFg else Q.foreground,
+                ),
+            )
+        }
+    }
+}
+
 @Composable
 private fun FilterPill(
     label: String,

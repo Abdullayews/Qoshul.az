@@ -171,6 +171,8 @@ fun CreateEventSheet(
     var dateOpen by remember { mutableStateOf(false) }
     var timeOpen by remember { mutableStateOf(false) }
     var aiBusy by remember { mutableStateOf(false) }
+    // V2 (Addım 5): müddət (dəqiqə) — default „2 saat“
+    var durationMin by rememberSaveable { mutableStateOf(120) }
     var aiLocation by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
 
@@ -341,6 +343,8 @@ fun CreateEventSheet(
             // V2 (Addım 1): media karusel URL-ləri create_event-ə gedir
             mediaUrls = mediaUrls,
             videoUrl = videoUrl,
+            // V2 (Addım 5): müddət — 3-lü info kartı
+            durationMinutes = durationMin,
         )
         onDismiss()
     }
@@ -717,6 +721,39 @@ fun CreateEventSheet(
             // D-132 (direktiv 2026-11-11: „iştirakçı sayı minimum 2 yazılsın,
             // 2-500 yox“): etiket artıq yuxarı həddi göstərmir — yalnız
             // minimumu (daxili clamp 2..500 qorunur — Rust core pariteti).
+            // V2 (Addım 5): MÜDDƏT — tədbir detalının 3-lü info kartı üçün.
+            // Sadə seçim siyahısı (30dk → bütün gün); default 2 saat.
+            FormLine("Müddət") {
+                val durationOptions = listOf(
+                    "30 dk" to 30, "1 saat" to 60, "2 saat" to 120,
+                    "3 saat" to 180, "4 saat" to 240, "Bütün gün" to 480,
+                )
+                Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)) {
+                    durationOptions.forEach { (label, mins) ->
+                        val sel = durationMin == mins
+                        Text(
+                            label,
+                            style = T.chipXs.copy(
+                                color = if (sel) Q.primaryText else Q.mutedFg,
+                                fontWeight = if (sel) androidx.compose.ui.text.font.FontWeight.W700
+                                else androidx.compose.ui.text.font.FontWeight.W500,
+                            ),
+                            modifier = Modifier
+                                .background(
+                                    if (sel) Q.secondary else Q.card,
+                                    RoundedCornerShape(Q.rPill),
+                                )
+                                .border(
+                                    1.dp,
+                                    if (sel) Q.primaryText else Q.border,
+                                    RoundedCornerShape(Q.rPill),
+                                )
+                                .pressable(onClick = { durationMin = mins })
+                                .padding(horizontal = 10.dp, vertical = 7.dp),
+                        )
+                    }
+                }
+            }
             FormLine("İştirakçı sayı (minimum 2)") {
                 // D-053: yalnız rəqəm + max 3 rəqəm; dəyər submittə clamp olunur
                 QoshulTextField(

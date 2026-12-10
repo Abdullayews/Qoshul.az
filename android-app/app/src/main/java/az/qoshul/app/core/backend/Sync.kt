@@ -45,6 +45,8 @@ sealed interface SyncEvent {
         val mediaUrls: List<String> = emptyList(),
         /** V2 (Addım 1): karusel üçün qısa video URL (boş = video yoxdur). */
         val videoUrl: String = "",
+        /** V2 (Addım 5): müddət (dəqiqə) — 3-lü info kartı. */
+        val durationMinutes: Int = 60,
     ) : SyncEvent
 
     /** preview_spend — A1 typed xəta serverdə. */
