@@ -228,6 +228,57 @@ sealed interface SyncEvent {
 
     /** leave_group — qrupdan çıx. */
     data class LeaveGroupIntent(val groupId: String) : SyncEvent
+
+    // ═══ V2 (Addım 2): TAM EKOSİSTEM — qeydlər, snaps, posts, turlar ═══
+
+    /** V2: 24 saatlıq status qeydi yaz/yenilə (boş mətn = sil). */
+    data class NoteSetIntent(val text: String, val audience: String) : SyncEvent
+
+    /** V2: Şip-Şak foto paylaş (media URL artıq storage-dadır). */
+    data class SnapSendIntent(
+        val mediaUrl: String, val caption: String,
+        val linkedEventId: String?, val linkedVenueId: String?,
+        val allowedViewerIds: List<String>,
+    ) : SyncEvent
+
+    /** V2: İcma paylaşımı yarat (mətn + maks. 4 foto URL + bağlı obyekt). */
+    data class PostCreateIntent(
+        val content: String, val mediaUrls: List<String>,
+        val linkedEventId: String?, val linkedVenueId: String?,
+    ) : SyncEvent
+
+    /** V2: Post bəyənməsi (toggle). */
+    data class PostLikeIntent(val postId: String) : SyncEvent
+
+    /** V2: Post cavabı (reply). */
+    data class PostReplyIntent(val postId: String, val body: String) : SyncEvent
+
+    /** V2: Repost sayğacı. */
+    data class PostRepostIntent(val postId: String) : SyncEvent
+
+    /** V2: Əlfəcin (toggle). */
+    data class PostBookmarkIntent(val postId: String) : SyncEvent
+
+    /** V2: Tur yarat (şirkət / icma) — avtomatik qrup çatı serverdə. */
+    data class TourCreateIntent(
+        val title: String, val category: String, val company: String,
+        val description: String, val routePoints: List<String>,
+        val durationText: String, val startIso: String,
+        val priceAzn: Int, val depositAzn: Int,
+        val includedServices: List<String>, val maxParticipants: Int,
+        val busType: String, val seatCount: Int,
+        val phone: String, val whatsapp: String, val startPoint: String,
+        val lat: Double?, val lng: Double?,
+    ) : SyncEvent
+
+    /** V2: Tura qoşul → avtomatik „Səyahət Qrup Çatı“ üzvlüyü. */
+    data class TourJoinIntent(val tourId: String) : SyncEvent
+
+    /** V2: Turdan çıx. */
+    data class TourLeaveIntent(val tourId: String) : SyncEvent
+
+    /** V2: Şəhər icma çatına qoşul (onboarding + icma bölməsi). */
+    data class CommunityChatJoinIntent(val city: String) : SyncEvent
 }
 
 /** Güzgü çıxışı — implementasiyalar bloklamamalı, heç vaxt atılmamalıdır. */

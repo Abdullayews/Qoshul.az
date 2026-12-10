@@ -80,6 +80,14 @@ async fn main() {
                     Ok(_) => {}
                     Err(e) => eprintln!("[jobs] hesab silmə xətası: {e}"),
                 }
+                // V2 (Addım 2): 24 saatı bitmiş qeydlər + Şip-Şak snapları
+                match qoshul_service::jobs::run_ecosystem_purge(st.db.as_ref()).await {
+                    Ok((n, s)) if n + s > 0 => {
+                        println!("[jobs] ekosistem təmizliyi: {n} qeyd, {s} snap silindi")
+                    }
+                    Ok(_) => {}
+                    Err(e) => eprintln!("[jobs] ekosistem təmizliyi xətası: {e}"),
+                }
             }
         });
     }

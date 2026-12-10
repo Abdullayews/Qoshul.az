@@ -73,6 +73,7 @@ import az.qoshul.app.core.theme.DesignMode
 import az.qoshul.app.core.theme.Q
 import java.time.LocalDateTime
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.async
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -172,6 +173,16 @@ class AppEngine(
     private var socialLinksV = az.qoshul.app.core.model.SocialLinks()
     /** V2 (Addım 1): öz istifadəçi ID-m — self-match filtri üçün. */
     private var myUserIdV = ""
+
+    // ═══ V2 (Addım 2): EKOSİSTEM HALI — qeydlər, snaps, postlar, turlar ═══
+    /** Mənim aktiv 24 saatlıq qeydim (null = yoxdur). */
+    private var myNoteV: az.qoshul.app.core.model.UserNote? = null
+    /** Şip-Şak zolağı (baxılmamışlar əvvəl). */
+    private val snapTrayV = mutableListOf<az.qoshul.app.core.model.SnapTrayItem>()
+    /** İcma paylaşım lenti („Paylaşımlar“ tabı). */
+    private val communityPostsV = mutableListOf<az.qoshul.app.core.model.CommunityPost>()
+    /** Server turları (V2 ekosistemi — Loop 30 klient modelindən ayrı). */
+    private val toursEcoV = mutableListOf<az.qoshul.app.core.model.TourEco>()
     // E (D-170): şəkil backendi hələ AKTİV DEYİL — photo_count 0-dan
     // başlayır; storage API hazır olanda redaktə ekranı açılacaq
     private var photoCountV = 0
@@ -440,6 +451,11 @@ class AppEngine(
         waitlists = waitlistV.mapValues { it.value.toList() },
         reports = contentReportsV.toMap(),
         myTours = tourJoinedV.toSet(),
+        // ═══ V2 (Addım 2): ekosistem — qeydlər, snaps, posts, turlar ═══
+        myNote = myNoteV,
+        snapTray = snapTrayV.toList(),
+        communityPosts = communityPostsV.toList(),
+        toursEco = toursEcoV.toList(),
     )
 
     private fun emit() {
@@ -987,6 +1003,8 @@ class AppEngine(
                 refreshingV.value = false
                 // Loop 31: çat siyahısı + analitika növbəsi hər refresh-də
                 refreshConversations()
+                // V2 (Addım 2): ekosistem datası (qeydlər/snaps/posts/turlar)
+                refreshEcosystem()
                 Analytics.flush()
             }
         }
@@ -2948,6 +2966,201 @@ class AppEngine(
         }
     }
 
+    // ═══════════════ V2 (Addım 2): EKOSİSTEM AXINLARI ═══════════════
+
+    /**
+     * V2: qeydlər + Şip-Şak zolağı + icma postları + server turları —
+     * hər refresh-də paralel yüklənir. Hər blok ayrıca runCatching:
+     * biri xəta verəndə digərləri gəlir (qayda: boş siyahı = xəta yox).
+     */
+    fun refreshEcosystem() {
+        val s = scope ?: return
+        if (!az.qoshul.app.core.backend.BackendConfig.isConfigured) return
+        s.launch {
+            kotlinx.coroutines.coroutineScope {
+                val notesD = async {
+                    runCatching {
+                        az.qoshul.app.core.backend.EcosystemBackend.notesTray()
+                    }.getOrDefault(emptyList())
+                }
+                val snapsD = async {
+                    runCatching {
+                        az.qoshul.app.core.backend.EcosystemBackend.snapsTray()
+                    }.getOrDefault(emptyList())
+                }
+                val postsD = async {
+                    runCatching {
+                        az.qoshul.app.core.backend.EcosystemBackend.postsFeed(20)
+                    }.getOrDefault(emptyList())
+                }
+                val toursD = async {
+                    runCatching {
+                        az.qoshul.app.core.backend.EcosystemBackend.tours()
+                    }.getOrDefault(emptyList())
+                }
+                val notes = notesD.await()
+                myNoteV = notes.firstOrNull { it.userId == myUserIdV }
+                snapTrayV.clear()
+                snapTrayV.addAll(snapsD.await())
+                communityPostsV.clear()
+                communityPostsV.addAll(postsD.await())
+                toursEcoV.clear()
+                toursEcoV.addAll(toursD.await())
+                emit()
+            }
+        }
+    }
+
+    /** V2: 24 saatlıq qeyd yaz/yenilə (boş = sil) + zolağı yenilə. */
+    fun setNote(text: String, audience: String = "friends") {
+        val v = text.trim().take(60)
+        myNoteV = if (v.isBlank()) null else az.qoshul.app.core.model.UserNote(
+            userId = myUserIdV, userName = profileNameV, text = v, audience = audience,
+        )
+        emit()
+        report(SyncEvent.NoteSetIntent(text = v, audience = audience))
+        scope?.launch {
+            kotlinx.coroutines.delay(400)
+            refreshEcosystem()
+        }
+    }
+
+    /**
+     * V2: Şip-Şak paylaş (media URL storage-də hazır — UI öncə yükləyir).
+     * +15 Coin serverdə (günün ilki — snaps_send daxilində idempotent).
+     */
+    fun sendSnap(mediaUrl: String, caption: String, linkedEventId: String?,
+                  linkedVenueId: String?, allowedViewerIds: List<String>) {
+        if (mediaUrl.isBlank() || allowedViewerIds.isEmpty()) return
+        report(
+            SyncEvent.SnapSendIntent(
+                mediaUrl = mediaUrl, caption = caption.trim().take(80),
+                linkedEventId = linkedEventId, linkedVenueId = linkedVenueId,
+                allowedViewerIds = allowedViewerIds,
+            ),
+        )
+        scope?.launch {
+            kotlinx.coroutines.delay(500)
+            refreshEcosystem()
+        }
+    }
+
+    /**
+     * V2: 1x baxış — media yalnız ilk çağırışda qayıdır (server
+     * viewed_by yazır); sonra həmişə null. UI zolağı dərhal bozaldır.
+     */
+    suspend fun viewSnap(snapId: String): az.qoshul.app.core.model.SnapViewResult? {
+        val res = az.qoshul.app.core.backend.EcosystemBackend.viewSnap(snapId)
+        if (res != null) {
+            snapTrayV.replaceAll { t ->
+                if (t.id == snapId) t.copy(unviewed = false) else t
+            }
+            emit()
+        }
+        return res
+    }
+
+    /** V2: icma paylaşımı yarat (mətn + maks. 4 foto + bağlı obyekt). */
+    fun createPost(content: String, mediaUrls: List<String>,
+                   linkedEventId: String? = null, linkedVenueId: String? = null) {
+        val text = content.trim().take(2000)
+        if (text.isBlank() && mediaUrls.isEmpty()) return
+        report(
+            SyncEvent.PostCreateIntent(
+                content = text, mediaUrls = mediaUrls.take(4),
+                linkedEventId = linkedEventId, linkedVenueId = linkedVenueId,
+            ),
+        )
+        scope?.launch {
+            kotlinx.coroutines.delay(500)
+            refreshEcosystem()
+        }
+    }
+
+    /** V2: bəyən toggle — optimistic, sonra server. */
+    fun likePost(postId: String) {
+        communityPostsV.replaceAll { p ->
+            if (p.id == postId) p.copy(
+                likedByMe = !p.likedByMe,
+                likesCount = (p.likesCount + if (p.likedByMe) -1 else 1).coerceAtLeast(0),
+            ) else p
+        }
+        emit()
+        report(SyncEvent.PostLikeIntent(postId))
+    }
+
+    /** V2: cavab yaz (optimistic say + server). */
+    fun replyPost(postId: String, body: String) {
+        val v = body.trim().take(1000)
+        if (v.isBlank()) return
+        communityPostsV.replaceAll { p ->
+            if (p.id == postId) p.copy(repliesCount = p.repliesCount + 1) else p
+        }
+        emit()
+        report(SyncEvent.PostReplyIntent(postId, v))
+    }
+
+    /** V2: repost sayğacı. */
+    fun repostPost(postId: String) {
+        communityPostsV.replaceAll { p ->
+            if (p.id == postId) p.copy(repostsCount = p.repostsCount + 1) else p
+        }
+        emit()
+        report(SyncEvent.PostRepostIntent(postId))
+    }
+
+    /** V2: əlfəcin toggle — optimistic, sonra server. */
+    fun bookmarkPost(postId: String) {
+        communityPostsV.replaceAll { p ->
+            if (p.id == postId) p.copy(bookmarkedByMe = !p.bookmarkedByMe) else p
+        }
+        emit()
+        report(SyncEvent.PostBookmarkIntent(postId))
+    }
+
+    /** V2: server turuna qoşul → avtomatik qrup çatı (serverdə). */
+    fun joinTourEco(tourId: String) {
+        if (tourId.isBlank()) return
+        toursEcoV.replaceAll { t ->
+            if (t.id == tourId && !t.isFull) t.copy(
+                joined = true, participants = t.participants + 1,
+            ) else t
+        }
+        emit()
+        report(SyncEvent.TourJoinIntent(tourId))
+        scope?.launch {
+            kotlinx.coroutines.delay(500)
+            refreshEcosystem()
+            refreshConversations()
+        }
+    }
+
+    /** V2: turdan çıx. */
+    fun leaveTourEco(tourId: String) {
+        toursEcoV.replaceAll { t ->
+            if (t.id == tourId) t.copy(
+                joined = false,
+                participants = (t.participants - 1).coerceAtLeast(0),
+            ) else t
+        }
+        emit()
+        report(SyncEvent.TourLeaveIntent(tourId))
+        scope?.launch {
+            kotlinx.coroutines.delay(400)
+            refreshEcosystem()
+        }
+    }
+
+    /** V2: şəhər icma çatına qoşul (onboarding tamamlananda çağırılır). */
+    fun communityChatJoin(city: String) {
+        if (city.isBlank()) return
+        report(SyncEvent.CommunityChatJoinIntent(city))
+        scope?.launch {
+            kotlinx.coroutines.delay(500)
+            refreshConversations()
+        }
+    }
+
     /**
      * Çat V2 — otağı açır: tarixçə kursorla yüklənir, serverdə oxundu
      * işarələnir (oxunmamış sıfırlanır), analitika qeydə alınır.
@@ -3961,6 +4174,15 @@ data class AppUiState(
     val reports: Map<String, String> = emptyMap(),
     /** Loop 30: mənim qoşulduğum turların ID-ləri. */
     val myTours: Set<String> = emptySet(),
+    // ═══ V2 (Addım 2): ekosistem — qeydlər, snaps, posts, turlar ═══
+    /** Mənim aktiv 24 saatlıq qeydim (null = yoxdur). */
+    val myNote: az.qoshul.app.core.model.UserNote? = null,
+    /** Şip-Şak zolağı — baxılmamışlar əvvəl (server sırası). */
+    val snapTray: List<az.qoshul.app.core.model.SnapTrayItem> = emptyList(),
+    /** İcma paylaşım lenti („Paylaşımlar“ tabı). */
+    val communityPosts: List<az.qoshul.app.core.model.CommunityPost> = emptyList(),
+    /** Server turları — canlı tutum + iştirakçı avatarları ilə. */
+    val toursEco: List<az.qoshul.app.core.model.TourEco> = emptyList(),
     /** Loop 37 (direktiv 4.3): məkan/tur şirkəti status paylaşımları. */
     val businessStatusPosts: List<az.qoshul.app.core.model.BusinessStatusPost> = emptyList(),
 ) {
