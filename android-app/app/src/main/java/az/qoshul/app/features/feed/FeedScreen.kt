@@ -53,6 +53,8 @@ import androidx.compose.material.icons.filled.Terrain
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Event
+import androidx.compose.material.icons.rounded.Forum
+import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -153,7 +155,10 @@ fun FeedScreen(
                 horizontal = 20.dp,
             )
         }
-        if (v == 0) {
+        if (v == 2) {
+            // V2 (Addım 7): İCMA PAYLAŞIMLARI — postlar + like/şərh/repost/əlfəcin
+            az.qoshul.app.features.feed.CommunityFeedView(engine)
+        } else if (v == 0) {
             ForYouView(engine, nav, focus, search = search, onSearchChange = onSearchChange,
                 onOpenEvents = { view = 1 }, onFinishActivity = onFinishActivity, onOpenChat = onOpenChat,
                 tabs = tabs)
@@ -174,6 +179,8 @@ private fun ViewTabs(active: Int, onChanged: (Int) -> Unit, horizontal: Dp = 20.
     val tabs = listOf(
         Triple(Icons.Outlined.AutoAwesome, Icons.Rounded.AutoAwesome, "Sənin üçün"),
         Triple(Icons.Outlined.Event, Icons.Rounded.Event, "Tədbirlər"),
+        // V2 (Addım 7): icma paylaşım lenti
+        Triple(Icons.Outlined.Forum, Icons.Rounded.Forum, "Paylaşımlar"),
     )
     Row(
         Modifier
