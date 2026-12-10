@@ -43,6 +43,7 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.LocationCity
 import androidx.compose.material.icons.filled.MilitaryTech
 import androidx.compose.material.icons.filled.NorthEast
@@ -66,6 +67,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -136,9 +138,39 @@ fun ProfileScreen(
     val st by engine.state.collectAsStateWithLifecycle()
     val prog = remember(st.xp) { XpRules.xpProgress(st.xp) }
 
+    // ═══ V2 (Addım 7): PROFİL TABLARI — Görüşlər (sub-filtr) / Paylaşımlar /
+    // Cavablar / Dostlar (spec: „Tədbirlərim/Yadda saxlanılanlar/Dostlar →
+    // Görüşlər (İştirak etdiyi/Təşkil etdiyi/Keçmiş)/Paylaşımlar/Cavablar“) ═══
+    var meetFilter by remember { mutableIntStateOf(0) }
     val mine = st.events.filter { it.id in st.joined || it.id in st.pending }
     val saved = st.events.filter { it.id in st.saved }
-    val tabList = if (tab == 1) saved else mine
+    val hosted = st.events.filter { it.host == st.profileName && !it.past }
+    val pastOnes = st.events.filter {
+        it.past && (it.id in st.joined || it.host == st.profileName)
+    }
+    val tabList = when (meetFilter) {
+        1 -> hosted
+        2 -> saved
+        3 -> pastOnes
+        else -> mine
+    }
+    // Paylaşımlar/Cavablar tabları üçün server datası (posts_by_author /
+    // replies_by_author — 0035 RPC; EcosystemBackend hostile-parse qatı)
+    var myPosts by remember {
+        mutableStateOf<List<az.qoshul.app.core.model.CommunityPost>>(emptyList())
+    }
+    var myReplies by remember {
+        mutableStateOf<List<az.qoshul.app.core.model.PostReply>>(emptyList())
+    }
+    LaunchedEffect(st.myUserId, tab) {
+        if (st.myUserId.isBlank()) return@LaunchedEffect
+        when (tab) {
+            1 -> myPosts = az.qoshul.app.core.backend.EcosystemBackend
+                .postsByAuthor(st.myUserId)
+            2 -> myReplies = az.qoshul.app.core.backend.EcosystemBackend
+                .repliesByAuthor(st.myUserId)
+        }
+    }
 
     // T2: maraq idarəetmə paneli (geniş siyahı — Sugo pariteti)
     var interestsOpen by remember { mutableStateOf(false) }
@@ -529,39 +561,134 @@ fun ProfileScreen(
                 )
             }
         }
-        // ── V2: „Tədbirlərim“ tabları — YUXARIDA (Coin-dən dərhal sonra) ──
+        // ── V2 (Addım 7): „Görüşlər / Paylaşımlar / Cavablar / Dostlar“ ──
         item {
             Spacer(Modifier.height(16.dp))
             Box(Modifier.padding(horizontal = 20.dp)) {
                 Segmented(
-                    labels = listOf("Tədbirlərim", "Yadda saxlanılanlar", "Dostlar"),
+                    labels = listOf("Görüşlər", "Paylaşımlar", "Cavablar", "Dostlar"),
                     active = tab, onChanged = { tab = it },
                 )
             }
         }
         when (tab) {
-            0, 1 -> if (tabList.isEmpty()) {
+            // ═══ 0. GÖRÜŞLƏR — sub-filtr: İştirak etdiyi / Təşkil etdiyi /
+            // Yadda saxlanılanlar / Keçmiş (spec dili) ═══
+            0 -> {
                 item {
                     Box(Modifier.padding(horizontal = 20.dp)) {
-                        EmptyState(icon = Icons.Filled.Event,
-                            text = "Burada hələ tədbir yoxdur.\nYeni bir plana qoşulmağa nə deyirsən?")
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf(
+                                "İştirak etdiyi", "Təşkil etdiyi",
+                                "Yadda saxlanılanlar", "Keçmiş",
+                            ).forEachIndexed { i, label ->
+                                val sel = meetFilter == i
+                                Text(
+                                    label,
+                                    style = T.chipXs.copy(
+                                        color = if (sel) Q.primaryText else Q.mutedFg,
+                                        fontWeight = FontWeight.W700,
+                                    ),
+                                    modifier = Modifier
+                                        .background(
+                                            if (sel) Q.secondary else Q.card,
+                                            RoundedCornerShape(Q.rPill),
+                                        )
+                                        .androidxMeetFilterBorder(sel)
+                                        .pressable(onClick = { meetFilter = i })
+                                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                                )
+                            }
+                        }
                     }
                 }
-            } else {
-                items(tabList, key = { it.id }) { e ->
-                    Spacer(Modifier.height(16.dp))
-                    Box(Modifier.padding(horizontal = 20.dp)) {
-                        EventCard(
-                            event = e, joined = e.id in st.joined, pending = e.id in st.pending,
-                            saved = e.id in st.saved, showLevel = false,
-                            onToggleSave = { engine.toggleSave(e.id) },
-                            // D-055: ölü klik YOX — kart detal sheetini açır
-                            onOpen = { detailEvent = e },
-                            onJoin = { engine.join(e.id) },
-                        )
+                if (tabList.isEmpty()) {
+                    item {
+                        Box(Modifier.padding(horizontal = 20.dp)) {
+                            EmptyState(icon = Icons.Filled.Event,
+                                text = "Burada hələ görüş yoxdur.\nYeni bir plana qoşulmağa nə deyirsən?")
+                        }
+                    }
+                } else {
+                    items(tabList, key = { it.id }) { e ->
+                        Spacer(Modifier.height(16.dp))
+                        Box(Modifier.padding(horizontal = 20.dp)) {
+                            EventCard(
+                                event = e, joined = e.id in st.joined, pending = e.id in st.pending,
+                                saved = e.id in st.saved, showLevel = false,
+                                onToggleSave = { engine.toggleSave(e.id) },
+                                // D-055: ölü klik YOX — kart detal sheetini açır
+                                onOpen = { detailEvent = e },
+                                onJoin = { engine.join(e.id) },
+                            )
+                        }
                     }
                 }
             }
+            // ═══ 1. PAYLAŞIMLAR — posts_by_author (icma lenti) ═══
+            1 -> if (myPosts.isEmpty()) {
+                item {
+                    Box(Modifier.padding(horizontal = 20.dp)) {
+                        EmptyState(icon = Icons.AutoMirrored.Filled.Chat,
+                            text = "Hələ paylaşımın yoxdur.\n„Paylaşımlar“ tabında ilk yazını et!")
+                    }
+                }
+            } else {
+                items(myPosts, key = { "my-post-${it.id}" }) { post ->
+                    Spacer(Modifier.height(12.dp))
+                    Box(Modifier.padding(horizontal = 20.dp)) {
+                        Column(
+                            Modifier
+                                .fillMaxWidth()
+                                .background(Q.card, RoundedCornerShape(Q.rLg.dp))
+                                .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
+                                .padding(14.dp),
+                        ) {
+                            if (post.contentText.isNotBlank()) {
+                                Text(post.contentText, style = T.bodySm)
+                            }
+                            Spacer(Modifier.height(8.dp))
+                            Row {
+                                Text("${post.likesCount} bəyənmə", style = T.metaSm.copy(color = Q.mutedFg))
+                                Spacer(Modifier.width(10.dp))
+                                Text("${post.repliesCount} cavab", style = T.metaSm.copy(color = Q.mutedFg))
+                                Spacer(Modifier.width(10.dp))
+                                Text("${post.repostsCount} repost", style = T.metaSm.copy(color = Q.mutedFg))
+                            }
+                        }
+                    }
+                }
+            }
+            // ═══ 2. CAVABLAR — replies_by_author ═══
+            2 -> if (myReplies.isEmpty()) {
+                item {
+                    Box(Modifier.padding(horizontal = 20.dp)) {
+                        EmptyState(icon = Icons.AutoMirrored.Filled.Chat,
+                            text = "Hələ cavab yazmamısan.\nPaylaşımlara şərh yazaraq iştirak et!")
+                    }
+                }
+            } else {
+                items(myReplies, key = { "my-reply-${it.id}" }) { reply ->
+                    Spacer(Modifier.height(12.dp))
+                    Box(Modifier.padding(horizontal = 20.dp)) {
+                        Column(
+                            Modifier
+                                .fillMaxWidth()
+                                .background(Q.card, RoundedCornerShape(Q.rLg.dp))
+                                .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
+                                .padding(14.dp),
+                        ) {
+                            Text(reply.body, style = T.bodySm)
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                "Paylaşım #${reply.postId.takeLast(6)}-ə cavab",
+                                style = T.metaSm.copy(color = Q.mutedFg),
+                            )
+                        }
+                    }
+                }
+            }
+            // ═══ 3. DOSTLAR ═══
             else -> item {
                 Box(Modifier.padding(horizontal = 20.dp)) { FriendsTab(engine) }
             }
@@ -1509,4 +1636,12 @@ private fun Modifier.androidxQuickBg(): Modifier = this.then(
     Modifier
         .background(Q.card, RoundedCornerShape(Q.rLg.dp))
         .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
+)
+
+
+/** V2 (Addım 7): Görüşlər sub-filtr çipinin konturu. */
+private fun Modifier.androidxMeetFilterBorder(sel: Boolean): Modifier = this.border(
+    1.dp,
+    if (sel) Q.primaryText else Q.border,
+    RoundedCornerShape(Q.rPill),
 )
