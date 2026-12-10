@@ -2816,3 +2816,6 @@ tarixçəsi · **load_home işləyir (view bərpası)** · people_for_you 7 kart
 Test izləri təmizləndi (20 hesab + 5 DM); 7 real istifadəçi toxunulmaz.
 
 **Nəticə: çat sistemi İLK DƏFƏ tam işləyir; feed də bərpa olundu.**
+
+### Loop 40 — V2.0 Ekosistem (Addım 1-6)
+Mənbə: docs/QOSHUL_V2_MASTER_SPEC.md. 8 addımdan 5-i + 6-cının turlar bölməsi tamamlandı (hər biri ayrı commit, kompilyasiya + testlər + SQL produksiya nüsxəsində validasiya + deploy). Qalan: AGENT_STATE.md bölmə 2-dəki siyahı.
