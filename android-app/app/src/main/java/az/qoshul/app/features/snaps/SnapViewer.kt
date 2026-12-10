@@ -194,7 +194,7 @@ fun SnapViewerOverlay(
                         .fillMaxWidth()
                         .padding(horizontal = 14.dp, vertical = 8.dp)
                         .height(3.dp)
-                        .background(Color.White.copy(alpha = 0.25f), RoundedCornerShape(2.dp)),
+                        .background(Q.photoFg.copy(alpha = 0.25f), RoundedCornerShape(2.dp)),
                 ) {
                     Box(
                         Modifier
@@ -225,7 +225,7 @@ fun SnapViewerOverlay(
                     Spacer(Modifier.width(8.dp))
                     Text(
                         snap.senderName.ifBlank { "Dost" },
-                        style = T.bodySemi.copy(color = Color.White),
+                        style = T.bodySemi.copy(color = Q.photoFg),
                     )
                     if (snap.caption.isNotBlank()) {
                         Spacer(Modifier.width(10.dp))
@@ -249,7 +249,7 @@ fun SnapViewerOverlay(
                         ),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(Icons.Filled.Close, "Bağla", tint = Color.White, modifier = Modifier.size(20.dp))
+                    Icon(Icons.Filled.Close, "Bağla", tint = Q.photoFg, modifier = Modifier.size(20.dp))
                 }
             }
             // — 6 SÜRƏTLİ EMOJİ + CAVAB SAHƏSİ —
@@ -257,7 +257,7 @@ fun SnapViewerOverlay(
                 Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .background(Color.Black.copy(alpha = 0.35f))
+                    .background(Q.photoShade.copy(alpha = 0.35f))
                     .navigationBarsPadding()
                     .imePadding()
                     .padding(horizontal = 14.dp, vertical = 12.dp),
@@ -290,13 +290,13 @@ fun SnapViewerOverlay(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(Color.White.copy(alpha = 0.12f), RoundedCornerShape(Q.rPill))
+                        .background(Q.photoFg.copy(alpha = 0.12f), RoundedCornerShape(Q.rPill))
                         .padding(horizontal = 14.dp, vertical = 8.dp),
                 ) {
                     BasicTextField(
                         value = reply,
                         onValueChange = { if (it.length <= 120) reply = it },
-                        textStyle = T.body.copy(color = Color.White),
+                        textStyle = T.body.copy(color = Q.photoFg),
                         cursorBrush = SolidColor(V2Brand.emerald),
                         modifier = Modifier.weight(1f),
                         decorationBox = { inner ->

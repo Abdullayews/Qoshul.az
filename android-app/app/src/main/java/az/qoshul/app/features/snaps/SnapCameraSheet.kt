@@ -200,7 +200,7 @@ fun SnapCameraSheet(
                     tint = V2Brand.emerald, modifier = Modifier.size(44.dp),
                 )
                 Spacer(Modifier.height(14.dp))
-                Text("Şip-Şak üçün kamera icazəsi", style = T.h3.copy(color = Color.White))
+                Text("Şip-Şak üçün kamera icazəsi", style = T.h3.copy(color = Q.photoFg))
                 Spacer(Modifier.height(6.dp))
                 Text(
                     "Anlık fotolar yalnız canlı kameradan çəkilir — qalereya yoxdur. İcazə vermək istəmirsənsə, bu bölməni ötür.",
@@ -211,7 +211,7 @@ fun SnapCameraSheet(
                     onClick = { permLauncher.launch(Manifest.permission.CAMERA) },
                     shape = RoundedCornerShape(Q.rPill),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = V2Brand.emerald, contentColor = Color.White),
+                        containerColor = V2Brand.emerald, contentColor = Q.photoFg),
                 ) { Text("Kameraya icazə ver", style = T.button) }
                 Spacer(Modifier.height(10.dp))
                 Text(
@@ -263,23 +263,23 @@ fun SnapCameraSheet(
                     Modifier
                         .size(40.dp)
                         .pressable(onClick = onDismiss)
-                        .background(Color.Black.copy(alpha = 0.4f), CircleShape),
+                        .background(Q.photoShade.copy(alpha = 0.45f), CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(Icons.Filled.Close, "Bağla", tint = Color.White, modifier = Modifier.size(20.dp))
+                    Icon(Icons.Filled.Close, "Bağla", tint = Q.photoFg, modifier = Modifier.size(20.dp))
                 }
                 Spacer(Modifier.weight(1f))
                 Box(
                     Modifier
                         .size(40.dp)
                         .pressable(onClick = { flashOn = !flashOn })
-                        .background(Color.Black.copy(alpha = 0.4f), CircleShape),
+                        .background(Q.photoShade.copy(alpha = 0.45f), CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         if (flashOn) Icons.Filled.FlashOn else Icons.Filled.FlashOff,
                         "Flaş",
-                        tint = if (flashOn) V2Brand.amber else Color.White,
+                        tint = if (flashOn) V2Brand.amber else Q.photoFg,
                         modifier = Modifier.size(20.dp),
                     )
                 }
@@ -316,12 +316,12 @@ fun SnapCameraSheet(
                     Modifier
                         .size(46.dp)
                         .pressable(onClick = { backFacing = !backFacing })
-                        .background(Color.Black.copy(alpha = 0.4f), CircleShape),
+                        .background(Q.photoShade.copy(alpha = 0.45f), CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         Icons.Filled.Refresh, "Kameranı çevir",
-                        tint = Color.White, modifier = Modifier.size(22.dp),
+                        tint = Q.photoFg, modifier = Modifier.size(22.dp),
                     )
                 }
                 // Çəkiliş düyməsinin sol simmetriyası (mərkəzləmə)
@@ -334,7 +334,7 @@ fun SnapCameraSheet(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .padding(bottom = 118.dp)
-                        .background(Color.Black.copy(alpha = 0.5f), RoundedCornerShape(8.dp))
+                        .background(Q.photoShade.copy(alpha = 0.5f), RoundedCornerShape(8.dp))
                         .padding(horizontal = 10.dp, vertical = 6.dp),
                 )
             }
@@ -449,11 +449,11 @@ fun SnapCameraSheet(
                     modifier = Modifier.fillMaxWidth().height(52.dp),
                     shape = RoundedCornerShape(Q.rPill),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = V2Brand.emerald, contentColor = Color.White,
+                        containerColor = V2Brand.emerald, contentColor = Q.photoFg,
                         disabledContainerColor = Q.muted, disabledContentColor = Q.mutedFg),
                 ) {
                     if (sending) {
-                        CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(16.dp), color = Color.White)
+                        CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(16.dp), color = Q.photoFg)
                     } else {
                         Icon(Icons.Filled.CameraAlt, null, modifier = Modifier.size(17.dp))
                     }

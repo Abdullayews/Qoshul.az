@@ -1380,7 +1380,7 @@ private fun TourEcoCard(
                 shape = RoundedCornerShape(Q.rPill),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = az.qoshul.app.core.ui.V2Brand.emerald,
-                    contentColor = androidx.compose.ui.graphics.Color.White,
+                    contentColor = Q.photoFg,
                     disabledContainerColor = Q.muted, disabledContentColor = Q.mutedFg),
                 modifier = Modifier.height(40.dp),
             ) {
