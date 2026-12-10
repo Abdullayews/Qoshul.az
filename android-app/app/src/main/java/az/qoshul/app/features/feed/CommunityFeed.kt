@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -50,6 +52,9 @@ import az.qoshul.app.core.theme.T
 import az.qoshul.app.core.ui.AvatarImage
 import az.qoshul.app.core.ui.V2Brand
 import az.qoshul.app.core.ui.VenueImage
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.launch
 import androidx.compose.material.icons.filled.ChatBubbleOutline
 import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.LocationOn
@@ -122,43 +127,12 @@ fun CommunityFeedView(engine: AppEngine) {
         }
     }
 
-    // — yazma dialoqu (mətn; foto yükləmə növbəti turda — see continuation) —
+    // — V2 (Addım 7): YAZMA DİALOQU — mətn + maks. 4 foto (posts bucket) +
+    // bağlı Tədbir/Məkan seçicisi (posts_create linked_event/venue_id) —
     if (composeOpen) {
-        var text by remember { mutableStateOf("") }
-        AlertDialog(
-            onDismissRequest = { composeOpen = false },
-            containerColor = Q.card,
-            title = { Text("Yeni paylaşım", style = T.h3) },
-            text = {
-                Column {
-                    OutlinedTextField(
-                        value = text,
-                        onValueChange = { if (it.length <= 2000) text = it },
-                        placeholder = { Text("Nə paylaşırsan?", style = T.input.copy(color = Q.mutedFg)) },
-                        textStyle = T.input.copy(color = Q.foreground),
-                        shape = RoundedCornerShape(Q.rMd.dp),
-                        minLines = 3, maxLines = 6,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    Text("${text.length}/2000", style = T.metaSm.copy(color = Q.mutedFg))
-                }
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        engine.createPost(text, emptyList())
-                        composeOpen = false
-                    },
-                    enabled = text.isNotBlank(),
-                    shape = RoundedCornerShape(Q.rPill),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Q.primary, contentColor = Q.primaryFg),
-                ) { Text("Paylaş", style = T.button) }
-            },
-            dismissButton = {
-                TextButton(onClick = { composeOpen = false }) { Text("Ləğv et", style = T.button) }
-            },
+        PostComposeDialog(
+            engine = engine,
+            onDismiss = { composeOpen = false },
         )
     }
 
@@ -328,3 +302,184 @@ private fun relativeShort(iso: String): String = runCatching {
     }
 }.getOrDefault("")
 
+
+
+/**
+ * V2 (Addım 7): paylaşım yazma dialoqu — mətn (maks 2000) + ≤4 foto
+ * (PickVisualMedia → MediaUpload „posts“ bucket) + bağlı Tədbir/Məkan
+ * həbi (posts_create linked_event_id / linked_venue_id).
+ */
+@Composable
+private fun PostComposeDialog(
+    engine: AppEngine,
+    onDismiss: () -> Unit,
+) {
+    val st by engine.state.collectAsStateWithLifecycle()
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var text by remember { mutableStateOf("") }
+    val photoUris = remember { androidx.compose.runtime.mutableStateListOf<String>() }
+    var uploading by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }
+    var linkedEventId by remember { mutableStateOf<String?>(null) }
+    var linkedVenueId by remember { mutableStateOf<String?>(null) }
+    var linkPickOpen by remember { mutableStateOf(false) }
+
+    val picker = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia(),
+    ) { uri ->
+        if (uri != null && !uploading) {
+            uploading = true
+            error = ""
+            scope.launch {
+                az.qoshul.app.core.backend.MediaUpload.uploadImage(
+                    uri = uri, resolver = ctx.contentResolver,
+                    bucket = "posts", prefix = "post", maxSide = 1440,
+                ).fold(
+                    onSuccess = { url -> if (photoUris.size < 4) photoUris.add(url) },
+                    onFailure = { error = "Şəkil yüklənmədi: " + (it.message?.take(60) ?: "") },
+                )
+                uploading = false
+            }
+        }
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Q.card,
+        title = { Text("Yeni paylaşım", style = T.h3) },
+        text = {
+            Column {
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { if (it.length <= 2000) text = it },
+                    placeholder = { Text("Nə paylaşırsan?", style = T.input.copy(color = Q.mutedFg)) },
+                    textStyle = T.input.copy(color = Q.foreground),
+                    shape = RoundedCornerShape(Q.rMd.dp),
+                    minLines = 3, maxLines = 6,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(6.dp))
+                Text("${text.length}/2000", style = T.metaSm.copy(color = Q.mutedFg))
+                // — foto zolağı: əlavə et + mini önizləmələr —
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (photoUris.isNotEmpty()) {
+                        Row {
+                            photoUris.forEach { url ->
+                                VenueImage(
+                                    imageUrl = url, assetKey = "", category = "",
+                                    contentDescription = "Paylaşım şəkli",
+                                    modifier = Modifier
+                                        .padding(end = 6.dp)
+                                        .size(44.dp),
+                                )
+                            }
+                        }
+                    }
+                    Spacer(Modifier.weight(1f))
+                    Text(
+                        if (uploading) "Yüklənir..." else "+ Foto (${photoUris.size}/4)",
+                        style = T.button.copy(
+                            color = if (photoUris.size >= 4) Q.mutedFg else Q.primaryText,
+                        ),
+                        modifier = Modifier
+                            .clickable(
+                                enabled = !uploading && photoUris.size < 4,
+                            ) {
+                                picker.launch(
+                                    androidx.activity.result.PickVisualMediaRequest(
+                                        androidx.activity.result.contract.ActivityResultContracts
+                                            .PickVisualMedia.ImageOnly,
+                                    ),
+                                )
+                            }
+                            .padding(8.dp),
+                    )
+                }
+                // — bağlı Tədbir / Məkan seçicisi —
+                if (linkPickOpen) {
+                    Spacer(Modifier.height(8.dp))
+                    Text("Nəyə bağla?", style = T.label)
+                    Spacer(Modifier.height(4.dp))
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(200.dp)
+                            .androidxPostScroll(),
+                    ) {
+                        st.events.take(20).forEach { e ->
+                            Text(
+                                "Tədbir · " + e.title.take(40),
+                                style = T.bodySm,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        linkedEventId = e.id; linkedVenueId = null; linkPickOpen = false
+                                    }
+                                    .padding(vertical = 7.dp),
+                            )
+                        }
+                        engine.partners.take(15).forEach { v ->
+                            Text(
+                                "Məkan · " + v.name.take(40),
+                                style = T.bodySm,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        linkedVenueId = v.id; linkedEventId = null; linkPickOpen = false
+                                    }
+                                    .padding(vertical = 7.dp),
+                            )
+                        }
+                    }
+                } else {
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        when {
+                            linkedEventId != null ->
+                                "Bağlı: " + (st.events.firstOrNull { it.id == linkedEventId }?.title?.take(30) ?: "tədbir")
+                            linkedVenueId != null ->
+                                "Bağlı: " + (engine.partners.firstOrNull { it.id == linkedVenueId }?.name?.take(30) ?: "məkan")
+                            else -> "+ Tədbirə/Məkana bağla"
+                        },
+                        style = T.button.copy(
+                            color = if (linkedEventId != null || linkedVenueId != null) {
+                                V2Brand.emeraldDeep
+                            } else {
+                                Q.mutedFg
+                            },
+                        ),
+                        modifier = Modifier
+                            .clickable { linkPickOpen = true }
+                            .padding(vertical = 6.dp),
+                    )
+                }
+                if (error.isNotBlank()) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(error, style = T.bodySm.copy(color = Q.destructive))
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    engine.createPost(text, photoUris.toList(), linkedEventId, linkedVenueId)
+                    onDismiss()
+                },
+                enabled = text.isNotBlank() || photoUris.isNotEmpty(),
+                shape = RoundedCornerShape(Q.rPill),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Q.primary, contentColor = Q.primaryFg),
+            ) { Text("Paylaş", style = T.button) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Ləğv et", style = T.button) }
+        },
+    )
+}
+
+/** Dialoq daxili sürüşdürmə siyahısı (rememberScrollState → @Composable). */
+@androidx.compose.runtime.Composable
+private fun Modifier.androidxPostScroll(): Modifier = this.then(
+    Modifier.verticalScroll(rememberScrollState()),
+)

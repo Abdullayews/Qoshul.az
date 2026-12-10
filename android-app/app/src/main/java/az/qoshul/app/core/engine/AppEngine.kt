@@ -453,6 +453,7 @@ class AppEngine(
         myTours = tourJoinedV.toSet(),
         // ═══ V2 (Addım 2): ekosistem — qeydlər, snaps, posts, turlar ═══
         myNote = myNoteV,
+        myUserId = myUserIdV,
         snapTray = snapTrayV.toList(),
         communityPosts = communityPostsV.toList(),
         toursEco = toursEcoV.toList(),
@@ -4236,6 +4237,8 @@ data class AppUiState(
     val communityPosts: List<az.qoshul.app.core.model.CommunityPost> = emptyList(),
     /** Server turları — canlı tutum + iştirakçı avatarları ilə. */
     val toursEco: List<az.qoshul.app.core.model.TourEco> = emptyList(),
+    /** V2 (Addım 7): öz profil ID-m (postsByAuthor/repliesByAuthor üçün). */
+    val myUserId: String = "",
     /** Loop 37 (direktiv 4.3): məkan/tur şirkəti status paylaşımları. */
     val businessStatusPosts: List<az.qoshul.app.core.model.BusinessStatusPost> = emptyList(),
 ) {
