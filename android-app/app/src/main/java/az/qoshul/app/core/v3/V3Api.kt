@@ -80,12 +80,19 @@ object V3Api : V3Source {
         rpc("snaps_view") { put("p_snap_id", snapId) }
 
     // ── daxili ─────────────────────────────────────────────────────────
+    /**
+     * SƏRHƏD QAYDASI: istənilən növ xəta (client null — test/preview
+     * mühiti, şəbəkə, JSON) BURADA Result.failure-a çevrilir; yuxarı
+     * qatlar heç vaxt exception görmür (V0.99 CI dərsi: rpcNow-un
+     * requireClient()-i runCatching XARİCİNDƏ idi → Robolectric-də
+     * AxinScreen-in viewModel-i partlayırdı → 34 shell testi FAILED).
+     */
     private suspend fun rpc(
         fn: String,
         params: kotlinx.serialization.json.JsonObjectBuilder.() -> Unit,
-    ): Result<JsonElement?> {
+    ): Result<JsonElement?> = runCatching {
         val call = RpcCall(fn, buildJsonObject(params))
-        return SupabaseBackend.rpcNow(call)
+        SupabaseBackend.rpcNow(call).getOrThrow()
     }
 
     private fun JsonElement?.asBoolOrTrue(): Boolean = when (this) {

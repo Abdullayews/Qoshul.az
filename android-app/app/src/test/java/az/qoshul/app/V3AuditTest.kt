@@ -87,6 +87,10 @@ class V3AuditTest {
     fun `V3 UI suspend cagirmir - ViewModel patern`() {
         val screen = read("$main/features/feed3/AxinScreen.kt")
         assertTrue("state collectAsStateWithLifecycle ilə", screen.contains("collectAsStateWithLifecycle()"))
+        assertTrue(
+            "owner yoxdanda adapter fallback (test mühiti)",
+            screen.contains("FeedControllerAdapter"),
+        )
         assertTrue("double-tap like var", screen.contains("onDoubleTap"))
         assertFalse(
             "UI-da birbaşa rpcNow yoxdur",
