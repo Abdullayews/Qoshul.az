@@ -130,7 +130,6 @@ fun EventsScreen(
     onOpenChat: (QoshulEvent) -> Unit = {},
     // D-125: üst tab zolağı (FeedScreen-dən) — opsional, LC-nin ilk elementi
     // kimi məzmunla birgə sürüşür; birbaşa istifadədə (PickerOverlayTest) yoxdur.
-    tabs: (@Composable () -> Unit)? = null,
     /** V2 (Addım 3): „İlk Planı Sən Yarat!“ CTA kartı üçün create açarı. */
     onCreate: (() -> Unit)? = null,
 ) {
@@ -212,9 +211,8 @@ fun EventsScreen(
                 start = 20.dp, end = 20.dp, top = 0.dp, bottom = 132.dp
             ),
         ) {
-            tabs?.let { t ->
-                item(key = "feedTabs") { t() }
-            }
+            // 0.96: Tədbirlər tabı ANA MENYUDAN TAM AYRIDIR — daxili tab
+            // zolağı (Sənin üçün/Paylaşımlar) burada GÖRÜNMÜR (istifadəçi direktivi)
             item(key = "eventsSearch") {
                 Box(
                     Modifier
@@ -739,7 +737,8 @@ fun EventsScreen(
                                 )
                                 Spacer(Modifier.width(10.dp))
                                 Column(Modifier.weight(1f)) {
-                                    Text(e.title, style = T.bodySemi, maxLines = 1)
+                                    // 0.96: ad TAM göstərilir — alt sətirə düşür
+                                    Text(e.title, style = T.bodySemi)
                                     Text(
                                         "${e.participants} nəfər qoşulmuşdu · ${e.city}",
                                         style = T.metaSm.copy(color = Q.mutedFg),
@@ -872,7 +871,7 @@ fun EventCard(
                             .align(Alignment.BottomStart)
                             .padding(start = 12.dp, bottom = 10.dp),
                     ) {
-                        Icon(Icons.Filled.LocationOn, null, tint = Q.photoFg, modifier = Modifier.size(13.5.dp))
+                        Icon(Icons.Filled.LocationOn, null, tint = Q.photoFg, modifier = Modifier.size(14.dp))
                         Spacer(Modifier.width(4.dp))
                         Text("${event.distance} km",
                             style = T.metaSm.copy(color = Q.photoFg))
@@ -885,24 +884,25 @@ fun EventCard(
                     Icon(
                         if (event.category == "Qəhvə") Icons.Filled.LocalCafe else Icons.Filled.Groups,
                         null, tint = if (event.category == "Qəhvə") Q.accentFg else Q.primaryText,
-                        modifier = Modifier.size(13.dp),
+                        modifier = Modifier.size(14.dp),
                     )
                     Spacer(Modifier.width(4.dp))
                     Text(event.category, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         style = T.metaSm.copy(fontWeight = FontWeight.W700, color = if (event.category == "Qəhvə") Q.accentFg else Q.primaryText))
                 }
                 Spacer(Modifier.height(7.dp))
-                Text(event.title, style = T.eventTitle, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                // 0.96: ad TAM göstərilir (2 sətir limiti + nöqtələr ləğv)
+                Text(event.title, style = T.eventTitle)
                 Spacer(Modifier.height(10.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.LocationOn, null, tint = Q.mutedFg, modifier = Modifier.size(13.5.dp))
+                    Icon(Icons.Filled.LocationOn, null, tint = Q.mutedFg, modifier = Modifier.size(14.dp))
                     Spacer(Modifier.width(6.dp))
                     Text(event.location, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         style = T.meta, modifier = Modifier.weight(1f))
                 }
                 Spacer(Modifier.height(7.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.Event, null, tint = Q.mutedFg, modifier = Modifier.size(13.5.dp))
+                    Icon(Icons.Filled.Event, null, tint = Q.mutedFg, modifier = Modifier.size(14.dp))
                     Spacer(Modifier.width(6.dp))
                     Text("${event.date}, ${event.time}", style = T.meta)
                 }
@@ -999,7 +999,7 @@ private fun JoinButton(event: QoshulEvent, joined: Boolean, pending: Boolean, on
         ),
     ) {
         b.icon?.let {
-            Icon(it, null, modifier = Modifier.size(13.5.dp))
+            Icon(it, null, modifier = Modifier.size(14.dp))
             Spacer(Modifier.width(4.dp))
         }
         Text(b.label, style = T.chipXs.copy(fontWeight = FontWeight.W600))
@@ -1015,7 +1015,7 @@ private fun WhiteBadge(icon: ImageVector, label: String, modifier: Modifier = Mo
             .background(Q.card, RoundedCornerShape(9.dp))
             .padding(horizontal = 8.dp, vertical = 5.5.dp),
     ) {
-        Icon(icon, null, tint = Q.primaryText, modifier = Modifier.size(13.5.dp))
+        Icon(icon, null, tint = Q.primaryText, modifier = Modifier.size(14.dp))
         Spacer(Modifier.width(4.dp))
         Text(label, style = T.chipXs.copy(fontWeight = FontWeight.W700, color = Q.primaryText))
     }
@@ -1192,10 +1192,10 @@ private fun TourResultCard(
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
+            // 0.96: tur adı TAM göstərilir
             Text(
                 t.title,
                 style = T.bodySm.copy(fontWeight = FontWeight.W800),
-                maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
             Spacer(Modifier.height(2.dp))
             Text(

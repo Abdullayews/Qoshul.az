@@ -4,6 +4,7 @@ import az.qoshul.app.core.theme.MapPalette
 import az.qoshul.app.features.map.DarkStyle
 import androidx.compose.ui.graphics.Color
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -12,9 +13,10 @@ import kotlin.math.pow
 
 /**
  * Loop 39 (sahib direktivi 2026-12-05) testləri:
- *  1. XƏRİTƏ „BOZUMTUL TÜND“: DarkStyle transformu — mat qara YOX (işıqlılıq
- *     döşəməsi), yolların torpaqdan ayrımı QORUNUR, doyma azalır, alfa
- *     toxunulmaz; MapPalette DARK_SET bozumtul (mat qara deyil).
+ *  1. XƏRİTƏ QARA MODU (0.96 — kökdən yenidən): „DƏRİN GÖY“ semantik rol
+ *     palitrası — mat qara YOX, bozumtul YOX: dərin indiqo tonu; yollar
+ *     qatmanlı (minör<major<magistral), su şifer-yaşıl, mətn gümüş-göy,
+ *     halo öz tünd dəyəri; alfa toxunulmaz; ifadələr toxunulmaz.
  *  2. AYARLAR/EDIT düymələri: dairə fon YOX, ikon xətləri AĞ.
  *  3. ANLIQ DB („user hansı pəncərəni açsa anlıq olaraq ordakı fielddən
  *     databaseyə info versin“): AppShell hər tab açılışında canlı sorğuşlayır,
@@ -34,85 +36,93 @@ class Loop39ChatAndMapTest {
 
     private fun c(hex: Int) = Color(hex.toLong() and 0xFFFFFFFFL)
 
-    // ═══════════ 1. DarkStyle — BOZUMTUL TÜND transformu ═══════════
+    // ═══════════ 1. DarkStyle — „DƏRİN GÖY“ semantik palitrası (0.96) ═══════════
+    // İstifadəçi direktivi: qara modun rəng sistemi KÖKDƏN dəyişdi —
+    // HSL transformu ləğv, rol əsaslı dizayn olunmuş palitra.
 
     @Test
-    fun `transformColor mat qarani bozumtul tunde cevirir - isiglig döseme`() {
-        // OpenFreeMap dark torpağı #0e0e0e (mat qara) → bozumtul tünd:
-        // kanal dəyərləri qalxır (rgb ≥ 40), amma AÇIQ da olmur (≤ 140)
-        val out = DarkStyle.transformColor("#0e0e0e")
-        assertTrue("rəng formatı saxlanılır", DarkStyle.looksLikeColor(out))
-        assertTrue(out.startsWith("#"))
-        val mm = Regex("^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$").find(out)
-        assertTrue("6-liq hex qayıtmalı: $out", mm != null)
-        val r = mm!!.groupValues[1].toInt(16)
-        val g = mm.groupValues[2].toInt(16)
-        val b = mm.groupValues[3].toInt(16)
-        assertTrue("mat qara qalmamalı (kanallar ≥ 40): $out", r >= 40 && g >= 40 && b >= 40)
-        assertTrue("açıq da olmamalı (kanallar ≤ 140): $out", r <= 140 && g <= 140 && b <= 140)
+    fun `roleFor layer id-sinden semantik rolu teyin edir`() {
+        assertEquals(DarkStyle.Role.LAND, DarkStyle.roleFor("background"))
+        assertEquals(DarkStyle.Role.LAND, DarkStyle.roleFor("landcover_ice"))
+        assertEquals(DarkStyle.Role.WATER, DarkStyle.roleFor("water"))
+        assertEquals(DarkStyle.Role.WATER, DarkStyle.roleFor("waterway_tunnel"))
+        assertEquals(DarkStyle.Role.ROAD_HIGHWAY, DarkStyle.roleFor("highway-primary"))
+        assertEquals(DarkStyle.Role.ROAD_MAJOR, DarkStyle.roleFor("road-street"))
+        assertEquals(DarkStyle.Role.ROAD_MINOR, DarkStyle.roleFor("path-pedestrian"))
+        assertEquals(DarkStyle.Role.BUILDING, DarkStyle.roleFor("building-top"))
+        assertEquals(DarkStyle.Role.BOUNDARY, DarkStyle.roleFor("admin-boundary"))
+        assertEquals(DarkStyle.Role.TEXT, DarkStyle.roleFor("place-label-city"))
+        assertEquals(DarkStyle.Role.TRANSIT, DarkStyle.roleFor("rail-line"))
+        // tanınmayan rol → null (qat toxunulmaz)
+        assertNull(DarkStyle.roleFor("mystery-layer"))
     }
 
     @Test
-    fun `transformColor yollarin torpaqdan ayrimini qoruyur - sira saxlanilir`() {
-        // road (#2a2a2a) land-dən (#0e0e0e) AÇIQDIR → transformdan SONRA da
-        // açıq qalmalıdır (flattening YOX — yollar görünməyə davam edir)
-        val land = DarkStyle.transformColor("#0e0e0e")
-        val road = DarkStyle.transformColor("#2a2a2a")
-        val lm = Regex("#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})").find(land)!!
-        val rm = Regex("#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})").find(road)!!
-        val lSum = lm.groupValues.drop(1).sumOf { it.toInt(16) }
-        val rSum = rm.groupValues.drop(1).sumOf { it.toInt(16) }
-        assertTrue("yol torpaqdan açıq qalmalı: $road vs $land", rSum > lSum)
+    fun `paletteFor rolun oz rengini verir - halo ayridilir`() {
+        // hər rol ÖZ dizayn rəngini alır (hesab YOX — palitra VAR)
+        assertEquals("#12151D", DarkStyle.paletteFor(DarkStyle.Role.LAND, "background-color"))
+        assertEquals("#0F1B26", DarkStyle.paletteFor(DarkStyle.Role.WATER, "fill-color"))
+        // magistral minördən AÇIQDIR — yol iyerarxiyası görünür
+        val minor = DarkStyle.PALETTE.getValue(DarkStyle.Role.ROAD_MINOR)
+        val major = DarkStyle.PALETTE.getValue(DarkStyle.Role.ROAD_MAJOR)
+        val highway = DarkStyle.PALETTE.getValue(DarkStyle.Role.ROAD_HIGHWAY)
+        assertTrue(minor < major && major < highway)
+        // mətn halosu öz tünd dəyərini alır
+        assertEquals(DarkStyle.TEXT_HALO, DarkStyle.paletteFor(DarkStyle.Role.TEXT, "text-halo-color"))
+        assertNotEquals(DarkStyle.TEXT_HALO, DarkStyle.paletteFor(DarkStyle.Role.TEXT, "text-color"))
     }
 
     @Test
-    fun `transformColor doymani azaldir - bozumtul dil`() {
-        // kəskin doyğun rəng (canlı yaşıl #00c853, HSL S=1.0) → doyma azalmış ton
-        val out = DarkStyle.transformColor("#00c853")
-        val mm = Regex("^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$").find(out)
-        assertTrue("hex qayıtmalı: $out", mm != null)
-        val r = mm!!.groupValues[1].toInt(16); val g = mm.groupValues[2].toInt(16)
-        val b = mm.groupValues[3].toInt(16)
-        val before = DarkStyle.rgbToHsl(0x00, 0xc8, 0x53)[1]
-        val after = DarkStyle.rgbToHsl(r, g, b)[1]
-        assertTrue("başlanğıc doyma ~1.0 olmalı", before > 0.99f)
-        assertTrue(
-            "doyma azalmalı (HSL S: $before → $after)",
-            after < 0.7f,
-        )
+    fun `derin goy palet qarasi mat-qara ve bozumtul DEYIL - indiqo tonu`() {
+        // LAND tonu: kanallar ≥ 0x10 (mat qara yox) və GÖY üstünlüyü
+        // (b > r — indiqo xarakteri; bozumtulda b ≈ r)
+        val land = DarkStyle.PALETTE.getValue(DarkStyle.Role.LAND)
+        val r = land.substring(1, 3).toInt(16)
+        val g = land.substring(3, 5).toInt(16)
+        val b = land.substring(5, 7).toInt(16)
+        assertTrue("mat qara yox (kanallar ≥ 16)", r >= 16 && g >= 16 && b >= 16)
+        assertTrue("açıq da deyil (kanallar ≤ 40)", r <= 40 && g <= 40 && b <= 40)
+        assertTrue("indiqo tonu — göy qırmızıdan üstün", b > r)
     }
 
     @Test
-    fun `transformColor alfa toxunmur ve taninmayan format deyismez`() {
-        // rgba alfa saxlanılır
-        val rgba = DarkStyle.transformColor("rgba(14, 14, 14, 0.55)")
-        assertTrue("rgba formatı qalır: $rgba", rgba.startsWith("rgba("))
-        assertTrue("alfa saxlanılır", rgba.endsWith("0.55)"))
-        // tanınmayan sətir olduğu kimi qayıdır
-        assertEquals("interpolate", DarkStyle.transformColor("interpolate"))
-        assertEquals("#zz", DarkStyle.transformColor("#zz"))
-    }
-
-    @Test
-    fun `grayify stil JSON-inin yalniz paint renglerini cevirir`() {
+    fun `grayify rolun paint rengini palitra ile evezleyir - alfa saxlanilir`() {
         val style = """
             {"version":8,"sources":{},"layers":[
-              {"id":"bg","type":"background","paint":{"background-color":"#0e0e0e"}},
-              {"id":"road","type":"line","paint":{"line-color":"#2a2a2a","line-width":1.5}},
+              {"id":"background","type":"background","paint":{"background-color":"#0e0e0e"}},
+              {"id":"water","type":"fill","paint":{"fill-color":"#123456","fill-opacity":0.8}},
+              {"id":"road-street","type":"line","paint":{"line-color":"#2a2a2a","line-width":1.5}},
+              {"id":"place-label","type":"symbol","paint":{"text-color":"#cccccc","text-halo-color":"#000000"}},
               {"id":"expr","type":"fill","paint":{"fill-color":["match",["get","t"],"#111111","#222222"]}}
             ]}
         """.trimIndent()
         val out = DarkStyle.grayify(style)
-        // bozumtul dəyişim baş verdi
-        assertNotEquals(style, out)
-        // paint rəngi transform olundu (mat qara qalmadı)
-        assertTrue("bg rəngi dəyişməli", !out.contains("#0e0e0e"))
-        // IFADƏ massivi toxunulmaz (massiv içindəki rənglər skip — sadəlik)
-        assertTrue("ifadə massivi saxlanılır", out.contains("match"))
-        // non-color sahə (line-width) saxlanılır
-        assertTrue(out.contains("\"line-width\":1.5"))
-        // stil strukturu etibarlı JSON qalır
+        // LAND fonu öz palitrasına keçdi
+        assertTrue("background → LAND palitra", out.contains("#12151D"))
+        // WATER öz palitrasına
+        assertTrue("water → WATER palitra", out.contains("#0F1B26"))
+        // yol — MAJOR qatmanı
+        assertTrue("road-street → ROAD_MAJOR", out.contains("#39445E"))
+        // mətn + halo ayrı-ayrı
+        assertTrue("label → TEXT", out.contains("#C9D4E8"))
+        assertTrue("halo → TEXT_HALO", out.contains("#0B0E15"))
+        // IFADƏ massivi toxunulmaz
+        assertTrue("ifadə saxlanılır", out.contains("match"))
+        // non-color sahə saxlanılır
+        assertTrue(out.contains("1.5"))
+        // struktur etibarlı JSON
         assertTrue(out.startsWith("{") && out.endsWith("}"))
+    }
+
+    @Test
+    fun `withAlpha orijinal alfa deyerini yeni rengin uzerine dasiyir`() {
+        // α=1 → qısa hex
+        assertEquals("#12151D", DarkStyle.withAlpha("#12151D", null))
+        assertEquals("#12151D", DarkStyle.withAlpha("#12151D", 1f))
+        // α<1 → rgba və α SAXLANILIR
+        val rgba = DarkStyle.withAlpha("#12151D", 0.55f)
+        assertTrue("rgba formatı: $rgba", rgba.startsWith("rgba("))
+        assertTrue("alfa saxlanılır", rgba.endsWith("0.55)"))
     }
 
     @Test

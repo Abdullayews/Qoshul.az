@@ -1648,13 +1648,16 @@ class DirectivesAuditTest {
     @Test
     fun `D204 profil başlığı — cover ARXADA, avatar 1,5×`() {
         val ps = read("$main/features/profile/ProfileScreen.kt")
-        assertTrue("avatar 126dp (84 × 1.5)", ps.contains(".size(126.dp)"))
-        assertTrue("84dp qalığı yoxdur", ".size(84.dp)" !in ps)
-        assertTrue("cover arxada (BottomCenter üst-üstə)", ps.contains("Alignment.BottomCenter"))
+        // 0.96 (istifadəçi direktivi — üst hissənin stili dəyişdi): avatar
+        // cover-dən ŞÜŞƏ HERO kartına köçdü — 96dp, kart cover-ə 44dp
+        // üst-üstə düşür (offset), mətn sola yaslanır
+        assertTrue("avatar 96dp hero kartında", ps.contains(".size(96.dp)"))
+        assertFalse("köhnə 84dp yoxdur", ".size(84.dp)" in ps)
+        assertTrue("hero kartı cover-ə üst-üstə (offset -44)", ps.contains("offset(y = (-44).dp)"))
         // Loop 33 (direktiv 3.2): full-bleed cover — 232dp, kenardan-kənara,
         // aşağı kənarda yumşaq blur + gradient keçid (oxunaqlıq qatı)
         assertTrue("cover 232dp (kenardan-kənara)", ps.contains(".height(232.dp)"))
-        assertTrue("yumşaq blur zolağı", ps.contains(".androidxSoftBlur()"))
+        assertTrue("yumşaq blur zolağı (0.96: animasiyalı)", ps.contains(".androidxSoftBlur(blurRadius)"))
         assertTrue("gradient keçid", ps.contains("verticalGradient"))
         assertTrue("CoverImage URL komponenti", ps.contains("CoverImage("))
     }

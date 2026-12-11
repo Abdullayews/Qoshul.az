@@ -1,3 +1,17 @@
+## V0.96 (2026-12-11) — SERVER BƏRPASI + UI REJİMİ
+
+| Mövzu | Vəziyyət |
+|---|---|
+| KÖK SƏBƏB: load_home + profile_cards 403 (0033 sütun-qranları vs SECURITY INVOKER oxu) | 0039 miqrasiyası: load_home SECURITY DEFINER + last_seen_at qranı — uçurdan təsdiq 200 |
+| create_group 400/23514 (groups_name_check crash-i app-ə 400 kimi çatırdı) | 0039: öncədən validasiya + exception ötürücüsü; join_group eyni qoruma |
+| Server təmizliyi | 15.08GB build cache + m4_rebuild.log + köhnə gündəlik config/storage backuplar (son 3 gün saxlanıldı) + backup_d193 ~/backups-a köçürüldü |
+| Ana menyu | 2 tab (Sənin üçün | Paylaşımlar) — Tədbirlər daxili tabı ləğv; shell tab-4 EventsScreen-ə birbaşa (tab zolağı YOX) |
+| DPI | LocalDensity clamp 400–550 (fontScale qorunur) — MainActivity |
+| GERİ | push-pop → tab→ana menyu → moveTaskToBack (çıxış YOX) |
+| Xəritə qara | „Dərin Göy“ semantik rol palitrası (DarkStyle tam yenidən yazıldı; Loop39 testləri yeniləndi) |
+| Profil | blur 650ms keçid (alfa+radius) + şüşə hero kartı |
+| Versiya | 0.96.0 / versionCode 107 (0.09x sxeminə qayıdış; 2.0.x ləğv formatı idi) |
+
 # Agent state — Qoshul.az
 
 Single source of truth for the acting engineer: what is verified, how the system fits

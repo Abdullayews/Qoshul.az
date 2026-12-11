@@ -857,7 +857,7 @@ private fun GlassFilterChip(label: String, icon: androidx.compose.ui.graphics.ve
             .androidxChipBg(active)
             .padding(horizontal = 11.dp),
     ) {
-        Icon(icon, null, tint = if (active) Q.primaryFg else Q.foreground, modifier = Modifier.size(13.dp))
+        Icon(icon, null, tint = if (active) Q.primaryFg else Q.foreground, modifier = Modifier.size(14.dp))
         Spacer(Modifier.width(5.dp))
         Text(label, style = T.chipXs.copy(fontWeight = if (active) FontWeight.W700 else FontWeight.W500, color = if (active) Q.primaryFg else Q.foreground))
     }

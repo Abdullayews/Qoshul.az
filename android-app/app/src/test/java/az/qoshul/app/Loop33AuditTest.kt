@@ -113,7 +113,8 @@ class Loop33AuditTest {
     @Test
     fun `cover kenardan-kenaradir blur ve gradient kechidi var`() {
         val p = src("$main/features/profile/ProfileScreen.kt")
-        assertTrue(p.contains(".androidxSoftBlur()"))
+        // 0.96: blur parametrli (animasiyalı radius) — imza dəyişdi
+        assertTrue(p.contains(".androidxSoftBlur(blurRadius)"))
         assertTrue(p.contains("verticalGradient"))
         assertTrue(p.contains("matchParentSize"))
         assertFalse(p.contains(".padding(horizontal = 20.dp)\n                                .height(150.dp)"))
@@ -176,11 +177,11 @@ class Loop33AuditTest {
     // ── 7) Versiya ──
 
     @Test
-    fun `versiya 2_0_1 106 dur (Loop 39)`() {
+    fun `versiya 0_96_0 107 dur (Loop 39)`() {
         // Loop 37: versiya artırıldı (0.91.0/100 → 0.92.0/101) — iddia da
         // yeni dəyəri yoxlayır (versiya qeyd-əsaslı audit).
         val g = src("android-app/app/build.gradle.kts")
-        assertTrue(g.contains("versionCode = 106"))
-        assertTrue(g.contains("versionName = \"2.0.1\""))
+        assertTrue(g.contains("versionCode = 107"))
+        assertTrue(g.contains("versionName = \"0.96.0\""))
     }
 }

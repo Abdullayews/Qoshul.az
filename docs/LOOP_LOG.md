@@ -3016,3 +3016,6 @@ tətbiqi (SSH açarları recycle-də itib — sahib tələbi ilə).
 - Android lint: 92 issue — 67 Warning + 25 Hint + 0 Error (lokal lintDebug report: android-app/app/build/reports/lint-results-debug.xml) · SQL lint: OK — 0 xəbərdarlıq (30 fayl, 52 cədvəl, 266 funksiya) · Rust clippy: 0 xəbərdarlıq (CI-də -D warnings — 734a640 yaşılırsa təsdiq)
 - Soyuq başlanğıc / login vaxtı: ölçülmədi — real cihaz tələb olunur
 
+
+### Loop 44 — V0.96 (2026-12-11)
+İstifadəçi hesabatı əsasında: (1) SERVER BƏRPASI — canlı uçurdan audit (17 RPC + 16 cədvəl): load_home/profile_cards 403 (D-246/247), create_group 23514 (D-248) — 0039 miqrasiyası + verify probe hamısı yaşıl; qrup axını tam dövrü test olundu (yarat→my_groups görünür). (2) Server təmizliyi: 15GB docker build cache + köhnə gündəlik backuplar. (3) UI: ana menyu 2 tab, Tədbirlər müstəqil ekran (tab zolağı YOX), adlar TAM, DPI clamp 400-550, GERİ app-dən çıxmır, xəritə „Dərin Göy“, profil animasiyalı blur + hero kartı, ikon/padding normallaşdırma. Versiya 0.96.0/107 (0.09x sxeminə QAYIDIŞ — 2.0.x səhv idi).

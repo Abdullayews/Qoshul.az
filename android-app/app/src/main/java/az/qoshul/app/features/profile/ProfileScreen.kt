@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -76,6 +77,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -219,13 +221,35 @@ fun ProfileScreen(
                 }
                 // yumşaq blur zolağı — bannerin AŞAĞI kənarından yuxarıya
                 // (API 31+; köhnə cihazlarda təbii sönümlənir, gradient qalır)
+                // 0.96 (istifadəçi direktivi): blur ARTIQ KEÇİDLƏ gəlir —
+                // alfa 0→1 və radius 0→16dp eyni 650ms ease əyrisi ilə
+                // açılır („birdən birə blurda şəkilə keçmə“ ləğv)
                 if (st.coverImageKey.isNotBlank()) {
+                    var blurSettled by androidx.compose.runtime.remember {
+                        androidx.compose.runtime.mutableStateOf(false)
+                    }
+                    androidx.compose.runtime.LaunchedEffect(Unit) { blurSettled = true }
+                    val blurAlpha by androidx.compose.animation.core.animateFloatAsState(
+                        targetValue = if (blurSettled) 1f else 0f,
+                        animationSpec = androidx.compose.animation.core.tween(
+                            650, easing = az.qoshul.app.core.motion.Motion.ease,
+                        ),
+                        label = "coverBlurAlpha",
+                    )
+                    val blurRadius by androidx.compose.animation.core.animateDpAsState(
+                        targetValue = if (blurSettled) 16.dp else 0.dp,
+                        animationSpec = androidx.compose.animation.core.tween(
+                            650, easing = az.qoshul.app.core.motion.Motion.ease,
+                        ),
+                        label = "coverBlurRadius",
+                    )
                     Box(
                         Modifier
                             .align(Alignment.BottomCenter)
                             .fillMaxWidth()
                             .height(76.dp)
-                            .androidxSoftBlur()
+                            .graphicsLayer { alpha = blurAlpha }
+                            .androidxSoftBlur(blurRadius)
                     ) {
                         az.qoshul.app.core.ui.CoverImage(
                             coverKey = st.coverImageKey,
@@ -283,76 +307,96 @@ fun ProfileScreen(
                         )
                     }
                 }
-                // D-204: avatar — cover-in aşağı kənarını yarıdan örtür (63dp)
-                Box(
-                    Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(bottom = 0.dp)
-                        .size(126.dp)
-                        .androidxAvatarRing(),
-                ) {
-                    AvatarImage(
-                        avatarKey = st.avatar, contentDescription = st.profileName,
-                        modifier = Modifier.size(126.dp).androidxAvatarClip(),
-                    )
-                }
+                // 0.96: avatar cover-dən HERO kartına köçürüldü (aşağıda) —
+                // üst hissə yeni „şüşə hero“ dili ilə restayllandı
             }
         }
-        // ad-soyad + dinamik status — cover-in altında (20dp ritm qorunur)
+        // ── 0.96 (istifadəçi direktivi): HERO ŞÜŞƏ KARTI — üst hissənin
+        // (bioya qədər) YENİ STİLİ: avatar + ad + status + nişan + şəhər
+        // BİR vahid kimi; kart cover-in altına 44dp ÜSTÜ-üstə düşür
+        // (yeni dizayn dili: „şüşə hero“), mətn SOLA yaslanır ──
         item(key = "profileName") {
-            Box(Modifier.padding(horizontal = 20.dp)) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.fillMaxWidth(),
+            Box(
+                Modifier
+                    .padding(horizontal = 16.dp)
+                    .offset(y = (-44).dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(
+                            Q.card.copy(alpha = 0.92f),
+                            RoundedCornerShape(26.dp),
+                        )
+                        .border(1.dp, Q.border, RoundedCornerShape(26.dp))
+                        .padding(horizontal = 14.dp, vertical = 14.dp),
                 ) {
-                    Spacer(Modifier.height(24.dp))
-                    // D-175: boş adda „Salam!“ (boş başlıq yox)
-                    Text(st.profileName.ifBlank { "Salam!" }, style = T.h1)
-                    Spacer(Modifier.height(8.dp))
-                    // ── DINAMIK STATUS (Loop 27, direktiv 1) ──
-                    DynamicStatusRow(st)
-                    // ── V2 (Addım 1): MƏQSƏD NİŞANI — profil şəklinin
-                    // üstündəki niyyət etiketi (rəngli həb; redaktorda seçilir)
-                    if (st.intentBadge.isNotBlank()) {
-                        Spacer(Modifier.height(8.dp))
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .background(
-                                    az.qoshul.app.core.ui.V2Brand.mint,
-                                    RoundedCornerShape(Q.rPill),
-                                )
-                                .border(
-                                    1.dp, az.qoshul.app.core.ui.V2Brand.emerald,
-                                    RoundedCornerShape(Q.rPill),
-                                )
-                                .padding(horizontal = 12.dp, vertical = 7.dp),
-                        ) {
-                            Icon(
-                                Icons.Filled.Flag, null,
-                                tint = az.qoshul.app.core.ui.V2Brand.emerald,
-                                modifier = Modifier.size(13.dp),
-                            )
-                            Spacer(Modifier.width(6.dp))
-                            Text(
-                                st.intentBadge,
-                                style = T.chipXs.copy(
-                                    color = az.qoshul.app.core.ui.V2Brand.emeraldDeep,
-                                    fontWeight = FontWeight.W700,
-                                ),
-                            )
-                        }
+                    Box(
+                        Modifier.size(96.dp).androidxAvatarRing(),
+                    ) {
+                        AvatarImage(
+                            avatarKey = st.avatar,
+                            contentDescription = st.profileName,
+                            modifier = Modifier.size(96.dp).androidxAvatarClip(),
+                        )
                     }
-                    Spacer(Modifier.height(10.dp))
-                    // şəhər · status · təhsil/iş (D-207: profil redaktəsindən)
-                    Text(
-                        st.city + " · " + engine.statusLabel(st.status) +
-                            (if (st.university.isNotEmpty()) " · ${st.university}"
-                             else if (st.workField.isNotEmpty()) " · ${st.workField}" else ""),
-                        style = T.subtitle,
-                    )
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f)) {
+                        // D-175: boş adda „Salam!“ (boş başlıq yox)
+                        Text(
+                            st.profileName.ifBlank { "Salam!" },
+                            style = T.h1,
+                            maxLines = 2,
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        // ── DINAMIK STATUS (Loop 27, direktiv 1) ──
+                        DynamicStatusRow(st)
+                        // ── V2 (Addım 1): MƏQSƏD NİŞANI (niyyət həbi) ──
+                        if (st.intentBadge.isNotBlank()) {
+                            Spacer(Modifier.height(7.dp))
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .background(
+                                        az.qoshul.app.core.ui.V2Brand.mint,
+                                        RoundedCornerShape(Q.rPill),
+                                    )
+                                    .border(
+                                        1.dp, az.qoshul.app.core.ui.V2Brand.emerald,
+                                        RoundedCornerShape(Q.rPill),
+                                    )
+                                    .padding(horizontal = 10.dp, vertical = 5.dp),
+                            ) {
+                                Icon(
+                                    Icons.Filled.Flag, null,
+                                    tint = az.qoshul.app.core.ui.V2Brand.emerald,
+                                    modifier = Modifier.size(12.dp),
+                                )
+                                Spacer(Modifier.width(5.dp))
+                                Text(
+                                    st.intentBadge,
+                                    style = T.chipXs.copy(
+                                        color = az.qoshul.app.core.ui.V2Brand.emeraldDeep,
+                                        fontWeight = FontWeight.W700,
+                                    ),
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(7.dp))
+                        // şəhər · status · təhsil/iş (D-207)
+                        Text(
+                            st.city + " · " + engine.statusLabel(st.status) +
+                                (if (st.university.isNotEmpty()) " · ${st.university}"
+                                 else if (st.workField.isNotEmpty()) " · ${st.workField}" else ""),
+                            style = T.subtitle, maxLines = 2,
+                        )
+                    }
                 }
             }
+            // hero kartının üstdə qalan hissəsi üçün nəfəs (offset
+            // kompensasiyası — kartın AŞAĞI ucundan bio-ya qədər)
+            Spacer(Modifier.height(10.dp))
         }
         // ── Loop 37 (direktiv 1.2 — „Bio bölməsi“): özü haqqında mətn —
         // ayrıca kartda, oxunaqlı iyerarxiya ilə („Profili redaktə et“dən
@@ -1619,8 +1663,8 @@ private fun Modifier.androidxAvatarRing(): Modifier = this.then(
 /** Loop 33 (direktiv 3.2): yumşaq blur — cover-in aşağı kənarındaki
  *  bulanıq keçid zolağı (API 31+ RenderEffect; köhnə cihazlarda
  *  no-op — gradient keçid oxunaqlılığı özü təmin edir). */
-private fun Modifier.androidxSoftBlur(): Modifier =
-    this.then(Modifier.blur(16.dp))
+private fun Modifier.androidxSoftBlur(radius: androidx.compose.ui.unit.Dp = 16.dp): Modifier =
+    this.then(Modifier.blur(radius))
 
 private fun Modifier.androidxGreenRing(): Modifier = this.then(
     Modifier.border(2.dp, Q.primaryText, CircleShape)

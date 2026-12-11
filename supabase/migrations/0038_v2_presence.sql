@@ -40,12 +40,12 @@ grant execute on function public.touch_presence() to service_role, authenticated
 -- (yeni fayllarda fn_ prefiksi qadağadır; müqavilə sabit qalır). Presence
 -- yalnız touch_presence ilə yazılır; app aktivlik dövrlərində onu çağırır.
 
--- ── 3) profile_cards görünüşü: last_seen_min ──
---      (0007-nin bərabər portu + yeni sütun; OFF/gizli → NULL)
+-- ── 3) profile_cards görünüşü: last_seen_min (0034 tərifi əsasında —
+--      app_role, düz map_lat/map_lng sütunları, social_links SAXLANILIR) ──
 drop view if exists public.profile_cards;
 create or replace view public.profile_cards with (security_invoker='true') as
- select id,
-    coalesce(username, '') as username,
+select id,
+    coalesce(username, ''::text) as username,
     first_name,
     last_name,
     city,
@@ -62,18 +62,14 @@ create or replace view public.profile_cards with (security_invoker='true') as
     map_visibility,
     show_distance,
     xp,
-    role,
+    app_role,
     onboarded,
     created_at,
     cover_image_key,
-    case
-        when ((map_visibility = 'OFF'::text) or (last_location is null)) then null::numeric
-        else round(extensions.st_y((last_location)::extensions.geometry)::numeric, 2)
-    end as map_lat,
-    case
-        when ((map_visibility = 'OFF'::text) or (last_location is null)) then null::numeric
-        else round(extensions.st_x((last_location)::extensions.geometry)::numeric, 2)
-    end as map_lng,
+    map_lat,
+    map_lng,
+    intent_badge,
+    social_links,
     -- V2.0.1: onlaynlıq — dəqiqə qranulyası (dəqiq timestamp YOX; OFF → NULL)
     case
         when ((map_visibility = 'OFF'::text) or (last_seen_at is null)) then null::int

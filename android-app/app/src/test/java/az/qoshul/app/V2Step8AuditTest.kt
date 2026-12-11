@@ -135,6 +135,7 @@ class V2Step8AuditTest {
     fun `V2 alt panel 5 slottur ve Xəritə mərkəzdədir`() {
         val shell = read("$main/features/shell/AppShell.kt")
         val feed = read("$main/features/feed/FeedScreen.kt")
+        val eventsScreen = read("$main/features/events/EventsScreen.kt")
         // 5 slot: Ana səhifə / Tədbirlər / Xəritə / Söhbətlər / Profil
         assertTrue(
             "Ana səhifə slotu",
@@ -162,10 +163,20 @@ class V2Step8AuditTest {
             "köhnə mərkəz action-slot silinməlidir",
             "key = \"create\"" !in shell,
         )
-        // FeedScreen initialView parametri (Tədbirlər slotu → view=1)
+        // 0.96: Tədbirlər daxili tabı ləğv — ana menyu 2 tab (Sənin üçün |
+        // Paylaşımlar); „Hamısı“ CTA-ları shell-in Tədbirlər slotuna açılır
         assertTrue(
-            "FeedScreen initialView qəbul edir",
-            feed.contains("initialView: Int = 0") && feed.contains("mutableIntStateOf(initialView)"),
+            "FeedScreen-də Tədbirlər daxili tabı YOXDUR",
+            "Triple(Icons.Outlined.Event, Icons.Rounded.Event, \"Tədbirlər\")" !in feed,
+        )
+        assertTrue(
+            "FeedScreen onOpenEventsTab (shell slot 4)",
+            feed.contains("onOpenEventsTab: () -> Unit = {}") &&
+                feed.contains("onOpenEvents = onOpenEventsTab"),
+        )
+        assertTrue(
+            "EventsScreen ana menyu tab zolağı qəbul ETMİR",
+            eventsScreen.contains("tabs: (@Composable () -> Unit)?") == false,
         )
     }
 
