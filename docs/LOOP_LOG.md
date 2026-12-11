@@ -2817,6 +2817,98 @@ Test izləri təmizləndi (20 hesab + 5 DM); 7 real istifadəçi toxunulmaz.
 
 **Nəticə: çat sistemi İLK DƏFƏ tam işləyir; feed də bərpa olundu.**
 
+---
+
+QEYD (2026-12-11, Loop 43): aşağıda iki „Loop 40“ başlığı var — paralel sessiya
+xətlərinin nömrələmə toqquşmasıdır. Hər iki qeyd REAL tarixçədir və olduğu kimi
+saxlanılıb (12-06 P4 metrik qeydi + 12-11 V2 ekosistem xətti). Bundan sonrakı
+nömrələmə remote xəttinin (V2) son nömrəsindən davam edir.
+
+---
+
+## Loop 40 — P4 metrik loopu: resycle sonrası bərpa + tam REAL ölçmə + gradle worker-jar bərpası (2026-12-06)
+
+**Məqsəd**: P4 metrikalarının hamısının LOKAL REAL ölçməsi (assembleDebug +
+lintDebug + app/shared unit testlər) + P0 statusunun v0.94.0 ağacında
+yenidən yoxlanışı (Master Prompt: P0 tamamlanmayıbsa optimizasiya APARMA;
+uydurma rəqəm YOX; sahibin məkanı xəritədə təsdiqlənməyənə qədər push
+QADAĞA).
+
+**Mühit bərpası (sandbox recycle — itmişlərin təkrarlanması):**
+- Repo tam itmişdi (`/home/z/repo/Qoshul.az` resikldə silinib) → GitHub-dan
+  authenticated clone (persisted push.py tokeni ilə) → HEAD **3481dce**
+  (= v0.94.0/103 + 2 prod reys fix aff2c0e/5ab916b + deploy hekayəsi) —
+  gözlənilən HEAD ilə birebir üst-üstə düşür, itki YOX.
+- Toolchain: Temurin JDK 21 + Android SDK (android-37.0, build-tools 36/37)
+  bu resikldə tmp zonasda sağ qaldı; GRADLE_USER_HOME davamlı zonada
+  (gradle-home keşi) idi.
+- **Yeni alət dərsi**: resycle GRADLE_USER_HOME-dan `caches/9.8.2/
+  generated-gradle-jars/` + `workerMain/`-i boşaldır → ilk `:shared`
+  testində `ClassNotFoundException: worker...GradleWorkerMain` (executor
+  startda çökür). Həll: hər iki qovluğu silmək — Gradle worker jar-ı
+  növbəti run-da özü regenerasiya edir (~40s).
+
+**P0 statusu (kod sübutları bu loopda v0.94.0 ağacında (3481dce) yenidən yoxlandı):**
+
+| Bənd | Status |
+|---|---|
+| GPS dəqiqliyi ≤20m + stale/mock rəddi | ✓ koddadır — `MAX_ACCURACY_M = 20f` (QoshulLocation.kt:158), mock RƏDD (isMock API 31+ / isFromMockProvider fallback, QoshulLocation.kt:105-120). Real cihaz verifikasiyası sahibdən |
+| Google login düzgün hesaba düşməsi | ✓ koddadır — Credential Manager + IDToken grant (SupabaseBackend.kt: GetCredential/GoogleIdTokenCredential) |
+| 15 saniyə auth timeout | ✓ koddadır — `AUTH_TIMEOUT_MS = 15_000L` (AuthScreen.kt:74) |
+| Crash düzəlişləri | ✓ kod-səviyyəsində — bugünkü real run: **601 test / 0 alınmayan**. Runtime çökmə ölçümü real cihaz tələb edir → ölçülmədi |
+
+**Nəticə**: P0 kod-səviyyəsində TAMDIR (4/4). Qalan: sahibin real-cihaz
+təsdiqi (xəritədə məkan dotu). Bu loopda optimizasiya APARILMADI — yalnız
+bərpa + ölçmə + qeyd (qaydaya uyğun).
+
+**Metrikalar (hamısı lokal XML/API/fakt — uydurma YOX):**
+- APK (release, GitHub API asset.size): **v0.94.0-beta = 17,916,231 bayt
+  (17.1 MB)** · əvvəlki v0.93.0-beta → ± +4 KB.
+- APK (lokal assembleDebug): **51,536,040 bayt (49.1 MB)** debug. Loop36
+  baza xətti 51,392,900 B (49.0 MB) → **+143,140 B (+0.14 MB)**. QEYD:
+  debug/release paket tipləri fərqlidir — birbaşa müqayisə DEYİL.
+- Android lint (lokal lintDebug XML): **89 issue — 61 Warning + 23 Hint +
+  5 Error**. Loop36 bazası 87 (60W+22H+5E) → **+1 Warning, +1 Hint**;
+  5 Error DƏYİŞMƏZ (NewApi ×2 MainActivity.kt:107, StateFlowValueCalledIn
+  Composition ×2 XpCardScreen.kt:241/245, PermissionImpliesUnsupported
+  ChromeOsHardware ×1 AndroidManifest.xml:6). lintDebug Error-lara görə
+  abort edir (abortOnError), amma XML yazılır. Düzəliş P1 namizədidir.
+- Testlər (lokal JUnit XML, real run): **APP 601 ümumi / 588 keçən / 0
+  alınmayan / 13 ötürülən** (53 XML) — Loop39 CI artifact rəqəmləri ilə
+  BİREBİR. **SHARED 29/29** (KmpSharedTest.kt, :shared:allTests → 1 XML;
+  Loop39 qeydindəki "58/58" eyni 29 @Test-in android+jvm iki host icrasıdır
+  — 29×2=58, məzmun dəyişməyib).
+- SQL lint: OK — 0 xəbərdarlıq (21 fayl, 45 cədvəl, 234 funksiya).
+- Rust clippy: 0 xəbərdarlıq (CI -D warnings — 5ab916b main yaşıl).
+- Soyuq başlanğıc / login vaxtı: **ölçülmədi — real cihaz tələb olunur**.
+
+**Loop 39 ilə müqayisə (±):**
+- Testlər: APP **601/588/0/13 → ±0**; SHARED məzmun ±0 (29 @Test).
+- Lint: Loop36 baza xəttinə görə **87→89 (+2)**; Loop39də lint ölçülməmişdi.
+- APK: release **17,916,231 B** (dəyişməz release); lokal debug yeni ölçmə.
+- İrəliləyiş: Loop39 İRƏLİLƏYİŞLİ idi (çat V4 kök həlli + prod canlı sübut
+  12/12; APP testləri 590→601). Bu loopda bərpa + tam ölçmə bazası.
+  Ardıcıl 2 irəliləyişsiz loop şərti YOXDUR → davam. QEYD: Loop41 də
+  irəliləyişsiz olsa dayandırılmalıdır.
+
+**Push**: QADAĞA (sahibin məkanı xəritədə təsdiqi yoxdur). Bu loopun
+dəyişikliyi yalnız bu LOOP_LOG qeydidir (lokal commit).
+
+### Metrik qeydi — 2026-12-06 05:25 (avtomatik)
+
+- Release: v0.94.0-beta · APK 17916231 bayt (17.1 MB) · əvvəlki v0.93.0-beta (17.1 MB) → ± +4 KB
+- CI (main, 5ab916b): success
+- Testlər (CI artifact, real run): 588 keçən / 0 alınmayan / 13 ötürülməz — 601 ümumi (53 JUnit fayl; @Test grep sayı: 601)
+- Android lint: 89 issue — 61 Warning + 23 Hint + 5 Error (lokal lintDebug report: android-app/app/build/reports/lint-results-debug.xml) · SQL lint: OK — 0 xəbərdarlıq (21 fayl, 45 cədvəl, 234 funksiya) · Rust clippy: 0 xəbərdarlıq (CI-də -D warnings — 5ab916b yaşılırsa təsdiq)
+- Soyuq başlanğıc / login vaxtı: ölçülmədi — real cihaz tələb olunur
+
+**Loop 40 bərpası (post-script qeyd, 2026-12-06):** bu qeyd ilk yazıldıqdan
+sonra sandbox yenidən resiklendi; lokal commit `0655f4b` (push olunmamış)
+itdi. Qeyd + `loop_metrics.sh` KMP-yol fixi yuxarıdakı məzmunla birebir
+bərpa olundu (mənbə: davamlı zonadakı hesabat + status json + lint XML).
+Dərs: hər loopdan sonra patch `download/`-a yazılmalıdır (bu loopdan
+etibarən icra olunur).
+
 ### Loop 40 — V2.0 Ekosistem (Addım 1-6)
 Mənbə: docs/QOSHUL_V2_MASTER_SPEC.md. 8 addımdan 5-i + 6-cının turlar bölməsi tamamlandı (hər biri ayrı commit, kompilyasiya + testlər + SQL produksiya nüsxəsində validasiya + deploy). Qalan: AGENT_STATE.md bölmə 2-dəki siyahı.
 
@@ -2828,3 +2920,99 @@ CI 4 job hamısı YAŞIL (self-host supabase + service + native APK + release). 
 
 ### Loop 42 — V2.0.1 Presence (2026-12-11)
 0038 + real „Yalnız onlayn“ + onlayn halosu + rail 5-slot paritet. DB tətbiqi: sandbox-dan produksiyaya çıxış yoxdur (recycle SSH açarlarını apardı; 5432 xaricə bağlı) — reader fallback ilə app 0038-siz DB-də də zərif işləyir. Tətbiq əmri (serverdə): `bash scripts/migrate_selfhost.sh` və ya `psql -f supabase/migrations/0038_v2_presence.sql` — AGENT_STATE-də qeyd olundu.
+## Loop 43 — P4 metrik loopu: konflikt bərpası + tam REAL ölçmə (2026-12-11, cron 553775)
+
+**Məqsəd**: Master Prompt-un P4 metrik loopu — bütün metrikaların REAL ölçməsi,
+P0 statusunun v2.0.1 ağacında yoxlanışı, LOOP_LOG-un sağlamlığı (qaydalar:
+uydurma rəqəm YOX; ölçülməyən „ölçülmədi (səbəb)“ yazılır).
+
+**Mühit bərpası (sandbox recycle — 2026-12-10 17:15 → 2026-12-11 05:03):**
+- Repo yenidən clone olundu — lakin remote main ARTIQ irəliləmişdi:
+  **734a640 „feat(v2.0.1): real online presence, map halo and rail parity“**
+  (v2.0.1/106). Paralel sessiya xətti Loop 40-42 (V2 ekosistem + presence)
+  push etmişdi → lokal patchlər 40…47-53 tətbiq olunmur (kontent remote-da
+  var) → patch əvəzinə remote-auxsundan bərpa.
+- LOOP_LOG-da kommit olunmuş merge konflikt markerləri tapıldı (sətirlər
+  2820-2917: „ours“ = 12-11 V2 Loop 40-42 qeydləri, „theirs“ = 12-06 P4 metrik
+  qeydi) → **sağaldıldı**: hər iki tərəf REAL tarixçə olduğundan saxlanıldı,
+  xronoloji qaydada düzüldü (12-06 əvvəl, 12-11 sonra), nömrələmə
+  toqquşması qeyd ilə açıqlandı. Bundan sonra nömrələmə remote xəttindən
+  davam edir (son: Loop 42 → bu loop: Loop 43).
+- Toolchain sağ qaldı (JDK 21 + Android SDK tmp zonada); dünənki dərs
+  təsdiqləndi: 4GB sandbox-da tam test zənciri YALNIZ
+  `LOOP45_JAVA_OPTS=-Xmx1g` ilə keçir (2g daemon + 2g test worker → OOM).
+
+**P0 statusu (v2.0.1 ağacında (734a640) yenidən yoxlandı):**
+
+| Bənd | Status |
+|---|---|
+| GPS dəqiqliyi ≤20m + stale/mock rəddi | ✓ koddadır — `MAX_ACCURACY_M = 20f` (QoshulLocation.kt:158), mock RƏDD (isMock API 31+ / isFromMockProvider fallback, QoshulLocation.kt:105-106). Real cihaz verifikasiyası sahibdən |
+| Google login düzgün hesaba düşməsi | ✓ koddadır — Credential Manager + IDToken grant (SupabaseBackend.kt) |
+| 15 saniyə auth timeout | ✓ koddadır — `AUTH_TIMEOUT_MS = 15_000L` (AuthScreen.kt:74) |
+| Crash düzəlişləri | ✓ kod-səviyyəsində — bugünkü real run: **634 test / 0 alınmayan**. Runtime çökmə ölçümü real cihaz tələb edir → ölçülmədi |
+
+**Nəticə**: P0 kod-səviyyəsində TAMDIR (4/4). Bu loopda optimizasiya
+APARILMADI — bərpa + tam ölçmə + qeyd (qaydaya uyğun).
+
+**Metrikalar (hamısı lokal XML/API/fakt — uydurma YOX):**
+- Testlər (lokal JUnit XML, real run, BUILD SUCCESSFUL 25m54s): **APP 634
+  ümumi / 0 alınmayan / 13 ötürülən** (59 XML) — CI artifact (main, 734a640)
+  ilə BİREBİR: 621 keçən / 0 alınmayan / 13 ötürülən / 634 ümumi. **SHARED
+  29/29** (KmpSharedTest, 1 XML). Dünənki lokal V2 ağacında (643/2/13) olan 2
+  alınmayan (CreateEventFlowTest + CreateSheetTapAllTest) remote CI-fixləri
+  ilə SIFIRLANDI — lokal real run-da təsdiqləndi.
+- Android lint (lokal lintDebug XML): **92 issue — 67 Warning + 25 Hint +
+  0 Error**. Loop 40 (12-06) bazası 89 (61W+23H+5E) → **Error 5→0** (NewApi ×2,
+  StateFlowValueCalledInComposition ×2, PermissionImpliesUnsupported — remote
+  xətti düzəltib), W +6, H +2. Ən böyük qruplar: AutoboxingStateCreation ×25,
+  UseKtx ×13, GradleDependency ×11, NewerVersionAvailable ×9, ModifierParameter
+  ×7. QEYD: Loop 45-dəki 48 lint fix bu ağacda YOXDUR (paralel xətdə qaldı) →
+  növbəti loopun P1 namizədi.
+- APK (release, GitHub API asset.size — CI qurması): **v2.0.1-beta =
+  18,971,540 bayt (18.1 MB)** · əvvəlki v2.0.0-beta (18.1 MB) → **± +2 KB**.
+  APK (lokal assembleDebug): **56,194,854 bayt (53.6 MB)** debug. Loop 40
+  bazası 51,536,040 B (49.1 MB) → **+4,658,814 B (+4.4 MB)** (V2 ekosistem
+  kodu). QEYD: debug/release paket tipləri fərqlidir — birbaşa müqayisə DEYİL.
+- Lokal assembleRelease: **ölçülmədi — 2 cəhd daemon-OOM** (4GB sandbox;
+  1g və 2g heap: R8 fazasında daemon hər dəfə öldü; Loop 44-də 4m37s idi —
+  ağac xeyli kiçik idi). Release APK rəqəmi CI qurmasından (release asset)
+  götürüldü — həqiqi release artifact-dir.
+- SQL lint: OK — 0 xəbərdarlıq (**30 fayl, 52 cədvəl, 266 funksiya**; Loop 40
+  bazası 21/45/234 → V2 miqrasiyaları 0036-0038 + presence).
+- Rust clippy: 0 xəbərdarlıq (CI -D warnings — 734a640 main yaşıl).
+- Soyuq başlanğıc / login vaxtı: **ölçülmədi — real cihaz tələb olunur**.
+- DB: 0038_v2_presence.sql produksiyada hələ tətbiq olunmayıb (sandbox-dan
+  SSH çıxışı yoxdur — Loop 42 qeydi) → tətbiq əmri AGENT_STATE-də; reader
+  fallback app-i 0038-siz DB-də də zərif saxlayır.
+
+**Loop 42/41 ilə müqayisə (±):**
+- Testlər: Loop 41-42-də „535+ testdə real xəta 0 (CI)“ → bu loop **634
+  ümumi / 0 alınmayan / 13 ötürülən (lokal + CI iki tərəfli birebir)** — say
+  artıb, alınmayan 0-dır.
+- Lint: Loop 40 bazasına görə 89→92 (+3), amma **Error 5→0** — keyfiyyət
+  istiqaməti müsbət.
+- APK: release v2.0.0-beta→v2.0.1-beta **+2 KB** (dəyişməz səviyyədə).
+- SQL: 266 funksiya (+32 baza xəttinə görə), lint OK.
+- İrəliləyiş: REAL (alınmayan testlər 2→0 lokalda təsdiq; lint Error 5→0;
+  LOOP_LOG konflikti sağaldıldı; tam ölçmə bazası v2.0.1-də). Ardıcıl 2
+  irəliləyişsiz loop şərti YOXDUR → davam.
+
+**Push**: sahibin açıq direktivi ilə („githubda push et“ + token) main-ə
+push olunur — bu loopun dəyişikliyi docs-only (LOOP_LOG konflikt fixi +
+qeydlər).
+
+**Növbəti loop P1 namizədləri (ölçülmüş, uydurma deyil):** 48-lint-fix
+seriyasının v2.0.1 kökündə tətbiqi (AutoboxingStateCreation ×25 → mutable
+klaslar + importlar; UseKtx ×13; ModifierParameter ×7; DefaultLocale ×1) —
+kompilyasiya + test zənciri ilə təsdiq; 0038 migrasiyasının serverdə
+tətbiqi (SSH açarları recycle-də itib — sahib tələbi ilə).
+
+
+### Metrik qeydi — 2026-12-11 07:57 (avtomatik)
+
+- Release: v2.0.1-beta · APK 18971540 bayt (18.1 MB) · əvvəlki v2.0.0-beta (18.1 MB) → ± +2 KB
+- CI (main, 734a640): success
+- Testlər (CI artifact, real run): 621 keçən / 0 alınmayan / 13 ötürülməz — 634 ümumi (59 JUnit fayl; @Test grep sayı: 634)
+- Android lint: 92 issue — 67 Warning + 25 Hint + 0 Error (lokal lintDebug report: android-app/app/build/reports/lint-results-debug.xml) · SQL lint: OK — 0 xəbərdarlıq (30 fayl, 52 cədvəl, 266 funksiya) · Rust clippy: 0 xəbərdarlıq (CI-də -D warnings — 734a640 yaşılırsa təsdiq)
+- Soyuq başlanğıc / login vaxtı: ölçülmədi — real cihaz tələb olunur
+

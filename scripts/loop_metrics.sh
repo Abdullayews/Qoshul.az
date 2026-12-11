@@ -112,27 +112,30 @@ PY
   fi
 fi
 
-# ── 4a) Android lint (AGP) — yalnız lokal Gradle keşi doludursa ──
-LINT_LINE="Android lint: ölçülmədi (səbəb: CI-də Android lint job yoxdur; lokal Gradle keşi boşdur — assembleDebug/lintDebug bu mühitdə mümkün deyil)"
-if [ -d "$HOME/.gradle/caches" ] && [ -n "$(ls -A "$HOME/.gradle/caches" 2>/dev/null)" ]; then
-  if ./gradlew :app:lintDebug --no-daemon -q >/tmp/qoshul_lint.log 2>&1; then
-    LINT_N=$(python3 -c '
-import glob, re, xml.etree.ElementTree as ET
-n = 0
-for f in glob.glob("app/build/reports/lint-results*.xml"):
-    try:
-        n += sum(1 for _ in ET.parse(f).getroot().findall("issue"))
-    except Exception:
-        pass
-print(n if n else -1)
-' 2>/dev/null || echo "-1")
-    if [ "$LINT_N" -ge 0 ] 2>/dev/null; then
-      LINT_LINE="Android lint: $LINT_N xəbərdarlıq (lokal lintDebug report)"
-    else
-      LINT_LINE="Android lint: ölçülmədi (səbəb: lint report parse olunmadı)"
-    fi
+# ── 4a) Android lint (AGP) — mövcud lokal report varsa ondan, yoxdursa gradle ──
+# Loop40 fix: KMP-dən sonra app modulu android-app/ altındadır (köhnə "app/..." yolu ölü idi);
+# report XML-i həm də severity-breakdown ilə oxuyur. abortOnError Error-lara görə gradle FAILD
+# etsə də XML yazılır — ona görə əvvəlcə mövcud report axtarılır, gradle yalnız ehtiyat variantdır.
+LINT_LINE="Android lint: ölçülmədi (səbəb: CI-də Android lint job yoxdur; lokal lint report yoxdur)"
+LINT_REPORT=$(ls android-app/app/build/reports/lint-results*.xml app/build/reports/lint-results*.xml 2>/dev/null | head -1)
+if [ -z "$LINT_REPORT" ]; then
+  if ./gradlew -p android-app :app:lintDebug --no-daemon -q >/tmp/qoshul_lint.log 2>&1 || [ -f android-app/app/build/reports/lint-results-debug.xml ]; then
+    LINT_REPORT=$(ls android-app/app/build/reports/lint-results*.xml 2>/dev/null | head -1)
+  fi
+fi
+if [ -n "$LINT_REPORT" ]; then
+  LINT_SUM=$(python3 - "$LINT_REPORT" <<'PY' 2>/dev/null || echo ""
+import sys, collections, xml.etree.ElementTree as ET
+r = ET.parse(sys.argv[1]).getroot()
+c = collections.Counter(i.get('severity') for i in r.iter('issue'))
+print(f"{sum(c.values())}|{c.get('Error',0)}|{c.get('Warning',0)}|{c.get('Hint',0)}")
+PY
+)
+  if [ -n "$LINT_SUM" ]; then
+    IFS='|' read -r LN LE LW LH <<<"$LINT_SUM"
+    LINT_LINE="Android lint: $LN issue — $LW Warning + $LH Hint + $LE Error (lokal lintDebug report: $LINT_REPORT)"
   else
-    LINT_LINE="Android lint: ölçülmədi (səbəb: lokal lintDebug uğursuz — CI-yə bax)"
+    LINT_LINE="Android lint: ölçülmədi (səbəb: lint report parse olunmadı)"
   fi
 fi
 
