@@ -142,6 +142,19 @@ class FeedRepository(
             .getOrElse { false }
             .also { if (it) refresh() }
 
+    /** Postun şərhləri (keşsiz — hər açılışda taze; IG dili). */
+    suspend fun replies(postId: String): List<PostReply> =
+        api.replies(postId).getOrElse { emptyList() }
+
+    /** Şərh göndər → true (uğur); UI optimistik əlavə edir. */
+    suspend fun reply(postId: String, body: String): Boolean =
+        api.reply(postId, body).map { true }.getOrElse { false }
+
+    /** Şərh uğurlu → post kartında sayı artır (optimistik). */
+    fun bumpReplyCount(postId: String) {
+        applyTransform(postId) { it.copy(repliesCount = it.repliesCount + 1) }
+    }
+
     /** Story baxıldı → halqa sönsün (optimistik) + serverə fire. */
     suspend fun markStoryViewed(snapId: String) {
         m.value = m.value.copy(

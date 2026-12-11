@@ -67,6 +67,17 @@ data class SnapItem(
     val expiresAt: String = "",
 )
 
+/** Şərh (post cavabı) — replies_list sətri (ASC sıra). */
+data class PostReply(
+    val id: String = "",
+    val authorId: String = "",
+    val authorName: String = "",
+    val authorAvatar: String? = null,
+    val authorUsername: String = "",
+    val body: String = "",
+    val createdAt: String = "",
+)
+
 /** V3 parse qatı — server JSON → tipli modellər (düşmənçil parse). */
 object V3Json {
 
@@ -104,6 +115,24 @@ object V3Json {
             )
         }.getOrNull()
     } ?: emptyList()
+
+    /** Şərhlər — replies_list (ASC — köhnədən yeni). */
+    fun replies(el: JsonElement?): List<PostReply> = runCatching {
+        (el as? JsonArray)?.mapNotNull { e ->
+            runCatching {
+                val o = e.jsonObject
+                PostReply(
+                    id = str(o["id"]) ?: return@mapNotNull null,
+                    authorId = str(o["author_id"]) ?: "",
+                    authorName = str(o["author_name"]) ?: "",
+                    authorAvatar = str(o["author_avatar"]),
+                    authorUsername = str(o["author_username"]) ?: "",
+                    body = str(o["body"]) ?: "",
+                    createdAt = str(o["created_at"]) ?: "",
+                )
+            }.getOrNull()
+        } ?: emptyList()
+    }.getOrDefault(emptyList())
 
     fun stories(el: JsonElement?): List<SnapStory> = runCatching {
         (el as? JsonArray)?.mapNotNull { e ->

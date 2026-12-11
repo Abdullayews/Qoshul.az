@@ -3031,3 +3031,6 @@ tətbiqi (SSH açarları recycle-də itib — sahib tələbi ilə).
 
 ### Loop 48 — V0.100 (2026-12-11) — V3 Faza 2: Çat etibarlığı
 İstifadəçi: „davam et, ara vermə, bitəndə de“. Faza 1 (Axın) CI yaşıl + release. Faza 2: (1) 0043 — canlı sürüşmə bug-ı: chat_history 1-arqumentli qalmışdı, app p_before+p_limit göndərirdi → köhnə mesajlar yüklənmirdi; kanonik keyset bərpası + canlı audit (overlap YOX, mine, FORBIDDEN). (2) Tam müqavilə auditı (app RPC ↔ server imzaları) — 0 problem. (3) Çat offline keşi: restartda Çat dolu açılır (xam JSON + eyni parser), signOut privacy təmizliyi. 11 yeni test.
+
+### Loop 49 — V0.101 (2026-12-11) — V3 Faza 3: Şərh səthi
+IG pariteti tamamlandı: like ✓ bookmark ✓ stories ✓ comment ✓ (əvvəl Discover-a yönlənirdi). Optimistik şərh (anında + dedup birləşmə), + retry imkanı + say bump. Repost → sistem paylaşması (alatan yönləndirmə ləğv). 566 test, 0 real. Snaps göndərmə/profil/axtarış növbəti fazadır.

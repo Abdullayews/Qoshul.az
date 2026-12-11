@@ -30,6 +30,9 @@ interface FeedController {
     fun toggleBookmark(postId: String)
     fun createPost(content: String, onDone: (Boolean) -> Unit)
     fun markStoryViewed(snapId: String)
+    fun loadComments(postId: String, onDone: (List<az.qoshul.app.core.v3.PostReply>) -> Unit)
+    fun sendComment(postId: String, body: String, onDone: (Boolean) -> Unit)
+    fun bumpReplyCount(postId: String)
 }
 
 /** Production kontrolleri — ViewModel (MVVM §A). */
@@ -67,6 +70,19 @@ class FeedViewModel : ViewModel(), FeedController {
     override fun markStoryViewed(snapId: String) {
         viewModelScope.launch { repo.markStoryViewed(snapId) }
     }
+
+    override fun loadComments(
+        postId: String,
+        onDone: (List<az.qoshul.app.core.v3.PostReply>) -> Unit,
+    ) {
+        viewModelScope.launch { onDone(repo.replies(postId)) }
+    }
+
+    override fun sendComment(postId: String, body: String, onDone: (Boolean) -> Unit) {
+        viewModelScope.launch { onDone(repo.reply(postId, body)) }
+    }
+
+    override fun bumpReplyCount(postId: String) = repo.bumpReplyCount(postId)
 }
 
 /**
@@ -88,4 +104,17 @@ class FeedControllerAdapter(
     override fun markStoryViewed(snapId: String) {
         scope.launch { repo.markStoryViewed(snapId) }
     }
+
+    override fun loadComments(
+        postId: String,
+        onDone: (List<az.qoshul.app.core.v3.PostReply>) -> Unit,
+    ) {
+        scope.launch { onDone(repo.replies(postId)) }
+    }
+
+    override fun sendComment(postId: String, body: String, onDone: (Boolean) -> Unit) {
+        scope.launch { onDone(repo.reply(postId, body)) }
+    }
+
+    override fun bumpReplyCount(postId: String) = repo.bumpReplyCount(postId)
 }
