@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.Hiking
 import androidx.compose.material.icons.filled.LocalCafe
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.NearMe
+import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.Park
 import androidx.compose.material.icons.filled.Percent
 import androidx.compose.material.icons.filled.Public
@@ -109,6 +110,8 @@ fun MapScreen(engine: AppEngine, nav: NavState, focus: MapFocusState) {
     var category by rememberSaveable { mutableStateOf("Hamısı") }
     var distanceKm by rememberSaveable { mutableStateOf(10) }
     var openNow by remember { mutableStateOf(false) }
+    // V2 (Addım 8): „Hamını gör / Yalnız dostlarım“ + görünürlük açarı
+    var friendsOnly by remember { mutableStateOf(false) }
     var withDiscount by remember { mutableStateOf(false) }
     // D-155 (master-spec §8): müstəqil lay sistemi — İnsanlar/Hadisələr/Məkanlar.
     // Sadə məsafə filtrindən çıxarılaraq 3 ana laya ayrılır; Məkanlar layı
@@ -357,6 +360,9 @@ fun MapScreen(engine: AppEngine, nav: NavState, focus: MapFocusState) {
         // SupabaseReader belələrini (0,0) ilə yazır; null-island pinləri
         // istifadəçini aldatmalı deyil
         .filter { p -> !(p.mapLat == 0.0 && p.mapLng == 0.0) }
+        // V2 (Addım 8): „Yalnız dostlarım“ — qarşılıqlı dostlar (real data;
+        // onlayn-presence sütunu backenddə hələ yoxdur — dost filtri etibarlı)
+        .filter { p -> !friendsOnly || p.id in st.friendships.filterValues { it == "accepted" } }
         .map { MapPin.PersonP(it) }
     // D-206: lay filtri ÇOXSEÇİMLİ — seçilən layların BİRLİŞMƏSİ;
     // boş dəst = hamısı (köhnə ALL mənası)
@@ -583,6 +589,32 @@ fun MapScreen(engine: AppEngine, nav: NavState, focus: MapFocusState) {
                     GlassFilterChip("indi açıqdır", Icons.Filled.Schedule, openNow) { openNow = !openNow }
                     Spacer(Modifier.width(7.dp))
                     GlassFilterChip("endirimi var", Icons.Filled.Percent, withDiscount) { withDiscount = !withDiscount }
+                }
+                // ═══ V2 (Addım 8): AŞAĞI İDARƏETMƏ SİYAHISI — Hamını gör /
+                // Yalnız dostlarım + „Məni hamıya göstər“ (mapVisibility) ═══
+                Spacer(Modifier.height(9.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    GlassFilterChip("Hamını gör", Icons.Filled.Public, !friendsOnly) {
+                        friendsOnly = false
+                    }
+                    Spacer(Modifier.width(7.dp))
+                    GlassFilterChip(
+                        "Yalnız dostlarım", Icons.Filled.Group,
+                        friendsOnly,
+                    ) { friendsOnly = !friendsOnly }
+                    Spacer(Modifier.width(7.dp))
+                    GlassFilterChip(
+                        "Məni hamıya göstər", Icons.Filled.Visibility,
+                        st.mapVisibility == az.qoshul.app.core.model.MapVisibility.EVERYONE,
+                    ) {
+                        engine.setMapVisibility(
+                            if (st.mapVisibility == az.qoshul.app.core.model.MapVisibility.EVERYONE) {
+                                az.qoshul.app.core.model.MapVisibility.FRIENDS
+                            } else {
+                                az.qoshul.app.core.model.MapVisibility.EVERYONE
+                            },
+                        )
+                    }
                 }
             }
         }

@@ -1697,7 +1697,12 @@ class DirectivesAuditTest {
             feed.contains("Route.Partners"))
         assertTrue("Loop 28: vahid „Partnyor endirimləri“ bloku",
             feed.contains("Partnyor endirimləri"))
-        assertTrue("tab-4 slotu YOX (key=4 ləğv)", !shell.contains("key = 4,"))
+        // V2 (Addım 8, docs/QOSHUL_V2_MASTER_SPEC.md): alt panel 5 slota
+        // genişləndi — tab-4 artıq TƏDBİRLƏR slotudur (Feed-in tədbir
+        // görünüşünə birbaşa). MƏKANLAR qadağası QALIR (aşağıdakı
+        // VenuesScreen yoxlamaları); köhnə "key=4 yoxdur" qadağası ləğv.
+        assertTrue("tab-4 V2-də Tədbirlərdir (məkanlar deyil)",
+            !shell.contains("4 -> VenuesScreen(engine, nav)"))
         assertTrue("AnimatedContent-də VenuesScreen YOX",
             !shell.contains("4 -> VenuesScreen(engine, nav)"))
         assertTrue("Rail-də Məkanlar item YOX",
@@ -2066,7 +2071,12 @@ class DirectivesAuditTest {
         assertTrue("joinOrWaitlist funksiyası", engine.contains("fun joinOrWaitlist"))
         assertTrue("Tur DOLUDUR avtomatik", read("$main/core/model/Tour.kt").contains("val isFull: Boolean get() = participants >= capacity"))
         assertTrue("Tur detalında DOLUDUR etiketi", detail.contains("DOLUDUR — yer bitib"))
-        assertTrue("Event detalında gözləmə düyməsi", edetail.contains("gözləmə siyahısına yazıl"))
+        // V2 (Addım 5): gözləmə düyməsi STICKY ALT PANELDƏ — mətn orada
+        // „Gözləmə siyahısına yazıl“ (böyük hərflə) kimi getmir, joinOrWaitlist
+        // ÇAĞIRIŞI + „Gözləmə“ etiketi footer-dədir:
+        assertTrue("Event detalında gözləmə düyməsi",
+            edetail.contains("Gözləmə siyahısına yazıl") &&
+                edetail.contains("engine.joinOrWaitlist(event.id)"))
         assertTrue("Gözləmədən terfi + bildiriş", engine.contains("promoteFromWaitlist") && engine.contains("promoteTourWaitlist"))
     }
 
