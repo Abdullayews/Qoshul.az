@@ -48,6 +48,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -63,7 +64,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import az.qoshul.app.core.motion.Motion
 import az.qoshul.app.core.theme.Q
@@ -93,11 +93,20 @@ import java.time.Instant
  *  • OFFLINE-FIRST: keş — offline-da əvvəlki axın + status zolağı.
  */
 @Composable
-fun AxinScreen(
-    nav: NavState,
-    vm: FeedViewModel = viewModel(),
-) {
-    val st by vm.state.collectAsStateWithLifecycle()
+fun AxinScreen(nav: NavState) {
+    // V0.99 CI dərs: düz createComposeRule() mühitində ViewModelStoreOwner
+    // YOXDUR — viewModel() orada IllegalStateException atır (34 shell
+    // testi düşdü). KONTROLLER QƏRARI: owner var → ViewModel (MVVM);
+    // yoxdursa → adapter (EYNİ V3Graph.repo, vahid həqiqət mənbəyi).
+    val ctrl: FeedController =
+        if (androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner.current != null) {
+            viewModel<FeedViewModel>()
+        } else {
+            val scope = androidx.compose.runtime.rememberCoroutineScope()
+            val repo = remember { az.qoshul.app.core.v3.V3Graph.repo }
+            remember { FeedControllerAdapter(repo, scope) }
+        }
+    val st by ctrl.state.collectAsStateWithLifecycle()
     var storyOpen by remember { mutableStateOf<Int?>(null) }
 
     // sonsuz scroll: son PAGE_TRIGGER elementə yaxınlaşınca növbəti səhifə
@@ -107,7 +116,7 @@ fun AxinScreen(
             val info = listState.layoutInfo
             (info.visibleItemsInfo.lastOrNull()?.index ?: 0) to info.totalItemsCount
         }.collect { (last, total) ->
-            if (total > 2 && last >= total - FeedRepository.PAGE_TRIGGER) vm.loadNext()
+            if (total > 2 && last >= total - FeedRepository.PAGE_TRIGGER) ctrl.loadNext()
         }
     }
 
@@ -115,7 +124,7 @@ fun AxinScreen(
         AxinHeader(onDiscover = { nav.push(Route.Discover) })
         PullToRefreshBox(
             isRefreshing = st.refreshing,
-            onRefresh = { vm.refresh() },
+            onRefresh = { ctrl.refresh() },
         ) {
             LazyColumn(
                 state = listState,
@@ -136,8 +145,8 @@ fun AxinScreen(
                 itemsIndexed(st.posts, key = { _, p -> p.id }) { _, post ->
                     PostCard(
                         post = post,
-                        onLike = { vm.toggleLike(post.id) },
-                        onBookmark = { vm.toggleBookmark(post.id) },
+                        onLike = { ctrl.toggleLike(post.id) },
+                        onBookmark = { ctrl.toggleBookmark(post.id) },
                         onComment = { nav.push(Route.Discover) },
                     )
                 }
@@ -152,7 +161,7 @@ fun AxinScreen(
             stories = st.stories,
             startIndex = idx,
             onDone = { storyOpen = null },
-            onViewed = { vm.markStoryViewed(it) },
+            onViewed = { ctrl.markStoryViewed(it) },
         )
     }
 }
