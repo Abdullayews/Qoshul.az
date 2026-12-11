@@ -82,6 +82,16 @@ object EcosystemBackend {
     // ═══ QEYDLƏR (24 saatlıq status) ═══
 
     /** notes_tray — mənim + dostların aktiv qeydləri. */
+    /**
+     * V2.0.1 (0038): onlayn-presence „nəfəsi“ — app aktivlik dövründə
+     * (refreshEcosystem) fire-and-forget çağırılır; profiles.last_seen_at
+     * yazılır, profile_cards.last_seen_min oxunur (xəritə filtri).
+     */
+    suspend fun touchPresence(): Result<Unit> = runCatching {
+        val c = SupabaseBackend.client ?: return@runCatching
+        c.postgrest.rpc(function = "touch_presence")
+    }
+
     suspend fun notesTray(): List<UserNote> = runCatching {
         rpcArray("notes_tray").map { o ->
             UserNote(

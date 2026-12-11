@@ -117,6 +117,9 @@ data class Person(
     /** A7 düzəlişi (audit): xəritə pini üçün sabit koordinat (saxta törəmə əvəzinə). */
     val mapLat: Double = 40.37,
     val mapLng: Double = 49.83,
+    /** V2.0.1: onlaynlıq (dəqiqə) — 0038 profile_cards.last_seen_min;
+     *  null = məlum deyil / OFF-görünürlük. „Onlayn“ = <= 15 dəqiqə. */
+    val lastSeenMin: Int? = null,
     /**
      * D-176: hədəfin mənə LIKE edib-etmədiyi — SERVERDƏN gəlir (record_swipe
      * cavabındaki matched bayrağı / read_swipe). Model sahəsi kimi

@@ -274,3 +274,6 @@ D-237: VenueDetail partnyor nişanı/ünvan kopyalama/məkan tədbirləri; Admin
 
 ## 2026-12-11 — V2 Release
 D-242: CI yaşıllaşdırma seriyası — header Row düzəlişi (üst-üstə düşən IconButton-lar klikləri zəngə yönəltmişdi), EventDetail mini-xəritə Robolectric qoruması, testlərdə „Tədbirlər“/scrollable ikiliyinin aradan qaldırılması; v2.0.0-beta tag → APK Release (D-099 pipeline).
+
+## 2026-12-11 — V2.0.1: Onlayn-Presence (D-243..D-245)
+D-243: 0038 — profiles.last_seen_at + touch_presence RPC (D-200 prefikssiz) + profile_cards.last_seen_min (dəqiqə qranulyası; OFF-görünürlükdə NULL — gizli istifadəçinin onlaynlığı görünmür). D-244: xəritə „Yalnız onlayn“ filtri ARTIQ real presence-dir (last_seen_min ≤ 15) — 2.0.0-dakı „dost filtri əvəzi“ qeydi qüvvədən düşür; dostlar filtri ayrıca çip kimi qalır; onlayn istifadəçilər xəritədə zümrüd halosu alır (qoshul-people-online qatı). D-245: LiquidRail (planşet) 5-slot alt panel ilə paritetə keçdi (Ana səhifə · Tədbirlər · Xəritə · [Yarat] · Söhbətlər · Profil). Reader GERİ UYUMLUDUR: 0038 tətbiq olunmamış DB-də köhnə sütun dəstinə fallback (lastSeenMin = null).

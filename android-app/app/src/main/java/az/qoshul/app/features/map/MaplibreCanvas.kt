@@ -167,7 +167,11 @@ private fun pinFeatures(pins: List<MapPin>): FeatureCollection<Point, JsonObject
             geometry = Point(Position(longitude = pin.lng, latitude = pin.lat)),
             properties = buildJsonObject {
                 put("key", pin.key())
-                if (pin is MapPin.PersonP) put("initial", pin.p.firstName.take(1))
+                if (pin is MapPin.PersonP) {
+                    put("initial", pin.p.firstName.take(1))
+                    // V2.0.1 (0038): onlaynlıq — xəritə halosu üçün
+                    put("on", pin.p.lastSeenMin != null && pin.p.lastSeenMin!! <= 15)
+                }
             },
         )
     },
@@ -513,6 +517,16 @@ private fun QoshulPinLayers(
             strokeWidth = const(2.5.dp),
             onClick = pinClick,
             hitPadding = 6.dp,
+        )
+        // V2.0.1 (0038): ONLAYN HALOSU — göy dot-un ətrafında zümrüd aypara;
+        // yalnız „on“ xassəli (son 15 dəqiqədə aktiv) istifadəçilər
+        CircleLayer(
+            id = "qoshul-people-online",
+            source = peopleSource,
+            filter = feature["on"] eq const(true),
+            radius = const(23.dp),
+            color = const(az.qoshul.app.core.ui.V2Brand.emerald.copy(alpha = 0.30f)),
+            blur = const(0.6f),
         )
         SymbolLayer(
             id = "qoshul-people-initial",

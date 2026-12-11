@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Hiking
 import androidx.compose.material.icons.filled.LocalCafe
 import androidx.compose.material.icons.filled.Memory
+import androidx.compose.material.icons.filled.Circle
 import androidx.compose.material.icons.filled.NearMe
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.Park
@@ -44,6 +45,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -110,8 +112,9 @@ fun MapScreen(engine: AppEngine, nav: NavState, focus: MapFocusState) {
     var category by rememberSaveable { mutableStateOf("Hamısı") }
     var distanceKm by rememberSaveable { mutableStateOf(10) }
     var openNow by remember { mutableStateOf(false) }
-    // V2 (Addım 8): „Hamını gör / Yalnız dostlarım“ + görünürlük açarı
-    var friendsOnly by remember { mutableStateOf(false) }
+    // V2.0.1: insan filtrİ — 0=Hamını gör, 1=Yalnız onlayn (0038 real
+    // presence), 2=Yalnız dostlarım; + görünürlük açarı
+    var peopleFilter by remember { mutableIntStateOf(0) }
     var withDiscount by remember { mutableStateOf(false) }
     // D-155 (master-spec §8): müstəqil lay sistemi — İnsanlar/Hadisələr/Məkanlar.
     // Sadə məsafə filtrindən çıxarılaraq 3 ana laya ayrılır; Məkanlar layı
@@ -360,9 +363,16 @@ fun MapScreen(engine: AppEngine, nav: NavState, focus: MapFocusState) {
         // SupabaseReader belələrini (0,0) ilə yazır; null-island pinləri
         // istifadəçini aldatmalı deyil
         .filter { p -> !(p.mapLat == 0.0 && p.mapLng == 0.0) }
-        // V2 (Addım 8): „Yalnız dostlarım“ — qarşılıqlı dostlar (real data;
-        // onlayn-presence sütunu backenddə hələ yoxdur — dost filtri etibarlı)
-        .filter { p -> !friendsOnly || p.id in st.friendships.filterValues { it == "accepted" } }
+        // V2.0.1 (0038): REAL onlayn filtri — last_seen_min <= 15; dostlar
+        // qarşılıqlı accepted. (2.0.0-da presence yox idi və „onlayn“
+        // əvəzinə dost filtri işlədirdi — indi hər ikisi də mövcuddur.)
+        .filter { p ->
+            when (peopleFilter) {
+                1 -> p.lastSeenMin != null && p.lastSeenMin <= 15
+                2 -> p.id in st.friendships.filterValues { it == "accepted" }
+                else -> true
+            }
+        }
         .map { MapPin.PersonP(it) }
     // D-206: lay filtri ÇOXSEÇİMLİ — seçilən layların BİRLİŞMƏSİ;
     // boş dəst = hamısı (köhnə ALL mənası)
@@ -594,14 +604,19 @@ fun MapScreen(engine: AppEngine, nav: NavState, focus: MapFocusState) {
                 // Yalnız dostlarım + „Məni hamıya göstər“ (mapVisibility) ═══
                 Spacer(Modifier.height(9.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    GlassFilterChip("Hamını gör", Icons.Filled.Public, !friendsOnly) {
-                        friendsOnly = false
+                    GlassFilterChip("Hamını gör", Icons.Filled.Public, peopleFilter == 0) {
+                        peopleFilter = 0
                     }
                     Spacer(Modifier.width(7.dp))
                     GlassFilterChip(
+                        "Yalnız onlayn", Icons.Filled.Circle,
+                        peopleFilter == 1,
+                    ) { peopleFilter = if (peopleFilter == 1) 0 else 1 }
+                    Spacer(Modifier.width(7.dp))
+                    GlassFilterChip(
                         "Yalnız dostlarım", Icons.Filled.Group,
-                        friendsOnly,
-                    ) { friendsOnly = !friendsOnly }
+                        peopleFilter == 2,
+                    ) { peopleFilter = if (peopleFilter == 2) 0 else 2 }
                     Spacer(Modifier.width(7.dp))
                     GlassFilterChip(
                         "Məni hamıya göstər", Icons.Filled.Visibility,

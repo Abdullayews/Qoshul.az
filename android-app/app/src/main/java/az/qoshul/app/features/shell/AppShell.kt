@@ -857,15 +857,16 @@ private fun LiquidRail(
     onChanged: (Int) -> Unit,
     onCreate: () -> Unit,
 ) {
-    // D-111: rail sırası alt panel ilə eynidir — Ana menyu · Xəritə ·
-    // [Yarat] · Profil · Söhbətlər (Loop 21: Məkanlar tab-4 ləğv —
-    // məkanlar əvvəlki yerdə: header ikonu → Tərəfdaşlar)
+    // V2 (Addım 8): rail sırası YENİ alt panel ilə eynidir — Ana səhifə ·
+    // Tədbirlər · Xəritə · [Yarat] · Söhbətlər · Profil (5-slot paritet;
+    // Loop 21: Məkanlar tab-4 ləğv — məkanlar əvvəlki yerdə)
     data class RailItem(val icon: ImageVector, val activeIcon: ImageVector, val label: String, val tab: Int)
     val items = listOf(
-        RailItem(Icons.Outlined.Home, Icons.Rounded.Home, "Ana menyu", 0),
+        RailItem(Icons.Outlined.Home, Icons.Rounded.Home, "Ana səhifə", 0),
+        RailItem(Icons.Outlined.Event, Icons.Rounded.Event, "Tədbirlər", 4),
         RailItem(Icons.Outlined.Map, Icons.Rounded.Map, "Xəritə", 1),
-        RailItem(Icons.Outlined.Person, Icons.Rounded.Person, "Profil", 3),
         RailItem(Icons.Outlined.ChatBubble, Icons.Rounded.ChatBubble, "Söhbətlər", 2),
+        RailItem(Icons.Outlined.Person, Icons.Rounded.Person, "Profil", 3),
     )
 
     LiquidGlassSurface(
@@ -885,10 +886,10 @@ private fun LiquidRail(
                 .navigationBarsPadding()
                 .padding(vertical = 14.dp),
         ) {
-            // — slotlar: Ana menyu, Xəritə, [Yarat], Profil, Söhbətlər —
+            // — slotlar: Ana səhifə, Tədbirlər, Xəritə, [Yarat], Söhbətlər, Profil —
             // (D-103: fon kapsulu yoxdur — yalnız rəng dili)
             items.forEachIndexed { i, item ->
-                if (i == 2) {
+                if (i == 3) {
                     Spacer(Modifier.height(14.dp))
                     CreateFab(onCreate)
                     Spacer(Modifier.height(14.dp))

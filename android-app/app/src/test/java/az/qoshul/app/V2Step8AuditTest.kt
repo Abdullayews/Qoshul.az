@@ -85,9 +85,16 @@ class V2Step8AuditTest {
             "„Hamını gör“ çipi olmalıdır",
             map.contains("\"Hamını gör\""),
         )
+        // V2.0.1 (0038): REAL presence filtri — „Yalnız onlayn“ chip-i
+        // lastSeenMin <= 15 şərti ilə; dostlar filtri ikinci çip kimi qalır
         assertTrue(
-            "dost filtri (peoplePins) tətbiq olunmalıdır",
-            map.contains("friendsOnly || p.id in st.friendships"),
+            "onlayn filtri (peoplePins) real presence ilə",
+            map.contains("\"Yalnız onlayn\"") &&
+                map.contains("p.lastSeenMin != null && p.lastSeenMin <= 15"),
+        )
+        assertTrue(
+            "dost filtri qalır (peopleFilter == 2)",
+            map.contains("p.id in st.friendships"),
         )
         assertTrue(
             "„Məni hamıya göstər“ görünmə açarı olmalıdır",
@@ -159,6 +166,58 @@ class V2Step8AuditTest {
         assertTrue(
             "FeedScreen initialView qəbul edir",
             feed.contains("initialView: Int = 0") && feed.contains("mutableIntStateOf(initialView)"),
+        )
+    }
+
+    // ═══ V2.0.1: ONLAYN-PRESENCE (0038) ═══
+
+    @Test
+    fun `V2 onlayn presence 0038 sxem ve axinini dasiyir`() {
+        val sql = read("supabase/migrations/0038_v2_presence.sql")
+        val model = read("$main/core/model/Models.kt")
+        val reader = read("$main/core/backend/SupabaseReader.kt")
+        val engine = read("$main/core/engine/AppEngine.kt")
+        val eco = read("$main/core/backend/EcosystemBackend.kt")
+        // sxem: sütun + RPC (D-200: prefikssiz) + görünüş sütunu
+        assertTrue("profiles.last_seen_at sütunu", sql.contains("add column if not exists last_seen_at"))
+        assertTrue(
+            "touch_presence RPC (prefikssiz — D-200)",
+            sql.contains("function public.touch_presence()") && "fn_touch_presence" !in sql,
+        )
+        assertTrue("profile_cards.last_seen_min", sql.contains("as last_seen_min"))
+        // model + reader
+        assertTrue("Person.lastSeenMin", model.contains("val lastSeenMin: Int? = null"))
+        assertTrue("reader last_seen_min oxuyur", reader.contains("last_seen_min"))
+        // engine: refreshEcosystem → touchPresence (aktivlik nəfəsi)
+        assertTrue("engine presence touch", engine.contains("touchPresence()"))
+        assertTrue("EcosystemBackend.touchPresence", eco.contains("suspend fun touchPresence()"))
+        // xəritə halosu
+        val canvas = read("$main/features/map/MaplibreCanvas.kt")
+        assertTrue(
+            "onlayn halosu qatı (filter on)",
+            canvas.contains("qoshul-people-online") &&
+                canvas.contains("feature[\"on\"] eq const(true)"),
+        )
+        assertTrue(
+            "pinFeatures onlayn xassəsi",
+            canvas.contains("put(\"on\""),
+        )
+    }
+
+    @Test
+    fun `V2 LiquidRail bes slotla alt panel ile paritetdadir`() {
+        val shell = read("$main/features/shell/AppShell.kt")
+        assertTrue(
+            "rail-da Tədbirlər slotu (tab 4)",
+            shell.contains("RailItem(Icons.Outlined.Event, Icons.Rounded.Event, \"Tədbirlər\", 4)"),
+        )
+        assertTrue(
+            "rail-da Ana səhifə (V2 dil)",
+            shell.contains("\"Ana səhifə\", 0"),
+        )
+        assertTrue(
+            "rail sırası: 5 item (Yarat FAB i==3-də)",
+            shell.contains("if (i == 3) {"),
         )
     }
 

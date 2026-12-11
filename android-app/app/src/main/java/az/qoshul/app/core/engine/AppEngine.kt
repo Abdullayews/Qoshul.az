@@ -2988,6 +2988,13 @@ class AppEngine(
         if (!az.qoshul.app.core.backend.BackendConfig.isConfigured) return
         s.launch {
             kotlinx.coroutines.coroutineScope {
+                // V2.0.1 (0038): aktivlik „nəfəsi“ — bu yeniləmənin ÖZÜ də
+                // presence yazır (onlaynlıq = son 15 dəqiqədə aktivlik)
+                launch {
+                    runCatching {
+                        az.qoshul.app.core.backend.EcosystemBackend.touchPresence()
+                    }
+                }
                 val notesD = async {
                     runCatching {
                         az.qoshul.app.core.backend.EcosystemBackend.notesTray()
