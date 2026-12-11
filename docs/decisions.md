@@ -271,3 +271,6 @@ D-220..D-236: docs/QOSHUL_V2_MASTER_SPEC.md icrası; miqrasiyalar 0034-0037 (int
 
 ## 2026-12-11 — V2.0 Addım 6-8 + Release (D-237..D-241)
 D-237: VenueDetail partnyor nişanı/ünvan kopyalama/məkan tədbirləri; AdminApply orta hesab; icma turu formu (AI parse + fallback). D-238: post composer media + bağlı obyekt; profil tabları (Görüşlər sub-filtr/Paylaşımlar/Cavablar). D-239: xəritə V2 pin palitrası + tur qatı + istiqamət konusu (iconRotate) + görünmə idarəsi. D-240: çat bələdçi pini + İstəklər tabı. D-241: alt panel 5-slot (Xəritə mərkəz), Yarat → başlıq; köhnə Loop21/Loop30 auditləri V2-yə uyğunlaşdırıldı (V2 spec daha yenidir).
+
+## 2026-12-11 — V2 Release
+D-242: CI yaşıllaşdırma seriyası — header Row düzəlişi (üst-üstə düşən IconButton-lar klikləri zəngə yönəltmişdi), EventDetail mini-xəritə Robolectric qoruması, testlərdə „Tədbirlər“/scrollable ikiliyinin aradan qaldırılması; v2.0.0-beta tag → APK Release (D-099 pipeline).

@@ -2822,3 +2822,6 @@ Mənbə: docs/QOSHUL_V2_MASTER_SPEC.md. 8 addımdan 5-i + 6-cının turlar bölm
 
 ### Loop 41 — V2.0 TAMAMLANDI (2026-12-11)
 Bütün 8 addım push edildi (son: 5bd7dd1). Addım 6-8 qalıqları: venue detal + icma turu formu, post media + profil tabları, xəritə palitrası/konus/idarəetmə + çat İstəklər + 5-slot alt panel. 535+ testdə real xəta 0 (Robolectric jar sandboxda 429 — CI-də keçir). v2.0.0-beta tag → CI APK Release.
+
+### LOOP TAMAMLANDI — v2.0.0-beta RELEASE (2026-12-11)
+CI 4 job hamısı YAŞIL (self-host supabase + service + native APK + release). CI test toqquşmaları addım-addım düzəldildi (17 → 4 → 0): Header Row üst-üstə düşməsi (klik zəngə gedirdi), mini-xəritə Robolectric qoruması (Build.FINGERPRINT), „Tədbirlər“ mətn ikiliyi ([0] = Feed tabı), iki scrollable (tarix lenti) — performScrollToNode [0], versiya auditləri 2.0.0/105, emoji runtime codepoint-lər. Release: https://github.com/Abdullayews/Qoshul.az/releases/tag/v2.0.0-beta (Qoshul.az-v2.0.0.apk, 18 MB).
