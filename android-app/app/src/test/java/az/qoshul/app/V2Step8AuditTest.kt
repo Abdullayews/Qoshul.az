@@ -134,7 +134,6 @@ class V2Step8AuditTest {
     @Test
     fun `V2 alt panel 5 slottur ve Xəritə mərkəzdədir`() {
         val shell = read("$main/features/shell/AppShell.kt")
-        val feed = read("$main/features/feed/FeedScreen.kt")
         val eventsScreen = read("$main/features/events/EventsScreen.kt")
         // 5 slot: Ana səhifə / Tədbirlər / Xəritə / Söhbətlər / Profil
         assertTrue(
@@ -165,14 +164,11 @@ class V2Step8AuditTest {
         )
         // 0.96: Tədbirlər daxili tabı ləğv — ana menyu 2 tab (Sənin üçün |
         // Paylaşımlar); „Hamısı“ CTA-ları shell-in Tədbirlər slotuna açılır
+        // V0.104: köhnə FeedScreen silindi — Tədbirlər yalnız shell-in
+        // müstəqil slotundadır (key=4); köhnə ev qalıq deyil
         assertTrue(
-            "FeedScreen-də Tədbirlər daxili tabı YOXDUR",
-            "Triple(Icons.Outlined.Event, Icons.Rounded.Event, \"Tədbirlər\")" !in feed,
-        )
-        assertTrue(
-            "FeedScreen onOpenEventsTab (shell slot 4)",
-            feed.contains("onOpenEventsTab: () -> Unit = {}") &&
-                feed.contains("onOpenEvents = onOpenEventsTab"),
+            "köhnə ev (FeedScreen) silindi",
+            !java.io.File("$main/features/feed/FeedScreen.kt").exists(),
         )
         assertTrue(
             "EventsScreen ana menyu tab zolağı qəbul ETMİR",

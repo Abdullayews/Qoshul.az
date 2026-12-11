@@ -83,11 +83,22 @@ class V3AuditTest {
             "Axında axtarış paneli var (köhnə evə keçid — regressiya YOX)",
             read("$main/features/feed3/AxinScreen.kt").contains("SearchBarField"),
         )
-        // köhnə Kəşf hələ mövcuddur (axın başlığından Route.Discover ilə)
+        // V0.104 (Faza 6): köhnə Kəşf SİLİNDİ — Route.Discover yoxdur,
+        // ana səth yalnız V3 Axındır (ölü kod təmizliyi)
         val nav = read("$main/core/ui/Nav.kt")
-        assertTrue("Route.Discover mövcuddur", nav.contains("data object Discover : Route"))
+        assertTrue(
+            "Route.Discover silindi",
+            !nav.contains("data object Discover"),
+        )
         val mainAct = read("$main/MainActivity.kt")
-        assertTrue("Discover route köhnə evi açır", mainAct.contains("Route.Discover ->"))
+        assertTrue(
+            "Discover handler silindi",
+            !mainAct.contains("Route.Discover ->"),
+        )
+        assertTrue(
+            "köhnə ev paketi tam silindi",
+            !java.io.File("$main/features/feed/FeedScreen.kt").exists(),
+        )
     }
 
     @Test

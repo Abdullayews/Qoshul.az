@@ -94,10 +94,8 @@ class V2Step3AuditTest {
             read("$main/features/shell/AppShell.kt").contains("onCreate = onOpenCreate") &&
                 read("$main/features/events/EventsScreen.kt").contains("onCreate"),
         )
-        assertTrue(
-            "FeedScreen onCreate parametri qalır (CTA üçün)",
-            read("$main/features/feed/FeedScreen.kt").contains("onCreate: (() -> Unit)? = null"),
-        )
+        // V0.104: köhnə FeedScreen silindi — onCreate hooku yalnız
+        // shell→EventsScreen yolunda yaşayır (müstəqil ekran)
     }
 
     // ═══ 3. 0036 seed ═══

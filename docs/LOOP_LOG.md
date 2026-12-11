@@ -3040,3 +3040,6 @@ Stories bar barındakı ölü „+“ isarasi canlı kameraya çevrildi (V2 Add�
 
 ### Loop 51 — V0.103 (2026-12-11) — V3 Faza 5: Axın axtarışı
 V0.99-in „axtarış V3-ə çevriləcək“ vədi tamamlandı: tab 0-da yazanda artıq köhnə Kəşfə DÜŞMÜR — nəticələr (insanlar + postlar) Axın daxilində, debounce 400ms. Server 0044 (feed_search + people_search_v3; feed_search sətirləri feed_page formasında — parserin təkrar istifadəsi). Canlı audit ilk versiyadakı yararsız deleted_at filtri tutdu və təmizləndi. İnsan toxunuşu → söhbət (openDmWith + tab 2). 570 test, 0 real. Profil V3 Faza 6-ya (profil qırıq deyil).
+
+### Loop 52 — V0.104 (2026-12-11) — V3 Faza 6-a: köhnə ev silindi
+Ölü kod təmizliyi: Faza 5-dən sonra Route.Discover heç yerdən push edilmirdi → features/feed/ (1398 sətir), Route.Discover, handler, ölü import silindi. SearchBarField (core/ui) qalır — Axın istifadə edir. 6 tarixi test faylı yeni kontrakta yeniləndi. AppEngine-şrink başladı. 570 test, 0 real.
