@@ -29,6 +29,8 @@ interface V3Source {
     suspend fun createPost(content: String, mediaUrls: List<String>): Result<String>
     suspend fun reply(postId: String, body: String): Result<JsonElement?>
     suspend fun replies(postId: String): Result<List<PostReply>>
+    suspend fun searchPeople(query: String): Result<List<Person3>>
+    suspend fun searchPosts(query: String): Result<List<FeedPost>>
     suspend fun markSnapViewed(snapId: String): Result<JsonElement?>
 }
 
@@ -80,6 +82,18 @@ object V3Api : V3Source {
     override suspend fun replies(postId: String): Result<List<PostReply>> =
         rpc("replies_list") { put("p_post_id", postId) }
             .map { V3Json.replies(it) }
+
+    /** İstifadəçi axtarışı (people_search_v3 — blok filtri serverdə). */
+    override suspend fun searchPeople(query: String): Result<List<Person3>> =
+        rpc("people_search_v3") { put("p_query", query) }
+            .map { V3Json.people(it) }
+
+    /** Post axtarışı (feed_search — sətir forması feed_page ilə eyni). */
+    override suspend fun searchPosts(query: String): Result<List<FeedPost>> =
+        rpc("feed_search") {
+            put("p_query", query)
+            put("p_limit", 20)
+        }.map { V3Json.posts(it) }
 
     /** Snap-i baxılmış kimi işarələ (story izləyicisi). */
     override suspend fun markSnapViewed(snapId: String): Result<JsonElement?> =

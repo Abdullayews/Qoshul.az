@@ -33,6 +33,7 @@ interface FeedController {
     fun loadComments(postId: String, onDone: (List<az.qoshul.app.core.v3.PostReply>) -> Unit)
     fun sendComment(postId: String, body: String, onDone: (Boolean) -> Unit)
     fun bumpReplyCount(postId: String)
+    fun search(query: String, onDone: (az.qoshul.app.core.v3.V3SearchResult) -> Unit)
 }
 
 /** Production kontrolleri — ViewModel (MVVM §A). */
@@ -83,6 +84,13 @@ class FeedViewModel : ViewModel(), FeedController {
     }
 
     override fun bumpReplyCount(postId: String) = repo.bumpReplyCount(postId)
+
+    override fun search(
+        query: String,
+        onDone: (az.qoshul.app.core.v3.V3SearchResult) -> Unit,
+    ) {
+        viewModelScope.launch { onDone(repo.search(query)) }
+    }
 }
 
 /**
@@ -117,4 +125,11 @@ class FeedControllerAdapter(
     }
 
     override fun bumpReplyCount(postId: String) = repo.bumpReplyCount(postId)
+
+    override fun search(
+        query: String,
+        onDone: (az.qoshul.app.core.v3.V3SearchResult) -> Unit,
+    ) {
+        scope.launch { onDone(repo.search(query)) }
+    }
 }
