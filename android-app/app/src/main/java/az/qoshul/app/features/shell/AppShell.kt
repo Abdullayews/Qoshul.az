@@ -345,7 +345,14 @@ fun AppShell(
                         // görünüşü göstərilir (axtarış davranışı dəyişməz —
                         // BackHandler „əvvəlcə təmizlə“ dili qorunur).
                         0 -> if (search.isEmpty()) {
-                            az.qoshul.app.features.feed3.AxinScreen(nav = nav)
+                            az.qoshul.app.features.feed3.AxinScreen(
+                                nav = nav,
+                                search = search,
+                                onSearchChange = {
+                                    search = it
+                                    if (it.isNotEmpty() && index != 0) index = 0
+                                },
+                            )
                         } else FeedScreen(
                             engine, nav, focus, onFinishActivity, onOpenChat,
                             search = search,

@@ -179,6 +179,15 @@ class CreateEventFlowTest {
         // Route.Partners) — testin D-053 məqsədi dəyişməz: sistem geri
         // düyməsi push-ekranı POP etməlidir, tətbiqi bağlamamalı.
         // Banner feed-in AŞAĞISINDADIR — LazyColumn item-i kompozisiya
+        // V0.99: ana tab AXINDIR — „Eyni maraqlar…“ banneri KÖHNƏ evdədir;
+        // axtarışa bir simvol yaz → FeedScreen (köhnə ev) görünüşünə keç.
+        compose.onNode(
+            androidx.compose.ui.test.hasSetTextAction() and
+                androidx.compose.ui.test.hasText("Məkan, insan və ya şəhər axtar...", substring = true),
+        ).performTextInput("a")
+        compose.waitForIdle()
+        compose.onNodeWithText("Sənin üçün").fetchSemanticsNode()
+
         // olunmadan performScrollTo node tapmır (D-205 CI dərsi): sürüşdürmə
         // dövrü ilə görünənə çat, sonra ilk uyğun node-a klik.
         var bannerFound = false

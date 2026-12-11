@@ -74,7 +74,11 @@ class V3AuditTest {
         assertTrue(
             "tab 0 boş axtarışda AxınScreen, dolu axtarışda köhnə Kəşf",
             shell.contains("0 -> if (search.isEmpty()) {") &&
-                shell.contains("feed3.AxinScreen(nav = nav)"),
+                shell.contains("feed3.AxinScreen("),
+        )
+        assertTrue(
+            "Axında axtarış paneli var (köhnə evə keçid — regressiya YOX)",
+            read("$main/features/feed3/AxinScreen.kt").contains("SearchBarField"),
         )
         // köhnə Kəşf hələ mövcuddur (axın başlığından Route.Discover ilə)
         val nav = read("$main/core/ui/Nav.kt")

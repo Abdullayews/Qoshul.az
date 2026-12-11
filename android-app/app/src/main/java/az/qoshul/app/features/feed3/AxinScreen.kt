@@ -93,7 +93,13 @@ import java.time.Instant
  *  • OFFLINE-FIRST: keş — offline-da əvvəlki axın + status zolağı.
  */
 @Composable
-fun AxinScreen(nav: NavState) {
+fun AxinScreen(
+    nav: NavState,
+    /** Axtarış — AppShell-də hoist olunur; yazılanda köhnə Kəşf görünüşünə
+     *  keçir (axın axtarışı faza 2-də V3 search-inə çevriləcək). */
+    search: String = "",
+    onSearchChange: (String) -> Unit = {},
+) {
     // V0.99 CI dərs: düz createComposeRule() mühitində ViewModelStoreOwner
     // YOXDUR — viewModel() orada IllegalStateException atır (34 shell
     // testi düşdü). KONTROLLER QƏRARI: owner var → ViewModel (MVVM);
@@ -122,8 +128,17 @@ fun AxinScreen(nav: NavState) {
 
     Column(Modifier.fillMaxSize().background(Q.background)) {
         // QƏSDƏN başlıq YOXDUR: AppShell-in Ana-menyu başlığı (salamlaşma +
-        // axtarış + Yarat + zəng) bu tab-ın ÜSTÜNDƏ dayanır — ikili başlıq
-        // dili aradan qaldırıldı (V0.99 CI dərsi: Yarat axını shell-dədir).
+        // Yarat + zəng) bu tab-ın ÜSTÜNDƏ dayanır — ikili başlıq dili
+        // aradan qaldırıldı (V0.99 CI dərsi: Yarat axını shell-dədir).
+        // AXtarış: Axının ilk elementi — yazılanda köhnə Kəşfə keçid.
+        az.qoshul.app.core.ui.SearchBarField(
+            value = search,
+            onValueChange = onSearchChange,
+            hint = "Məkan, insan və ya şəhər axtar...",
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 8.dp),
+        )
         PullToRefreshBox(
             isRefreshing = st.refreshing,
             onRefresh = { ctrl.refresh() },
