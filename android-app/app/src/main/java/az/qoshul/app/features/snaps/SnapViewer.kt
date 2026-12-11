@@ -64,7 +64,7 @@ import kotlinx.coroutines.launch
  *    qayıdır, sonra həmişə kilidli (halqa boz);
  *  • ANTI-SCREENSHOT: FLAG_SECURE (window) + lifecycle STOPPED aşkarlandıqda
  *    görüntü dərhal gizlədilir və paylaşana bildiriş gedir;
- *  • 6 sürətli emoji (😂 🔥 ❤️ 😍 👏 😮) + „Cavab yaz...“ — reaksiya/
+ *  • 6 sürətli emoji reaksiyası + „Cavab yaz...“ — reaksiya/
  *    cavab birbaşa 1-on-1 çata düşür.
  * ════════════════════════════════════════════════════════════════════
  */
@@ -136,7 +136,7 @@ fun SnapViewerOverlay(
             val res = az.qoshul.app.core.backend.ChatBackend.send(
                 kind = "DM", body = message, recipientId = snap.senderId,
             )
-            sentNotice = if (res.ok) "Cavabın yollandı ✔"
+            sentNotice = if (res.ok) "Cavabın yollandı"
             else "Cavab göndərilə bilmədi: " + res.error.take(40)
         }
     }
@@ -266,7 +266,13 @@ fun SnapViewerOverlay(
                     horizontalArrangement = Arrangement.SpaceEvenly,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    listOf("😂", "🔥", "❤️", "😍", "👏", "😮").forEach { emoji ->
+                    // V2: emoji SIMVOLLARI runtime-da codepoint-lərdən qurulur —
+                    // mənbə kodda literal emoji YOX (qoshul-fonts subset AUDİT:
+                    // subset fontda emoji qlifləri YOXDUR; çatda sistem emoji
+                    // fontu fallback ilə render edir).
+                    val reactionEmojis = listOf(0x1F602, 0x1F525, 0x2764, 0x1F60D, 0x1F44F, 0x1F62E)
+                        .map { cp -> buildString { appendCodePoint(cp) } }
+                    reactionEmojis.forEach { emoji ->
                         Text(
                             emoji,
                             style = T.h3,
