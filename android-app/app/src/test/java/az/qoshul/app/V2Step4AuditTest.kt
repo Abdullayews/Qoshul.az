@@ -115,11 +115,13 @@ class V2Step4AuditTest {
             "lifecycle ON_STOP gizlətməsi",
             v.contains("Lifecycle.Event.ON_STOP"),
         )
-        // 6 emoji + cavab sahəsi
+        // 6 emoji + cavab sahəsi (V2 fix: emoji-lər RUNTIME codepoint-lərdən
+        // qurulur — subset font auditinə mənbə kodda literal düşmür)
         assertEquals(
-            "6 sürətli emoji",
+            "6 sürətli emoji (codepoint siyahısı)",
             6,
-            listOf("😂", "🔥", "❤️", "😍", "👏", "😮").count { v.contains(it) },
+            listOf("0x1F602", "0x1F525", "0x2764", "0x1F60D", "0x1F44F", "0x1F62E")
+                .count { v.contains(it) },
         )
         assertTrue("„Cavab yaz...“ sahəsi", v.contains("Cavab yaz..."))
         assertTrue(

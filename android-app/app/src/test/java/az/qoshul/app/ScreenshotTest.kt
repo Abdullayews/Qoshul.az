@@ -139,7 +139,7 @@ class ScreenshotTest {
         settle()
         shot("02-home")
 
-        compose.onNodeWithText("Tədbirlər").performClick()
+        compose.onAllNodesWithText("Tədbirlər")[0].performClick()
         settle()
         shot("03-events")
 
@@ -182,7 +182,7 @@ class ScreenshotTest {
         // nav çıxış animasiyası bitdi — tab düymələri kompozisiyadan silinib
         compose.mainClock.advanceTimeBy(600)
         compose.waitForIdle()
-        compose.onNodeWithText("Ana menyu", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Ana səhifə", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Xəritə", substring = true).assertDoesNotExist()
     }
 
@@ -412,10 +412,11 @@ class ScreenshotTest {
             return n
         }
         val slotW = w / 5
+        // V2 (Addım 8): Xəritə artıq MƏRKƏZ (3-cü) slotdur — 5-slot panel
         val slot0 = greenCount(0, slotW)
-        val slot1 = greenCount(slotW, slotW * 2)
-        check(slot1 > 50 && slot0 < slot1 / 4) {
-            "D-122 reqressiya: Xəritə slotunda aktif rəng yoxdur (slot0=$slot0, slot1=$slot1)"
+        val slot2 = greenCount(slotW * 2, slotW * 3)
+        check(slot2 > 50 && slot0 < slot2 / 4) {
+            "D-122 reqressiya: Xəritə slotunda aktif rəng yoxdur (slot0=$slot0, slot2=$slot2)"
         }
     }
 

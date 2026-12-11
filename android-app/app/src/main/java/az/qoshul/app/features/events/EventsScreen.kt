@@ -413,9 +413,10 @@ fun EventsScreen(
                             .fillMaxWidth()
                             .horizontalScroll(rememberScrollState()),
                     ) {
-                        // „Hamısı“ — lenti sıfırlayır
+                        // „Bütün“ — lenti sıfırlayır („Hamısı“ DEYİL —
+                        // kateqoriya triggeri ilə mətn toqquşması olmasın)
                         DateStripCell(
-                            top = "Hamısı", bottom = "",
+                            top = "Bütün", bottom = "",
                             active = stripDay == null,
                         ) { stripDay = null }
                         days.forEach { d ->

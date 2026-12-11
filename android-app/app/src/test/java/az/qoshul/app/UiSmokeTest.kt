@@ -82,7 +82,7 @@ class UiSmokeTest {
                 AppShell(engine = engine, nav = NavState(), onOpenCreate = {})
             }
         }
-        compose.onNodeWithText("Ana menyu", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Ana səhifə", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Xəritə", substring = true).assertIsDisplayed()
         // D-105: Söhbətlər artıq standalone dairədir (mətn yoxdur —
         // yığılmış halın sağ düyməsi) — contentDescription ilə tapılır
@@ -213,14 +213,14 @@ class UiSmokeTest {
             }
         }
         // əvvəl nav görünür
-        compose.onNodeWithText("Ana menyu", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Ana səhifə", substring = true).assertIsDisplayed()
 
         // Söhbətlər tabına keç (D-105: dairə — contentDescription) → nav gizlənir
         compose.onNodeWithContentDescription("Söhbətlər").performClick()
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(600)
         compose.waitForIdle()
-        compose.onNodeWithText("Ana menyu", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Ana səhifə", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Profil", substring = true).assertDoesNotExist()
 
         // sistem GERİ (BackHandler) → Ana menyu tabı + nav qayıdır
@@ -232,6 +232,6 @@ class UiSmokeTest {
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(600)
         compose.waitForIdle()
-        compose.onNodeWithText("Ana menyu", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Ana səhifə", substring = true).assertIsDisplayed()
     }
 }

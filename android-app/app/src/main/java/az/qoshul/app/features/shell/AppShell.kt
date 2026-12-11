@@ -545,12 +545,16 @@ private fun Header(
             // SAĞ — bildirişlər
             Box {
                 // V2 (Addım 8): YARAT — mərkəz slotu Xəritəyə verildi,
-                // tədbir yaratma başlıq panelinə keçdi (5-slot alt panel)
-                IconButton(onClick = onCreate) {
-                    Icon(Icons.Filled.AddCircleOutline, "Yarat", tint = Q.primaryText, modifier = Modifier.size(23.dp))
-                }
-                IconButton(onClick = onBell) {
-                    Icon(Icons.Filled.NotificationsNone, "Bildirişlər", tint = Q.foreground, modifier = Modifier.size(22.dp))
+                // tədbir yaratma başlıq panelinə keçdi (5-slot alt panel).
+                // QEYD: iki IconButton Row içində — Box-da üst-üstə düşər,
+                // klik zəngə gedərdi (CI dərsi).
+                Row {
+                    IconButton(onClick = onCreate) {
+                        Icon(Icons.Filled.AddCircleOutline, "Yarat", tint = Q.primaryText, modifier = Modifier.size(23.dp))
+                    }
+                    IconButton(onClick = onBell) {
+                        Icon(Icons.Filled.NotificationsNone, "Bildirişlər", tint = Q.foreground, modifier = Modifier.size(22.dp))
+                    }
                 }
                 if (unread > 0) {
                     Box(

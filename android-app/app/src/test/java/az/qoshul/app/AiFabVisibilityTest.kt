@@ -4,6 +4,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import az.qoshul.app.core.engine.AppEngine
@@ -58,7 +59,7 @@ class AiFabVisibilityTest {
         assertEquals(1, fabCount())
         compose.onNodeWithContentDescription("AI köməkçi").assertIsDisplayed()
         // Tədbirlər görünüşünə keçid (D-130: görünüş fərqi YOXDUR — hər ikisində görünür)
-        compose.onNodeWithText("Tədbirlər").performClick()
+        compose.onAllNodesWithText("Tədbirlər")[0].performClick()
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(700)
         compose.waitForIdle()

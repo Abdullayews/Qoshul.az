@@ -167,15 +167,22 @@ class AdaptiveShellTest {
             val n = compose.onNodeWithContentDescription(cd).fetchSemanticsNode()
             return n.positionInRoot.x + n.size.width / 2f
         }
-        val homeCx = centerX("Ana menyu")
+        val homeCx = centerX("Ana səhifə")
         val chatCx = centerX("Söhbətlər")
+        val profileCx = centerX("Profil")
         assertTrue(
-            "Ana menyu həbi SOL kənarda olmalıdır (cx=$homeCx, hədd=${w * 0.25f})",
+            "Ana səhifə həbi SOL kənarda olmalıdır (cx=$homeCx, hədd=${w * 0.25f})",
             homeCx < w * 0.25f,
         )
+        // V2 (Addım 8): alt panel 5 slotdur — Tədbirlər/Xəritə mərkəzdə,
+        // Söhbətlər 4-cü, Profil (ən sağ) 5-ci slot. Sağ yarı:
         assertTrue(
-            "Söhbətlər dairəsi SAĞ kənarda olmalıdır (cx=$chatCx, hədd=${w * 0.75f})",
-            chatCx > w * 0.75f,
+            "Söhbətlər həbi SAĞ yarıda olmalıdır (cx=$chatCx, hədd=${w * 0.6f})",
+            chatCx > w * 0.6f,
+        )
+        assertTrue(
+            "Profil həbi ƏN SAĞ slotda olmalıdır (cx=$profileCx, hədd=${w * 0.75f})",
+            profileCx > w * 0.75f,
         )
         shot("d106-inline-412dp")
     }
