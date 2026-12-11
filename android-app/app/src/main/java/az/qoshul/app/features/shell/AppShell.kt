@@ -339,23 +339,21 @@ fun AppShell(
                     label = "tabs",
                 ) { i ->
                     when (i) {
-                        0 -> FeedScreen(
+                        // V3 (istifadəçi direktivi: IG/TikTok modeli): Ana tab
+                        // ARTIQ AXINDIR — stories bar + sonsuz cursor feed
+                        // (features/feed3). AXtariş aktiv olanda köhnə Kəşf
+                        // görünüşü göstərilir (axtarış davranışı dəyişməz —
+                        // BackHandler „əvvəlcə təmizlə“ dili qorunur).
+                        0 -> if (search.isEmpty()) {
+                            az.qoshul.app.features.feed3.AxinScreen(nav = nav)
+                        } else FeedScreen(
                             engine, nav, focus, onFinishActivity, onOpenChat,
-                            // Loop 33 (direktiv 1.1): axtarış girişi Feed-də,
-                            // şəhər həbinin yanındadır (vahid kompakt panel);
-                            // state AppShell-də hoist qalır — BackHandler-in
-                            // „əvvəlcə axtarışı təmizlə“ dili dəyişməz.
                             search = search,
                             onSearchChange = {
                                 search = it
-                                // Axtarış yalnız Ana menyu görünüşlərində filtrləyir
                                 if (it.isNotEmpty() && index != 0) index = 0
                             },
-                            // V2 (Addım 3): „İlk Planı Sən Yarat!“ CTA açarı
-                            // (Tədbirlər görünüşünün cold-start fallback-i)
                             onCreate = onOpenCreate,
-                            // 0.96: „Hamısı“ CTA-ları alt panelin Tədbirlər
-                            // slotuna (4) açılır
                             onOpenEventsTab = { index = 4 },
                         )
                         1 -> MapScreen(engine, nav, focus)
