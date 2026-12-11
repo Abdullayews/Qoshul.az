@@ -45,6 +45,8 @@ object V2Brand {
     val mint = Color(0xFFECFDF5)
     val amber = Color(0xFFF59E0B)
     val amberDeep = Color(0xFFB45309)
+    /** V2 (Addım 8): xəritədə insan pinləri — dostcanlı göy. */
+    val azure = Color(0xFF2563EB)
 }
 
 /**

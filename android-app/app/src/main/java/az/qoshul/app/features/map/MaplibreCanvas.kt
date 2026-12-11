@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Event
+import androidx.compose.material.icons.filled.Hiking
+import androidx.compose.material.icons.filled.Navigation
 import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -252,6 +254,8 @@ internal fun MaplibreCanvas(
                 selectedKey = selectedKey,
                 onPinTap = onPinTap,
                 accuracyM = myAccuracyM,
+                // V2 (Addım 8): istiqamət konusu (bələdci oxu)
+                bearingDeg = myBearing,
             )
         }
 
@@ -380,6 +384,8 @@ private fun QoshulPinLayers(
     onPinTap: (MapPin) -> Unit,
     /** G.2 (D-170): dəqiqlik radiusu (m) — null = dairə yoxdur (stale). */
     accuracyM: Float? = null,
+    /** V2 (Addım 8): istiqamət (dərəcə) — null = konus yoxdur. */
+    bearingDeg: Float? = null,
 ) {
     val pinByKey = remember(pins) { pins.associateBy { it.key() } }
 
@@ -394,6 +400,8 @@ private fun QoshulPinLayers(
     val venues = pins.filterIsInstance<MapPin.Venue>()
     val events = pins.filterIsInstance<MapPin.Event>()
     val people = pins.filterIsInstance<MapPin.PersonP>()
+    // V2 (Addım 8): tur pinləri — Loop 30 MapPin.Tour artıq öz qatını alır
+    val tours = pins.filterIsInstance<MapPin.Tour>()
 
     val allSource = rememberGeoJsonSource(
         remember(pins) { GeoJsonData.Features(pinFeatures(pins)) },
@@ -406,6 +414,9 @@ private fun QoshulPinLayers(
     )
     val peopleSource = rememberGeoJsonSource(
         remember(people) { GeoJsonData.Features(pinFeatures(people)) },
+    )
+    val tourSource = rememberGeoJsonSource(
+        remember(tours) { GeoJsonData.Features(pinFeatures(tours)) },
     )
     val meSource = rememberGeoJsonSource(
         remember(myLat, myLng) {
@@ -434,14 +445,15 @@ private fun QoshulPinLayers(
         )
     }
 
-    // — məkan pinləri (yaşal dot + storefront qlifi) —
+    // — məkan pinləri — V2 (Addım 8): QIZILI-ZÜMRÜDÜ partnyor (gold dolgu
+    // + zümrüd kontur — spec: „Gold-Emerald Premium Partner pins“) —
     if (venues.isNotEmpty()) {
         CircleLayer(
             id = "qoshul-venue-dot",
             source = venueSource,
             radius = const(17.dp),
-            color = const(Q.primary),
-            strokeColor = const(Q.mapPin),
+            color = const(az.qoshul.app.core.ui.V2Brand.amber),
+            strokeColor = const(az.qoshul.app.core.ui.V2Brand.emeraldDeep),
             strokeWidth = const(2.5.dp),
             onClick = pinClick,
             hitPadding = 6.dp,
@@ -461,13 +473,14 @@ private fun QoshulPinLayers(
         )
     }
 
-    // — tədbir pinləri (narıncı dot + təqvim qlifi) —
+    // — tədbir pinləri — V2 (Addım 8): ZÜMRÜD (spec: „emerald location
+    // pin“) + təqvim qlifi —
     if (events.isNotEmpty()) {
         CircleLayer(
             id = "qoshul-event-dot",
             source = eventSource,
             radius = const(17.dp),
-            color = const(Q.accent),
+            color = const(az.qoshul.app.core.ui.V2Brand.emerald),
             strokeColor = const(Q.mapPin),
             strokeWidth = const(2.5.dp),
             onClick = pinClick,
@@ -488,13 +501,14 @@ private fun QoshulPinLayers(
         )
     }
 
-    // — insan pinləri (tünd dot + adın baş hərfi) —
+    // — insan pinləri — V2 (Addım 8): DOSTCANLI GÖY (spec: „friendly blue
+    // markers for people“) + adın baş hərfi —
     if (people.isNotEmpty()) {
         CircleLayer(
             id = "qoshul-people-dot",
             source = peopleSource,
             radius = const(17.dp),
-            color = const(Q.foreground),
+            color = const(az.qoshul.app.core.ui.V2Brand.azure),
             strokeColor = const(Q.mapPin),
             strokeWidth = const(2.5.dp),
             onClick = pinClick,
@@ -510,6 +524,34 @@ private fun QoshulPinLayers(
             textColor = const(Q.mapPin),
             textAllowOverlap = const(true),
             textIgnorePlacement = const(true),
+            onClick = pinClick,
+            hitPadding = 6.dp,
+        )
+    }
+
+    // — V2 (Addım 8): TUR pinləri — NARINCI markerlər (spec: „distinct
+    // amber markers for tours“) + hiking qlifi —
+    if (tours.isNotEmpty()) {
+        CircleLayer(
+            id = "qoshul-tour-dot",
+            source = tourSource,
+            radius = const(17.dp),
+            color = const(az.qoshul.app.core.ui.V2Brand.amberDeep),
+            strokeColor = const(Q.mapPin),
+            strokeWidth = const(2.5.dp),
+            onClick = pinClick,
+            hitPadding = 6.dp,
+        )
+        SymbolLayer(
+            id = "qoshul-tour-glyph",
+            source = tourSource,
+            iconImage = image(
+                rememberVectorPainter(Icons.Filled.Hiking),
+                size = DpSize(16.dp, 16.dp),
+                colorFilter = ColorFilter.tint(Q.mapPin),
+            ),
+            iconAllowOverlap = const(true),
+            iconIgnorePlacement = const(true),
             onClick = pinClick,
             hitPadding = 6.dp,
         )
@@ -540,4 +582,24 @@ private fun QoshulPinLayers(
         strokeColor = const(Q.mapPin),
         strokeWidth = const(3.dp),
     )
+    // — V2 (Addım 8): İSTİQAMƏT KONUSU — istifadəçinin baxış istiqamətini
+    // göstərən zümrüd bələdçi oxu (spec: „gradient direction cone showing
+    // the user's current heading“; Navigation qlifi bearing ilə fırlanır) —
+    if (bearingDeg != null) {
+        SymbolLayer(
+            id = "qoshul-me-heading",
+            source = meSource,
+            iconImage = image(
+                rememberVectorPainter(Icons.Filled.Navigation),
+                size = DpSize(26.dp, 26.dp),
+                colorFilter = ColorFilter.tint(
+                    az.qoshul.app.core.ui.V2Brand.emerald.copy(alpha = 0.85f),
+                ),
+            ),
+            iconAllowOverlap = const(true),
+            iconIgnorePlacement = const(true),
+            iconRotate = const(bearingDeg),
+            onClick = { _ -> ClickResult.Pass },
+        )
+    }
 }

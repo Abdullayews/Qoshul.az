@@ -117,8 +117,10 @@ fun FeedScreen(
     onSearchChange: (String) -> Unit = {},
     /** V2 (Addım 3): „İlk Planı Sən Yarat!“ CTA — Tədbirlər görünüşünə ötürülür. */
     onCreate: (() -> Unit)? = null,
+    /** V2 (Addım 8): başlanğıc görünüş — alt panelin „Tədbirlər“ slotu 1 göndərir. */
+    initialView: Int = 0,
 ) {
-    var view by remember { mutableIntStateOf(0) }
+    var view by remember { mutableIntStateOf(initialView) }
 
     // U1.1 (UI-03 pattern): axtarış mətni doludursa GERİ əvvəlcə onu təmizləyir
     // (AppShell səviyyəsində — BackHandler orada, index==0 qapısı ilə).

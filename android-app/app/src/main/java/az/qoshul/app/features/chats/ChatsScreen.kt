@@ -43,7 +43,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -66,6 +69,7 @@ import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
@@ -320,6 +324,12 @@ private fun ConversationList(engine: AppEngine) {
                             label = "Qruplar", unread = grpUnread,
                             active = chatTab == 2, modifier = Modifier.weight(1f),
                         ) { chatTab = 2 }
+                        // V2 (Addım 8): İSTƏKLƏR — gələn dostluq istəkləri
+                        ChatTabPill(
+                            label = "İstəklər",
+                            unread = st.friendships.count { it.value == "received" },
+                            active = chatTab == 3, modifier = Modifier.weight(1f),
+                        ) { chatTab = 3 }
                     }
                 }
             }
@@ -376,12 +386,78 @@ private fun ConversationList(engine: AppEngine) {
             }
             // — boş vəziyyət —
             // Loop 37 (texniki tələb 2): tab filtri — Hamısı/Şəxsi/Qruplar.
+            // V2 (Addım 8): „Qoshul Bələdçi“ söhbəti HƏMİŞƏ birinci pinlənir
+            val pinnedConvs = conversations.sortedByDescending {
+                it.title == "Qoshul Bələdçi"
+            }
             val shownConvs = when (chatTab) {
-                1 -> conversations.filter { !it.isEvent && !it.isGroup }
-                2 -> conversations.filter { it.isEvent || it.isGroup }
+                1 -> pinnedConvs.filter { !it.isEvent && !it.isGroup }
+                2 -> pinnedConvs.filter { it.isEvent || it.isGroup }
+                // V2 (Addım 8): İstəklər tabı — söhbət siyahısı BOŞ (istək
+                // kartları aşağıda item kimi göstərilir)
+                3 -> emptyList()
                 else -> conversations
             }
-            if (shownConvs.isEmpty()) {
+            // ═══ V2 (Addım 8): İSTƏKLƏR TABI — gələn dostluq istəkləri
+            // (qəbul et / rədd et; RespondFriendIntent → server) ═══
+            if (chatTab == 3) {
+                val requests = st.friendships
+                    .filter { it.value == "received" }.keys.toList()
+                if (requests.isEmpty()) {
+                    item(key = "req-empty") {
+                        EmptyState(
+                            icon = Icons.Filled.PersonAdd,
+                            text = "Yeni dostluq istəyi yoxdur.\nİnsanlar sənə yazanda burada görünəcək.",
+                        )
+                    }
+                } else {
+                    items(requests, key = { "req-$it" }) { personId ->
+                        val p = engine.personById(personId)
+                        val name = p?.fullName ?: "İstifadəçi"
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = 10.dp)
+                                .background(Q.card, RoundedCornerShape(Q.rLg.dp))
+                                .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                        ) {
+                            az.qoshul.app.core.ui.AvatarImage(
+                                p?.image ?: name.take(1), name,
+                                Modifier.size(44.dp).clip(CircleShape),
+                            )
+                            Spacer(Modifier.width(10.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(name, style = T.bodySemi, maxLines = 1)
+                                Text(
+                                    "Sənə dostluq istəyi göndərib",
+                                    style = T.metaSm.copy(color = Q.mutedFg), maxLines = 1,
+                                )
+                            }
+                            // QƏBUL ET — zümrüd
+                            Button(
+                                onClick = { engine.acceptFriend(personId, true) },
+                                shape = RoundedCornerShape(Q.rPill),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = az.qoshul.app.core.ui.V2Brand.emerald,
+                                    contentColor = Q.photoFg),
+                                modifier = Modifier.height(36.dp),
+                            ) { Text("Qəbul", style = T.button) }
+                            Spacer(Modifier.width(6.dp))
+                            // RƏDD ET — konturlu
+                            androidx.compose.material3.OutlinedButton(
+                                onClick = { engine.acceptFriend(personId, false) },
+                                shape = RoundedCornerShape(Q.rPill),
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    containerColor = Q.card, contentColor = Q.mutedFg),
+                                border = androidx.compose.foundation.BorderStroke(1.dp, Q.border),
+                                modifier = Modifier.height(36.dp),
+                            ) { Text("Rədd", style = T.button) }
+                        }
+                    }
+                }
+            } else if (shownConvs.isEmpty()) {
                 item(key = "empty") {
                     EmptyState(
                         icon = Icons.Filled.ChatBubbleOutline,

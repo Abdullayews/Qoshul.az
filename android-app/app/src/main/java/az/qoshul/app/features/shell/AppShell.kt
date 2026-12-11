@@ -43,6 +43,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AddCircleOutline
+import androidx.compose.material.icons.outlined.Event
+import androidx.compose.material.icons.rounded.Event
 import androidx.compose.material.icons.filled.NotificationsNone
 import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.material.icons.outlined.ChatBubble
@@ -296,6 +299,7 @@ fun AppShell(
                     rankSub = "${st.rank} · ${st.xp} Coin",
                     hour = engine.now().hour,
                     onOpenProfile = { index = 3 },
+                    onCreate = onOpenCreate,
                 )
             }
             // D-102 + D-105: collapse/expand keçidi yalnız alt panel
@@ -344,6 +348,18 @@ fun AppShell(
                         )
                         1 -> MapScreen(engine, nav, focus)
                         2 -> ChatsScreen(engine, chatFocus)
+                        // V2 (Addım 8): alt panelin „Tədbirlər“ slotu — Ana
+                        // menyunun Tədbirlər görünüşünə birbaşa açılır
+                        4 -> FeedScreen(
+                            engine, nav, focus, onFinishActivity, onOpenChat,
+                            search = search,
+                            onSearchChange = {
+                                search = it
+                                if (it.isNotEmpty() && index != 0) index = 0
+                            },
+                            onCreate = onOpenCreate,
+                            initialView = 1,
+                        )
                         // Loop 21: tab-4 (Məkanlar) LƏĞV — məkanlar əvvəlki
                         // yerə qaytarıldı (header ikonu → Tərəfdaşlar)
                         else -> ProfileScreen(engine, nav, onFinishActivity, onOpenChat)
@@ -363,7 +379,6 @@ fun AppShell(
                 connection = navScroll,
                 unread = st.unreadCount,
                 onChanged = { index = it },
-                onCreate = onOpenCreate,
                 modifier = Modifier.align(Alignment.BottomCenter),
             )
         }
@@ -480,6 +495,8 @@ private fun AiFab(
 private fun Header(
     onBell: () -> Unit,
     unread: Int,
+    /** V2 (Addım 8): „Yarat“ mərkəz slotundan başlığa köçdü. */
+    onCreate: () -> Unit = {},
     // Loop 37 (direktiv 5.2 — „Dinamik Başlıq/Loqo Sahəsi“): dinamik
     // salamlaşma + səviyyə sətri üçün mənbələr (aşağıda interaktiv blok).
     firstName: String = "",
@@ -527,6 +544,11 @@ private fun Header(
             }
             // SAĞ — bildirişlər
             Box {
+                // V2 (Addım 8): YARAT — mərkəz slotu Xəritəyə verildi,
+                // tədbir yaratma başlıq panelinə keçdi (5-slot alt panel)
+                IconButton(onClick = onCreate) {
+                    Icon(Icons.Filled.AddCircleOutline, "Yarat", tint = Q.primaryText, modifier = Modifier.size(23.dp))
+                }
                 IconButton(onClick = onBell) {
                     Icon(Icons.Filled.NotificationsNone, "Bildirişlər", tint = Q.foreground, modifier = Modifier.size(22.dp))
                 }
@@ -624,7 +646,6 @@ private fun FloatingNav(
     connection: FloatingTabBarScrollConnection,
     unread: Int,
     onChanged: (Int) -> Unit,
-    onCreate: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     // D-107: glass gate — backdrop təmin olunubsa və cihaz dəstəkləyirsə
@@ -701,12 +722,22 @@ private fun FloatingNav(
             // (D-107: pal — glass monoxrom / D-103 solid fallback)
             tab(
                 key = 0,
-                title = { NavLabel("Ana menyu", index == 0, pal) },
-                icon = { NavIcon(Icons.Outlined.Home, Icons.Rounded.Home, index == 0, "Ana menyu", pal) },
+                title = { NavLabel("Ana səhifə", index == 0, pal) },
+                icon = { NavIcon(Icons.Outlined.Home, Icons.Rounded.Home, index == 0, "Ana səhifə", pal) },
                 onClick = { haptic(); onChanged(0) },
                 indication = null,
             )
             tab(
+                // V2 (Addım 8): TƏDBİRLƏR — Feed-in tədbir görünüşünə birbaşa
+                key = 4,
+                title = { NavLabel("Tədbirlər", index == 4, pal) },
+                icon = { NavIcon(Icons.Outlined.Event, Icons.Rounded.Event, index == 4, "Tədbirlər", pal) },
+                onClick = { haptic(); onChanged(4) },
+                indication = null,
+            )
+            tab(
+                // V2 (Addım 8): XƏRİTƏ — MƏRKƏZ slot (əvvəl Yarat idi;
+                // yaratma başlığa köçdü)
                 key = 1,
                 title = { NavLabel("Xəritə", index == 1, pal) },
                 icon = { NavIcon(Icons.Outlined.Map, Icons.Rounded.Map, index == 1, "Xəritə", pal) },
@@ -714,11 +745,11 @@ private fun FloatingNav(
                 indication = null,
             )
             tab(
-                // action-slot: seçim DƏYİŞMİR (D-088 „selectable=false“ dili)
-                key = "create",
-                title = { NavLabel("Yarat", false, pal) },
-                icon = { NavIcon(Icons.Filled.Add, Icons.Filled.Add, false, "Yarat", pal) },
-                onClick = { haptic(); onCreate() },
+                // D-111: chat — adi slot (etiketli)
+                key = 2,
+                title = { NavLabel("Söhbətlər", index == 2, pal) },
+                icon = { NavIcon(Icons.Outlined.ChatBubble, Icons.Rounded.ChatBubble, index == 2, "Söhbətlər", pal) },
+                onClick = { haptic(); onChanged(2) },
                 indication = null,
             )
             tab(
@@ -726,14 +757,6 @@ private fun FloatingNav(
                 title = { NavLabel("Profil", index == 3, pal) },
                 icon = { NavIcon(Icons.Outlined.Person, Icons.Rounded.Person, index == 3, "Profil", pal) },
                 onClick = { haptic(); onChanged(3) },
-                indication = null,
-            )
-            tab(
-                // D-111: chat — adi 5-ci slot (etiketli), sağ ucda
-                key = 2,
-                title = { NavLabel("Söhbətlər", index == 2, pal) },
-                icon = { NavIcon(Icons.Outlined.ChatBubble, Icons.Rounded.ChatBubble, index == 2, "Söhbətlər", pal) },
-                onClick = { haptic(); onChanged(2) },
                 indication = null,
             )
             // — standalone dairə: YALNIZ yığılmış hal üçün (sağ kənar) —

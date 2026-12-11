@@ -1,0 +1,180 @@
+package az.qoshul.app
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+/**
+ * V2 ADDIM 8 qoruyucu source-audit testi — mənbə:
+ * docs/QOSHUL_V2_MASTER_SPEC.md (Addım 8/8 — Xəritə, Çatlar, Alt Panel).
+ *
+ *   1) Xəritə: V2 pin palitrası (tədbir=zümrüd, məkan=qızılı-zümrüd,
+ *      tur=narıncı, insan=göy V2Brand.azure) + istiqamət konusu
+ *      (iconRotate) + tur qatı + idarəetmə sətri (Hamını gör / Yalnız
+ *      dostlarım / Məni hamıya göstər);
+ *   2) Çatlar: „Qoshul Bələdçi“ həmişə birinci pinlənir + İstəklər
+ *      (dostluq istəkləri) tabı qəbul/rədd kartları ilə;
+ *   3) Alt panel: 5 slot — Ana səhifə / Tədbirlər / Xəritə (MƏRKƏZ) /
+ *      Söhbətlər / Profil; „Yarat“ başlığa köçüb (AddCircleOutline).
+ */
+class V2Step8AuditTest {
+
+    private fun repoDir(): File {
+        var d = File(System.getProperty("user.dir"))
+        while (d != null && !File(d, "supabase/migrations").isDirectory) {
+            d = d.parentFile
+        }
+        return checkNotNull(d) { "repo kökü tapılmadı" }
+    }
+
+    private fun read(rel: String): String = File(repoDir(), rel).readText()
+
+    private val main: String get() = "android-app/app/src/main/java/az/qoshul/app"
+
+    // ═══ 1. Xəritə ═══
+
+    @Test
+    fun `V2 xəritə pinləri V2Brand palitrası ilə rənglənir`() {
+        val map = read("$main/features/map/MaplibreCanvas.kt")
+        val splash = read("$main/core/ui/Splash.kt")
+        // tədbir = zümrüd
+        assertTrue(
+            "tədbir pinləri zümrüd olmalıdır",
+            map.contains("qoshul-event-dot") && map.contains("V2Brand.emerald"),
+        )
+        // məkan = qızılı dolgu + zümrüd kontur (gold-emerald)
+        assertTrue(
+            "məkan pinləri qızılı-zümrüd olmalıdır",
+            map.contains("V2Brand.amber") && map.contains("V2Brand.emeraldDeep"),
+        )
+        // tur = narıncı qat + Hiking qlifi
+        assertTrue(
+            "tur pinləri narıncı + hiking qlifi olmalıdır",
+            map.contains("qoshul-tour-dot") && map.contains("V2Brand.amberDeep") &&
+                map.contains("Icons.Filled.Hiking"),
+        )
+        // insan = göy (V2Brand.azure token)
+        assertTrue(
+            "V2Brand.azure token təyin olunmalı",
+            splash.contains("val azure = Color(0xFF2563EB)"),
+        )
+        assertTrue(
+            "insan pinləri göy olmalıdır",
+            map.contains("qoshul-people-dot") && map.contains("V2Brand.azure"),
+        )
+    }
+
+    @Test
+    fun `V2 istiqamət konusu bearing ilə fırlanır`() {
+        val map = read("$main/features/map/MaplibreCanvas.kt")
+        assertTrue(
+            "bələdçi konusu (Navigation qlifi) olmalıdır",
+            map.contains("qoshul-me-heading") && map.contains("Icons.Filled.Navigation"),
+        )
+        assertTrue(
+            "konu bearing ilə fırlanmalıdır (iconRotate)",
+            map.contains("iconRotate = const(bearingDeg)"),
+        )
+    }
+
+    @Test
+    fun `V2 xəritə idarəetmə sətri hamısını dostları və görünməni daşıyır`() {
+        val map = read("$main/features/map/MapScreen.kt")
+        assertTrue(
+            "„Hamını gör“ çipi olmalıdır",
+            map.contains("\"Hamını gör\""),
+        )
+        assertTrue(
+            "dost filtri (peoplePins) tətbiq olunmalıdır",
+            map.contains("friendsOnly || p.id in st.friendships"),
+        )
+        assertTrue(
+            "„Məni hamıya göstər“ görünmə açarı olmalıdır",
+            map.contains("\"Məni hamıya göstər\"") && map.contains("setMapVisibility"),
+        )
+    }
+
+    // ═══ 2. Çatlar ═══
+
+    @Test
+    fun `V2 bələdçi söhbəti pinlənir ve İstəklər tabı var`() {
+        val chats = read("$main/features/chats/ChatsScreen.kt")
+        assertTrue(
+            "„Qoshul Bələdçi“ həmişə birinci pinlənməlidir",
+            chats.contains("sortedByDescending") &&
+                chats.contains("it.title == \"Qoshul Bələdçi\""),
+        )
+        assertTrue(
+            "İstəklər pilli olmalıdır",
+            chats.contains("label = \"İstəklər\""),
+        )
+        assertTrue(
+            "qəbul/rədd kartları (acceptFriend) olmalıdır",
+            chats.contains("engine.acceptFriend(personId, true)") &&
+                chats.contains("engine.acceptFriend(personId, false)"),
+        )
+        // şəhər icma çatları: title sütunu (0035) → „<Şəhər> İcması“
+        val sql = read("supabase/migrations/0035_v2_ecosystem.sql")
+        assertTrue(
+            "icma çatları title daşıyır",
+            sql.contains("community_key") && sql.contains("İcması"),
+        )
+    }
+
+    // ═══ 3. Alt panel ═══
+
+    @Test
+    fun `V2 alt panel 5 slottur ve Xəritə mərkəzdədir`() {
+        val shell = read("$main/features/shell/AppShell.kt")
+        val feed = read("$main/features/feed/FeedScreen.kt")
+        // 5 slot: Ana səhifə / Tədbirlər / Xəritə / Söhbətlər / Profil
+        assertTrue(
+            "Ana səhifə slotu",
+            shell.contains("NavLabel(\"Ana səhifę\"".replace('ę', 'ə')) ||
+                shell.contains("Ana səhifə"),
+        )
+        assertTrue(
+            "Tədbirlər slotu (key=4)",
+            shell.contains("key = 4") && shell.contains("NavLabel(\"Tədbirlər\""),
+        )
+        assertTrue(
+            "Söhbətlər slotu qalır",
+            shell.contains("NavLabel(\"Söhbətlər\""),
+        )
+        assertTrue(
+            "Profil slotu qalır",
+            shell.contains("NavLabel(\"Profil\""),
+        )
+        // Yarat mərkəz slotu DEYİL — başlıqdadır
+        assertTrue(
+            "Yarat başlıqda olmalıdır (AddCircleOutline)",
+            shell.contains("Icons.Filled.AddCircleOutline") && shell.contains("onCreate = onOpenCreate"),
+        )
+        assertTrue(
+            "köhnə mərkəz action-slot silinməlidir",
+            "key = \"create\"" !in shell,
+        )
+        // FeedScreen initialView parametri (Tədbirlər slotu → view=1)
+        assertTrue(
+            "FeedScreen initialView qəbul edir",
+            feed.contains("initialView: Int = 0") && feed.contains("mutableIntStateOf(initialView)"),
+        )
+    }
+
+    // ═══ Model (tur marşrutu etiketi — 8-ci addım xəritəsi ilə paritet) ═══
+
+    @Test
+    fun `V2 tur pinləri marşrut etiketi daşıyır`() {
+        val pins = read("$main/features/map/MapPins.kt")
+        assertTrue(
+            "MapPin.Tour tipli pin mövcuddur",
+            pins.contains("data class Tour(val t: az.qoshul.app.core.model.Tour)"),
+        )
+        assertEquals(
+            "tour pin açarı stabil",
+            true,
+            pins.contains("is MapPin.Tour -> \"t\${t.id}\""),
+        )
+    }
+}
