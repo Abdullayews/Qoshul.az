@@ -121,7 +121,9 @@ fun AxinScreen(nav: NavState) {
     }
 
     Column(Modifier.fillMaxSize().background(Q.background)) {
-        AxinHeader(onDiscover = { nav.push(Route.Discover) })
+        // QƏSDƏN başlıq YOXDUR: AppShell-in Ana-menyu başlığı (salamlaşma +
+        // axtarış + Yarat + zəng) bu tab-ın ÜSTÜNDƏ dayanır — ikili başlıq
+        // dili aradan qaldırıldı (V0.99 CI dərsi: Yarat axını shell-dədir).
         PullToRefreshBox(
             isRefreshing = st.refreshing,
             onRefresh = { ctrl.refresh() },
@@ -166,28 +168,6 @@ fun AxinScreen(nav: NavState) {
     }
 }
 
-// ═══════════════════════ BAŞLIQ / STATUS ═══════════════════════
-
-@Composable
-private fun AxinHeader(onDiscover: () -> Unit) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(Q.background)
-            .padding(horizontal = 18.dp, vertical = 12.dp),
-    ) {
-        Text("Axın", style = T.h1)
-        Spacer(Modifier.weight(1f))
-        IconButton(onClick = onDiscover) {
-            Icon(
-                Icons.Filled.Explore, "Kəşf et",
-                tint = Q.primaryText, modifier = Modifier.size(26.dp),
-            )
-        }
-    }
-}
-
 @Composable
 private fun OfflineBar() {
     Row(
@@ -216,7 +196,7 @@ private fun FeedTail(st: FeedRepository.FeedState) {
             st.loadingMore -> Text("Daha çox yüklənir…", style = T.subtitle)
             st.endReached && st.posts.isNotEmpty() ->
                 Text("Axının sonuna çatdın", style = T.subtitle)
-            st.posts.isEmpty() && !st.loadingFirst && !st.offline -> Column(
+            st.posts.isEmpty() && !st.loadingFirst -> Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier.padding(top = 48.dp),
             ) {
