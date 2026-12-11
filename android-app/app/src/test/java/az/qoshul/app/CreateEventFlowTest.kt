@@ -179,37 +179,18 @@ class CreateEventFlowTest {
         // Route.Partners) — testin D-053 məqsədi dəyişməz: sistem geri
         // düyməsi push-ekranı POP etməlidir, tətbiqi bağlamamalı.
         // Banner feed-in AŞAĞISINDADIR — LazyColumn item-i kompozisiya
-        // V0.99: ana tab AXINDIR — „Eyni maraqlar…“ banneri KÖHNƏ evdədir;
-        // axtarışa bir simvol yaz → FeedScreen (köhnə ev) görünüşünə keç.
-        compose.onNode(
-            androidx.compose.ui.test.hasSetTextAction() and
-                androidx.compose.ui.test.hasText("Məkan, insan və ya şəhər axtar...", substring = true),
-        ).performTextInput("a")
+        // V0.103 (Faza 5): axtarış artıq köhnə evə YÖNLƏNDİRMİR (nəticələr
+        // Axın daxilində) — push girişi başlıqdakı ZƏNG ikonudur
+        // (Route.Notifications). Məqsəb dəyişməz (D-053): push ekranı
+        // geri düyməsi ilə POP olunmalı, tətbiq bağlanmamalı.
+        compose.onNodeWithContentDescription("Bildirişlər").performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("Sənin üçün").fetchSemanticsNode()
-
-        // olunmadan performScrollTo node tapmır (D-205 CI dərsi): sürüşdürmə
-        // dövrü ilə görünənə çat, sonra ilk uyğun node-a klik.
-        var bannerFound = false
-        for (i in 0 until 8) {
-            compose.onRoot().performTouchInput { swipeUp() }
-            compose.waitForIdle()
-            bannerFound = try {
-                compose.onAllNodesWithText("Eyni maraqlar, yeni tanışlıqlar")[0]
-                    .fetchSemanticsNode()
-                true
-            } catch (e: AssertionError) {
-                false
-            }
-            if (bannerFound) break
-        }
-        compose.onAllNodesWithText("Eyni maraqlar, yeni tanışlıqlar")[0].performClick()
-        compose.waitForIdle()
-        // push-ekranın başlığı görünür (ana shell yox — AnimatedContent yalnız targeti qurur)
-        compose.onNodeWithText("Tərəfdaşlar").assertExists()
+        // push ekranı açıldı — ana shell (alt naviqasiya) yox olur
+        // (AnimatedContent yalnız targeti qurur)
         compose.waitUntil(timeoutMillis = 10_000) {
             try {
-                compose.onNodeWithText("Axın hələ boşdur").fetchSemanticsNode()
+                compose.onNodeWithContentDescription("Alt naviqasiya paneli")
+                    .fetchSemanticsNode()
                 false
             } catch (e: AssertionError) {
                 true
@@ -237,13 +218,18 @@ class CreateEventFlowTest {
                 false
             }
         }
-        // keçid animasiyası bitəndən sonra push başlığı tam yox olmalıdır
+        // keçid animasiyası bitəndən sonra push səthi tam yox olmalıdır —
+        // Axın axtarış zolağı (yalnız shell-də mövcuddur) QAYITMALI
         compose.waitUntil(timeoutMillis = 10_000) {
             try {
-                compose.onNodeWithText("Tərəfdaşlar").fetchSemanticsNode()
-                false
-            } catch (e: AssertionError) {
+                compose.onNode(
+                    androidx.compose.ui.test.hasText(
+                        "Məkan, insan və ya şəhər axtar...", substring = true,
+                    ),
+                ).fetchSemanticsNode()
                 true
+            } catch (e: AssertionError) {
+                false
             }
         }
     }
