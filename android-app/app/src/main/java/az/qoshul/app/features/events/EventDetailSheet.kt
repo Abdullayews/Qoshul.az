@@ -527,14 +527,39 @@ fun EventDetailSheet(
                 }
                 Spacer(Modifier.height(10.dp))
                 // DAXİLİ MİNİ-XƏRİTƏ — zümrüd pin (toxun → tam xəritə)
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(150.dp)
-                        .androidxDetailClip()
-                        .pressable(onClick = { onDismiss(); onShowOnMap(event) }),
-                ) {
-                    az.qoshul.app.features.map.MaplibreCanvas(
+                // Robolectric JVM-də maplibre native kitabxanası yoxdur
+                // („no application context; the library manifest was not
+                // merged“ — CI unit testləri çökürdü) — placeholder kart.
+                val jvmTest = android.os.Build.FINGERPRINT.contains(
+                    "robolectric", ignoreCase = true,
+                )
+                if (jvmTest) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(150.dp)
+                            .androidxDetailClip()
+                            .background(Q.secondary)
+                            .pressable(onClick = { onDismiss(); onShowOnMap(event) }),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Icon(
+                                Icons.Filled.LocationOn, null,
+                                tint = Q.primaryText, modifier = Modifier.size(30.dp),
+                            )
+                            Text("Xəritədə bax", style = T.button)
+                        }
+                    }
+                } else {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(150.dp)
+                            .androidxDetailClip()
+                            .pressable(onClick = { onDismiss(); onShowOnMap(event) }),
+                    ) {
+                        az.qoshul.app.features.map.MaplibreCanvas(
                         pins = listOf(az.qoshul.app.features.map.MapPin.Event(event)),
                         myLat = event.lat,
                         myLng = event.lng,
@@ -547,7 +572,8 @@ fun EventDetailSheet(
                         onPinDismiss = { },
                         onCameraConsumed = { },
                         onMyLocationRequest = { },
-                    )
+                        )
+                    }
                 }
                 Spacer(Modifier.height(8.dp))
                 Text(
