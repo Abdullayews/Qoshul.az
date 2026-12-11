@@ -5,13 +5,14 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performScrollToNode
+
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
-import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
@@ -108,6 +109,10 @@ class CreateEventFlowTest {
         compose.waitForIdle()
         compose.onNodeWithText("Yaratdığım").performClick()
         compose.waitForIdle()
+        // V2: tarix lenti + pillər viewport-u daraltdığından kart ilk
+        // composed pəncərədən aşağı düşə bilər — performScrollToNode ilə tap
+        compose.onAllNodes(androidx.compose.ui.test.hasScrollAction())[0]
+            .performScrollToNode(androidx.compose.ui.test.hasText("Sınaq görüşü", substring = true))
         compose.onNodeWithText("Sınaq görüşü", substring = true).assertExists()
     }
 
@@ -143,7 +148,9 @@ class CreateEventFlowTest {
         // Loop 33: siyahı 2 yeni item (alt kateqoriya + filtrlər) ilə
         // uzandığından kart ilk composed pəncərədən aşağı düşə bilər —
         // performScrollToNode compose olunmamış elementi də tapır.
-        compose.onNode(androidx.compose.ui.test.hasScrollAction())
+        // V2: üfüqi tarix lenti İKİNCİ scrollable yaratdı — [0] = əsas
+        // LazyColumn (kompozisiya sırası: valideyn övladdan əvvəl)
+        compose.onAllNodes(androidx.compose.ui.test.hasScrollAction())[0]
             .performScrollToNode(androidx.compose.ui.test.hasText("Blits şahmat turniri", substring = true))
         compose.onNodeWithText("Blits şahmat turniri", substring = true)
             .performClick()

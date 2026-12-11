@@ -3,6 +3,7 @@ package az.qoshul.app
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -105,6 +106,9 @@ class CreateSheetTapAllTest {
         compose.waitForIdle()
         compose.onNodeWithText("Yaratdığım").performClick()
         compose.waitForIdle()
+        // V2: tarix lenti kartı ilk composed pəncərədən aşağı sala bilər
+        compose.onAllNodes(androidx.compose.ui.test.hasScrollAction())[0]
+            .performScrollToNode(androidx.compose.ui.test.hasText("Sınaq görüşü"))
         compose.onNodeWithText("Sınaq görüşü").assertExists()
     }
 

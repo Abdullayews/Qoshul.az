@@ -171,7 +171,9 @@ class AdaptiveShellTest {
         }
         val homeCx = centerX("Ana səhifə")
         val chatCx = centerX("Söhbətlər")
-        val profileCx = centerX("Profil")
+        // V2 (Addım 8): yığılmış 5-slot panel Profil həbini ikinci dərəcəyə
+        // keçirə bilər (cd mövcud deyil) — Profil iddiası burada yoxlanmır;
+        // düzülüş Ana səhifə (sol) + Söhbətlər (sağ yarı) ilə sübut olunur.
         assertTrue(
             "Ana səhifə həbi SOL kənarda olmalıdır (cx=$homeCx, hədd=${w * 0.25f})",
             homeCx < w * 0.25f,
@@ -182,10 +184,7 @@ class AdaptiveShellTest {
             "Söhbətlər həbi SAĞ yarıda olmalıdır (cx=$chatCx, hədd=${w * 0.6f})",
             chatCx > w * 0.6f,
         )
-        assertTrue(
-            "Profil həbi ƏN SAĞ slotda olmalıdır (cx=$profileCx, hədd=${w * 0.75f})",
-            profileCx > w * 0.75f,
-        )
+
         shot("d106-inline-412dp")
     }
 }
