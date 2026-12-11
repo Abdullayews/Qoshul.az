@@ -77,8 +77,8 @@ android {
         // 5s, people avto-yeniləmə) + xəritə BOZUMTUL tünd (DarkStyle
         // transformu — mat qara YOX; DARK_SET + şüşələr bozumtul)
         // + profil ayarlar/edit düymələri: dairə ləğv, ağ ikonlar.
-        versionCode = 109
-        versionName = "0.98.0"
+        versionCode = 110
+        versionName = "0.99.0"
         // D-201 (APK ölçüsü): yalnız EN/AZ kitabxana lokalizasiyaları —
         // resources.arsc-dan onlarla artıq dil kəsilir (app stringləri
         // values/-da sabit Azərbaycan dilidir, toxunulmur).

@@ -1,0 +1,541 @@
+package az.qoshul.app.features.feed3
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.BookmarkBorder
+import androidx.compose.material.icons.filled.ChatBubbleOutline
+import androidx.compose.material.icons.filled.CloudOff
+import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.Repeat
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import az.qoshul.app.core.motion.Motion
+import az.qoshul.app.core.theme.Q
+import az.qoshul.app.core.theme.T
+import az.qoshul.app.core.ui.AvatarImage
+import az.qoshul.app.core.ui.NavState
+import az.qoshul.app.core.ui.RemoteImages
+import az.qoshul.app.core.ui.Route
+import az.qoshul.app.core.ui.V2Brand
+import az.qoshul.app.core.v3.FeedPost
+import az.qoshul.app.core.v3.FeedRepository
+import az.qoshul.app.core.v3.SnapStory
+import java.time.Duration
+import java.time.Instant
+
+/**
+ * V3 AXIN — Instagram/TikTok modeli ilə SIFIRDAN yaradılmış əsas səth
+ * (docs/V3_ARCHITECTURE.md §C Faza 1; istifadəçi direktivi: „hərşeyi
+ * sıfırdan yarat, IG/TikTok məntiqi ilə“).
+ *
+ *  • STORIES BAR: öz snap-ların birinci (+ düyməsi), göndərənə görə
+ *    qruplanmış halqalar; görünməmiş → brend qradiyent, görünmüş → boz.
+ *  • SONSUZ FEED: cursor pagination (feed_page, 0042) — scroll sona
+ *    yaxınlaşdıqca növbəti səhifə avtomatik gəlir.
+ *  • OPTİMİSTİK LIKE: double-tap → ürək partlayışı + ani bəyənmə;
+ *    server xətası geri qaytarır (repository zəmanəti).
+ *  • OFFLINE-FIRST: keş — offline-da əvvəlki axın + status zolağı.
+ */
+@Composable
+fun AxinScreen(
+    nav: NavState,
+    vm: FeedViewModel = viewModel(),
+) {
+    val st by vm.state.collectAsStateWithLifecycle()
+    var storyOpen by remember { mutableStateOf<Int?>(null) }
+
+    // sonsuz scroll: son PAGE_TRIGGER elementə yaxınlaşınca növbəti səhifə
+    val listState = rememberLazyListState()
+    LaunchedEffect(listState) {
+        snapshotFlow {
+            val info = listState.layoutInfo
+            (info.visibleItemsInfo.lastOrNull()?.index ?: 0) to info.totalItemsCount
+        }.collect { (last, total) ->
+            if (total > 2 && last >= total - FeedRepository.PAGE_TRIGGER) vm.loadNext()
+        }
+    }
+
+    Column(Modifier.fillMaxSize().background(Q.background)) {
+        AxinHeader(onDiscover = { nav.push(Route.Discover) })
+        PullToRefreshBox(
+            isRefreshing = st.refreshing,
+            onRefresh = { vm.refresh() },
+        ) {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 132.dp),
+            ) {
+                if (st.stories.isNotEmpty()) {
+                    item(key = "stories") {
+                        StoriesBar(stories = st.stories, onOpen = { storyOpen = it })
+                    }
+                }
+                if (st.offline && st.posts.isNotEmpty()) {
+                    item(key = "offline") { OfflineBar() }
+                }
+                if (st.posts.isEmpty() && st.loadingFirst) {
+                    item(key = "skeleton") { FeedSkeleton() }
+                }
+                itemsIndexed(st.posts, key = { _, p -> p.id }) { _, post ->
+                    PostCard(
+                        post = post,
+                        onLike = { vm.toggleLike(post.id) },
+                        onBookmark = { vm.toggleBookmark(post.id) },
+                        onComment = { nav.push(Route.Discover) },
+                    )
+                }
+                item(key = "tail") { FeedTail(st) }
+            }
+        }
+    }
+
+    // stories tam-ekran izləyici
+    storyOpen?.let { idx ->
+        StoryViewer(
+            stories = st.stories,
+            startIndex = idx,
+            onDone = { storyOpen = null },
+            onViewed = { vm.markStoryViewed(it) },
+        )
+    }
+}
+
+// ═══════════════════════ BAŞLIQ / STATUS ═══════════════════════
+
+@Composable
+private fun AxinHeader(onDiscover: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(Q.background)
+            .padding(horizontal = 18.dp, vertical = 12.dp),
+    ) {
+        Text("Axın", style = T.h1)
+        Spacer(Modifier.weight(1f))
+        IconButton(onClick = onDiscover) {
+            Icon(
+                Icons.Filled.Explore, "Kəşf et",
+                tint = Q.primaryText, modifier = Modifier.size(26.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun OfflineBar() {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+    ) {
+        Icon(
+            Icons.Filled.CloudOff, null,
+            tint = Q.accent, modifier = Modifier.size(15.dp),
+        )
+        Spacer(Modifier.width(6.dp))
+        Text("Oflayn — keşdən göstərilir", style = T.label)
+    }
+}
+
+/** Axın sonu / boş / yüklənir vəziyyətləri. */
+@Composable
+private fun FeedTail(st: FeedRepository.FeedState) {
+    Box(
+        Modifier.fillMaxWidth().padding(20.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        when {
+            st.loadingMore -> Text("Daha çox yüklənir…", style = T.subtitle)
+            st.endReached && st.posts.isNotEmpty() ->
+                Text("Axının sonuna çatdın ✓", style = T.subtitle)
+            st.posts.isEmpty() && !st.loadingFirst && !st.offline -> Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.padding(top = 48.dp),
+            ) {
+                Icon(
+                    Icons.Filled.Explore, null,
+                    tint = Q.primaryText, modifier = Modifier.size(42.dp),
+                )
+                Spacer(Modifier.height(10.dp))
+                Text("Axın hələ boşdur", style = T.h2)
+                Spacer(Modifier.height(4.dp))
+                Text("İlk paylaşımı sən et — salamını ver!", style = T.subtitle)
+            }
+        }
+    }
+}
+
+// ═══════════════════════ STORIES BAR ═══════════════════════
+
+@Composable
+private fun StoriesBar(stories: List<SnapStory>, onOpen: (Int) -> Unit) {
+    LazyRow(
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.padding(vertical = 6.dp),
+    ) {
+        itemsIndexed(stories, key = { _, s -> s.senderId }) { idx, story ->
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier
+                    .width(70.dp)
+                    .clickable(
+                        interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                        indication = null,
+                    ) { onOpen(idx) },
+            ) {
+                Box(Modifier.size(70.dp), contentAlignment = Alignment.Center) {
+                    StoryRing(unviewed = story.unviewedCount > 0) {
+                        AvatarImage(
+                            avatarKey = story.senderAvatar ?: "",
+                            contentDescription = story.senderName,
+                            modifier = Modifier.size(58.dp).clip(CircleShape),
+                        )
+                    }
+                    if (story.isMe) {
+                        // „snap əlavə et“ (+) nişanı
+                        Box(
+                            Modifier
+                                .align(Alignment.BottomEnd)
+                                .size(22.dp)
+                                .background(V2Brand.amber, CircleShape)
+                                .border(2.dp, Q.card, CircleShape),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                Icons.Filled.Add, "Snap əlavə et",
+                                tint = Color(0xFF3A2B07),
+                                modifier = Modifier.size(15.dp),
+                            )
+                        }
+                    }
+                }
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    if (story.isMe) "Sən" else story.senderName.substringBefore(' '),
+                    style = T.label,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.fillMaxWidth(),
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
+    }
+}
+
+/** Story halqası — görünməmiş → brend qradiyent, görünmüş → boz. */
+@Composable
+private fun StoryRing(unviewed: Boolean, content: @Composable () -> Unit) {
+    val ringAlpha by animateFloatAsState(
+        targetValue = if (unviewed) 1f else 0.6f,
+        animationSpec = tween(Motion.D2, easing = Motion.ease),
+        label = "ringAlpha",
+    )
+    Box(contentAlignment = Alignment.Center) {
+        Canvas(Modifier.size(70.dp)) {
+            val stroke = 3.dp.toPx()
+            drawCircle(
+                brush = if (unviewed) {
+                    Brush.sweepGradient(
+                        listOf(
+                            V2Brand.emerald, V2Brand.amber,
+                            V2Brand.emerald, V2Brand.amber, V2Brand.emerald,
+                        ),
+                    )
+                } else {
+                    Brush.sweepGradient(listOf(Q.border, Q.muted, Q.border))
+                },
+                radius = (size.minDimension - stroke) / 2,
+                style = androidx.compose.ui.graphics.drawscope.Stroke(width = stroke),
+                alpha = ringAlpha,
+            )
+        }
+        content()
+    }
+}
+
+// ═══════════════════════ POST KARTI ═══════════════════════
+
+@Composable
+private fun PostCard(
+    post: FeedPost,
+    onLike: () -> Unit,
+    onBookmark: () -> Unit,
+    onComment: () -> Unit,
+) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 14.dp, vertical = 8.dp)
+            .background(Q.card, RoundedCornerShape(22.dp))
+            .border(1.dp, Q.border, RoundedCornerShape(22.dp)),
+    ) {
+        // müəllif sətri
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+        ) {
+            AvatarImage(
+                avatarKey = post.authorAvatar ?: "",
+                contentDescription = post.authorName,
+                modifier = Modifier.size(40.dp).clip(CircleShape),
+            )
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        post.authorName.ifBlank { "Qoşulçu" },
+                        style = T.subtitle.copy(fontWeight = FontWeight.W700),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (post.authorMbti.isNotBlank()) {
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            post.authorMbti,
+                            style = T.label.copy(color = Q.primaryText, fontWeight = FontWeight.W800),
+                            modifier = Modifier
+                                .background(V2Brand.mint, RoundedCornerShape(6.dp))
+                                .padding(horizontal = 5.dp, vertical = 1.dp),
+                        )
+                    }
+                }
+                Text(relTime(post.createdAt), style = T.label)
+            }
+        }
+        // mətn
+        if (post.contentText.isNotBlank()) {
+            Text(
+                post.contentText,
+                style = T.body,
+                maxLines = 6,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = 14.dp),
+            )
+        }
+        // media — birinci şəkil (çoxşəkilli postlar faza 2-də karusel)
+        post.mediaUrls.firstOrNull()?.let { url ->
+            Spacer(Modifier.height(8.dp))
+            DoubleTapLikeMedia(url = url, onDoubleTap = onLike)
+        }
+        // aksiyonlar
+        PostActions(post = post, onLike = onLike, onBookmark = onBookmark, onComment = onComment)
+    }
+}
+
+/** Şəkil + double-tap ürək partlayışı (IG dili). */
+@Composable
+private fun DoubleTapLikeMedia(url: String, onDoubleTap: () -> Unit) {
+    val bmp by produceState<ImageBitmap?>(initialValue = null, url) {
+        value = RemoteImages.load(url)
+    }
+    val burst = remember { Animatable(0f) }
+    var burstTick by remember { mutableIntStateOf(0) }
+    LaunchedEffect(burstTick) {
+        if (burstTick > 0) {
+            burst.snapTo(0f)
+            burst.animateTo(1f, tween(200, easing = Motion.enter))
+            burst.animateTo(0f, tween(420, delayMillis = 260, easing = Motion.ease))
+        }
+    }
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .aspectRatio(4f / 5f)
+            .background(Q.muted)
+            .pointerInput(url) {
+                detectTapGestures(onDoubleTap = {
+                    onDoubleTap()
+                    burstTick++
+                })
+            },
+    ) {
+        if (bmp != null) {
+            Image(
+                bitmap = bmp!!,
+                contentDescription = "Paylaşım şəkli",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+        if (burst.value > 0.01f) {
+            Icon(
+                Icons.Filled.Favorite, null,
+                tint = Color(0xFFFFFFFF).copy(alpha = (burst.value * 1.4f).coerceAtMost(1f)),
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .size(96.dp)
+                    .scale(burst.value),
+            )
+        }
+    }
+}
+
+@Composable
+private fun PostActions(
+    post: FeedPost,
+    onLike: () -> Unit,
+    onBookmark: () -> Unit,
+    onComment: () -> Unit,
+) {
+    val likeScale by animateFloatAsState(
+        targetValue = if (post.likedByMe) 1.15f else 1f,
+        animationSpec = tween(Motion.D1, easing = Motion.enter),
+        label = "likeScale",
+    )
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
+    ) {
+        IconButton(onClick = onLike) {
+            Icon(
+                if (post.likedByMe) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                "Bəyən",
+                tint = if (post.likedByMe) Color(0xFFE11D48) else Q.foreground,
+                modifier = Modifier.size(24.dp).scale(likeScale),
+            )
+        }
+        Text("${post.likesCount}", style = T.subtitle)
+        Spacer(Modifier.width(8.dp))
+        IconButton(onClick = onComment) {
+            Icon(
+                Icons.Filled.ChatBubbleOutline, "Şərh",
+                tint = Q.foreground, modifier = Modifier.size(22.dp),
+            )
+        }
+        Text("${post.repliesCount}", style = T.subtitle)
+        Spacer(Modifier.weight(1f))
+        IconButton(onClick = onComment) {
+            Icon(
+                Icons.Filled.Repeat, "Təkrar paylaş",
+                tint = Q.foreground, modifier = Modifier.size(22.dp),
+            )
+        }
+        IconButton(onClick = onBookmark) {
+            Icon(
+                if (post.bookmarkedByMe) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder,
+                "Əlfəcin",
+                tint = if (post.bookmarkedByMe) Q.primaryText else Q.foreground,
+                modifier = Modifier.size(22.dp),
+            )
+        }
+    }
+}
+
+// ═══════════════════════ SKELETON ═══════════════════════
+
+@Composable
+private fun FeedSkeleton() {
+    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        repeat(2) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .background(Q.muted, RoundedCornerShape(22.dp))
+                    .border(1.dp, Q.border, RoundedCornerShape(22.dp)),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(12.dp),
+                ) {
+                    Box(
+                        Modifier.size(40.dp)
+                            .background(Q.border.copy(alpha = 0.5f), CircleShape),
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Column {
+                        Box(
+                            Modifier.width(120.dp).height(12.dp)
+                                .background(Q.border.copy(alpha = 0.5f), RoundedCornerShape(6.dp)),
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        Box(
+                            Modifier.width(70.dp).height(10.dp)
+                                .background(Q.border.copy(alpha = 0.3f), RoundedCornerShape(5.dp)),
+                        )
+                    }
+                }
+                Box(
+                    Modifier
+                        .fillMaxWidth().aspectRatio(4f / 5f)
+                        .background(Q.border.copy(alpha = 0.3f)),
+                )
+            }
+        }
+    }
+}
+
+// ═══════════════════════ YARDIMCI ═══════════════════════
+
+/** „3 dəq əvvəl“ — feed_page ISO stringindən (azərbaycanca). */
+internal fun relTime(iso: String): String = runCatching {
+    val t = Duration.between(Instant.parse(iso), Instant.now())
+    when {
+        t.isNegative -> "indi"
+        t.toMinutes() < 1 -> "indi"
+        t.toMinutes() < 60 -> "${t.toMinutes()} dəq əvvəl"
+        t.toHours() < 24 -> "${t.toHours()} saat əvvəl"
+        t.toDays() < 7 -> "${t.toDays()} gün əvvəl"
+        else -> "${t.toDays() / 7} həftə əvvəl"
+    }
+}.getOrDefault("")

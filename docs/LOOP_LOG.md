@@ -3025,3 +3025,6 @@ tətbiqi (SSH açarları recycle-də itib — sahib tələbi ilə).
 
 ### Loop 46 — V0.98 (2026-12-11)
 İstifadəçi: update-də logout + bildiriş oxundu olmur + DB-yə test data (app-də static YOX) + profil dizaynı + giriş animasiyası + keçişlər + yaradıcılıq. KÖK: GoTrue rotation reuse 10s (60-ə çıxarıldı, canlı), bildiriş RPC-ləri sağlam — app qatı təkmilləşdi (auto-mark + revert). 0041: 10 cədvələ idempotent seed. UI: canlı splash (aurora+parıltı+nəfəs), istiqamətli shared-axis nav, profil aurora cover + XP halqası. 5xx audit: 0.
+
+### Loop 47 — V0.99 (2026-12-11) — V3 Faza 1
+İstifadəçi: „heçbir funksiya işləmir, məntiqi saxlayaraq hərşeyi sıfırdan yarat, IG/TikTok modeli ilə“. Plan: (1) köhnə məntiq TAM kataloqu → V3_DOMAIN_SPEC.md; (2) IG/TikTok memarlıq layihəsi → V3_ARCHITECTURE.md; (3) server 0042: feed_page keyset cursor (mikrosaniya bugı canlı auditdə tapılıb düzəldildi — səhifə 2 boş qayıdırdı), snaps_bar qruplaşma; (4) app core/v3 sıfırdan: Repository+ViewModel+offline keş+optimistik mutasiyalar; (5) AxinScreen+StoryViewer — stories bar, sonsuz feed, double-tap ürək; (6) tab 0 Axın, köhnə Kəşf Route.Discover-da. Faza 2: Çat+Snaps+Profil V3; faza 3: Events/Map/Match + AppEngine silinməsi. 14 yeni V3 testi, hamısı yaşıl.

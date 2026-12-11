@@ -18,6 +18,8 @@ class QoshulApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // V3: axın repository + offline keş obyekt qrafı (IG/TikTok modeli)
+        az.qoshul.app.core.v3.V3Graph.init(this)
         // Loop 25 (Android ANR sənədi — StrictMode tövsiyəsi): dev
         // build-lərdə main-thread disk/şəbəkə pozuntuları dərhal görünür
         if (BuildConfig.DEBUG) {
