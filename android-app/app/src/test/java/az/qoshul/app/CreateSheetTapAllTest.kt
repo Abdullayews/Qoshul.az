@@ -101,7 +101,7 @@ class CreateSheetTapAllTest {
         compose.waitForIdle()
 
         // "Yaratdığım" tabında yeni tədbir
-        compose.onNodeWithText("Tədbirlər").performClick()
+        compose.onAllNodesWithText("Tədbirlər")[0].performClick()
         compose.waitForIdle()
         compose.onNodeWithText("Yaratdığım").performClick()
         compose.waitForIdle()

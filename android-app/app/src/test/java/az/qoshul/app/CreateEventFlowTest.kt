@@ -104,7 +104,7 @@ class CreateEventFlowTest {
         compose.waitForIdle()
 
         // 5) sheet bağlandı; "Yaratdığım" tabında yeni tədbir görünür
-        compose.onNodeWithText("Tədbirlər").performClick()
+        compose.onAllNodesWithText("Tədbirlər")[0].performClick()
         compose.waitForIdle()
         compose.onNodeWithText("Yaratdığım").performClick()
         compose.waitForIdle()
@@ -116,7 +116,7 @@ class CreateEventFlowTest {
         signInWithSeededEngine()
 
         // Tədbirlər tabı (dəqiq match — banner "Tədbirlər bölməsində" eyniləşdirməsin deyil)
-        compose.onNodeWithText("Tədbirlər").performClick()
+        compose.onAllNodesWithText("Tədbirlər")[0].performClick()
         compose.waitForIdle()
 
         // az tədbirli kateqoriya seç (siyahıda 1-2 element qalır).
@@ -135,7 +135,7 @@ class CreateEventFlowTest {
     fun `tedbir detali sheeti crash-siz acilir`() {
         signInWithSeededEngine()
 
-        compose.onNodeWithText("Tədbirlər").performClick()
+        compose.onAllNodesWithText("Tədbirlər")[0].performClick()
         compose.waitForIdle()
 
         // "Sənin səviyyənə görə" kartına toxunuş → EventDetailSheet açılır

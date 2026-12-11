@@ -10,6 +10,8 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -158,10 +160,11 @@ class ScreenshotTest {
         settle()
         shot("05-profile-top")
 
-        // Loop 27: profil yenidənqurması — „Nişanlar“ kataloq bölməsi ləğv
-        // (qazanılmış nişanlar başlıqda üfüqi sıradadır); scroll anchoru
-        // indi Information blokunun başlığıdır.
-        compose.onNodeWithText("Məlumatlar").performScrollTo()
+        // V2 (Addım 1): profil iyerarxiyası dəyişdi — Məlumatlar artıq
+        // tablar/interests-dən SONRA gəlir və ilkin viewport-da kompozisiya
+        // olunmur (LazyColumn + performScrollTo klasiki). Əvəzinə jest ilə
+        // aşağı sürüşdür: qazanılmış nişanlar artıq BAŞLIQDA üfüqidir.
+        compose.onRoot().performTouchInput { swipeUp() }
         settle()
         shot("06-profile-badges")
     }
