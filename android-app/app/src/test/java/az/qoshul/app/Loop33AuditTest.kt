@@ -177,11 +177,11 @@ class Loop33AuditTest {
     // ── 7) Versiya ──
 
     @Test
-    fun `versiya 0_97_0 108 dur (Loop 39)`() {
+    fun `versiya 0_98_0 109 dur (Loop 39)`() {
         // Loop 37: versiya artırıldı (0.91.0/100 → 0.92.0/101) — iddia da
         // yeni dəyəri yoxlayır (versiya qeyd-əsaslı audit).
         val g = src("android-app/app/build.gradle.kts")
-        assertTrue(g.contains("versionCode = 108"))
-        assertTrue(g.contains("versionName = \"0.97.0\""))
+        assertTrue(g.contains("versionCode = 109"))
+        assertTrue(g.contains("versionName = \"0.98.0\""))
     }
 }

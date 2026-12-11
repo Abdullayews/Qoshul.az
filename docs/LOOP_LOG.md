@@ -3022,3 +3022,6 @@ tətbiqi (SSH açarları recycle-də itib — sahib tələbi ilə).
 
 ### Loop 45 — V0.97 (2026-12-11)
 İstifadəçi: „backend və database arasında uyğunsuzluq var, funksiyaların bir çoxu işləmir“. TAM AUDİT (54 RPC canlı + M4 qatı + Envoy): 48/54 işləyirdi. Bərpa: notes_set (0040 — user_notes NOT NULL drift), notif check SYSTEM/TOUR, toggleNotifPref persist, M4 stale binary yenidən build. Uçurdan yoxlamalar hamısı yaşıl (notes_set/set_notif_pref/SYSTEM/TOUR/notes_tray/m4 health+config+ai-chat Gemini). 539 test 0 real xəta. Qərar: tam sıfırdan yazmaq LAZIM DEYİLDİ — spesifik drift-lər bərpa edildi. FCM açarı açiq məsələdir (istifadəçi tərəfindən təmin edilməlidir).
+
+### Loop 46 — V0.98 (2026-12-11)
+İstifadəçi: update-də logout + bildiriş oxundu olmur + DB-yə test data (app-də static YOX) + profil dizaynı + giriş animasiyası + keçişlər + yaradıcılıq. KÖK: GoTrue rotation reuse 10s (60-ə çıxarıldı, canlı), bildiriş RPC-ləri sağlam — app qatı təkmilləşdi (auto-mark + revert). 0041: 10 cədvələ idempotent seed. UI: canlı splash (aurora+parıltı+nəfəs), istiqamətli shared-axis nav, profil aurora cover + XP halqası. 5xx audit: 0.

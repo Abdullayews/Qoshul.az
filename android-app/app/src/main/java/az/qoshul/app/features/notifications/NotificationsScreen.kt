@@ -64,6 +64,15 @@ fun NotificationsScreen(engine: AppEngine, nav: NavState) {
     var showPrefs by remember { mutableStateOf(false) }
     val st by engine.state.collectAsStateWithLifecycle()
 
+    // V0.98 (istifadəçi: „bildirişlər oxundu olmur“): ekrana GİRƏNDƏ bütün
+    // bildirişlər avtomatik oxundu işarələnir — 900ms gecikmə ilə: istifadəçi
+    // vurğulanmış (oxunmamış) kartları qısa müddətə görür, sonra səth
+    // sakitləşir. Serverdə qalıcı (mark_all RPC); uğursuzluqda geri qaytarılır.
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        kotlinx.coroutines.delay(900)
+        if (engine.unreadCount > 0) engine.markAllNotificationsRead()
+    }
+
     PushScreenScaffold(
         title = "Bildirişlər",
         onBack = { nav.pop() },

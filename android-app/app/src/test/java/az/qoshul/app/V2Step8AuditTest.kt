@@ -180,6 +180,56 @@ class V2Step8AuditTest {
         )
     }
 
+    // ═══ 0.98 (0041): ZƏNGİN SEED + SESSİYA/BİLDİRİŞ BƏRPASI ═══
+
+    @Test
+    fun `V0041 seed bütün boş xüsusiyyət cədvəllərini doldurur`() {
+        val sql = read("supabase/migrations/0041_v2_seed_rich.sql")
+        // istifadəçi direktivi: „databaseyə bütün xüsusiyyətləri test etmək
+        // üçün data yerləşdir“ — boş qalan hər cədvəl üçün idempotent seed
+        assertTrue("rəylər (reviews)", sql.contains("insert into public.reviews"))
+        assertTrue("məkan rəyləri", sql.contains("insert into public.venue_reviews"))
+        assertTrue("Şip-Şak snap-ları", sql.contains("insert into public.ship_shak_snaps"))
+        assertTrue("24s qeydləri", sql.contains("insert into public.user_notes"))
+        assertTrue("kuponzlar (ACTIVE + USED)", sql.contains("insert into public.user_coupons"))
+        assertTrue("XP hesabları", sql.contains("insert into public.venue_xp_accounts"))
+        assertTrue("rezervasiyalar (PENDING/CONFIRMED/USED)", sql.contains("insert into public.reservations"))
+        assertTrue("dostluqlar + match + bildirişlər", sql.contains("insert into public.friendships"))
+        // idempotentlik — hər blok NOT EXISTS / ON CONFLICT qorunmalıdır
+        val inserts = Regex("insert into public\\.[a-z_]+").findAll(sql).count()
+        val guards = Regex("where not exists").findAll(sql).count()
+        assertTrue("hər insert qorunandır ($inserts insert / $guards guard)", guards >= inserts)
+    }
+
+    @Test
+    fun `V098 sessiya sabitliyi - GoTrue reuse interval 60s`() {
+        // „update olanda user hesabdan çıxır“ — APK update öldürəndə SDK yeni
+        // refresh tokeni saxlamır; köhnəsi 10s-dən sonra rədd edilirdi.
+        val compose = read("infra/selfhost/docker-compose.yml")
+        assertTrue(
+            "GOTRUE_SECURITY_REFRESH_TOKEN_REUSE_INTERVAL=60 təyin edilib",
+            compose.contains("GOTRUE_SECURITY_REFRESH_TOKEN_REUSE_INTERVAL: \"60\""),
+        )
+    }
+
+    @Test
+    fun `V098 bildiriş oxundu - avto-mark ve uğursuzluqda geri qayıtma`() {
+        // „bildirişlər oxundu olmur“ — ekran açılanda avtomatik oxundu +
+        // RPC uğursuzsa lokal bayraq GERİ qaytarılır (əvvəl xəta udulurdu)
+        val engine = read("$main/core/engine/AppEngine.kt")
+        assertTrue(
+            "markAll retry + revert var",
+            engine.contains("rpcNow(call).isSuccess") &&
+                engine.contains("it.read = false"),
+        )
+        val screen = read("$main/features/notifications/NotificationsScreen.kt")
+        assertTrue(
+            "ekran açılışında avto-oxundu (900ms gecikmə)",
+            screen.contains("delay(900)") &&
+                screen.contains("markAllNotificationsRead"),
+        )
+    }
+
     // ═══ 0.97 (0040): BACKEND↔DB KONTRAKT BƏRPASI ═══
 
     @Test
