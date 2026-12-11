@@ -2,6 +2,13 @@ package az.qoshul.app.features.profile
 
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
@@ -208,15 +215,11 @@ fun ProfileScreen(
                         modifier = Modifier.matchParentSize(),
                     )
                 } else {
-                    // placeholder — zərif brend qradiyenti (boş cover dili)
-                    Box(
-                        Modifier
-                            .matchParentSize()
-                            .background(
-                                androidx.compose.ui.graphics.Brush.verticalGradient(
-                                    listOf(Q.secondary, Q.card),
-                                ),
-                            ),
+                    // V0.98 („yaradıcılıq lazımdır, sadə stil sıxıcıdır“):
+                    // boş cover artıq CANLI AURORADIR — zümrüd/narıncı/göy
+                    // ləkələr süzülür + parıltılar qalxır (splash dili).
+                    az.qoshul.app.features.profile.ProfileAuroraCover(
+                        Modifier.matchParentSize(),
                     )
                 }
                 // yumşaq blur zolağı — bannerin AŞAĞI kənarından yuxarıya
@@ -332,9 +335,10 @@ fun ProfileScreen(
                         .border(1.dp, Q.border, RoundedCornerShape(26.dp))
                         .padding(horizontal = 14.dp, vertical = 14.dp),
                 ) {
-                    Box(
-                        Modifier.size(96.dp).androidxAvatarRing(),
-                    ) {
+                    // V0.98: XP HALQASI — avatar ətrafında animasiyalı
+                    // səviyyə irəliləyişi (pct açılışda 0→dəyərə sayılır;
+                    // qradiyent süpürmə + ucu işıqlı nöqtə)
+                    XpAvatarRing(progress = prog.pct / 100f) {
                         AvatarImage(
                             avatarKey = st.avatar,
                             contentDescription = st.profileName,
@@ -1665,6 +1669,158 @@ private fun Modifier.androidxAvatarRing(): Modifier = this.then(
  *  no-op — gradient keçid oxunaqlılığı özü təmin edir). */
 private fun Modifier.androidxSoftBlur(radius: androidx.compose.ui.unit.Dp = 16.dp): Modifier =
     this.then(Modifier.blur(radius))
+
+/**
+ * V0.98 (direktiv: „profil hissəsinin dizaynını yaxşılaşdır … yaradıcılıq
+ * lazımdır, adi və sadə stil sıxıcıdır“): CANLI AURORA COVER — cover şəkli
+ * olmayan profillər üçün statik qradiyent əvəzinə brend ləkələri
+ * (zümrüd/narıncı/göy) Lissajous trayektoriyaları ilə süzülür, üstündə
+ * toxumlu parıltılar qalxır. Splash səhnəsi ilə eyni dil — vahid brend
+ * hərəkəti (MOTION birliyi). Qara/AMOLED modda da dərin tünd fon üzərində
+ * işıqlı ləkələr qalır (aurora öz-özünə mod-adaptivdir).
+ */
+@Composable
+internal fun ProfileAuroraCover(modifier: Modifier = Modifier) {
+    val ambient = androidx.compose.animation.core.rememberInfiniteTransition(
+        label = "profileAurora",
+    )
+    val drift by ambient.animateFloat(
+        initialValue = 0f, targetValue = 1f,
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+            androidx.compose.animation.core.tween(13_000, easing = LinearEasing),
+            RepeatMode.Restart,
+        ),
+        label = "drift",
+    )
+    val sparkle by ambient.animateFloat(
+        initialValue = 0f, targetValue = 1f,
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+            androidx.compose.animation.core.tween(5_000, easing = LinearEasing),
+            RepeatMode.Restart,
+        ),
+        label = "sparkle",
+    )
+    androidx.compose.foundation.layout.Box(modifier.background(Q.overlayDark)) {
+        Canvas(Modifier.matchParentSize()) {
+            val t = drift * 2f * Math.PI.toFloat()
+            fun blob(cx: Float, cy: Float, r: Float, color: androidx.compose.ui.graphics.Color, a: Float) {
+                drawCircle(
+                    brush = androidx.compose.ui.graphics.Brush.radialGradient(
+                        colors = listOf(color.copy(alpha = a), androidx.compose.ui.graphics.Color.Transparent),
+                        center = androidx.compose.ui.geometry.Offset(cx, cy),
+                        radius = r,
+                    ),
+                    radius = r,
+                    center = androidx.compose.ui.geometry.Offset(cx, cy),
+                )
+            }
+            val w = size.width
+            val h = size.height
+            blob(
+                w * (0.28f + 0.10f * kotlin.math.cos(t)),
+                h * (0.30f + 0.08f * kotlin.math.sin(t)),
+                w * 0.55f, az.qoshul.app.core.ui.V2Brand.emerald, 0.34f,
+            )
+            blob(
+                w * (0.75f + 0.08f * kotlin.math.sin(t * 0.7f + 1.4f)),
+                h * (0.24f + 0.06f * kotlin.math.cos(t * 0.7f)),
+                w * 0.40f, az.qoshul.app.core.ui.V2Brand.amber, 0.22f,
+            )
+            blob(
+                w * (0.55f + 0.12f * kotlin.math.cos(t * 0.5f + 2.4f)),
+                h * (0.85f + 0.05f * kotlin.math.sin(t * 0.5f + 0.6f)),
+                w * 0.45f, az.qoshul.app.core.ui.V2Brand.azure, 0.18f,
+            )
+        }
+        // toxumlu parıltılar (deterministik ulduz xəritəsi)
+        Canvas(Modifier.matchParentSize()) {
+            val rnd = kotlin.random.Random(7)
+            repeat(10) { i ->
+                val x0 = rnd.nextFloat() * size.width
+                val speed = 0.4f + rnd.nextFloat() * 0.6f
+                val p = (sparkle * speed + rnd.nextFloat()) % 1f
+                val y = size.height * (1.05f - p * 1.1f)
+                val wob = 5.dp.toPx() * kotlin.math.sin(p * 4f * Math.PI.toFloat() + i)
+                val a = (kotlin.math.sin(p * Math.PI.toFloat()) * 0.6f).coerceIn(0f, 1f)
+                drawCircle(
+                    color = az.qoshul.app.core.ui.V2Brand.mint,
+                    radius = (1.4f + rnd.nextFloat() * 2.0f) * density,
+                    alpha = a,
+                    center = androidx.compose.ui.geometry.Offset(x0 + wob, y),
+                )
+            }
+        }
+    }
+}
+
+/**
+ * V0.98: XP AVATAR HALQASI — 108dp səhnə: fon trayektori (Q.muted),
+ * üzərində səviyyə irəliləyişi qövsü (zümrüd→tünd zümrüd sweep qradiyenti)
+ * + irəliləyiş ucunda işıqlı nöqtə. Avatar 96dp mərkəzdə. Açılışda pct
+ * 0-dan sayılır (countUp dili ilə eyni Motion.D4 əyrisi).
+ */
+@Composable
+internal fun XpAvatarRing(
+    progress: Float,
+    content: @Composable () -> Unit,
+) {
+    val sweep = androidx.compose.runtime.remember {
+        androidx.compose.animation.core.Animatable(0f)
+    }
+    val animOn = az.qoshul.app.core.motion.rememberAnimationsOn()
+    androidx.compose.runtime.LaunchedEffect(progress, animOn) {
+        if (animOn) {
+            sweep.animateTo(
+                progress.coerceIn(0f, 1f),
+                androidx.compose.animation.core.tween(
+                    az.qoshul.app.core.motion.Motion.D4,
+                    easing = az.qoshul.app.core.motion.Motion.ease,
+                ),
+            )
+        } else {
+            sweep.snapTo(progress.coerceIn(0f, 1f))
+        }
+    }
+    androidx.compose.foundation.layout.Box(
+        Modifier.size(108.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(Modifier.size(108.dp)) {
+            val stroke = 5.dp.toPx()
+            val inset = stroke / 2 + 1.dp.toPx()
+            val arcSize = androidx.compose.ui.geometry.Size(size.width - inset * 2, size.height - inset * 2)
+            val tl = androidx.compose.ui.geometry.Offset(inset, inset)
+            // fon trayektori
+            drawArc(
+                color = Q.muted,
+                startAngle = -90f, sweepAngle = 360f, useCenter = false,
+                topLeft = tl, size = arcSize,
+                style = androidx.compose.ui.graphics.drawscope.Stroke(width = stroke),
+            )
+            val p = (sweep?.value ?: progress).coerceIn(0.003f, 1f)
+            if (p > 0.004f) {
+                // səviyyə qövsü — brend sweep qradiyenti
+                drawArc(
+                    brush = androidx.compose.ui.graphics.Brush.sweepGradient(
+                        0f to Q.primaryDeep,
+                        0.5f to Q.primary,
+                        1f to Q.primaryDeep,
+                    ),
+                    startAngle = -90f, sweepAngle = 360f * p, useCenter = false,
+                    topLeft = tl, size = arcSize,
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = stroke),
+                )
+                // uc nöqtəsi — işıq haləsi ilə
+                val angle = Math.toRadians((-90 + 360.0 * p).toDouble())
+                val cx = size.width / 2 + (arcSize.width / 2) * kotlin.math.cos(angle).toFloat()
+                val cy = size.height / 2 + (arcSize.height / 2) * kotlin.math.sin(angle).toFloat()
+                drawCircle(Q.primary.copy(alpha = 0.28f), radius = 7.dp.toPx(), center = androidx.compose.ui.geometry.Offset(cx, cy))
+                drawCircle(Q.primary, radius = 3.5.dp.toPx(), center = androidx.compose.ui.geometry.Offset(cx, cy))
+            }
+        }
+        content()
+    }
+}
 
 private fun Modifier.androidxGreenRing(): Modifier = this.then(
     Modifier.border(2.dp, Q.primaryText, CircleShape)

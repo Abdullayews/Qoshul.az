@@ -4,6 +4,8 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
@@ -112,20 +114,36 @@ sealed interface Route {
     data object Analytics : Route
 }
 
-/** Naviqasiya vəziyyəti — rememberNavController. */
+/**
+ * Naviqasiya vəziyyəti — rememberNavController.
+ * V0.98: [dir] — son əməliyyatın istiqaməti (+1 push / -1 pop);
+ * GlassNavHost keçid animasiyası bunu oxuyur (istiqamətli shared-axis:
+ * İRƏLİ sağdan girir, GERİ sola çıxır — Material motion dili).
+ */
 class NavState {
     val stack = mutableStateListOf<Route>()
     val canPop: Boolean get() = stack.isNotEmpty()
 
+    /** Keçid istiqaməti: push → +1, pop → -1 (default: irəli). */
+    var dir: Int = 1
+        private set
+
     fun push(r: Route) {
+        dir = 1
         stack.add(r)
     }
 
     fun pop() {
-        if (stack.isNotEmpty()) stack.removeAt(stack.size - 1)
+        if (stack.isNotEmpty()) {
+            dir = -1
+            stack.removeAt(stack.size - 1)
+        }
     }
 
-    fun popAll() = stack.clear()
+    fun popAll() {
+        dir = -1
+        stack.clear()
+    }
 }
 
 @Composable
@@ -148,19 +166,33 @@ fun GlassNavHost(
     // tətbiq bağlanırdı (10 push-ekranın hamısında). Sheet-lər öz daxili
     // back-handler-lərinə görə üstünlük alır (son qeydiyyatlı callback).
     BackHandler(enabled = current != null) { nav.pop() }
+    // V0.98: İSTİQAMƏTLİ SHARED-AXIS keçidi (istifadəçi direktivi:
+    // „proqram daxili keçişləri yaxşılaşdır, yaradıcılıq lazımdır“).
+    // Material motion dili: İRƏLİ (push) — yeni ekran sağdan 12% sürüşüb
+    // girir, köhnə ekrann soluna 6% çəkilir + solğunlaşır (parallax);
+    // GERİ (pop) — əks fazalar. Spatial hərəkət tween(260, ease) +
+    // daxili D-134 2-fazalılıq qorunur (çıxış 120ms → giriş 200ms+140ms).
+    val navDir = nav.dir
     AnimatedContent(
         targetState = current,
         transitionSpec = {
-            // D-134: 2-fazalı sıralama — köhnə ekranın çıxışı (140ms) ilə
-            // yeni ekranın girişi (220ms + 140ms gecikmə) ÜST-ÜSTƏ DÜŞMÜR.
-            // Motion.ease = easeOutCubic (D-025 dil ailəsi).
+            val forward = navDir >= 0
+            val enterSlide = (if (forward) 0.12f else -0.06f)
+            val exitSlide = (if (forward) -0.06f else 0.12f)
             (
-                fadeIn(tween(220, delayMillis = 140, easing = Motion.ease)) +
-                    scaleIn(
-                        initialScale = 0.98f,
-                        animationSpec = tween(220, delayMillis = 140, easing = Motion.ease),
-                    ) togetherWith
-                    fadeOut(tween(140))
+                slideInHorizontally(
+                    animationSpec = tween(200, delayMillis = 140, easing = Motion.ease),
+                    initialOffsetX = { (it * enterSlide).toInt() },
+                ) + fadeIn(
+                    tween(200, delayMillis = 140, easing = Motion.ease)
+                ) + scaleIn(
+                    initialScale = 0.975f,
+                    animationSpec = tween(200, delayMillis = 140, easing = Motion.ease),
+                ) togetherWith
+                    slideOutHorizontally(
+                        animationSpec = tween(120, easing = Motion.ease),
+                        targetOffsetX = { (it * exitSlide).toInt() },
+                    ) + fadeOut(tween(120))
                 ).using(androidx.compose.animation.SizeTransform(clip = false))
         },
         label = "glassNav",

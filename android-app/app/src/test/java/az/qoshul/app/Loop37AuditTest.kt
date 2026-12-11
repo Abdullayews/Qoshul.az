@@ -241,9 +241,9 @@ class Loop37AuditTest {
     // ── 10) Versiya ──
 
     @Test
-    fun `versiya 0_97_0 ve versionCode 108 dur`() {
+    fun `versiya 0_98_0 ve versionCode 109 dur`() {
         val g = src("android-app/app/build.gradle.kts")
-        assertTrue(g.contains("versionCode = 108"))
-        assertTrue(g.contains("versionName = \"0.97.0\""))
+        assertTrue(g.contains("versionCode = 109"))
+        assertTrue(g.contains("versionName = \"0.98.0\""))
     }
 }

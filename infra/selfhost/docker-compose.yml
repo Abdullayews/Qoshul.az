@@ -109,6 +109,14 @@ services:
       GOTRUE_JWT_AUD: authenticated
       GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
       GOTRUE_JWT_EXP: ${JWT_EXPIRY}
+      # V0.98 (update-logout fix): refresh token ROTATION reuse pəncərəsi.
+      # APK update quraşdırılarkən proses ölür; SDK yeni refresh tokeni
+      # SharedPreferences-ə yazmadan köhnəsi ilə oyanır → GoTrue 400
+      # refresh_token_already_used → SDK sessiyanı silir → istifadəçi
+      # HESABDAN ÇIXIR. 60s reuse pəncərəsi: rotation-dan dərhal sonra köhnə
+      # token hələ qəbul edilir → sessiya bərpa olunur (Supabase cloud
+      # default 10s — öz-özünə öldürən update axını üçün çox qısadır).
+      GOTRUE_SECURITY_REFRESH_TOKEN_REUSE_INTERVAL: "60"
 
       # Legacy symmetric HS256 key (generate-keys.sh ilə istehsal olunur)
       GOTRUE_JWT_SECRET: ${JWT_SECRET}

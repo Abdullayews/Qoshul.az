@@ -2677,24 +2677,36 @@ class AppEngine(
     }
 
     fun markAllNotificationsRead() {
+        // V0.98 (istifadəçi: „bildirişlər oxundu olmur“): optimistik yazı
+        // RPC uğursuz olsa GERİ QAYTARILIR — əvvəl xəta udulurdu, refresh
+        // isə read=false gətirirdi → „oxundu olmur“ təəssüratı yaranırdı.
         notificationsV.forEach { it.read = true }
         emit()
         // Loop 31 (sahib direktivi: „oxundu kimi qalması“): status
         // SERVERDƏ yazılır — refresh-dən sonra da oxundu qalır.
         val s = scope ?: return
         s.launch {
-            runCatching {
-                az.qoshul.app.core.backend.SupabaseBackend.rpcNow(
-                    az.qoshul.app.core.backend.RpcCall(
-                        "mark_all_notifications_read",
-                        kotlinx.serialization.json.buildJsonObject { },
-                    ),
-                )
+            val call = az.qoshul.app.core.backend.RpcCall(
+                "mark_all_notifications_read",
+                kotlinx.serialization.json.buildJsonObject { },
+            )
+            // dərhal + uğursuzsa 1.2s sonra bir təkrar (qısa şəbəkə kəsintisi)
+            var ok = az.qoshul.app.core.backend.SupabaseBackend.rpcNow(call).isSuccess
+            if (!ok) {
+                kotlinx.coroutines.delay(1_200)
+                ok = az.qoshul.app.core.backend.SupabaseBackend.rpcNow(call).isSuccess
+            }
+            if (!ok) {
+                // server yazılmadı → lokal GERİ qaytar (doğru vəziyyət
+                // göstərilir, istifadəçi yenidən cəhd edə bilər)
+                notificationsV.forEach { it.read = false }
+                emit()
             }
         }
     }
 
-    /** Loop 31: tək bildiriş oxundu — serverdə qalıcı. */
+    /** Loop 31: tək bildiriş oxundu — serverdə qalıcı.
+     *  V0.98: RPC uğursuz olsa lokal bayraq GERİ qaytarılır (1 təkrarla). */
     fun markNotificationRead(id: String) {
         val n = notificationsV.firstOrNull { it.id == id } ?: return
         if (!n.read) {
@@ -2703,15 +2715,22 @@ class AppEngine(
         }
         val s = scope ?: return
         s.launch {
-            runCatching {
-                az.qoshul.app.core.backend.SupabaseBackend.rpcNow(
-                    az.qoshul.app.core.backend.RpcCall(
-                        "mark_notification_read",
-                        kotlinx.serialization.json.buildJsonObject {
-                            put("p_notification_id", kotlinx.serialization.json.JsonPrimitive(id))
-                        },
-                    ),
-                )
+            val call = az.qoshul.app.core.backend.RpcCall(
+                "mark_notification_read",
+                kotlinx.serialization.json.buildJsonObject {
+                    put("p_notification_id", kotlinx.serialization.json.JsonPrimitive(id))
+                },
+            )
+            var ok = az.qoshul.app.core.backend.SupabaseBackend.rpcNow(call).isSuccess
+            if (!ok) {
+                kotlinx.coroutines.delay(900)
+                ok = az.qoshul.app.core.backend.SupabaseBackend.rpcNow(call).isSuccess
+            }
+            if (!ok) {
+                notificationsV.firstOrNull { it.id == id }?.let {
+                    it.read = false
+                    emit()
+                }
             }
         }
     }
