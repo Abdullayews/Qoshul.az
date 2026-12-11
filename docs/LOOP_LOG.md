@@ -3037,3 +3037,6 @@ IG pariteti tamamlandı: like ✓ bookmark ✓ stories ✓ comment ✓ (əvvəl 
 
 ### Loop 50 — V0.102 (2026-12-11) — V3 Faza 4: Snaps göndərmə
 Stories bar barındakı ölü „+“ isarasi canlı kameraya çevrildi (V2 Addım 4 SnapCameraSheet — canlı çəkiliş, caption, auditoriya, storage+snaps_send). Boş own story toxunuşu izləyici yerinə kameraya gedir; kamera bağlananda stories refresh; „+“ yalnız boş own story-də. Növbəti: profil/axtarış V3. 567 test, 0 real.
+
+### Loop 51 — V0.103 (2026-12-11) — V3 Faza 5: Axın axtarışı
+V0.99-in „axtarış V3-ə çevriləcək“ vədi tamamlandı: tab 0-da yazanda artıq köhnə Kəşfə DÜŞMÜR — nəticələr (insanlar + postlar) Axın daxilində, debounce 400ms. Server 0044 (feed_search + people_search_v3; feed_search sətirləri feed_page formasında — parserin təkrar istifadəsi). Canlı audit ilk versiyadakı yararsız deleted_at filtri tutdu və təmizləndi. İnsan toxunuşu → söhbət (openDmWith + tab 2). 570 test, 0 real. Profil V3 Faza 6-ya (profil qırıq deyil).

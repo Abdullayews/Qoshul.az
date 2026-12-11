@@ -96,10 +96,12 @@ import java.time.Instant
 fun AxinScreen(
     nav: NavState,
     engine: az.qoshul.app.core.engine.AppEngine? = null,
-    /** Axtarış — AppShell-də hoist olunur; yazılanda köhnə Kəşf görünüşünə
-     *  keçir (axın axtarışı faza 2-də V3 search-inə çevriləcək). */
+    /** Axtarış — AppShell-də hoist olunur; V0.103-dən etibarən nəticələr
+     *  Axın DAXİLİNDƏ göstərilir (köhnə Kəşfə yönləndirmə ləğv). */
     search: String = "",
     onSearchChange: (String) -> Unit = {},
+    /** Axtarış nəticəsindəki insana toxunuş → söhbət açılır (IG DM dili). */
+    onOpenChatWith: (personId: String, name: String) -> Unit = { _, _ -> },
 ) {
     // V0.99 CI dərs: düz createComposeRule() mühitində ViewModelStoreOwner
     // YOXDUR — viewModel() orada IllegalStateException atır (34 shell
@@ -119,6 +121,25 @@ fun AxinScreen(
     // V0.102 (Faza 4): stories „+“ → CANLI SnapCameraSheet (əvvəl ölü
     // bəzək idi — V2 Addım 4 kamerası Axından artıq real yol açılır)
     var snapCameraOpen by remember { mutableStateOf(false) }
+    // V0.103 (Faza 5): V3 AXIN AXTARIŞI — debounce 400ms; nəticələr Axın
+    // daxilində (insanlar + postlar; köhnə Kəşfə yönləndirmə YOX)
+    var results by remember {
+        mutableStateOf(az.qoshul.app.core.v3.V3SearchResult())
+    }
+    var searchBusy by remember { mutableStateOf(false) }
+    LaunchedEffect(search) {
+        if (search.trim().length < 2) {
+            results = az.qoshul.app.core.v3.V3SearchResult()
+            searchBusy = false
+            return@LaunchedEffect
+        }
+        kotlinx.coroutines.delay(400)
+        searchBusy = true
+        ctrl.search(search) { r ->
+            results = r
+            searchBusy = false
+        }
+    }
 
     // sonsuz scroll: son PAGE_TRIGGER elementə yaxınlaşınca növbəti səhifə
     val listState = rememberLazyListState()
@@ -153,7 +174,51 @@ fun AxinScreen(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 132.dp),
             ) {
-                if (st.stories.isNotEmpty()) {
+                if (search.trim().length >= 2) {
+                    // ── V3 AXTARIŞ REJİMİ (insanlar + postlar; IG dili) ──
+                    item(key = "search-status") {
+                        Text(
+                            if (searchBusy) "Axtarılır…"
+                            else "${results.people.size} insan · ${results.posts.size} post",
+                            style = T.label,
+                            color = Q.mutedFg,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                        )
+                    }
+                    if (!searchBusy && results.people.isEmpty() && results.posts.isEmpty()) {
+                        item(key = "search-empty") {
+                            Text(
+                                "Heç nə tapılmadı — başqa söz ilə axtar",
+                                style = T.subtitle,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 48.dp),
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            )
+                        }
+                    }
+                    results.people.forEach { person ->
+                        item(key = "person-" + person.id) {
+                            PersonResultRow(
+                                person,
+                                onOpen = { onOpenChatWith(person.id, person.fullName) },
+                            )
+                        }
+                    }
+                    results.posts.forEach { post ->
+                        item(key = "spost-" + post.id) {
+                            PostCard(
+                                post = post,
+                                onLike = { ctrl.toggleLike(post.id) },
+                                onBookmark = { ctrl.toggleBookmark(post.id) },
+                                onComment = { commentsFor = post },
+                            )
+                        }
+                    }
+                    item(key = "search-tail") {
+                        androidx.compose.foundation.layout.Spacer(Modifier.height(40.dp))
+                    }
+                } else if (st.stories.isNotEmpty()) {
                     item(key = "stories") {
                         StoriesBar(
                             stories = st.stories,
@@ -588,6 +653,39 @@ private fun FeedSkeleton() {
 // ═══════════════════════ YARDIMCI ═══════════════════════
 
 /** „3 dəq əvvəl“ — feed_page ISO stringindən (azərbaycanca). */
+/** Axtarış nəticəsi — insan sətri (IG dili: avatar + ad + @username). */
+@Composable
+internal fun PersonResultRow(
+    person: az.qoshul.app.core.v3.Person3,
+    onOpen: () -> Unit,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onOpen)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+    ) {
+        AvatarImage(
+            avatarKey = person.avatar ?: "",
+            contentDescription = person.fullName,
+            modifier = Modifier.size(44.dp).clip(CircleShape),
+        )
+        Spacer(Modifier.width(12.dp))
+        Column {
+            Text(person.fullName.ifBlank { "Qoşulçu" }, style = T.subtitle)
+            Text(
+                listOfNotNull(
+                    person.username.ifBlank { null }?.let { "@$it" },
+                    person.city.ifBlank { null },
+                ).joinToString(" · "),
+                style = T.label,
+                color = Q.mutedFg,
+            )
+        }
+    }
+}
+
 internal fun relTime(iso: String): String = runCatching {
     val t = Duration.between(Instant.parse(iso), Instant.now())
     when {

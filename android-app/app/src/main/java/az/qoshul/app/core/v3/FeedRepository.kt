@@ -142,6 +142,16 @@ class FeedRepository(
             .getOrElse { false }
             .also { if (it) refresh() }
 
+    /** V3 axtarış — insanlar + postlar (keşsiz, taze; IG dili).
+     *  Result.getOrElse — runCatching YOX (xəta udma qadağası). */
+    suspend fun search(query: String): V3SearchResult {
+        val q = query.trim()
+        if (q.length < 2) return V3SearchResult()
+        val people = api.searchPeople(q).getOrElse { emptyList() }
+        val posts = api.searchPosts(q).getOrElse { emptyList() }
+        return V3SearchResult(people, posts)
+    }
+
     /** Postun şərhləri (keşsiz — hər açılışda taze; IG dili). */
     suspend fun replies(postId: String): List<PostReply> =
         api.replies(postId).getOrElse { emptyList() }

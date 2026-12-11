@@ -67,6 +67,21 @@ data class SnapItem(
     val expiresAt: String = "",
 )
 
+/** Axtarış nəticəsi — İSTİFADƏÇİ (people_search_v3 sətri). */
+data class Person3(
+    val id: String = "",
+    val fullName: String = "",
+    val username: String = "",
+    val avatar: String? = null,
+    val city: String = "",
+)
+
+/** V3 axtarış paketi (people + posts bir çağırışda). */
+data class V3SearchResult(
+    val people: List<Person3> = emptyList(),
+    val posts: List<FeedPost> = emptyList(),
+)
+
 /** Şərh (post cavabı) — replies_list sətri (ASC sıra). */
 data class PostReply(
     val id: String = "",
@@ -91,7 +106,7 @@ object V3Json {
     }.getOrDefault(FeedPage())
 
     /** Posts — feed_page item massivi (keş bərpası da buradan). */
-    fun posts(arr: JsonArray?): List<FeedPost> = arr?.mapNotNull { el ->
+    fun posts(el: JsonElement?): List<FeedPost> = (el as? JsonArray)?.mapNotNull { el ->
         runCatching {
             val o = el.jsonObject
             FeedPost(
@@ -115,6 +130,22 @@ object V3Json {
             )
         }.getOrNull()
     } ?: emptyList()
+
+    /** İstifadəçilər — people_search_v3 (blok/onboarded filtri serverdə). */
+    fun people(el: JsonElement?): List<Person3> = runCatching {
+        (el as? JsonArray)?.mapNotNull { e ->
+            runCatching {
+                val o = e.jsonObject
+                Person3(
+                    id = str(o["id"]) ?: return@mapNotNull null,
+                    fullName = str(o["full_name"]) ?: "",
+                    username = str(o["username"]) ?: "",
+                    avatar = str(o["avatar"]),
+                    city = str(o["city"]) ?: "",
+                )
+            }.getOrNull()
+        } ?: emptyList()
+    }.getOrDefault(emptyList())
 
     /** Şərhlər — replies_list (ASC — köhnədən yeni). */
     fun replies(el: JsonElement?): List<PostReply> = runCatching {

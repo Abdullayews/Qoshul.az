@@ -344,25 +344,21 @@ fun AppShell(
                         // (features/feed3). AXtariş aktiv olanda köhnə Kəşf
                         // görünüşü göstərilir (axtarış davranışı dəyişməz —
                         // BackHandler „əvvəlcə təmizlə“ dili qorunur).
-                        0 -> if (search.isEmpty()) {
-                            az.qoshul.app.features.feed3.AxinScreen(
-                                nav = nav,
-                                engine = engine,
-                                search = search,
-                                onSearchChange = {
-                                    search = it
-                                    if (it.isNotEmpty() && index != 0) index = 0
-                                },
-                            )
-                        } else FeedScreen(
-                            engine, nav, focus, onFinishActivity, onOpenChat,
+                        // V0.103 (Faza 5): axtarış Axın DAXİLİNDƏ (V3 search —
+                        // köhnə Kəşfə yönləndirmə ləğv; BackHandler
+                        // „əvvəlcə təmizlə“ dili qorunur)
+                        0 -> az.qoshul.app.features.feed3.AxinScreen(
+                            nav = nav,
+                            engine = engine,
                             search = search,
                             onSearchChange = {
                                 search = it
                                 if (it.isNotEmpty() && index != 0) index = 0
                             },
-                            onCreate = onOpenCreate,
-                            onOpenEventsTab = { index = 4 },
+                            onOpenChatWith = { personId, name ->
+                                engine.openDmWith(personId, name)
+                                index = 2
+                            },
                         )
                         1 -> MapScreen(engine, nav, focus)
                         2 -> ChatsScreen(engine, chatFocus)

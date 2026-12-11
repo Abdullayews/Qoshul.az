@@ -72,9 +72,11 @@ class V3AuditTest {
     @Test
     fun `V3 tab 0 axindir - axtarisda kef gorunusu qalir`() {
         val shell = read("$main/features/shell/AppShell.kt")
+        // V0.103 (Faza 5): tab 0 HƏMİŞƏ AxinScreen — axtarış nəticələri
+        // Axın daxilində (köhnə Kəşfə yönləndirmə ləğv olundu)
         assertTrue(
-            "tab 0 boş axtarışda AxınScreen, dolu axtarışda köhnə Kəşf",
-            shell.contains("0 -> if (search.isEmpty()) {") &&
+            "tab 0 həmişə AxinScreen (axtarış rejimi daxildə)",
+            !shell.contains("0 -> if (search.isEmpty()) {") &&
                 shell.contains("feed3.AxinScreen("),
         )
         assertTrue(
@@ -216,6 +218,10 @@ class V3AuditTest {
             Result.success(JsonPrimitive(true))
         override suspend fun replies(postId: String): Result<List<PostReply>> =
             Result.success(emptyList())
+        override suspend fun searchPeople(query: String): Result<List<az.qoshul.app.core.v3.Person3>> =
+            Result.success(emptyList())
+        override suspend fun searchPosts(query: String): Result<List<FeedPost>> =
+            Result.success(emptyList())
         override suspend fun markSnapViewed(snapId: String): Result<JsonElement?> =
             Result.success(null)
     }
@@ -273,6 +279,10 @@ class V3AuditTest {
             override suspend fun reply(postId: String, body: String): Result<JsonElement?> =
                 Result.failure(Exception("offline"))
             override suspend fun replies(postId: String): Result<List<PostReply>> =
+                Result.failure(Exception("offline"))
+            override suspend fun searchPeople(query: String): Result<List<az.qoshul.app.core.v3.Person3>> =
+                Result.failure(Exception("offline"))
+            override suspend fun searchPosts(query: String): Result<List<FeedPost>> =
                 Result.failure(Exception("offline"))
             override suspend fun markSnapViewed(snapId: String): Result<JsonElement?> =
                 Result.failure(Exception("offline"))
@@ -401,5 +411,65 @@ class V3AuditTest {
             axin.contains("story.isMe && story.items.isEmpty())"),
         )
         assertTrue("AppShell engine ötürür", shell.contains("engine = engine,"))
+    }
+
+    // ═══ 7. V3 AXIN AXTARIŞI (V0.103 — Faza 5) ═══
+
+    @Test
+    fun `V3Json people_search_v3 formasindan tipli modele cevrilir`() {
+        // people_search_v3 canlı forması (audit_44b ilə təsdiqləndi)
+        val raw = """
+        [{"id":"u-77","full_name":"Nərmin Quliyeva","username":"nermin.q",
+        "avatar":"https://x/n.jpg","city":"Bakı"},
+        {"id":"u-78","full_name":"Rəsul Əli","username":"resul.ali",
+        "avatar":null,"city":"Gəncə"}]
+        """.trimIndent()
+        val people = V3Json.people(Json.parseToJsonElement(raw))
+        assertEquals(2, people.size)
+        assertEquals("Nərmin Quliyeva", people[0].fullName)
+        assertEquals("Rəsul Əli", people[1].fullName)
+        assertEquals(null, people[1].avatar)
+        assertEquals("Gəncə", people[1].city)
+    }
+
+    @Test
+    fun `axtaris Axin daxilindedir — kohne Kesfe yonlendirme legv`() {
+        val shell = read("$main/features/shell/AppShell.kt")
+        val axin = read("$main/features/feed3/AxinScreen.kt")
+        assertTrue(
+            "tab 0-da axtarış yazılanda FeedScreen YOX — həmişə AxinScreen",
+            !shell.contains("0 -> if (search.isEmpty())"),
+        )
+        assertTrue(
+            "Axın axtarış rejimi (min 2 simvol)",
+            axin.contains("search.trim().length >= 2"),
+        )
+        assertTrue(
+            "debounce 400ms (hər hərfdə sorğu YOX)",
+            axin.contains("kotlinx.coroutines.delay(400)"),
+        )
+        assertTrue(
+            "insan toxunuşu → söhbət (engine.openDmWith + tab 2)",
+            shell.contains("engine.openDmWith(personId, name)") && shell.contains("index = 2"),
+        )
+    }
+
+    @Test
+    fun `V0044 server axtaris RPC kontrakti`() {
+        val sql = read("supabase/migrations/0044_v3_search.sql")
+        // post axtarışı — sətir forması feed_page ilə EYNİ (parserin təkrar istifadəsi)
+        assertTrue(
+            "feed_search feed_page alias-larını qaytarır",
+            sql.contains("as author_name") && sql.contains("as author_avatar") &&
+                sql.contains("as liked_by_me") && sql.contains("as bookmarked_by_me") &&
+                sql.contains("as cur"),
+        )
+        // blok filtri hər ikisində
+        assertTrue("feed_search blok-filtri", sql.contains("b.blocker_id = p.author_id"))
+        assertTrue("people_search_v3 blok-filtri", sql.contains("b.blocker_id = p.id"))
+        // min 2 simvol (boş sorğu qəbul olunmur)
+        assertTrue("min uzunluq 2 (boş/1-simvol sorğu yox)", sql.contains("length(q) < 2"))
+        // öz-özünü tapmır
+        assertTrue("mən nəticədə deyiləm", sql.contains("p.id <> me"))
     }
 }
