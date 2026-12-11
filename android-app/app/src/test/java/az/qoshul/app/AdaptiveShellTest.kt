@@ -164,7 +164,9 @@ class AdaptiveShellTest {
         // (a) LAYOUT — semantika mərkəzləri (D-091/2 dili):
         val w = compose.onRoot().fetchSemanticsNode().size.width.toFloat()
         fun centerX(cd: String): Float {
-            val n = compose.onNodeWithContentDescription(cd).fetchSemanticsNode()
+            // V2: 5-slot paneldə Söhbətlər standalone dairəsi ilə sharedElement
+            // morfuna girə bilər → eyni cd iki node-da; [0] = tab (deterministik)
+            val n = compose.onAllNodesWithContentDescription(cd)[0].fetchSemanticsNode()
             return n.positionInRoot.x + n.size.width / 2f
         }
         val homeCx = centerX("Ana səhifə")

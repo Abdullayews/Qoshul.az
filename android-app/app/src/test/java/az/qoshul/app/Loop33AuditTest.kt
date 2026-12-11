@@ -181,6 +181,6 @@ class Loop33AuditTest {
         // yeni dəyəri yoxlayır (versiya qeyd-əsaslı audit).
         val g = src("android-app/app/build.gradle.kts")
         assertTrue(g.contains("versionCode = 105"))
-        assertTrue(g.contains("versionName = \"0.95.0\""))
+        assertTrue(g.contains("versionName = \"2.0.0\""))
     }
 }
