@@ -206,7 +206,7 @@ private fun FeedTail(st: FeedRepository.FeedState) {
         when {
             st.loadingMore -> Text("Daha çox yüklənir…", style = T.subtitle)
             st.endReached && st.posts.isNotEmpty() ->
-                Text("Axının sonuna çatdın ✓", style = T.subtitle)
+                Text("Axının sonuna çatdın", style = T.subtitle)
             st.posts.isEmpty() && !st.loadingFirst && !st.offline -> Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier.padding(top = 48.dp),
