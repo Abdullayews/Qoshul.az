@@ -70,25 +70,16 @@ class CreateEventFlowTest {
     }
 
     /**
-     * Engine hazır + onboarding keçilib — köhnə ev („Sənin üçün") gözlə.
-     * V0.99: ana tab ARTIQ AXINDIR (IG modeli, features/feed3) — köhnə
-     * ev kompas „Kəşf et" ilə (Route.Discover) açılır; BİR dəfə klik
-     * (çox-push qorunması), sonra köhnə hazır-gözləmə dəyişməzdir.
+     * Engine hazır + onboarding keçilib — ana ev (AXIN, features/feed3)
+     * gözlə. V0.99: ana tab IG-modeli axındır; hazır-marker = boş-state
+     * mətni (RPC keşi/test mühitində boşdur — client null). Shell başlığı
+     * (Yarat + zəng) tab-0-da olduğu üçün sonrakı axınlar dəyişməzdir.
      */
     private fun signInWithSeededEngine() {
         compose.setContent { QoshulTheme { QoshulApp(engineOverride = seededEngine()) } }
-        var tapped = false
         compose.waitUntil(timeoutMillis = 10_000) {
-            if (!tapped) {
-                try {
-                    compose.onNodeWithContentDescription("Kəşf et").performClick()
-                    tapped = true
-                } catch (_: AssertionError) {
-                    // Axın hələ render olunmayıb — sonrakı dövr
-                }
-            }
             try {
-                compose.onNodeWithText("Sənin üçün").fetchSemanticsNode()
+                compose.onNodeWithText("Axın hələ boşdur").fetchSemanticsNode()
                 true
             } catch (e: AssertionError) {
                 false
@@ -103,7 +94,7 @@ class CreateEventFlowTest {
     fun `tam axin - yarad sheet doldurulur ve tedbir yaranir`() {
         // D-149: seed-li engine inyeksiyası (demo düyməsi silindi)
         signInWithSeededEngine()
-        compose.onNodeWithText("Sənin üçün").assertIsDisplayed()
+        compose.onNodeWithText("Axın hələ boşdur").assertIsDisplayed()
 
         // 2) mərkəzi Yarat düyməsi → sheet açılır (əvvəl BURADA NPE)
         compose.onNodeWithContentDescription("Yarat").performClick()
@@ -209,7 +200,7 @@ class CreateEventFlowTest {
         compose.onNodeWithText("Tərəfdaşlar").assertExists()
         compose.waitUntil(timeoutMillis = 10_000) {
             try {
-                compose.onNodeWithText("Sənin üçün").fetchSemanticsNode()
+                compose.onNodeWithText("Axın hələ boşdur").fetchSemanticsNode()
                 false
             } catch (e: AssertionError) {
                 true
