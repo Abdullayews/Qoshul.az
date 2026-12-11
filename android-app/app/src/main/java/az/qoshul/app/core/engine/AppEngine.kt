@@ -2874,7 +2874,12 @@ class AppEngine(
                     return@launch
                 }
             }
-            onResult(false, "Qrup yaradıla bilmədi — yenidən cəhd et", null)
+            val cause = res.exceptionOrNull()?.message?.take(80)
+            onResult(
+                false,
+                if (cause != null) "Bağlantı xətası: $cause" else "Qrup yaradıla bilmədi — yenidən cəhd et",
+                null,
+            )
         }
     }
 
@@ -2906,7 +2911,11 @@ class AppEngine(
                     return@launch
                 }
             }
-            onResult(false, "Qoşulma alınmadı — yenidən cəhd et")
+            val cause2 = res.exceptionOrNull()?.message?.take(80)
+            onResult(
+                false,
+                if (cause2 != null) "Bağlantı xətası: $cause2" else "Qoşulma alınmadı — yenidən cəhd et",
+            )
         }
     }
 

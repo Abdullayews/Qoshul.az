@@ -93,7 +93,6 @@ import az.qoshul.app.core.ui.VenueMiniCard
 import az.qoshul.app.core.ui.imagePaint
 import az.qoshul.app.core.ui.CommunityBanner
 import az.qoshul.app.core.ui.PersonMiniCard
-import az.qoshul.app.features.events.EventsScreen
 
 /**
  * Kəşf (ANA EKRAN) — Flutter feed_screen.dart portu (ROL TAB 1, D-034):
@@ -117,10 +116,11 @@ fun FeedScreen(
     onSearchChange: (String) -> Unit = {},
     /** V2 (Addım 3): „İlk Planı Sən Yarat!“ CTA — Tədbirlər görünüşünə ötürülür. */
     onCreate: (() -> Unit)? = null,
-    /** V2 (Addım 8): başlanğıc görünüş — alt panelin „Tədbirlər“ slotu 1 göndərir. */
-    initialView: Int = 0,
+    /** 0.96: „Hamısı“ CTA-ları Tədbirlər TABINA (shell slot 4) açılır —
+     *  ana menyudan daxili Tədbirlər görünüşü ləğv edildi (nav pariteti). */
+    onOpenEventsTab: () -> Unit = {},
 ) {
-    var view by remember { mutableIntStateOf(initialView) }
+    var view by remember { mutableIntStateOf(0) }
 
     // U1.1 (UI-03 pattern): axtarış mətni doludursa GERİ əvvəlcə onu təmizləyir
     // (AppShell səviyyəsində — BackHandler orada, index==0 qapısı ilə).
@@ -157,16 +157,14 @@ fun FeedScreen(
                 horizontal = 20.dp,
             )
         }
-        if (v == 2) {
+        if (v == 1) {
             // V2 (Addım 7): İCMA PAYLAŞIMLARI — postlar + like/şərh/repost/əlfəcin
-            az.qoshul.app.features.feed.CommunityFeedView(engine)
-        } else if (v == 0) {
-            ForYouView(engine, nav, focus, search = search, onSearchChange = onSearchChange,
-                onOpenEvents = { view = 1 }, onFinishActivity = onFinishActivity, onOpenChat = onOpenChat,
-                tabs = tabs)
+            // 0.96: tab zolağı burada DA göstərilir (geri — Sənin üçün)
+            az.qoshul.app.features.feed.CommunityFeedView(engine, header = tabs)
         } else {
-            EventsScreen(engine, nav, focus, onFinishActivity = onFinishActivity, onOpenChat = onOpenChat,
-                tabs = tabs, onCreate = onCreate)
+            ForYouView(engine, nav, focus, search = search, onSearchChange = onSearchChange,
+                onOpenEvents = onOpenEventsTab, onFinishActivity = onFinishActivity, onOpenChat = onOpenChat,
+                tabs = tabs)
         }
     }
     } // D-193: PullToRefreshBox bağlanışı
@@ -178,9 +176,10 @@ fun FeedScreen(
  *  D-125: [horizontal] — LC contentPadding içində olduqda 0dp (ötürülür). */
 @Composable
 private fun ViewTabs(active: Int, onChanged: (Int) -> Unit, horizontal: Dp = 20.dp) {
+    // 0.96: Tədbirlər daxili tabı LƏĞV — alt panelin Tədbirlər slotu ilə
+    // dublikat idi (istifadəçi direktivi). Ana menyu: Sənin üçün | Paylaşımlar.
     val tabs = listOf(
         Triple(Icons.Outlined.AutoAwesome, Icons.Rounded.AutoAwesome, "Sənin üçün"),
-        Triple(Icons.Outlined.Event, Icons.Rounded.Event, "Tədbirlər"),
         // V2 (Addım 7): icma paylaşım lenti
         Triple(Icons.Outlined.Forum, Icons.Rounded.Forum, "Paylaşımlar"),
     )
@@ -205,7 +204,7 @@ private fun ViewTabs(active: Int, onChanged: (Int) -> Unit, horizontal: Dp = 20.
                     Icon(
                         if (isActive) activeIcon else icon, null,
                         tint = if (isActive) Q.primaryText else Q.mutedFg,
-                        modifier = Modifier.height(17.dp),
+                        modifier = Modifier.height(16.dp),
                     )
                     Spacer(Modifier.width(7.dp))
                     Text(
@@ -629,7 +628,7 @@ private fun AiPickCard(event: QoshulEvent, reason: String, joined: Boolean, onCl
             style = T.meta.copy(lineHeight = 17.sp))
         Spacer(Modifier.height(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Filled.Schedule, null, tint = if (joined) Q.primaryText else Q.mutedFg, modifier = Modifier.size(13.5.dp))
+            Icon(Icons.Filled.Schedule, null, tint = if (joined) Q.primaryText else Q.mutedFg, modifier = Modifier.size(14.dp))
             Spacer(Modifier.width(6.dp))
             Text(
                 if (joined) "Qoşulsan · ${event.time}" else "${event.date} · ${event.time}",
@@ -675,14 +674,14 @@ private fun LiveEventCard(event: QoshulEvent, joined: Boolean, pending: Boolean,
             Text(event.title, maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis, style = T.eventTitle)
             Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Filled.LocationOn, null, tint = Q.mutedFg, modifier = Modifier.size(13.5.dp))
+                Icon(Icons.Filled.LocationOn, null, tint = Q.mutedFg, modifier = Modifier.size(14.dp))
                 Spacer(Modifier.width(6.dp))
                 Text(event.location, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     style = T.meta, modifier = Modifier.weight(1f))
             }
             Spacer(Modifier.height(6.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Filled.Schedule, null, tint = Q.mutedFg, modifier = Modifier.size(13.5.dp))
+                Icon(Icons.Filled.Schedule, null, tint = Q.mutedFg, modifier = Modifier.size(14.dp))
                 Spacer(Modifier.width(6.dp))
                 Text(
                     when {
@@ -806,7 +805,7 @@ private fun TourFeedCard(tour: az.qoshul.app.core.model.Tour, onClick: () -> Uni
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
                 Icons.Filled.Hiking, null,
-                tint = Q.primaryText, modifier = Modifier.size(17.dp),
+                tint = Q.primaryText, modifier = Modifier.size(16.dp),
             )
             Spacer(Modifier.width(7.dp))
             Text(

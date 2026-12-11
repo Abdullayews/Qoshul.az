@@ -87,9 +87,16 @@ class V2Step3AuditTest {
             "fallback yalnız az nəticə + filtr aktiv OLMAYANDA göstərilir",
             ev.contains("list.size < 3") && ev.contains("q.isEmpty()"),
         )
+        // 0.96: Tədbirlər MÜSTƏQİL ekrandır — onCreate hooku shell-dən
+        // EventsScreen-ə birbaşa gedir; FeedScreen öz parametrini saxlayır
         assertTrue(
-            "onCreate hooku EventsScreen-dən FeedScreen-ə ötürülməlidir",
-            read("$main/features/feed/FeedScreen.kt").contains("onCreate = onCreate"),
+            "onCreate hooku shell→EventsScreen birbaşa (müstəqil ekran)",
+            read("$main/features/shell/AppShell.kt").contains("onCreate = onOpenCreate") &&
+                read("$main/features/events/EventsScreen.kt").contains("onCreate"),
+        )
+        assertTrue(
+            "FeedScreen onCreate parametri qalır (CTA üçün)",
+            read("$main/features/feed/FeedScreen.kt").contains("onCreate: (() -> Unit)? = null"),
         )
     }
 

@@ -222,9 +222,18 @@ fun AppShell(
         }
     }
 
-    // UI-7 (D-098): Söhbətlər tabında nav yoxdur — GERİ ilə Kəşf-ə qayıdış.
-    // (açıq çatda ChatsScreen-in BackHandler-i bunu kölgədə qoyur)
-    BackHandler(enabled = index == 2) { index = 0 }
+    // 0.96 (istifadəçi direktivi): sistem GERİ düyməsi tətbiqdən ÇIXMIR —
+    //   · push-ekran açıqdırsa → GlassNavHost pop edir (bu handler sönülü)
+    //   · axtarış doludursa → yuxarıdakı axtarış-təmizləmə handler-i qalib
+    //   · başqa tabda → ANA MENYUYA qayıdış
+    //   · ana menyudaysa → tətbiqi FONA salır (öldürmür)
+    val shellCtx = androidx.compose.ui.platform.LocalContext.current
+    BackHandler(
+        enabled = !nav.canPop && (index != 0 || search.isEmpty()),
+    ) {
+        if (index != 0) index = 0
+        else (shellCtx as? android.app.Activity)?.moveTaskToBack(true)
+    }
 
     // D-102: adaptiv rejim — Compact = alt panel (əvvəlki axın),
     // Medium/Expanded = sol rail. navHidden yalnız alt panel üçün doğrudur.
@@ -345,20 +354,20 @@ fun AppShell(
                             // V2 (Addım 3): „İlk Planı Sən Yarat!“ CTA açarı
                             // (Tədbirlər görünüşünün cold-start fallback-i)
                             onCreate = onOpenCreate,
+                            // 0.96: „Hamısı“ CTA-ları alt panelin Tədbirlər
+                            // slotuna (4) açılır
+                            onOpenEventsTab = { index = 4 },
                         )
                         1 -> MapScreen(engine, nav, focus)
                         2 -> ChatsScreen(engine, chatFocus)
-                        // V2 (Addım 8): alt panelin „Tədbirlər“ slotu — Ana
-                        // menyunun Tədbirlər görünüşünə birbaşa açılır
-                        4 -> FeedScreen(
-                            engine, nav, focus, onFinishActivity, onOpenChat,
-                            search = search,
-                            onSearchChange = {
-                                search = it
-                                if (it.isNotEmpty() && index != 0) index = 0
-                            },
+                        // 0.96: alt panelin „Tədbirlər“ slotu — Tədbirlər
+                        // ekranına BİRBAŞA açılır (ana menyu tabları bu
+                        // ekranda GÖRÜNMÜR — tam müstəqil görünüş)
+                        4 -> az.qoshul.app.features.events.EventsScreen(
+                            engine, nav, focus,
+                            onFinishActivity = onFinishActivity,
+                            onOpenChat = onOpenChat,
                             onCreate = onOpenCreate,
-                            initialView = 1,
                         )
                         // Loop 21: tab-4 (Məkanlar) LƏĞV — məkanlar əvvəlki
                         // yerə qaytarıldı (header ikonu → Tərəfdaşlar)
@@ -550,7 +559,7 @@ private fun Header(
                 // klik zəngə gedərdi (CI dərsi).
                 Row {
                     IconButton(onClick = onCreate) {
-                        Icon(Icons.Filled.AddCircleOutline, "Yarat", tint = Q.primaryText, modifier = Modifier.size(23.dp))
+                        Icon(Icons.Filled.AddCircleOutline, "Yarat", tint = Q.primaryText, modifier = Modifier.size(22.dp))
                     }
                     IconButton(onClick = onBell) {
                         Icon(Icons.Filled.NotificationsNone, "Bildirişlər", tint = Q.foreground, modifier = Modifier.size(22.dp))
@@ -785,7 +794,7 @@ private fun FloatingNav(
                                 Box(
                                     Modifier
                                         .align(Alignment.TopEnd)
-                                        .size(9.dp)
+                                        .size(10.dp)
                                         .background(Q.accent, CircleShape)
                                         .border(1.dp, Q.card, CircleShape)
                                 )
@@ -936,7 +945,7 @@ private fun CreateFab(onCreate: () -> Unit) {
                 ),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Filled.Add, "Yarat", tint = Q.primaryFg, modifier = Modifier.size(23.dp))
+            Icon(Icons.Filled.Add, "Yarat", tint = Q.primaryFg, modifier = Modifier.size(22.dp))
         }
         Spacer(Modifier.height(4.dp))
         Text("Yarat", style = T.metaSm.copy(fontWeight = FontWeight.W600))
@@ -981,7 +990,7 @@ private fun LiquidNavItem(
         Icon(
             if (active) activeIcon else icon, label, tint = tint,
             modifier = Modifier
-                .size(23.dp)
+                .size(22.dp)
                 .graphicsLayer { translationY = dip.toPx() },
         )
         Spacer(Modifier.height(4.dp))

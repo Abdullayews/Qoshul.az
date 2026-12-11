@@ -73,7 +73,7 @@ import androidx.compose.material.icons.filled.LocationOn
  */
 
 @Composable
-fun CommunityFeedView(engine: AppEngine) {
+fun CommunityFeedView(engine: AppEngine, header: (@Composable () -> Unit)? = null) {
     val st by engine.state.collectAsStateWithLifecycle()
     var composeOpen by remember { mutableStateOf(false) }
     var replyFor by remember { mutableStateOf<CommunityPost?>(null) }
@@ -83,6 +83,8 @@ fun CommunityFeedView(engine: AppEngine) {
         LazyColumn(
             contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
         ) {
+            // 0.96: ana menyu tab zolağı (Sənin üçünə geri keçid)
+            header?.let { h -> item(key = "feedTabs") { h() } }
             item(key = "pf-head") {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {

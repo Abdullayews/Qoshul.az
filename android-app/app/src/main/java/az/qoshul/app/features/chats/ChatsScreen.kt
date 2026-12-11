@@ -254,7 +254,7 @@ private fun ConversationList(engine: AppEngine) {
         engine.refreshConversations()
     }) {
         LazyColumn(
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp),
         ) {
             // — başlıq —
             item(key = "title") {

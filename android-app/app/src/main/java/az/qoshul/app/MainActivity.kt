@@ -111,8 +111,26 @@ class MainActivity : ComponentActivity() {
             }
         }
         setContent {
-            QoshulTheme {
-                QoshulApp()
+            // 0.96 (istifadəçi direktivi): DPI CLAMP 400–550 — sistem
+            // density-si nə olursa olsun tətbiq BU aralıqda render edir:
+            //   < 400dpi → 400 · > 550dpi → 550 · aralıqda dəyişməz.
+            // Nəticə: çox sıx/kicik ekranlarda elementlər böyüyür, çox
+            // iriləşdirilmiş cihazlarda kiçilir — vahid dizayn miqyası.
+            // FontScale istifadəçi tərcihəsi kimi SAXLANILIR.
+            val sysDensity = androidx.compose.ui.platform.LocalDensity.current
+            val sysDpi = (sysDensity.density * 160f).toInt()
+            val clampedDpi = sysDpi.coerceIn(400, 550)
+            val appDensity = if (clampedDpi != sysDpi) {
+                androidx.compose.ui.unit.Density(clampedDpi / 160f, sysDensity.fontScale)
+            } else {
+                sysDensity
+            }
+            androidx.compose.runtime.CompositionLocalProvider(
+                androidx.compose.ui.platform.LocalDensity provides appDensity,
+            ) {
+                QoshulTheme {
+                    QoshulApp()
+                }
             }
         }
     }
