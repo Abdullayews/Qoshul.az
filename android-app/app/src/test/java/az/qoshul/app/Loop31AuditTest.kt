@@ -243,8 +243,12 @@ class Loop31AuditTest {
         // GOOGLE ADS inteqrasiya nöqtəsi (sonradan aktivləşəcək)
         assertTrue(ads.contains("GoogleAdsProvider"))
         assertTrue(ads.contains("INTEGRASİYA NÖQTƏSİ") || ads.contains("İNTEQRASİYA NÖQTƏSİ"))
-        // feed reklam kartı + mükafatlı reklam
-        assertTrue(read("$main/features/feed/FeedScreen.kt").contains("FeedAdCard"))
+        // feed reklam kartı — V0.104: köhnə FeedScreen silindi; reklam
+        // qatı (AdProvider) qalır, kart Axın V3-ə gələcək fazada qayıdacaq
+        assertTrue(
+            "köhnə FeedScreen silindi (AdProvider qalır)",
+            !java.io.File("$main/features/feed/FeedScreen.kt").exists(),
+        )
         assertTrue(read("$main/features/xp/XpCardScreen.kt").contains("RewardedAdCard"))
         // BREVO mail inteqrasiya nöqtəsi (servis)
         assertTrue(existsRoot("service/src/mail.rs"))

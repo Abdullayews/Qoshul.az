@@ -60,32 +60,34 @@ class Loop33AuditTest {
     // ── 2) Ana səhifə: axtarış şəhər həbinin yanında; Turlar sırası ──
 
     @Test
-    fun `axtaris feedde seher hebinin yanindadir headerde yox`() {
-        val feed = src("$main/features/feed/FeedScreen.kt")
+    fun `axtaris ana seythdedir shell headerde yox`() {
+        // V0.104: köhnə FeedScreen (CityPill + cityHits) silindi —
+        // axtarış V3 Axın daxilində (insanlar + postlar; 0044).
+        val axin = src("$main/features/feed3/AxinScreen.kt")
         val shell = src("$main/features/shell/AppShell.kt")
-        // vahid kompakt panel: feedSearch itemində CityPill + SearchBarField EYNİ sətirdə
-        assertTrue(feed.contains("CityPill(city = st.city, onClick = { cityOpen = true })"))
-        assertTrue(feed.contains("hint = \"Məkan, insan və ya şəhər axtar...\""))
-        // qlobal axtarış çubuğu headerdən LƏĞV edilib
+        assertTrue(axin.contains("Məkan, insan və ya şəhər axtar..."))
         assertFalse(shell.contains("SearchBarField("))
+        assertFalse("köhnə ev qalıq", java.io.File("$main/features/feed/FeedScreen.kt").exists())
     }
 
     @Test
-    fun `turlar bolmesi insanlardan SONRA gelir`() {
-        val feed = src("$main/features/feed/FeedScreen.kt")
-        val iPartner = feed.indexOf("title = \"Partnyor endirimləri\"")
-        val iPeople = feed.indexOf("title = \"Sənə uyğun insanlar\"")
-        val iTours = feed.indexOf("title = \"Turlar\"")
-        assertTrue(iPartner >= 0 && iPeople >= 0 && iTours >= 0)
-        assertTrue("Turlar hər iki bölmədən sonra gəlməlidir", iTours > iPeople && iPeople > iPartner)
+    fun `kohne ev bolmeleri Axinda yoxdur turlar musteqil səthdədir`() {
+        // V0.104: köhnə evdəki „Sənə uyğun insanlar / Turlar“ bölmələri
+        // V3 Axına DAŞINMADI — Axın təmiz IG axınıdır; insanlar tapılma
+        // (People) və turlar Turlar səthindədir.
+        val axin = src("$main/features/feed3/AxinScreen.kt")
+        assertFalse("Axında köhnə ev bölməsi YOX", axin.contains("Sənə uyğun insanlar"))
+        assertFalse("Axında Turlar bölməsi YOX (müstəqil səth)", axin.contains("title = \"Turlar\""))
+        assertFalse("köhnə ev qalıq", java.io.File("$main/features/feed/FeedScreen.kt").exists())
     }
 
     @Test
     fun `tourKart literal dollar bugi duzelib`() {
-        val feed = src("$main/features/feed/FeedScreen.kt")
-        // kartın ÖZ kodunda (şərhlər yox sayılır) literal pattern olmamalıdır
-        val card = feed.substring(feed.indexOf("private fun TourFeedCard"))
-        assertFalse("TourFeedCard-da literal dollar bug-ı qayıtmamalıdır", card.contains("'\${'\$'}{tour"))
+        // V0.104: TourFeedCard köhnə evlə birlikdə silindi; dollar-bug
+        // sətri turlar səthində də YOX (regressiya pini qalır)
+        val tours = src("$main/features/tours/TourCompanyPanelScreen.kt")
+        assertFalse("literal dollar bug-ı qayıtmamalıdır", tours.contains("'\${'\$'}{tour"))
+        assertFalse("köhnə ev qalıq", java.io.File("$main/features/feed/FeedScreen.kt").exists())
     }
 
     // ── 3) Tədbirlər: tam kateqoriya + tarix/məsafə/ödəniş/maraq filtrləri ──
@@ -177,11 +179,11 @@ class Loop33AuditTest {
     // ── 7) Versiya ──
 
     @Test
-    fun `versiya 0_103_0 110 dur (Loop 39)`() {
+    fun `versiya 0_104_0 110 dur (Loop 39)`() {
         // Loop 37: versiya artırıldı (0.91.0/100 → 0.92.0/101) — iddia da
         // yeni dəyəri yoxlayır (versiya qeyd-əsaslı audit).
         val g = src("android-app/app/build.gradle.kts")
-        assertTrue(g.contains("versionCode = 114"))
-        assertTrue(g.contains("versionName = \"0.103.0\""))
+        assertTrue(g.contains("versionCode = 115"))
+        assertTrue(g.contains("versionName = \"0.104.0\""))
     }
 }

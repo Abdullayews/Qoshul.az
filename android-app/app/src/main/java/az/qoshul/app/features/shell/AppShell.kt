@@ -77,7 +77,6 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import az.qoshul.app.core.engine.AppEngine
 import az.qoshul.app.features.chats.ChatsScreen
-import az.qoshul.app.features.feed.FeedScreen
 import az.qoshul.app.features.map.MapScreen
 import az.qoshul.app.features.profile.ProfileScreen
 import az.qoshul.app.core.glass.LiquidGlassSurface
@@ -341,9 +340,9 @@ fun AppShell(
                     when (i) {
                         // V3 (istifadəçi direktivi: IG/TikTok modeli): Ana tab
                         // ARTIQ AXINDIR — stories bar + sonsuz cursor feed
-                        // (features/feed3). AXtariş aktiv olanda köhnə Kəşf
-                        // görünüşü göstərilir (axtarış davranışı dəyişməz —
-                        // BackHandler „əvvəlcə təmizlə“ dili qorunur).
+                        // (features/feed3). V0.104: köhnə Kəşf (FeedScreen)
+                        // SİLİNDİ — ana səth yalnız V3 Axındır (BackHandler
+                        // „əvvəlcə təmizlə“ dili qorunur).
                         // V0.103 (Faza 5): axtarış Axın DAXİLİNDƏ (V3 search —
                         // köhnə Kəşfə yönləndirmə ləğv; BackHandler
                         // „əvvəlcə təmizlə“ dili qorunur)

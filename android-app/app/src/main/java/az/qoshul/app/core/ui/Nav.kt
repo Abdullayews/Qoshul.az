@@ -114,7 +114,6 @@ sealed interface Route {
     data object Analytics : Route
     /** V3: köhnə Kəşf evi — Axın başlığındakı kompas ikonu ilə açılır
      *  (axın IG-modeli ilə əvəz olundu; axtarış + tədbir kəşfi burada qalır). */
-    data object Discover : Route
 }
 
 /**

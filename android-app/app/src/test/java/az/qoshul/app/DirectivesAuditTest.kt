@@ -45,17 +45,28 @@ class DirectivesAuditTest {
     }
 
     @Test
-    fun `D126 ana menyu axtarışı şəhər nəticələri göstərir`() {
-        // Loop 28 (direktiv 1.3): axtarış çubuğu ÜST PANELİN MƏRKƏZİNƏ keçdi
-        // (AppShell Header) — şəhər nəticələri (cityHits) Feed-də qalır.
-        val feed = read("$main/features/feed/FeedScreen.kt")
+    fun `D126 ana menyu axtarışı V3 Axin daxilindedir`() {
+        // V0.104 (Faza 6): köhnə Kəşf (FeedScreen + cityHits) SİLİNDİ —
+        // axtarış V3 Axın DAXİLİNDƏ (insanlar + postlar; 0044 RPC-ləri).
+        // Direktivin ruhu qorunur: axtarış paneli ANA SƏTHDƏDİR, shell
+        // header-də YOX; nəticələr elə həmin ekranda görünür.
+        val axin = read("$main/features/feed3/AxinScreen.kt")
         val shell = read("$main/features/shell/AppShell.kt")
-        assertTrue("FeedScreen-də cityHits olmalıdır", feed.contains("cityHits"))
         assertTrue(
-            "Loop 33 (direktiv 1.1): axtarış Feed-dədir (şəhər həbi yanında — vahid kompakt panel), Header-də YOX",
-            !shell.contains("Məkan, insan və ya şəhər axtar") &&
-                !shell.contains("SearchBarField(") &&
-                feed.contains("hint = \"Məkan, insan və ya şəhər axtar...\""),
+            "Axında axtarış paneli var (hint qorunur)",
+            axin.contains("Məkan, insan və ya şəhər axtar..."),
+        )
+        assertTrue(
+            "V3 nəticələr Axın daxilində (axtarış rejimi)",
+            axin.contains("search.trim().length >= 2"),
+        )
+        assertTrue(
+            "qlobal axtarış çubuğu shell headerdən LƏĞV edilib",
+            !shell.contains("SearchBarField("),
+        )
+        assertTrue(
+            "köhnə Kəşf səthi silindi (V0.104)",
+            !java.io.File("$main/features/feed/FeedScreen.kt").exists(),
         )
     }
 
@@ -1179,7 +1190,10 @@ class DirectivesAuditTest {
 
     @Test
     fun `D193 reload sistemi — ana menyu, profil, söhbətlər pull-to-refresh`() {
-        for (screen in listOf("feed/FeedScreen", "profile/ProfileScreen", "chats/ChatsScreen")) {
+        // V0.104: köhnə FeedScreen silindi — engine ekranları (Profil +
+        // Söhbətlər) engine.refreshFromServer; V3 Axın öz controller-i ilə
+        // (PullToRefreshBox + ctrl.refresh — V3 dili).
+        for (screen in listOf("profile/ProfileScreen", "chats/ChatsScreen")) {
             val src = read("app/src/main/java/az/qoshul/app/features/$screen.kt")
             assertTrue(
                 "$screen PullToRefreshBox istifadə etməlidir (reload sistemi)",
@@ -1190,6 +1204,11 @@ class DirectivesAuditTest {
                 src.contains("engine.refreshFromServer()"),
             )
         }
+        val axin = read("app/src/main/java/az/qoshul/app/features/feed3/AxinScreen.kt")
+        assertTrue(
+            "V3 Axın da pull-to-refresh (ctrl.refresh)",
+            axin.contains("PullToRefreshBox") && axin.contains("ctrl.refresh()"),
+        )
         val engine = read("app/src/main/java/az/qoshul/app/core/engine/AppEngine.kt")
         assertTrue("engine refreshing StateFlow keçirməlidir",
             engine.contains("refreshingV"))
@@ -1693,13 +1712,13 @@ class DirectivesAuditTest {
         // („Hamısı“ linki, direktiv 2.3) keçir. Regressiya qorunması:
         // Partners YENİ DƏ QATILIR + tab-4 yenə YOX.
         val shell = read("$main/features/shell/AppShell.kt")
-        val feed = read("$main/features/feed/FeedScreen.kt")
+        // V0.104: köhnə Feed silindi — Tərəfdaşlar girişi Events
+        // səthindən keçir (header ikonu ləğv qalır)
+        val events = read("$main/features/events/EventsScreen.kt")
         assertTrue("Loop 28: header-də tərəfdaşlar ikonu YOXDUR (ləğv)",
             !shell.contains("Icon(Icons.Filled.Storefront"))
-        assertTrue("Loop 28: Tərəfdaşlar girişi Feed-in vahid blokundan",
-            feed.contains("Route.Partners"))
-        assertTrue("Loop 28: vahid „Partnyor endirimləri“ bloku",
-            feed.contains("Partnyor endirimləri"))
+        assertTrue("Loop 28: Tərəfdaşlar girişi Events səthindən",
+            events.contains("Route.Partners"))
         // V2 (Addım 8, docs/QOSHUL_V2_MASTER_SPEC.md): alt panel 5 slota
         // genişləndi — tab-4 artıq TƏDBİRLƏR slotudur (Feed-in tədbir
         // görünüşünə birbaşa). MƏKANLAR qadağası QALIR (aşağıdakı
@@ -2106,11 +2125,12 @@ class DirectivesAuditTest {
         // Direktiv 3.1: tur baxışı + əlaqə (zəng, WhatsApp, tətbiqdaxili) —
         // vahid interfeysdə (feed + xəritə + detay)
         val detail = read("$main/features/tours/TourDetailScreen.kt")
-        val feed = read("$main/features/feed/FeedScreen.kt")
+        val tours = read("$main/features/tours/TourCompanyPanelScreen.kt")
         assertTrue("Zəng (ACTION_DIAL)", detail.contains("ACTION_DIAL"))
         assertTrue("WhatsApp (wa.me)", detail.contains("wa.me"))
         assertTrue("Tətbiqdaxili söhbət", detail.contains("Route.Assistant"))
-        assertTrue("Feed-də Turlar bloku", feed.contains("title = \"Turlar\""))
+        // V0.104: köhnə ev silindi — Turlar bloku Tours səthində
+        assertTrue("Turlar səthində blok", tours.contains("Turlarım"))
         assertTrue("Qoşulma düyməsi + DOLUDUR/gözləmə", detail.contains("Tura qoşul"))
     }
 
@@ -2143,9 +2163,10 @@ class DirectivesAuditTest {
     fun `Loop30 dizayn ve dil standarti`() {
         // Direktiv 4.3: brend vizuallığı (Q token) + təbii AZ dili
         val panel = read("$main/features/tours/TourCompanyPanelScreen.kt")
-        val feed = read("$main/features/feed/FeedScreen.kt")
+        val tours = read("$main/features/tours/TourCompanyPanelScreen.kt")
         assertTrue("Brend Q tokenləri", panel.contains("Q.primary") && panel.contains("Q.rPill"))
+        // V0.104: köhnə Feed silindi — "yer qalıb" ToursScreen-də
         assertTrue("Təbii AZ dili (qoşul/gözləmə/yayımla)",
-            panel.contains("Turu yayımla") && feed.contains("yer qalıb"))
+            panel.contains("Turu yayımla") && tours.contains("yer qalıb"))
     }
 }

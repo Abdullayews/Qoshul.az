@@ -446,7 +446,6 @@ private fun RouteScreen(
     }
     when (route) {
         // V3: köhnə Kəşf evi (axarın başlığından açılır — axtarış/tədbir kəşfi)
-        Route.Discover -> az.qoshul.app.features.feed.FeedScreen(engine, nav, focus)
         Route.Partners -> PartnersScreen(engine, nav, onOpenCreateAtVenue)
         Route.Assistant -> AssistantScreen(engine, nav,
             onOpenCreate = { lastProposal(engine)?.let(onOpenAssistantCreate) })
