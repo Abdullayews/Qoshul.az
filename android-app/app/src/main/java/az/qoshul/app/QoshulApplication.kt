@@ -20,6 +20,8 @@ class QoshulApplication : Application() {
         super.onCreate()
         // V3: axın repository + offline keş obyekt qrafı (IG/TikTok modeli)
         az.qoshul.app.core.v3.V3Graph.init(this)
+        // V0.100 (V3 Faza 2): çat siyahısı offline keşi — restartda Çat dolu açılır
+        az.qoshul.app.core.v3.ChatOfflineCache.init(this)
         // Loop 25 (Android ANR sənədi — StrictMode tövsiyəsi): dev
         // build-lərdə main-thread disk/şəbəkə pozuntuları dərhal görünür
         if (BuildConfig.DEBUG) {

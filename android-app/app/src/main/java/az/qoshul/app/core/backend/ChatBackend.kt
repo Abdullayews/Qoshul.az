@@ -246,11 +246,21 @@ object ChatBackend {
 
     // ──────────────── SÖHBƏT SİYAHISI (chat_conversations) ─────────────
 
-    /** Bütün söhbətlərim (DM + EVENT + GROUP) — son mesaj/oxunmamış serverdə. */
+    /**
+     * Bütün söhbətlərim (DM + EVENT + GROUP) — son mesaj/oxunmamış serverdə.
+     * V0.100 (V3 Faza 2, offline-first): uğurlu fetch XAM JSON-u keşə yazılır
+     * (ChatOfflineCache) — restartda Çat tabı boş gözləmir.
+     */
     suspend fun conversations(): List<ChatConversation> {
         val arr = rpcArray("chat_conversations")
-        return parseConversations(arr)
+        val list = parseConversations(arr)
+        if (list.isNotEmpty()) az.qoshul.app.core.v3.ChatOfflineCache.save(arr)
+        return list
     }
+
+    /** Restart hidratasiyası: keşdəki XAM JSON → EYNİ parser → siyahı. */
+    suspend fun cachedConversations(): List<ChatConversation>? =
+        az.qoshul.app.core.v3.ChatOfflineCache.load()?.let { parseConversations(it) }
 
     /** Hostile-parse: söhbət siyahısı + DUBLIKAT id-lər distinctBy (key çökməsi). */
     internal fun parseConversations(arr: JsonArray): List<ChatConversation> {

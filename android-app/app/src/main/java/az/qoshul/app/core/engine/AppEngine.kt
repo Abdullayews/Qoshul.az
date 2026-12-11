@@ -1042,7 +1042,9 @@ class AppEngine(
         emit()
         // D-188: UI qərarı AuthManager-dədir — çıxışda SignedOut-a qaytar
         az.qoshul.app.core.auth.AuthManager.resetToSignedOut()
-    }
+    
+    // V0.100: çat keşi təmizlənir (privacy — növbəti hesab keş görmür)
+    runCatching { az.qoshul.app.core.v3.ChatOfflineCache.clear() }}
 
     // ═════════════════════════ Onboarding (ROL B) ═════════════════════════
 
@@ -3004,6 +3006,17 @@ class AppEngine(
                     list.firstOrNull { it.id == o.id } ?: o
                 }
                 emit()
+            } else if (conversationsV.isEmpty()) {
+                // V0.100 (V3 Faza 2): server xətası / oflayn — keşdən
+                // hidratasiya (Çat tab-ı restartdan sonra da dolu açılır;
+                // şəbəkə qayıdanda növbəti refresh həqiqəti yazır)
+                val cached = runCatching {
+                    az.qoshul.app.core.backend.ChatBackend.cachedConversations()
+                }.getOrNull()
+                if (!cached.isNullOrEmpty()) {
+                    conversationsV.addAll(cached)
+                    emit()
+                }
             }
         }
     }
