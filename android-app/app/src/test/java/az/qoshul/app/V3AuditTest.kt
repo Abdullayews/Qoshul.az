@@ -2,6 +2,7 @@ package az.qoshul.app
 
 import az.qoshul.app.core.v3.CachedFeed
 import az.qoshul.app.core.v3.FeedPage
+import az.qoshul.app.core.v3.PostReply
 import az.qoshul.app.core.v3.FeedPost
 import az.qoshul.app.core.v3.FeedRepository
 import az.qoshul.app.core.v3.SnapItem
@@ -162,6 +163,25 @@ class V3AuditTest {
         assertEquals("https://x/s.jpg", stories[0].items[0].mediaUrl)
     }
 
+    @Test
+    fun `V3Json replies_list formasindan tipli modele cevrilir`() {
+        // replies_list canlı forması (ASC sıra)
+        val raw = """
+        [{"id":"r1","author_id":"u9","author_name":"Nərmin Quliyeva",
+        "author_avatar":"https://x/n.jpg","author_username":"nermin.q",
+        "body":"Əla fikir!","created_at":"2026-12-11T09:15:00Z"},
+        {"id":"r2","author_id":"u10","author_name":"Rəsul Əli",
+        "author_avatar":null,"author_username":"",
+        "body":"Mən də varım","created_at":"2026-12-11T10:00:00Z"}]
+        """.trimIndent()
+        val replies = V3Json.replies(Json.parseToJsonElement(raw))
+        assertEquals(2, replies.size)
+        assertEquals("Nərmin Quliyeva", replies[0].authorName)
+        assertEquals("Rəsul Əli", replies[1].authorName)
+        assertEquals(null, replies[1].authorAvatar)
+        assertEquals("Mən də varım", replies[1].body)
+    }
+
     // ═══ 4. FEEDREPOSITORY (fake API + keş) ═══
 
     /** Fake API — səhifələr əvvəlcədən hazırlanır; cursor → sonrakı səhifə. */
@@ -194,6 +214,8 @@ class V3AuditTest {
             Result.success(content)
         override suspend fun reply(postId: String, body: String): Result<JsonElement?> =
             Result.success(JsonPrimitive(true))
+        override suspend fun replies(postId: String): Result<List<PostReply>> =
+            Result.success(emptyList())
         override suspend fun markSnapViewed(snapId: String): Result<JsonElement?> =
             Result.success(null)
     }
@@ -249,6 +271,8 @@ class V3AuditTest {
                 mediaUrls: List<String>,
             ): Result<String> = Result.failure(Exception("offline"))
             override suspend fun reply(postId: String, body: String): Result<JsonElement?> =
+                Result.failure(Exception("offline"))
+            override suspend fun replies(postId: String): Result<List<PostReply>> =
                 Result.failure(Exception("offline"))
             override suspend fun markSnapViewed(snapId: String): Result<JsonElement?> =
                 Result.failure(Exception("offline"))
@@ -315,5 +339,42 @@ class V3AuditTest {
         repo.markStoryViewed("sn1")
         assertEquals(0, repo.state.value.stories[0].unviewedCount)
         assertTrue(repo.state.value.stories[0].items[0].viewed)
+    }
+
+    // ═══ 5. V3 ŞƏRH SƏTHİ (V0.101 — IG pariteti) ═══
+
+    @Test
+    fun `serh duymesi Discover-a yonlendirmir — CommentsSheet acilir`() {
+        val axin = read("$main/features/feed3/AxinScreen.kt")
+        val sheet = read("$main/features/feed3/CommentsSheet.kt")
+        assertTrue(
+            "onComment artıq Discover push etmir — şərh səthi var",
+            !axin.contains("onComment = { nav.push(Route.Discover) }") &&
+                axin.contains("CommentsSheet("),
+        )
+        assertTrue("V3 şərh yüklənməsi V3Graph.repo-dan", sheet.contains("V3Graph.repo.replies"))
+        assertTrue(
+            "OPTİMİSTİK göndərmə — sətir anında görünür (PostReply append)",
+            sheet.contains("optimistic + PostReply("),
+        )
+        assertTrue(
+            "xətada mətn geri qayıdır (retry imkanı)",
+            sheet.contains("input = body"),
+        )
+        assertTrue(
+            "uğurda server siyahısı dedup ilə birləşir (dublikat yox)",
+            sheet.contains("in serverKeys"),
+        )
+    }
+
+    @Test
+    fun `kontroller ve repository serh emrlərini dasiyir`() {
+        val vm = read("$main/features/feed3/FeedViewModel.kt")
+        val repo = read("$main/core/v3/FeedRepository.kt")
+        val api = read("$main/core/v3/V3Api.kt")
+        assertTrue("FeedController.loadComments/sendComment", vm.contains("fun loadComments(") && vm.contains("fun sendComment("))
+        assertTrue("FeedRepository.replies/reply", repo.contains("suspend fun replies(") && repo.contains("suspend fun reply("))
+        assertTrue("optimistik şərh sayı (bumpReplyCount)", repo.contains("fun bumpReplyCount("))
+        assertTrue("V3Source.replies kontraktı", api.contains("suspend fun replies(postId: String): Result<List<PostReply>>"))
     }
 }

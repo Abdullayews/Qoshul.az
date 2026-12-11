@@ -28,6 +28,7 @@ interface V3Source {
     suspend fun toggleBookmark(postId: String): Result<Boolean>
     suspend fun createPost(content: String, mediaUrls: List<String>): Result<String>
     suspend fun reply(postId: String, body: String): Result<JsonElement?>
+    suspend fun replies(postId: String): Result<List<PostReply>>
     suspend fun markSnapViewed(snapId: String): Result<JsonElement?>
 }
 
@@ -74,6 +75,11 @@ object V3Api : V3Source {
             put("p_post_id", postId)
             put("p_body", body)
         }
+
+    /** Postun şərhləri (ASC — köhnədən yeni; replies_list). */
+    override suspend fun replies(postId: String): Result<List<PostReply>> =
+        rpc("replies_list") { put("p_post_id", postId) }
+            .map { V3Json.replies(it) }
 
     /** Snap-i baxılmış kimi işarələ (story izləyicisi). */
     override suspend fun markSnapViewed(snapId: String): Result<JsonElement?> =

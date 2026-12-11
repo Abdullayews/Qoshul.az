@@ -114,6 +114,7 @@ fun AxinScreen(
         }
     val st by ctrl.state.collectAsStateWithLifecycle()
     var storyOpen by remember { mutableStateOf<Int?>(null) }
+    var commentsFor by remember { mutableStateOf<FeedPost?>(null) }
 
     // sonsuz scroll: son PAGE_TRIGGER elementə yaxınlaşınca növbəti səhifə
     val listState = rememberLazyListState()
@@ -164,12 +165,18 @@ fun AxinScreen(
                         post = post,
                         onLike = { ctrl.toggleLike(post.id) },
                         onBookmark = { ctrl.toggleBookmark(post.id) },
-                        onComment = { nav.push(Route.Discover) },
+                        // V0.101: şərh artıq Discover-a yox — CommentsSheet açılır
+                        onComment = { commentsFor = post },
                     )
                 }
                 item(key = "tail") { FeedTail(st) }
             }
         }
+    }
+
+    // V3 şərh səthi (V0.101 — əvvəl köhnə Kəşfə yönlənirdi: tamamlanmamış)
+    commentsFor?.let { post ->
+        CommentsSheet(post = post, ctrl = ctrl, onDismiss = { commentsFor = null })
     }
 
     // stories tam-ekran izləyici
@@ -447,6 +454,7 @@ private fun PostActions(
         animationSpec = tween(Motion.D1, easing = Motion.enter),
         label = "likeScale",
     )
+    val context = androidx.compose.ui.platform.LocalContext.current
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
@@ -469,7 +477,19 @@ private fun PostActions(
         }
         Text("${post.repliesCount}", style = T.subtitle)
         Spacer(Modifier.weight(1f))
-        IconButton(onClick = onComment) {
+        // V0.101: REPOST → sistem paylaşması (IG share dili; serverdə
+        // posts_repost RPC gələcəkdə öz UI-nu alacaq — aldatan
+        // comment-yönləndirməsi ləğv olundu)
+        IconButton(onClick = {
+            val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(
+                    android.content.Intent.EXTRA_TEXT,
+                    post.authorName.ifBlank { "Qoşulçu" } + ": " + post.contentText,
+                )
+            }
+            context.startActivity(android.content.Intent.createChooser(send, "Paylaş"))
+        }) {
             Icon(
                 Icons.Filled.Repeat, "Təkrar paylaş",
                 tint = Q.foreground, modifier = Modifier.size(22.dp),
