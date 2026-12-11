@@ -3028,3 +3028,6 @@ tətbiqi (SSH açarları recycle-də itib — sahib tələbi ilə).
 
 ### Loop 47 — V0.99 (2026-12-11) — V3 Faza 1
 İstifadəçi: „heçbir funksiya işləmir, məntiqi saxlayaraq hərşeyi sıfırdan yarat, IG/TikTok modeli ilə“. Plan: (1) köhnə məntiq TAM kataloqu → V3_DOMAIN_SPEC.md; (2) IG/TikTok memarlıq layihəsi → V3_ARCHITECTURE.md; (3) server 0042: feed_page keyset cursor (mikrosaniya bugı canlı auditdə tapılıb düzəldildi — səhifə 2 boş qayıdırdı), snaps_bar qruplaşma; (4) app core/v3 sıfırdan: Repository+ViewModel+offline keş+optimistik mutasiyalar; (5) AxinScreen+StoryViewer — stories bar, sonsuz feed, double-tap ürək; (6) tab 0 Axın, köhnə Kəşf Route.Discover-da. Faza 2: Çat+Snaps+Profil V3; faza 3: Events/Map/Match + AppEngine silinməsi. 14 yeni V3 testi, hamısı yaşıl.
+
+### Loop 48 — V0.100 (2026-12-11) — V3 Faza 2: Çat etibarlığı
+İstifadəçi: „davam et, ara vermə, bitəndə de“. Faza 1 (Axın) CI yaşıl + release. Faza 2: (1) 0043 — canlı sürüşmə bug-ı: chat_history 1-arqumentli qalmışdı, app p_before+p_limit göndərirdi → köhnə mesajlar yüklənmirdi; kanonik keyset bərpası + canlı audit (overlap YOX, mine, FORBIDDEN). (2) Tam müqavilə auditı (app RPC ↔ server imzaları) — 0 problem. (3) Çat offline keşi: restartda Çat dolu açılır (xam JSON + eyni parser), signOut privacy təmizliyi. 11 yeni test.

@@ -1,0 +1,72 @@
+package az.qoshul.app.core.v3
+
+import android.content.Context
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import java.io.File
+
+/**
+ * V3 ÇAT OFFLINE KEŞİ (docs/V3_ARCHITECTURE.md §A qayda 1 — offline-first,
+ * V0.100 Faza 2): söhbət siyahısının XAM server JSON-u (chat_conversations)
+ * faylda saxlanılır — restartdan sonra Çat tabı BOŞ GÖZLƏMİR, keşdəki
+ * siyahı ANINDA göstərilir, arxadan server yeniləməsi əvəz edir.
+ *
+ * Keş raw JsonArray şəklindədir — bərpa EYNİ parseConversations()
+ * parserindən keçir (parse yeri birdir → bug yeri birdir; V0.99 dərsi).
+ * Yazma atomikdir (tmp + rename); test mühitində (init olmadan) no-op.
+ */
+object ChatOfflineCache {
+
+    @Volatile private var dir: File? = null
+
+    fun init(context: Context) {
+        if (dir != null) return
+        synchronized(this) {
+            if (dir != null) return
+            dir = File(context.filesDir, "v3").apply { mkdirs() }
+        }
+    }
+
+    private val file: File?
+        get() = dir?.let { File(it, "chats.json") }
+
+    /** Uğurlu fetch-dən sonra çağırılır (raw massiv). */
+    suspend fun save(arr: JsonArray) {
+        val f = file ?: return
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val tmp = File(dir, "chats.tmp")
+                tmp.writeText(arr.toString())
+                if (!tmp.renameTo(f)) {
+                    f.writeText(arr.toString())
+                    tmp.delete()
+                }
+            }
+        }
+    }
+
+    /** Restartda hidratasiya üçün (parser çağıran tərəfdə). */
+    suspend fun load(): JsonArray? {
+        val f = file ?: return null
+        return withContext(Dispatchers.IO) {
+            runCatching {
+                if (!f.exists()) return@withContext null
+                Json.parseToJsonElement(f.readText()) as? JsonArray
+            }.getOrNull()
+        }
+    }
+
+    /**
+     * Çıxışda (sign-out) keş təmizlənir — privacy. suspend-sizdir:
+     * signOut funksiyası korotin işləmir; silmə öz IO scope-una düşür.
+     */
+    fun clear() {
+        val f = file ?: return
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO)
+            .launch { runCatching { f.delete() } }
+    }
+}
