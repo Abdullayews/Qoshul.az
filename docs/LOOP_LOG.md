@@ -2825,3 +2825,6 @@ Bütün 8 addım push edildi (son: 5bd7dd1). Addım 6-8 qalıqları: venue detal
 
 ### LOOP TAMAMLANDI — v0.104.1-beta RELEASE (2026-12-11)
 CI 4 job hamısı YAŞIL (self-host supabase + service + native APK + release). CI test toqquşmaları addım-addım düzəldildi (17 → 4 → 0): Header Row üst-üstə düşməsi (klik zəngə gedirdi), mini-xəritə Robolectric qoruması (Build.FINGERPRINT), „Tədbirlər“ mətn ikiliyi ([0] = Feed tabı), iki scrollable (tarix lenti) — performScrollToNode [0], versiya auditləri 0.104.1/105, emoji runtime codepoint-lər. Release: https://github.com/Abdullayews/Qoshul.az/releases/tag/v0.104.1-beta (Qoshul.az-0.104.1.apk, 18 MB).
+
+### Loop 42 — V0.104.2 Presence (2026-12-11)
+0038 + real „Yalnız onlayn“ + onlayn halosu + rail 5-slot paritet. DB tətbiqi: sandbox-dan produksiyaya çıxış yoxdur (recycle SSH açarlarını apardı; 5432 xaricə bağlı) — reader fallback ilə app 0038-siz DB-də də zərif işləyir. Tətbiq əmri (serverdə): `bash scripts/migrate_selfhost.sh` və ya `psql -f supabase/migrations/0038_v2_presence.sql` — AGENT_STATE-də qeyd olundu.
