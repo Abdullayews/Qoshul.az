@@ -2719,6 +2719,10 @@ class AppEngine(
     fun toggleNotifPref(t: NotifType, v: Boolean) {
         notifPrefs.setEnabled(t, v)
         emit()
+        // 0.97: bildiriş seçimi ARTIQ SERVERƏ PERSIST olunur — əvvəl yalnız
+        // lokal idi (restart-da itirdi; m4 push/xatırlatma tərcihləri
+        // oxumurdu). notif_type DB tərəfi 0040-da uzlaşdırıldı (SYSTEM/TOUR).
+        report(SyncEvent.NotifPrefIntent(notifType = t.name, enabled = v))
     }
 
     /** ROL H: tədbir xatırlatması (24s / 2s əvvəl) — m4 jobs cron tetikləyir. */
