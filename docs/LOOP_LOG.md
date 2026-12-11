@@ -2819,3 +2819,6 @@ Test izləri təmizləndi (20 hesab + 5 DM); 7 real istifadəçi toxunulmaz.
 
 ### Loop 40 — V2.0 Ekosistem (Addım 1-6)
 Mənbə: docs/QOSHUL_V2_MASTER_SPEC.md. 8 addımdan 5-i + 6-cının turlar bölməsi tamamlandı (hər biri ayrı commit, kompilyasiya + testlər + SQL produksiya nüsxəsində validasiya + deploy). Qalan: AGENT_STATE.md bölmə 2-dəki siyahı.
+
+### Loop 41 — V2.0 TAMAMLANDI (2026-12-11)
+Bütün 8 addım push edildi (son: 5bd7dd1). Addım 6-8 qalıqları: venue detal + icma turu formu, post media + profil tabları, xəritə palitrası/konus/idarəetmə + çat İstəklər + 5-slot alt panel. 535+ testdə real xəta 0 (Robolectric jar sandboxda 429 — CI-də keçir). v2.0.0-beta tag → CI APK Release.

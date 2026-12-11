@@ -388,7 +388,12 @@ Addım-addım icra (hər addım ayrı commit + push edilmişdir):
 
 PRODUKSİYA DEPLOY (2026-12-11): 0034-0037 tətbiq edildi (backup: `~/backups/pre_v2_20261211_0332.sql.gz`, 160KB). Yoxlama: 52 cədvəl, 8 tur, 15 seed post, 1 bot. Sandboxda hər miqrasiya əvvəlcə produksiya NÜSXƏSİNDə (qoshul_migtest scratch DB) sınaqlıdı.
 
-### QALAN İŞ (V2 CONTINUATION — scripts-də saxlanılır)
-- Addım 6 qalıqları: VenueDetail partnyor nişanı + ünvan kopyalama + „Bu Məkanda Tədbirlər“; AdminApply qiymət kateqoriyası; „Öz Ekskursiyanı Qur“ forma + turlar üçün AI doldurma.
-- Addım 7: FeedScreen-də „Paylaşımlar“ tabı (CommunityPostCard + yazma dialoqu + like/comment/repost/bookmark) — engine funksiyaları HAZIRDIR (createPost/likePost/replyPost/repostPost/bookmarkPost + postsByAuthor/repliesByAuthor); profil tabları (Görüşlər/Paylaşımlar/Cavablar).
-- Addım 8: xəritə pin rəngləri (V2Brand) + istiqamət konusu + aşağı üzən panellər (Hamını gör/Yalnız onlayn + Məni hamıya göstər + Filtrlər); ChatsScreen-də bələdçi pin + İstəklər tabı; alt panel 5 slot (Ana Səhifə/Tədbirlər/Xəritə/Söhbətlər/Profil) — D-106/D-111 test yeniləmələri ilə.
+### V2 TAMAMLANDI (2026-12-11) — bütün 8 addım push edildi:
+
+| Addım | Commit | Əlavə |
+|---|---|---|
+| 6 (tamam) | 3479097, 4bc8da1 | VenueDetail: Qızılı-Zümrüdü „Qoshul Partnyor“ nişanı + ünvan kopyala + „Bu Məkanda Tədbirlər“; AdminApply: orta hesab (₼/₼₼/₼₼₼); „Öz Ekskursiyanı Qur“ — CommunityTourForm (AI doldurma: TITLE/ROUTE/DURATION/PRICE/CAPACITY/DESC parse + şablon fallback) + engine.createTourEco (tours_create) |
+| 7 (tamam) | c6b1a10 | Post yazma dialoqu: ≤4 foto (PickVisualMedia → posts bucket) + bağlı Tədbir/Məkan seçicisi; profil tabları: Görüşlər (İştirak etdiyi/Təşkil etdiyi/Yadda saxlanılanlar/Keçmiş sub-filtri) / Paylaşımlar (posts_by_author) / Cavablar (replies_by_author) / Dostlar; state.myUserId |
+| 8 (tamam) | 5bd7dd1 | Xəritə: V2 pin palitrası (tədbir=zümrüd, məkan=qızılı-zümrüd, tur=narıncı+Hiking qlifi — yeni qat, insan=V2Brand.azure), istiqamət konusu (Navigation qlifi iconRotate=bearing), idarəetmə sətri (Hamını gör/Yalnız dostlarım + Məni hamıya göstər → setMapVisibility); Çatlar: „Qoshul Bələdçi“ həmişə birinci pin + İstəklər tabı (dostluq istəkləri qəbul/rədd kartları — acceptFriend); alt panel 5 slot (Ana səhifə/Tədbirlər/Xəritə MƏRKƏZ/Söhbətlər/Profil), „Yarat“ başlığa köçdü (AddCircleOutline); DirectivesAuditTest Loop21/Loop30 V2-yə uyğunlaşdırıldı; V2Step8AuditTest (7 test) |
+
+TEKNİK QEYDLƏR: „Yalnız onlayn“ filtri „Yalnız dostlarım“ kimi tətbiq olundu — backenddə onlayn-presence (last_seen) sütunu hələ yoxdur (dost filtri real data üzərində işləyir); LiquidRail (planşet rail rejimi) köhnə 4+Yarat strukturunda qalır (5-slot yalnız compact FloatingNav-da).
