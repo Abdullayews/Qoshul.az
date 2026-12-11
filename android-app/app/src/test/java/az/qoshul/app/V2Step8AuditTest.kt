@@ -180,6 +180,50 @@ class V2Step8AuditTest {
         )
     }
 
+    // ═══ 0.97 (0040): BACKEND↔DB KONTRAKT BƏRPASI ═══
+
+    @Test
+    fun `V0040 notes_set user_notes sxeminin uc NOT NULL sutununu yazar`() {
+        val sql = read("supabase/migrations/0040_v2_backend_contract_fixes.sql")
+        assertTrue(
+            "notes_set user_name (profildən) yazır",
+            sql.contains("user_name (profildən)") && sql.contains("btrim(first_name || ' ' || last_name)"),
+        )
+        assertTrue(
+            "notes_set user_avatar (photo_urls[0]) yazır",
+            sql.contains("photo_urls ->> 0"),
+        )
+        assertTrue(
+            "notes_set expires_at 24 saat yazır (24s qeyd semantikası)",
+            sql.contains("interval '24 hours'"),
+        )
+        // yazılan sütun dəsti user_notes (0035) NOT NULL tələblərini qarşılayır
+        assertTrue(
+            "insert bütün NOT NULL sütunları əhatə edir",
+            sql.contains("insert into public.user_notes (user_id, user_name, user_avatar, text, audience, expires_at)"),
+        )
+    }
+
+    @Test
+    fun `V0040 notif_type check app enumu ile uzlasir - SYSTEM ve TOUR`() {
+        val sql = read("supabase/migrations/0040_v2_backend_contract_fixes.sql")
+        // app Domain.kt NotifType: SYSTEM (Loop 29) və TOUR (Loop 30)
+        // DB check-da əvvəl YOX idi → toggle 400 check pozuntusu
+        assertTrue("SYSTEM əlavə edildi", sql.contains("'SYSTEM'"))
+        assertTrue("TOUR əlavə edildi", sql.contains("'TOUR'"))
+        assertTrue(
+            "köhnə dəyərlər qorunur (ACCOUNT daxil)",
+            sql.contains("'ACCOUNT'"),
+        )
+        // app: toggleNotifPref serverə PERSIST olunur (0040-un app tərəfi)
+        val engine = read("$main/core/engine/AppEngine.kt")
+        assertTrue(
+            "toggleNotifPref serverə yazılır (NotifPrefIntent)",
+            engine.contains("fun toggleNotifPref") &&
+                engine.contains("SyncEvent.NotifPrefIntent(notifType = t.name, enabled = v)"),
+        )
+    }
+
     // ═══ V2.0.1: ONLAYN-PRESENCE (0038) ═══
 
     @Test
