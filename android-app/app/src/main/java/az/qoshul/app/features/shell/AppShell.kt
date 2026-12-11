@@ -347,6 +347,7 @@ fun AppShell(
                         0 -> if (search.isEmpty()) {
                             az.qoshul.app.features.feed3.AxinScreen(
                                 nav = nav,
+                                engine = engine,
                                 search = search,
                                 onSearchChange = {
                                     search = it

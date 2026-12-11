@@ -3034,3 +3034,6 @@ tətbiqi (SSH açarları recycle-də itib — sahib tələbi ilə).
 
 ### Loop 49 — V0.101 (2026-12-11) — V3 Faza 3: Şərh səthi
 IG pariteti tamamlandı: like ✓ bookmark ✓ stories ✓ comment ✓ (əvvəl Discover-a yönlənirdi). Optimistik şərh (anında + dedup birləşmə), + retry imkanı + say bump. Repost → sistem paylaşması (alatan yönləndirmə ləğv). 566 test, 0 real. Snaps göndərmə/profil/axtarış növbəti fazadır.
+
+### Loop 50 — V0.102 (2026-12-11) — V3 Faza 4: Snaps göndərmə
+Stories bar barındakı ölü „+“ isarasi canlı kameraya çevrildi (V2 Addım 4 SnapCameraSheet — canlı çəkiliş, caption, auditoriya, storage+snaps_send). Boş own story toxunuşu izləyici yerinə kameraya gedir; kamera bağlananda stories refresh; „+“ yalnız boş own story-də. Növbəti: profil/axtarış V3. 567 test, 0 real.

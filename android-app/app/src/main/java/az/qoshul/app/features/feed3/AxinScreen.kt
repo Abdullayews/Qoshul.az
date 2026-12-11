@@ -95,6 +95,7 @@ import java.time.Instant
 @Composable
 fun AxinScreen(
     nav: NavState,
+    engine: az.qoshul.app.core.engine.AppEngine? = null,
     /** Axtarış — AppShell-də hoist olunur; yazılanda köhnə Kəşf görünüşünə
      *  keçir (axın axtarışı faza 2-də V3 search-inə çevriləcək). */
     search: String = "",
@@ -115,6 +116,9 @@ fun AxinScreen(
     val st by ctrl.state.collectAsStateWithLifecycle()
     var storyOpen by remember { mutableStateOf<Int?>(null) }
     var commentsFor by remember { mutableStateOf<FeedPost?>(null) }
+    // V0.102 (Faza 4): stories „+“ → CANLI SnapCameraSheet (əvvəl ölü
+    // bəzək idi — V2 Addım 4 kamerası Axından artıq real yol açılır)
+    var snapCameraOpen by remember { mutableStateOf(false) }
 
     // sonsuz scroll: son PAGE_TRIGGER elementə yaxınlaşınca növbəti səhifə
     val listState = rememberLazyListState()
@@ -151,7 +155,18 @@ fun AxinScreen(
             ) {
                 if (st.stories.isNotEmpty()) {
                     item(key = "stories") {
-                        StoriesBar(stories = st.stories, onOpen = { storyOpen = it })
+                        StoriesBar(
+                            stories = st.stories,
+                            onOpen = { idx ->
+                                // boş own story → izləyici yox, KAMERA (IG dili)
+                                val s = st.stories.getOrNull(idx)
+                                if (s != null && s.isMe && s.items.isEmpty()) {
+                                    snapCameraOpen = true
+                                } else {
+                                    storyOpen = idx
+                                }
+                            },
+                        )
                     }
                 }
                 if (st.offline && st.posts.isNotEmpty()) {
@@ -172,6 +187,27 @@ fun AxinScreen(
                 item(key = "tail") { FeedTail(st) }
             }
         }
+    }
+
+    // V0.102: canlı kamera sheet-i — bağlananda stories yenilənir
+    if (snapCameraOpen && engine != null) {
+        val est by engine.state.collectAsStateWithLifecycle()
+        val friendOptions = remember(est.friendships, est.version) {
+            est.friendships.filterValues { it == "accepted" }.keys.mapNotNull { id ->
+                val p = engine.personById(id)
+                id to (p?.firstName?.ifBlank { null } ?: "Dost")
+                    .let { n -> "$n ${p?.lastName ?: ""}".trim() }
+            }
+        }
+        az.qoshul.app.features.snaps.SnapCameraSheet(
+            engine = engine,
+            friendIds = friendOptions,
+            onDismiss = {
+                snapCameraOpen = false
+                // yeni snap bar-da görünsün — yenilə
+                ctrl.refresh()
+            },
+        )
     }
 
     // V3 şərh səthi (V0.101 — əvvəl köhnə Kəşfə yönlənirdi: tamamlanmamış)
@@ -262,8 +298,8 @@ private fun StoriesBar(stories: List<SnapStory>, onOpen: (Int) -> Unit) {
                             modifier = Modifier.size(58.dp).clip(CircleShape),
                         )
                     }
-                    if (story.isMe) {
-                        // „snap əlavə et“ (+) nişanı
+                    if (story.isMe && story.items.isEmpty()) {
+                        // „snap əlavə et“ (+) — yalnız BOŞ own story-də (IG dili)
                         Box(
                             Modifier
                                 .align(Alignment.BottomEnd)

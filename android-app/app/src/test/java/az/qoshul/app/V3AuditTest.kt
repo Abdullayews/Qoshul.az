@@ -377,4 +377,29 @@ class V3AuditTest {
         assertTrue("optimistik şərh sayı (bumpReplyCount)", repo.contains("fun bumpReplyCount("))
         assertTrue("V3Source.replies kontraktı", api.contains("suspend fun replies(postId: String): Result<List<PostReply>>"))
     }
+
+    // ═══ 6. SNAPS GÖNDƏRMƏ (V0.102 — stories „+“ canlı yol) ═══
+
+    @Test
+    fun `stories plus duymesi canli kamera acir — olu bizek deyil`() {
+        val axin = read("$main/features/feed3/AxinScreen.kt")
+        val shell = read("$main/features/shell/AppShell.kt")
+        assertTrue(
+            "SnapCameraSheet Axına bağlanıb (V2 Addım 4 kamerası)",
+            axin.contains("SnapCameraSheet(") && axin.contains("snapCameraOpen = true"),
+        )
+        assertTrue(
+            "boş own story toxunuşi izləyiciyə yox, kameraya gedir",
+            axin.contains("s.isMe && s.items.isEmpty()") && axin.contains("snapCameraOpen = true"),
+        )
+        assertTrue(
+            "kamera bağlananda stories yenilənir (yeni snap bar-da görünür)",
+            axin.contains("ctrl.refresh()"),
+        )
+        assertTrue(
+            "„+“ yalnız BOŞ own story-də (IG: dolu story-də plus yoxdur)",
+            axin.contains("story.isMe && story.items.isEmpty())"),
+        )
+        assertTrue("AppShell engine ötürür", shell.contains("engine = engine,"))
+    }
 }
