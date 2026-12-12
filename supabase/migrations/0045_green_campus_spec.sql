@@ -42,7 +42,7 @@ begin
   v_id := public.ulid();
   insert into public.groups (id, username, name, bio, city, created_by, member_count)
   values (v_id, v_username, v_name, v_bio, coalesce(p_city, ''), me, 1);
-  insert into public.group_members (group_id, profile_id, role)
+  insert into public.group_members (group_id, profile_id, group_role)
   values (v_id, me, 'owner');
   return query select true, ''::text, v_id;
 end;
@@ -57,7 +57,7 @@ ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS ui_lang text NOT NULL DEFAU
 -- genişləndirilməlidir, yoxsa PostgREST PGRST202 (funksiya tapılmadı) ilə
 -- BÜTÜN prefs save-lər (xəritə görünüşü də) qırılar. DEFAULT NULL =
 -- köhnə APK-lar (yalnız 2 parametr göndərən) DAİMİ uyğun gəlir.
-CREATE OR REPLACE FUNCTION fn_save_prefs(
+CREATE OR REPLACE FUNCTION public.save_prefs(
     p_map_visibility text,
     p_show_distance boolean,
     p_ui_lang text DEFAULT NULL
@@ -83,8 +83,8 @@ begin
   return true;
 end;
 $$;
-REVOKE ALL ON FUNCTION fn_save_prefs(text, boolean, text) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION fn_save_prefs(text, boolean, text) TO service_role, authenticated;
+REVOKE ALL ON FUNCTION public.save_prefs(text, boolean, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.save_prefs(text, boolean, text) TO service_role, authenticated;
 
 -- ── §8.2: e-poçt təsdiqi → +5 Coin (bir dəfə; telefon təsdiqi SİL) ──
 CREATE OR REPLACE FUNCTION on_email_verified_award() RETURNS trigger

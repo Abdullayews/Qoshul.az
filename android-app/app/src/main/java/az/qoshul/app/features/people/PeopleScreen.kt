@@ -219,6 +219,19 @@ fun PeopleScreen(
         val r = fetchPeopleForYou()
         cards = r; loading = false
         if (r.isEmpty()) error = "EMPTY"
+        // BUG-FIX (swipe göndərilə bilmirdi): dəst insanları engine reyestrinə
+        // yazılır — yoxsa personById bunları tanımayıb RPC-ni heç göndərmirdi
+        engine.registerDeckPeople(r.map { c ->
+            az.qoshul.app.core.model.Person(
+                id = c.id, firstName = c.firstName, lastName = c.lastName,
+                username = c.username, image = c.photoUrl, city = c.city,
+                status = c.status.ifBlank { "other" }, org = "",
+                interest = c.interests.joinToString(" · "),
+                match = c.matchPercent, reason = "",
+                age = if (c.age > 0) c.age else 24,
+                distanceKm = ((c.distanceM ?: 1500.0) / 1000.0).coerceAtLeast(0.1),
+            )
+        })
     }
 
     LaunchedEffect(Unit) { reload() }

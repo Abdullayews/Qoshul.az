@@ -1,7 +1,7 @@
 [package]
 name = "qoshul-service"
 description = "Qoshul.az M4 mikroservisi — axum: FCM HTTP v1, idempotent joblar, admin panel API (D-082)"
-version = "0.21.0"
+version = "0.22.0"
 edition = "2021"
 rust-version = "1.85"
 license = "MIT"

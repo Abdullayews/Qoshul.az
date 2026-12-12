@@ -238,6 +238,39 @@ fun MapScreen(engine: AppEngine, nav: NavState, focus: MapFocusState) {
         }
     }
 
+    // BUG-FIX (istifadəçi hesabatı: „lokasiya açıq olsa da ‚Lokasiya
+    // söndürülüb‘ görünür“): gpsOff BİR DƏFƏ true olanda heç vaxt
+    // yenidən yoxlanmırdı — istifadəçi xidməti yandırdıqdan sonra da çip
+    // qalırdı. ON_RESUME-da (ayarlardan qayıdış) yenidən yoxlanılır;
+    // xidmət açıqdırsa və fix hələ yoxdursa axtarış DA başlayır.
+    val mapLifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    androidx.compose.runtime.DisposableEffect(mapLifecycleOwner) {
+        val obs = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME &&
+                QoshulLocation.hasPermission(locCtx)
+            ) {
+                val nowOn = QoshulLocation.isLocationEnabled(locCtx)
+                if (gpsOff && nowOn && !locating) {
+                    gpsOff = false
+                    locating = true
+                    scope.launch {
+                        when (val r = QoshulLocation.locateOnce(locCtx)) {
+                            is QoshulLocation.LocateResult.Found -> {
+                                myRealLat = r.lat; myRealLng = r.lng
+                            }
+                            else -> Unit
+                        }
+                        locating = false
+                    }
+                } else {
+                    gpsOff = !nowOn
+                }
+            }
+        }
+        mapLifecycleOwner.lifecycle.addObserver(obs)
+        onDispose { mapLifecycleOwner.lifecycle.removeObserver(obs) }
+    }
+
     // G.1 (D-170, Snapchat məntiqi): DAVAMLI lokasiya axını — dəqiqlik
     // filtri (<=20m, D-189), hərəkət yumşaltması (≥15m), throttle (4s). Hər
     // qəbul edilən fix: (1) xəritə dotu yenilənir + dəqiqlik/bearing
@@ -255,6 +288,8 @@ fun MapScreen(engine: AppEngine, nav: NavState, focus: MapFocusState) {
                 myBearing = fix.bearing
                 myFixAtMs = fix.atMs
                 myFixStale = false
+                // real fix gəlir → xidmət AÇIQDIR, köhnə gpsOff ləğv
+                if (gpsOff) gpsOff = false
                 if (!autoFlew) {
                     autoFlew = true
                     pendingCamera = fix.lng to fix.lat

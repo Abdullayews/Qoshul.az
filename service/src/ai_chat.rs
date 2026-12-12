@@ -28,7 +28,20 @@ static GEMINI_HTTP: std::sync::OnceLock<reqwest::Client> = std::sync::OnceLock::
 #[derive(Deserialize)]
 pub struct AiChatRequest {
     pub query: String,
+    /// 0047: SESSİYA YADDAŞI — klientin cari söhbətinin son mesajları
+    /// (role: "user"|"model", content). YOXDURSA DB-dəki yaddaş oxunur.
+    #[serde(default)]
+    pub history: Option<Vec<ChatTurn>>,
 }
+
+#[derive(Deserialize, Clone)]
+pub struct ChatTurn {
+    pub role: String,
+    pub content: String,
+}
+
+/// Gemini-yə göndəriləcək kontekst dərinliyi (son N mesaj).
+const AI_CONTEXT_TURNS: usize = 12;
 
 /// Gemini modeli — FALLBACK ZƏNCİRİ (D-187 testi, 2026-11-28):
 /// `gemini-flash-lite-latest` (testdə STABİL cavab verdi), sonra
@@ -128,14 +141,43 @@ pub async fn ai_chat(
     // (keep-alive/TLS) hər sorğuda itirdiyindən Gemini-yə hər dəfə yeni
     // əl sıxması gedirdi. OnceLock: proses ömrü boyu bir klient.
     let http = GEMINI_HTTP.get_or_init(reqwest::Client::new);
+
+    // 0047: SÖHBƏT YADDAŞI — (a) klientin göndərdiyi sessiya tarixçəsi,
+    // yoxdursa (b) DB-dəki son mesajlar (yeni sessiyada bərpa).
+    // ROLLAR: "user" → "user", "model"/"assistant" → "model".
+    let mut turns: Vec<ChatTurn> = body
+        .history
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|c| !c.content.trim().is_empty() && c.content.len() < 4000)
+        .collect();
+    if turns.is_empty() {
+        turns = load_ai_memory(st.db.as_ref(), &user_id).await;
+    }
+    let turns: Vec<ChatTurn> = turns
+        .into_iter()
+        .rev()
+        .take(AI_CONTEXT_TURNS)
+        .rev()
+        .collect();
+    let mut contents: Vec<serde_json::Value> = turns
+        .iter()
+        .map(|c| {
+            json!({
+                "role": if c.role == "user" { "user" } else { "model" },
+                "parts": [{"text": c.content}]
+            })
+        })
+        .collect();
+    contents.push(json!({
+        "role": "user",
+        "parts": [{"text": query}]
+    }));
     let payload = json!({
         "system_instruction": {
             "parts": [{"text": QOSHA_SYSTEM_PROMPT}]
         },
-        "contents": [{
-            "role": "user",
-            "parts": [{"text": query}]
-        }],
+        "contents": contents,
         "generationConfig": {
             "temperature": 0.7,
             "maxOutputTokens": 512
@@ -191,9 +233,52 @@ pub async fn ai_chat(
             .into_response();
     }
 
-    // 5) Uğur — cavab (user_id yalnız log/audit üçün; cavabda YOX)
+    // 5) Uğur — cavabı DB YADDAŞINA yaz (0047; log-only yazma xətası
+    //    cavabı pozmamalıdır) və qaytar (user_id yalnız audit üçün).
+    let save_user = query.clone();
+    let save_reply = reply.clone();
+    let save_uid = user_id.clone();
+    let db = st.db.clone();
+    tokio::spawn(async move {
+        let _ = save_ai_memory(db.as_ref(), &save_uid, &save_user, &save_reply).await;
+    });
     tracing_info(&format!("ai/chat ok user={user_id} len={}", reply.len()));
     (StatusCode::OK, Json(json!({ "reply": reply }))).into_response()
+}
+
+/// 0047: istifadəçinin son söhbət yaddaşı (DB) — Gemini konteksti üçün.
+async fn load_ai_memory(db: &dyn SupabaseRest, user_id: &str) -> Vec<ChatTurn> {
+    let q = format!(
+        "select=role,content&profile_id=eq.{user_id}&order=created_at.desc&limit={AI_CONTEXT_TURNS}"
+    );
+    let Ok(rows) = db.select("ai_chat_messages", &q).await else {
+        return Vec::new();
+    };
+    let mut turns: Vec<ChatTurn> = rows
+        .iter()
+        .filter_map(|r| {
+            let role = r.get("role")?.as_str()?.to_string();
+            let content = r.get("content")?.as_str()?.to_string();
+            Some(ChatTurn { role, content })
+        })
+        .collect();
+    turns.reverse(); // DESC → xronoloji
+    turns
+}
+
+/// 0047: sual+cavab cütünü yaz (service-role; xəta CAVABI POZMUR).
+async fn save_ai_memory(
+    db: &dyn SupabaseRest,
+    user_id: &str,
+    query: &str,
+    reply: &str,
+) -> Result<(), RestError> {
+    let rows = vec![
+        json!({"profile_id": user_id, "role": "user", "content": query}),
+        json!({"profile_id": user_id, "role": "model", "content": reply}),
+    ];
+    db.insert("ai_chat_messages", serde_json::Value::Array(rows)).await?;
+    Ok(())
 }
 
 /// ai_api_keys cədvəlindən AKTİV GEMINI açarı (service role konteksti).

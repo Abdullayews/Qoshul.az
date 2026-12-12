@@ -543,7 +543,7 @@ fun ProfileEditScreen(engine: AppEngine, nav: NavState) {
             Spacer(Modifier.height(22.dp))
             SearchDropDown(
                 label = "Şəhər",
-                options = Taxonomy.cities.map { it.name },
+                options = engine.dataSource.cities.map { it.name },
                 selected = city,
                 allowEmpty = true,
                 emptyLabel = "Seçilməyib",
@@ -617,7 +617,7 @@ fun ProfileEditScreen(engine: AppEngine, nav: NavState) {
             Spacer(Modifier.height(22.dp))
             SearchDropDown(
                 label = "Qrup ölçüsü",
-                options = Taxonomy.groupSizes,
+                options = engine.dataSource.groupSizes,
                 selected = groupSize,
                 allowEmpty = true,
                 emptyLabel = "Heç nə",
@@ -628,7 +628,7 @@ fun ProfileEditScreen(engine: AppEngine, nav: NavState) {
             if (!budgetCustom) {
                 SearchDropDown(
                     label = "Büdcə",
-                    options = Taxonomy.budgets,
+                    options = engine.dataSource.budgets,
                     selected = budget,
                     allowEmpty = true,
                     emptyLabel = "Seçilməyib",

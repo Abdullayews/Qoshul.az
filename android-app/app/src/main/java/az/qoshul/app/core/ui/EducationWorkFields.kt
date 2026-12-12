@@ -55,8 +55,9 @@ fun StatusDependentFields(
     statusEducationLabel(status)?.let { label ->
         SearchDropDown(
             label = label,
-            options = if (status == STATUS_SCHOOL) Taxonomy.schools
-            else Taxonomy.universities,
+            // 0048: DB mənbə (ServerDataSource) — Taxonomy yalnız fallback
+            options = if (status == STATUS_SCHOOL) az.qoshul.app.core.data.ServerDataSource.schools
+            else az.qoshul.app.core.data.ServerDataSource.universities,
             selected = education,
             allowEmpty = true,
             emptyLabel = "Seçilməyib",
@@ -66,7 +67,7 @@ fun StatusDependentFields(
     statusWorkLabel(status)?.let { label ->
         SearchDropDown(
             label = label,
-            options = Taxonomy.workFields,
+            options = az.qoshul.app.core.data.ServerDataSource.workFields,
             selected = work,
             allowEmpty = true,
             emptyLabel = "Seçilməyib",

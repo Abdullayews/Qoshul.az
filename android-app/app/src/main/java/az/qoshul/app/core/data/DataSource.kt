@@ -100,9 +100,38 @@ interface QoshulDataSource {
  * oxuyur. Taksonomiya interfeys default-metodlarından [Taxonomy]-yə düşür.
  */
 object ServerDataSource : QoshulDataSource {
-    // Taksonomiya — Taxonomy mənbəyindən (rejimdən asılı deyil)
-    override val cities: List<City> get() = Taxonomy.cities
+    // ══ 0048: SERVER TAKSONOMİYASI — taxonomy() RPC-dən; null = offline ══
+    // fallback (Taxonomy). İstifadəçi direktivi: „proqramda static data
+    // olmaz, datanı DB-yə əlavə et, ordan axtarış olunsun“ — DB mənbə,
+    // Taxonomy yalnız şəbəkəsiz ilk açılış üçün ehtiyatdır.
+    @Volatile var serverCities: List<City>? = null
+    @Volatile var serverUniversities: List<String>? = null
+    @Volatile var serverSchools: List<String>? = null
+    @Volatile var serverWorkFields: List<String>? = null
+    @Volatile var serverGoals: List<String>? = null
+    @Volatile var serverAvailability: List<String>? = null
+    @Volatile var serverGroupSizes: List<String>? = null
+    @Volatile var serverBudgets: List<String>? = null
+
+    // Taksonomiya — SERVERDƏN (0048), yoxdurda Taxonomy fallback
+    override val cities: List<City> get() = serverCities ?: Taxonomy.cities
     override val categoryGroups: List<CategoryGroupData> get() = Taxonomy.categoryGroups
+    override val universities: List<String> get() = serverUniversities ?: Taxonomy.universities
+    override val goals: List<String> get() = serverGoals ?: Taxonomy.goals
+    override val availabilityOptions: List<String>
+        get() = serverAvailability ?: Taxonomy.availabilityOptions
+    override val groupSizes: List<String> get() = serverGroupSizes ?: Taxonomy.groupSizes
+    override val budgets: List<String> get() = serverBudgets ?: Taxonomy.budgets
+
+    /** 0048: məktəblər — serverdən (DB ref_schools), fallback Taxonomy. */
+    val schools: List<String> get() = serverSchools ?: Taxonomy.schools
+
+    /** 0048: iş sahələri — serverdən (DB ref_work_fields). */
+    val workFields: List<String> get() = serverWorkFields ?: Taxonomy.workFields
+
+    override fun findCity(name: String): City? =
+        serverCities?.firstOrNull { it.name.equals(name, ignoreCase = true) }
+            ?: Taxonomy.findCity(name)
 
     val eventsM = mutableListOf<QoshulEvent>()
     val peopleM = mutableListOf<Person>()
