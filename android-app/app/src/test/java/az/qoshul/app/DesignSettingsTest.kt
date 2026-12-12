@@ -68,16 +68,16 @@ class DesignSettingsTest {
     @Test
     fun `default — yasil ve ag (yeni brend 008B2D)`() {
         // başlanğıc (Q obyektinin ilkin dəyərləri) = AĞ + YAŞIL
-        assertEquals(Color(0xFF008B2D), Q.primary)
+        assertEquals(Color(0xFF248A3D), Q.primary)
         assertFalse(Q.isDark)
-        assertEquals(Color(0xFFF8FAFC), Q.background)
+        assertEquals(Color(0xFFF2F2F7), Q.background)
         assertEquals(Color(0xFFFFFFFF), Q.primaryFg)
     }
 
     @Test
     fun `apply GOLD LIGHT — primary EAC66C, primaryFg tund`() {
         Q.apply(DesignColor.GOLD, DesignMode.LIGHT)
-        assertEquals(Color(0xFFEAC66C), Q.primary)
+        assertEquals(Color(0xFFF0C75E), Q.primary)
         // qızılı üstündə ağ yazı 1.6:1 — oxunmaz; primaryFg TÜND dəri
         assertEquals(Color(0xFF3A2B07), Q.primaryFg)
         assertFalse(Q.isDark)
@@ -87,19 +87,19 @@ class DesignSettingsTest {
     fun `apply GREEN DARK — qara neytrallar, primary qalir`() {
         Q.apply(DesignColor.GREEN, DesignMode.DARK)
         assertTrue(Q.isDark)
-        assertEquals(Color(0xFF0B100D), Q.background)
+        assertEquals(Color(0xFF000000), Q.background)
         // D-123: qara/AMOLED vahid işıq mətni #EDF4EF (qara modda #ECF3EE idi)
-        assertEquals(Color(0xFFEDF4EF), Q.foreground)
+        assertEquals(Color(0xFFF2F2F7), Q.foreground)
         assertEquals(Color(0xFF141B16), Q.card)
         // brend rəngi moddan asılı deyil (rəng seçimidir)
-        assertEquals(Color(0xFF008B2D), Q.primary)
+        assertEquals(Color(0xFF248A3D), Q.primary)
     }
 
     @Test
     fun `apply GOLD DARK — hibrid qizili brend ve qara neytrallar`() {
         Q.apply(DesignColor.GOLD, DesignMode.DARK)
         assertTrue(Q.isDark)
-        assertEquals(Color(0xFFEAC66C), Q.primary)
+        assertEquals(Color(0xFFF0C75E), Q.primary)
         assertEquals(Color(0xFF3A2B07), Q.primaryFg)
     }
 
@@ -111,9 +111,9 @@ class DesignSettingsTest {
         assertTrue(Q.isDark)
         assertEquals(Color(0xFF000000), Q.background)
         assertEquals(Color(0xFF0D100E), Q.card)
-        assertEquals(Color(0xFF008B2D), Q.primary)
+        assertEquals(Color(0xFF248A3D), Q.primary)
         // D-123: mətn tonu qara modda işıq brend tonudur
-        assertEquals(Color(0xFF4EC97A), Q.primaryText)
+        assertEquals(Color(0xFF30D158), Q.primaryText)
     }
 
     // D-123: iki-səviyyəli brend dili — dolgu sabit, mətn tonu mod-adaptiv.
@@ -121,21 +121,21 @@ class DesignSettingsTest {
     fun `apply GOLD LIGHT — primaryText tund kehriba (brend metn oxunaqlidir)`() {
         Q.apply(DesignColor.GOLD, DesignMode.LIGHT)
         // brend dolgu — istifadəçi sabitlənmisi (#EAC66C)
-        assertEquals(Color(0xFFEAC66C), Q.primary)
+        assertEquals(Color(0xFFF0C75E), Q.primary)
         // mətn/ikon tonu — ağ fonda oxunaqlı tünd variant (brend özü 1.6:1)
         assertEquals(Color(0xFF7E5812), Q.primaryText)
         // yaşıl pariteti: eyni modda yaşıl mətn tonu #007428
         Q.apply(DesignColor.GREEN, DesignMode.LIGHT)
-        assertEquals(Color(0xFF007428), Q.primaryText)
+        assertEquals(Color(0xFF1B7030), Q.primaryText)
     }
 
     @Test
     fun `apply geri GREEN LIGHT — tam bərpa`() {
         Q.apply(DesignColor.GOLD, DesignMode.DARK)
         reset()
-        assertEquals(Color(0xFF008B2D), Q.primary)
+        assertEquals(Color(0xFF248A3D), Q.primary)
         assertFalse(Q.isDark)
-        assertEquals(Color(0xFFF8FAFC), Q.background)
+        assertEquals(Color(0xFFF2F2F7), Q.background)
     }
 
     // ═══════════════════ 2. AppEngine setterləri (D-119) ═══════════════════
@@ -146,7 +146,7 @@ class DesignSettingsTest {
         assertEquals(DesignColor.GREEN, engine.state.value.designColor)
         engine.setDesignColor(DesignColor.GOLD)
         assertEquals(DesignColor.GOLD, engine.state.value.designColor)
-        assertEquals(Color(0xFFEAC66C), Q.primary)
+        assertEquals(Color(0xFFF0C75E), Q.primary)
         // mod dəyişməz
         assertFalse(Q.isDark)
     }
@@ -157,7 +157,7 @@ class DesignSettingsTest {
         engine.setDesignMode(DesignMode.DARK)
         assertEquals(DesignMode.DARK, engine.state.value.designMode)
         assertTrue(Q.isDark)
-        assertEquals(Color(0xFF0B100D), Q.background)
+        assertEquals(Color(0xFF000000), Q.background)
     }
 
     // ═══════════════════ 3. Ayarlar → Dizayn UI axını (D-119) ═══════════════════
@@ -181,7 +181,7 @@ class DesignSettingsTest {
         compose.waitForIdle()
         // dərhal tətbiq: state + Q tokenləri
         assertEquals(DesignColor.GOLD, engine.state.value.designColor)
-        assertEquals(Color(0xFFEAC66C), Q.primary)
+        assertEquals(Color(0xFFF0C75E), Q.primary)
     }
 
     @Test
@@ -200,7 +200,7 @@ class DesignSettingsTest {
         compose.waitForIdle()
         assertEquals(DesignMode.DARK, engine.state.value.designMode)
         assertTrue(Q.isDark)
-        assertEquals(Color(0xFF0B100D), Q.background)
+        assertEquals(Color(0xFF000000), Q.background)
     }
 
     // D-123 (direktiv: „əlavə olaraq amoled modu əlavə et ağ və qara

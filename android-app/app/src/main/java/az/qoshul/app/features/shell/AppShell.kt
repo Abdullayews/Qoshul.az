@@ -658,7 +658,9 @@ private fun IosTabBar(
             Modifier
                 .fillMaxWidth()
                 .background(Q.card)
-                .navigationBarsPadding(),
+                .navigationBarsPadding()
+                // a11y: adaptiv test qarmağı (rail/alt panel identikliyi)
+                .semantics { contentDescription = "Alt naviqasiya paneli" },
         ) {
             // iOS hairline (üst kənar)
             Box(
