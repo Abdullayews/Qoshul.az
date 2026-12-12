@@ -118,8 +118,8 @@ class V2Step1AuditTest {
             profile.contains("interests.take(6)"),
         )
         assertTrue(
-            "„+N daha“ açılan həbi olmalıdır",
-            profile.contains("+\$hidden daha"),
+            "„+N“ pill-i olmalıdır (2026-12-12 dizayn direktivi)",
+            profile.contains("interests.size - 6"),
         )
     }
 
@@ -127,8 +127,8 @@ class V2Step1AuditTest {
     fun `V2 profil Boy Çəki göstərmir Məqsəd Nişanı və linklər göstərir`() {
         val profile = read("$main/features/profile/ProfileScreen.kt")
         assertTrue(
-            "InfoPanel-a Boy/Çəki null ötürülməlidir (vitrindən çıxarılıb)",
-            profile.contains("heightCm = null") && profile.contains("weightKg = null"),
+            "Boy/Çəki vitrində TAM yoxdur (redaktorda qalır)",
+            !profile.contains("heightCm") && !profile.contains("weightKg"),
         )
         assertTrue(
             "Məqsəd Nişanı həbi olmalıdır",

@@ -106,10 +106,12 @@ class Loop33AuditTest {
     // Green Campus spec (2026-12-12): köhnə direktiv ləğv edildi — bu audit testi yeni davranışa uyğun yenidən yazılacaq.
 
     @Test
-    fun `melumatlar bloku mini kart shebekesidir ve daishan metn ellipslenir`() {
+    fun `melumatlar bloku info stripidir ve daishan metn ellipslenir`() {
         val p = src("$main/features/profile/ProfileScreen.kt")
-        assertTrue(p.contains("InfoCardCell"))
-        assertTrue(p.contains("maxLines = 2,"))
+        // 2026-12-12 profil dizayn direktivi (skrinşot): mini-kart şəbəkəsi →
+        // İNFO STRİPİ — təhsil/şəhər/dil 3 bərabər bölmə, incə ayırıcılar.
+        assertTrue(p.contains("profileInfoStrip"))
+        assertTrue(p.contains("maxLines = 1,"))
         assertTrue(p.contains("TextOverflow.Ellipsis"))
     }
 
