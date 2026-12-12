@@ -76,6 +76,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
@@ -240,6 +242,9 @@ fun PeopleScreen(
     val st by engine.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
 
+    // Tinder-paritet: hər swipe fəaliyyəti titrəyişlə təsdiqlənir
+    val haptic = LocalHapticFeedback.current
+
     // görünən dəst: hələ keçilməmiş kartlar (top → swipe)
     // Loop 25: server pariteti — engine.swipes (ERROR halında kart qayıdır)
     val deck = remember(cards, dismissed.size, st.swipes.size) {
@@ -388,7 +393,10 @@ fun PeopleScreen(
                             iconTint = Q.destructive,
                             iconSize = 24.dp,
                             contentDescription = "Keç",
-                            onClick = { buttonSwipe = top.id to false },
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                buttonSwipe = top.id to false
+                            },
                         )
                         Spacer(Modifier.width(20.dp))
                         IosCircleButton(
@@ -399,7 +407,10 @@ fun PeopleScreen(
                             iconTint = Q.primaryFg,
                             iconSize = 28.dp,
                             contentDescription = "Maraqlıyam",
-                            onClick = { buttonSwipe = top.id to true },
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                buttonSwipe = top.id to true
+                            },
                         )
                     }
                     Spacer(Modifier.height(14.dp))

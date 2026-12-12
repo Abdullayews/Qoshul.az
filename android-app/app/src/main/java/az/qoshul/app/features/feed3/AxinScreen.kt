@@ -69,6 +69,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -616,6 +618,8 @@ private fun DoubleTapLikeMedia(url: String, onDoubleTap: () -> Unit) {
     val bmp by produceState<ImageBitmap?>(initialValue = null, url) {
         value = RemoteImages.load(url)
     }
+    // Instagram-paritet: bəyənmə toxunuşu titrəyişlə təsdiqlənir
+    val haptic = LocalHapticFeedback.current
     val burst = remember { Animatable(0f) }
     var burstTick by remember { mutableIntStateOf(0) }
     LaunchedEffect(burstTick) {
@@ -632,6 +636,7 @@ private fun DoubleTapLikeMedia(url: String, onDoubleTap: () -> Unit) {
             .background(Q.muted)
             .pointerInput(url) {
                 detectTapGestures(onDoubleTap = {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     onDoubleTap()
                     burstTick++
                 })
@@ -671,11 +676,15 @@ private fun PostActions(
         label = "likeScale",
     )
     val context = androidx.compose.ui.platform.LocalContext.current
+    val hapticLike = LocalHapticFeedback.current
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
     ) {
-        IconButton(onClick = onLike) {
+        IconButton(onClick = {
+            hapticLike.performHapticFeedback(HapticFeedbackType.LongPress)
+            onLike()
+        }) {
             Icon(
                 if (post.likedByMe) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
                 "Bəyən",
