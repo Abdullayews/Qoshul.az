@@ -301,7 +301,7 @@ fun ProfileScreen(
                                         Modifier
                                             .align(Alignment.BottomEnd)
                                             .size(17.dp)
-                                            .border(2.5.dp, Color.White, CircleShape)
+                                            .border(2.5.dp, Q.iconOnPhoto, CircleShape)
                                             .background(PD.green, CircleShape),
                                     )
                                 }
@@ -352,7 +352,7 @@ fun ProfileScreen(
                                             verticalAlignment = Alignment.CenterVertically,
                                             modifier = Modifier
                                                 .background(
-                                                    Color.White.copy(alpha = 0.50f),
+                                                    Q.iconOnPhoto.copy(alpha = 0.50f),
                                                     PD.pill,
                                                 )
                                                 .padding(horizontal = 11.dp, vertical = 6.dp),
@@ -734,7 +734,7 @@ fun ProfileScreen(
                                             .weight(1f)
                                             .height(34.dp)
                                             .background(
-                                                if (sel) Color.White.copy(alpha = 0.92f)
+                                                if (sel) Q.iconOnPhoto.copy(alpha = 0.92f)
                                                 else Color.Transparent,
                                                 PD.pill,
                                             )
@@ -789,7 +789,7 @@ fun ProfileScreen(
                                             ),
                                             modifier = Modifier
                                                 .background(
-                                                    Color.White.copy(
+                                                    Q.iconOnPhoto.copy(
                                                         alpha = if (sel) 0.72f else 0.55f,
                                                     ),
                                                     PD.pill,
@@ -950,7 +950,7 @@ private fun GlassCircleButton(
     Box(
         Modifier
             .size(34.dp)
-            .background(Color.White.copy(alpha = 0.60f), CircleShape)
+            .background(Q.iconOnPhoto.copy(alpha = 0.60f), CircleShape)
             .border(1.dp, PD.cardBorder, CircleShape)
             .pressable(onClick = onClick),
         contentAlignment = Alignment.Center,

@@ -165,7 +165,7 @@ class Loop39ChatAndMapTest {
         )
         assertTrue(
             "şüşə fon: ağ ~60% dairə",
-            src.contains("background(Color.White.copy(alpha = 0.60f), CircleShape)"),
+            src.contains("background(Q.iconOnPhoto.copy(alpha = 0.60f), CircleShape)"),
         )
     }
 
