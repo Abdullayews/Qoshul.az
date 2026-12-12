@@ -170,7 +170,24 @@ object AuthManager {
                     client.auth.awaitInitialization()
                 }
             } catch (_: Exception) { /* SDK init xətası — aşağıdakı yoxlama öz qərarını verir */ }
-            val final = client.auth.sessionStatus.value
+            var final = client.auth.sessionStatus.value
+            // v0.107 (istifadəçi: „proqram update olunduqda hesabdan çıxır“):
+            // İKİNCİ ŞANS — update sonrası İLK açılışda SDK refresh loop-u
+            // zəif şəbəkədə 5 s həddini keçə bilər; sessiya diskdə VAR idi
+            // (SharedPreferences) — 10 s daha gözlə, yalnız yenə də sessiya
+            // yoxdursa SignedOut. Bu, yalançı çıxışları aradan qaldırır.
+            if (final is SessionStatus.Initializing &&
+                client.auth.currentSessionOrNull() == null
+            ) {
+                kotlinx.coroutines.withTimeoutOrNull(10_000L) {
+                    while (client.auth.sessionStatus.value is SessionStatus.Initializing &&
+                        client.auth.currentSessionOrNull() == null
+                    ) {
+                        kotlinx.coroutines.delay(300)
+                    }
+                }
+                final = client.auth.sessionStatus.value
+            }
             stateV.value = if (final is SessionStatus.Authenticated) {
                 AuthUiState(phase = Phase.SignedIn(cachedOnboarded))
             } else if (final is SessionStatus.Initializing &&

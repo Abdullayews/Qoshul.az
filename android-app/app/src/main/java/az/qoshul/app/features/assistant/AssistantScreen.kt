@@ -84,6 +84,10 @@ fun AssistantScreen(engine: AppEngine, nav: NavState, onOpenCreate: () -> Unit) 
         "Şənbə üçün tədbir fikri ver",
     )
 
+    // 0047: açılışda DB yaddaşından söhbət bərpası („memory kimi qeyd
+    // etmir“ fix — m4 hər sual+cavabı ai_chat_messages-a yazır)
+    LaunchedEffect(Unit) { engine.loadAssistantHistory() }
+
     // Son AI cavabından təklif çıxar
     var proposal by remember { mutableStateOf<az.qoshul.app.core.model.EventProposal?>(null) }
     LaunchedEffect(st.assistantMsgs.size, st.assistantBusy) {

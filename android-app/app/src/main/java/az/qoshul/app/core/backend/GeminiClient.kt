@@ -47,13 +47,19 @@ object GeminiClient {
         }
     }
 
+    /** 0047: söhbət tarixçəsi kartı (role: "user" | "model"). */
+    data class Turn(val role: String, val content: String)
+
     /**
-     * Gemini söhbəti — bir dənə sorğu (stateless; „Qoşa“ konteksti
-     * server tərəfdə qurulmur, hər sual müstəqildir).
+     * Gemini söhbəti — 0047-DƏN KONTEKSTLİ: [history] cari sessiyanın
+     * son mesajlarını daşıyır („eyni sesionda əvvəlki mesajları
+     * xatırlamır“ hesabatı). M4 həm klient tarixçəsini, həm (history
+     * boş olsa) DB yaddaşını Gemini kontekstinə düzür və cavabı
+     * ai_chat_messages cədvəlinə yazır.
      *
      * @return cavab mətni; xətada/boşda “” (çağıran fallback RPC-yə düşür)
      */
-    suspend fun chat(query: String): String {
+    suspend fun chat(query: String, history: List<Turn> = emptyList()): String {
         val token = SupabaseBackend.client?.auth?.currentAccessTokenOrNull()
             ?: return ""
         return try {
@@ -66,6 +72,14 @@ object GeminiClient {
                         kotlinx.serialization.serializer(),
                         buildJsonObject {
                             put("query", query)
+                            put("history", kotlinx.serialization.json.buildJsonArray {
+                                history.takeLast(12).forEach { turn ->
+                                    add(kotlinx.serialization.json.buildJsonObject {
+                                        put("role", kotlinx.serialization.json.JsonPrimitive(turn.role))
+                                        put("content", kotlinx.serialization.json.JsonPrimitive(turn.content))
+                                    })
+                                }
+                            })
                         },
                     ),
                 )

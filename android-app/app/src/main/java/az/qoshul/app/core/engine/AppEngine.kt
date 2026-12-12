@@ -26,6 +26,10 @@ import az.qoshul.app.core.model.PersonalityResult
 import az.qoshul.app.core.model.QoshulEvent
 import az.qoshul.app.core.model.ReportEntry
 import az.qoshul.app.core.model.ImageKey
+import io.github.jan.supabase.postgrest.from
+import io.github.jan.supabase.postgrest.postgrest
+import io.github.jan.supabase.postgrest.query.Columns
+import io.github.jan.supabase.postgrest.query.Order
 import az.qoshul.app.core.model.ResvStatus
 import az.qoshul.app.core.model.ADMIN_VENUE_ID
 import az.qoshul.app.core.model.AdminApplication
@@ -484,7 +488,74 @@ class AppEngine(
 
     fun eventById(id: String): QoshulEvent? = eventsV.firstOrNull { it.id == id }
     fun venueXpFor(venueId: String): VenueXpAccount? = venueXp[venueId]
-    fun personById(id: String): Person? = dataSource.people.firstOrNull { it.id == id }
+    fun personById(id: String): Person? =
+        dataSource.people.firstOrNull { it.id == id } ?: deckPeopleV[id]
+
+    /**
+     * BUG-FIX (istifadəçi: „swipe göndərilə bilməir“): PeopleScreen dəsti
+     * people_for_you RPC-dən gəlir — bu siyahı dataSource.people (load_home
+     * profile_cards) ilə HƏMİŞƏ üst-üstə düşmür. Kart dataSource.people-də
+     * olmadıqda personById null qayıdırdı → swipe RPC HEÇ GÖNDƏRİLMİRDİ
+     * (kart səssizcə geri qayıdırdı, xəta mesajı YOX). Dəst insanları bu
+     * reyestrə qeyd olunur; applyServerData əsl mənbəni əvəz edəndə təmizlənir.
+     */
+    private val deckPeopleV = mutableMapOf<String, Person>()
+
+    /** PeopleScreen dəsti serverdən gələndə çağırılır (reload axını). */
+    fun registerDeckPeople(list: List<Person>) {
+        for (p in list) if (p.id.isNotBlank() && !deckPeopleV.containsKey(p.id)) deckPeopleV[p.id] = p
+    }
+
+    /**
+     * 0048: TAKSONOMİYANI SERVERDƏN ÇƏK („static data qadağandır“) —
+     * ref_* cədvəlləri taxonomy() RPC-si ilə bir JSON-da qayıdır;
+     * ServerDataSource-a yazılır (Taxonomy yalnız offline fallback).
+     * Bir dəfə çəkilir (proses ömrü); xəta SƏSSİZ — fallback qalır.
+     */
+    @Volatile private var taxonomyFetchedV = false
+    fun fetchTaxonomyOnce() {
+        if (taxonomyFetchedV) return
+        val s = scope ?: return
+        if (!az.qoshul.app.core.backend.BackendConfig.isConfigured) return
+        val client = az.qoshul.app.core.backend.SupabaseBackend.client ?: return
+        taxonomyFetchedV = true
+        s.launch {
+            try {
+                val el = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    client.postgrest.rpc(
+                        function = "taxonomy",
+                        parameters = kotlinx.serialization.json.buildJsonObject { },
+                    ).decodeAs<kotlinx.serialization.json.JsonElement>()
+                }
+                val o = el as? kotlinx.serialization.json.JsonObject ?: return@launch
+                val sd = az.qoshul.app.core.data.ServerDataSource
+                fun strList(k: String): List<String>? =
+                    (o[k] as? kotlinx.serialization.json.JsonArray)?.mapNotNull {
+                        (it as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull?.takeIf { c -> c.isNotBlank() }
+                    }
+                sd.serverCities = (o["cities"] as? kotlinx.serialization.json.JsonArray)?.mapNotNull { c ->
+                    val co = c as? kotlinx.serialization.json.JsonObject ?: return@mapNotNull null
+                    val nm = (co["name"] as? kotlinx.serialization.json.JsonPrimitive)?.content ?: return@mapNotNull null
+                    az.qoshul.app.core.model.City(
+                        nm,
+                        (co["district"] as? kotlinx.serialization.json.JsonPrimitive)?.content ?: "",
+                        (co["lat"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toDoubleOrNull() ?: 0.0,
+                        (co["lng"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toDoubleOrNull() ?: 0.0,
+                    )
+                }
+                sd.serverUniversities = strList("universities")
+                sd.serverSchools = strList("schools")
+                sd.serverWorkFields = strList("work_fields")
+                sd.serverGoals = strList("goals")
+                sd.serverAvailability = strList("availability")
+                sd.serverGroupSizes = strList("group_sizes")
+                sd.serverBudgets = strList("budgets")
+            } catch (t: Throwable) {
+                // səssiz — Taxonomy fallback qalır, istifadəçi axarı pozulmur
+                az.qoshul.app.core.safety.Safety.onCaught?.invoke("taxonomy", t)
+            }
+        }
+    }
 
     /** Loop 17: O(E+J) — hər joined id üçün eventsV üzərində firstOrNull (O(J×E)) əvəzinə
      *  upcoming-in id-dəsti bir dəfə qurulur və joinedV ilə kəsişir. */
@@ -913,6 +984,9 @@ class AppEngine(
         friendMessagesV.clear()
         d.friendMessagePeople.forEach { (k, v) -> friendMessagesV[k] = mergeMessages(v, oldFriendMsgs[k]) }
         notificationsV.clear(); notificationsV.addAll(d.notifications)
+        // BUG-FIX (swipe): serverdən YENİ people gələndə dəst reyestri
+        // köhnəlir — təmizlənir (PeopleScreen yenidən qeyd edəcək)
+        deckPeopleV.clear()
         couponsV.clear(); couponsV.addAll(d.coupons)
         reservationsV.clear(); reservationsV.addAll(d.reservations)
         venueXpV.clear(); venueXpV.putAll(d.venueXp)
@@ -976,6 +1050,7 @@ class AppEngine(
                         }?.let { applyServerData(it, fromCache = true) }
                     }
                 }
+                fetchTaxonomyOnce()
                 runCatching {
                     // Loop 18: JSON parse/kodlaşdırma (CPU) Default pool-da —
                     // əvvəl main thread-də 300KB+ payload parse olunurdu
@@ -4041,6 +4116,47 @@ class AppEngine(
      * (Bearer = Supabase ANON; M4 JWT-ni doğrulayır) → cavab gələndə
      * mesaj əlavə olunur. Xətada: fallback RPC → o da alınmadısa xəta kartı.
      */
+    /**
+     * 0047: Qoşa söhbətini DB yaddaşından bərpa edir („databasedə memory
+     * kimi qeyd etmir“ fix). Yalnız boş ekranda gəlir (istifadəçinin cari
+     * yazdıqlarını silmir); m4 hər sual+cavabı ai_chat_messages-a yazır.
+     */
+    fun loadAssistantHistory() {
+        if (assistantMsgsV.isNotEmpty()) return
+        val s = scope ?: return
+        if (!az.qoshul.app.core.backend.BackendConfig.isConfigured) return
+        val client = az.qoshul.app.core.backend.SupabaseBackend.client ?: return
+        val meId = myUserIdV ?: return
+        s.launch {
+            try {
+                val rows: List<kotlinx.serialization.json.JsonObject> =
+                    client.postgrest.from("ai_chat_messages")
+                        .select(Columns.raw("role,content")) {
+                            filter { eq("profile_id", meId) }
+                            order("created_at", Order.ASCENDING)
+                            limit(50)
+                        }.decodeAs()
+                val msgs = rows.mapNotNull { o ->
+                    val role = (o["role"] as? kotlinx.serialization.json.JsonPrimitive)?.content ?: return@mapNotNull null
+                    val content = (o["content"] as? kotlinx.serialization.json.JsonPrimitive)?.content ?: return@mapNotNull null
+                    if (content.isBlank()) null
+                    else ChatMessage(
+                        if (role == "user") "Sən" else "Qoşa",
+                        content,
+                        mine = role == "user",
+                    )
+                }
+                if (assistantMsgsV.isEmpty() && msgs.isNotEmpty()) {
+                    assistantMsgsV.addAll(msgs)
+                    emit()
+                }
+            } catch (t: Throwable) {
+                // bərpa mümkün olmadı — mövcud axına təsir YOX
+                az.qoshul.app.core.safety.Safety.onCaught?.invoke("assistant-history", t)
+            }
+        }
+    }
+
     fun sendAssistant(text: String) {
         if (text.isBlank() || assistantBusyV) return
         assistantMsgsV.add(ChatMessage("Sən", text.trim(), mine = true))
@@ -4061,9 +4177,16 @@ class AppEngine(
         }
         assistantJob?.cancel()
         assistantJob = s.launch {
-            // 1) Gemini (M4 /ai/chat) — D-187
+            // 1) Gemini (M4 /ai/chat) — D-187 + 0047: SESSİYA KONTEKSTİ
+            //    (son 12 mesaj sorğuyla gedir — „eyni sesionda xatırlamır“ fix)
+            val history = assistantMsgsV.takeLast(12).map {
+                az.qoshul.app.core.backend.GeminiClient.Turn(
+                    role = if (it.mine) "user" else "model",
+                    content = it.body,
+                )
+            }
             var reply = try {
-                az.qoshul.app.core.backend.GeminiClient.chat(text.trim())
+                az.qoshul.app.core.backend.GeminiClient.chat(text.trim(), history)
             } catch (t: Throwable) {
                 az.qoshul.app.core.safety.Safety.onCaught?.invoke("assistant-gemini", t)
                 ""

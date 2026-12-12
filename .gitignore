@@ -10,9 +10,13 @@ keys/
 *-service-account.json
 fcm-*.json
 *.jks
+# v0.107: STABİL release imzası repo-da (CI hər runner-da fərqli debug
+# açarı yaradıb update-ləri qırırdı → istifadəçi hesabdan çıxırdı)
+!android-app/qoshul-release.jks
+!android-app/key.properties  # v0.107: repo-daxili (yuxarıda istisna)
 *.keystore
 # D-148: release imza konfiqi (keystore yolu + parollar) — CI secret-dən yazılır
-android-app/key.properties
+android-app/key.properties  # v0.107: repo-daxili (yuxarıda istisna)
 
 # --- M5 (D-085): self-host runtime vəziyyəti (volumes) ---
 infra/selfhost/volumes/db/data/
