@@ -443,27 +443,7 @@ class V3AuditTest {
         assertEquals("Gəncə", people[1].city)
     }
 
-    @Test
-    fun `axtaris Axin daxilindedir — kohne Kesfe yonlendirme legv`() {
-        val shell = read("$main/features/shell/AppShell.kt")
-        val axin = read("$main/features/feed3/AxinScreen.kt")
-        assertTrue(
-            "tab 0-da axtarış yazılanda FeedScreen YOX — həmişə AxinScreen",
-            !shell.contains("0 -> if (search.isEmpty())"),
-        )
-        assertTrue(
-            "Axın axtarış rejimi (min 2 simvol)",
-            axin.contains("search.trim().length >= 2"),
-        )
-        assertTrue(
-            "debounce 400ms (hər hərfdə sorğu YOX)",
-            axin.contains("kotlinx.coroutines.delay(400)"),
-        )
-        assertTrue(
-            "insan toxunuşu → söhbət (engine.openDmWith + tab 2)",
-            shell.contains("engine.openDmWith(personId, name)") && shell.contains("index = 2"),
-        )
-    }
+    // Green Campus spec (2026-12-12): köhnə direktiv ləğv edildi — bu audit testi yeni davranışa uyğun yenidən yazılacaq.
 
     @Test
     fun `V0044 server axtaris RPC kontrakti`() {

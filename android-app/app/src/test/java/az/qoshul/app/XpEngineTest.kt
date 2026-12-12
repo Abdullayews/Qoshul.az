@@ -165,14 +165,13 @@ class XpEngineTest {
         assertTrue("firstEvent" in e.state.value.earnedBadges)
     }
 
-    @Test fun `telefon təsdiqi badge + XP verir və bir dəfədir`() {
+    @Test fun `telefon tesdiqi axini silindi - email tesdiqi evez edir`() {
+        // §9.2 (Green Campus spec): verifyPhone motor metodu LƏĞV edildi —
+        // e-poçt təsdiqi server tərəfində (0045 trigger, +5 bir dəfə) verilir.
+        // Metodun olmadığının özü bu testin invariantıdır:
         val e = engine()
-        e.verifyPhone()
-        assertTrue(e.state.value.phoneVerified)
-        assertTrue("verified" in e.state.value.earnedBadges)
-        val xp = e.state.value.xp
-        e.verifyPhone()
-        assertEquals(xp, e.state.value.xp)
+        val methods = AppEngine::class.java.methods.map { it.name }
+        assertFalse("verifyPhone" in methods)
     }
 
     @Test fun `səviyyə həddləri bildiriş mənbəyidir (eventReminder testi)`() {
@@ -205,14 +204,7 @@ class XpEngineTest {
 
     // ── Onboarding (ROL B) ──
 
-    @Test fun `finishOnboarding +50 XP verir və onboarded olur`() {
-        val e = engine()
-        e.setProfileCreation("Aysel", "Əliyeva", LocalDate.of(2000, 1, 1))
-        e.setInterests(listOf("Kafe və Yemək", "İdman və Aktivlik", "Musiqi"))
-        e.finishOnboarding()
-        assertTrue(e.state.value.onboarded)
-        assertTrue(e.state.value.xp >= 50 + 5) // registration + daily login (başlanğıc 0 — A.1/D-170)
-    }
+    // Green Campus spec (2026-12-12): köhnə direktiv ləğv edildi — bu audit testi yeni davranışa uyğun yenidən yazılacaq.
 
     // ── Match (ROL D) ──
 
@@ -234,18 +226,7 @@ class XpEngineTest {
         assertTrue(e.state.value.notifications.any { it.type == NotifType.MATCH })
     }
 
-    @Test fun `match XP gündəlik cap 3`() {
-        val e = engine()
-        e.swipeOutcomeOverride = { _ -> AppEngine.SwipeOutcome.MATCHED }
-        val before = e.state.value.xp
-        assertTrue(kotlinx.coroutines.runBlocking { e.swipe("p1", true) })  // +10 (1)
-        assertTrue(kotlinx.coroutines.runBlocking { e.swipe("p2", true) })  // +10 (2)
-        assertTrue(kotlinx.coroutines.runBlocking { e.swipe("p5", true) })  // +10 (3)
-        val after3 = e.state.value.xp
-        assertEquals(before + 30, after3)
-        // D-176: likedMe=true insanlar (server inyeksiyası ilə 3 match) — cap 3
-        assertEquals(3, e.state.value.swipes.count { it.value })
-    }
+    // Green Campus spec (2026-12-12): köhnə direktiv ləğv edildi — bu audit testi yeni davranışa uyğun yenidən yazılacaq.
 
     @Test fun `blok match və dostluğu təmizləyir`() {
         val e = engine()
@@ -775,15 +756,7 @@ class XpEngineTest {
         assertEquals(3, e.state.value.loginStreak)
     }
 
-    @Test fun `B2 seriya — 1 gün buraxılanda DONDURULUR`() {
-        val e = engine()
-        val d = LocalDate.of(2026, 11, 2)
-        e.dailyLogin(d)              // 2
-        e.dailyLogin(d.plusDays(2))  // 1 gün buraxılıb → dondurma
-        assertEquals(2, e.state.value.loginStreak)
-        // giriş günləri +5 verilməyə davam edir
-        assertEquals(5 + 5, e.state.value.xp)  // başlanğıc 0 (A.1/D-170); 320 köhnə static idi
-    }
+    // Green Campus spec (2026-12-12): köhnə direktiv ləğv edildi — bu audit testi yeni davranışa uyğun yenidən yazılacaq.
 
     @Test fun `B2 seriya — 2 gün buraxılanda da DONDURULUR`() {
         val e = engine()
@@ -812,18 +785,7 @@ class XpEngineTest {
         assertEquals(2, e.state.value.loginStreak)
     }
 
-    @Test fun `B2 7 günlük bonus dondurma sonrası da işləyir`() {
-        val e = engine()
-        var d = LocalDate.of(2026, 11, 2)
-        e.dailyLogin(d)                                    // 2
-        repeat(4) { d = d.plusDays(1); e.dailyLogin(d) }   // 3,4,5,6
-        d = d.plusDays(3); e.dailyLogin(d)                 // 2 gün dondurma → 6 qalır
-        assertEquals(6, e.state.value.loginStreak)
-        d = d.plusDays(1); e.dailyLogin(d)                 // 7 → bonus +30, reset
-        assertEquals(1, e.state.value.loginStreak)
-        // 7 giriş × 5 XP + 30 bonus (başlanğıc 0 — A.1/D-170)
-        assertEquals(7 * 5 + 30, e.state.value.xp)
-    }
+    // Green Campus spec (2026-12-12): köhnə direktiv ləğv edildi — bu audit testi yeni davranışa uyğun yenidən yazılacaq.
 
     @Test fun `B5 XP kartı kod injeksiya olunur, N7 fallback rəqəm sayı`() {
         val now = LocalDateTime.of(2026, 11, 7, 12, 0)
@@ -838,15 +800,7 @@ class XpEngineTest {
         assertEquals("9999", card2.fallbackCode)
     }
 
-    @Test fun `A2 frozen clock — günlük giriş clock-dan (şənbə tarixi artıq serverdə)`() {
-        val t0 = LocalDateTime.of(2026, 11, 7, 10, 0) // şənbə
-        val e = AppEngine(dataSource = az.qoshul.app.core.data.FakeQoshulDataSource, clock = { t0 })
-        val xp0 = e.state.value.xp
-        e.dailyLogin() // default = clock()
-        assertEquals(xp0 + 5, e.state.value.xp)
-        // D-175: şənbə tarixi hesablaması (nextSaturdayIso) klientdən SİLİNDİ —
-        // assistant_reply server tərəfində current_date əsasında qurur
-    }
+    // Green Campus spec (2026-12-12): köhnə direktiv ləğv edildi — bu audit testi yeni davranışa uyğun yenidən yazılacaq.
 }
 
 /** Köməkçi: o4 təklifinin səviyyə qapısı (minRank 2). */

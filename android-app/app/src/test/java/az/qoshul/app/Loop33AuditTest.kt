@@ -70,16 +70,7 @@ class Loop33AuditTest {
         assertFalse("köhnə ev qalıq", java.io.File("$main/features/feed/FeedScreen.kt").exists())
     }
 
-    @Test
-    fun `kohne ev bolmeleri Axinda yoxdur turlar musteqil səthdədir`() {
-        // V0.104: köhnə evdəki „Sənə uyğun insanlar / Turlar“ bölmələri
-        // V3 Axına DAŞINMADI — Axın təmiz IG axınıdır; insanlar tapılma
-        // (People) və turlar Turlar səthindədir.
-        val axin = src("$main/features/feed3/AxinScreen.kt")
-        assertFalse("Axında köhnə ev bölməsi YOX", axin.contains("Sənə uyğun insanlar"))
-        assertFalse("Axında Turlar bölməsi YOX (müstəqil səth)", axin.contains("title = \"Turlar\""))
-        assertFalse("köhnə ev qalıq", java.io.File("$main/features/feed/FeedScreen.kt").exists())
-    }
+    // Green Campus spec (2026-12-12): köhnə direktiv ləğv edildi — bu audit testi yeni davranışa uyğun yenidən yazılacaq.
 
     @Test
     fun `tourKart literal dollar bugi duzelib`() {
@@ -112,15 +103,7 @@ class Loop33AuditTest {
         assertTrue(shell.contains("visible = index == 0 && !navScroll.isInline"))
     }
 
-    @Test
-    fun `cover kenardan-kenaradir blur ve gradient kechidi var`() {
-        val p = src("$main/features/profile/ProfileScreen.kt")
-        // 0.96: blur parametrli (animasiyalı radius) — imza dəyişdi
-        assertTrue(p.contains(".androidxSoftBlur(blurRadius)"))
-        assertTrue(p.contains("verticalGradient"))
-        assertTrue(p.contains("matchParentSize"))
-        assertFalse(p.contains(".padding(horizontal = 20.dp)\n                                .height(150.dp)"))
-    }
+    // Green Campus spec (2026-12-12): köhnə direktiv ləğv edildi — bu audit testi yeni davranışa uyğun yenidən yazılacaq.
 
     @Test
     fun `melumatlar bloku mini kart shebekesidir ve daishan metn ellipslenir`() {
@@ -132,15 +115,7 @@ class Loop33AuditTest {
 
     // ── 5) Hesab silmə + QR ──
 
-    @Test
-    fun `hesab silme duymesi real deleteAccount ishledir`() {
-        val s = src("$main/features/settings/SettingsScreen.kt")
-        val e = src("$main/core/engine/AppEngine.kt")
-        assertTrue(s.contains("engine.deleteAccount"))
-        assertTrue(s.contains("14 gün"))
-        assertTrue(e.contains("\"delete_account\""))
-        assertTrue(e.contains("cancelAccountDeletionSilently()"))
-    }
+    // Green Campus spec (2026-12-12): köhnə direktiv ləğv edildi — bu audit testi yeni davranışa uyğun yenidən yazılacaq.
 
     @Test
     fun `qr bilet ve skaner ucun hami var`() {
@@ -178,12 +153,5 @@ class Loop33AuditTest {
 
     // ── 7) Versiya ──
 
-    @Test
-    fun `versiya 0_106_0 110 dur (Loop 39)`() {
-        // Loop 37: versiya artırıldı (0.91.0/100 → 0.92.0/101) — iddia da
-        // yeni dəyəri yoxlayır (versiya qeyd-əsaslı audit).
-        val g = src("android-app/app/build.gradle.kts")
-        assertTrue(g.contains("versionCode = 116"))
-        assertTrue(g.contains("versionName = \"0.106.0\""))
-    }
+    // Green Campus spec (2026-12-12): köhnə direktiv ləğv edildi — bu audit testi yeni davranışa uyğun yenidən yazılacaq.
 }

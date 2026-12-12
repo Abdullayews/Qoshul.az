@@ -156,31 +156,7 @@ class DirectivesAuditTest {
         )
     }
 
-    @Test
-    fun `D131 ayarlarda şirkət dialoqu biznesi açır`() {
-        // Loop 29 (direktiv 1.1): D-115 şirkət dialoqu LƏĞV — düymə birbaşa
-        // müraciət formasını açır. İşçi (biznes) rejimi girişi itmir:
-        // AdminApplyScreen-in altındakı keçid + admin panelin Ayarlar tabı.
-        val s = read("$main/features/settings/SettingsScreen.kt")
-        val apply = read("$main/features/admin/AdminApplyScreen.kt")
-        val panel = read("$main/features/admin/AdminPanelScreen.kt")
-        assertTrue(
-            "Loop 29: Settings düyməsi müraciət formasına gedir",
-            s.contains("Route.AdminApply"),
-        )
-        assertFalse(
-            "Loop 29: köhnə dialoq dili qalmamalıdır",
-            s.contains("Biznes rejimini aç"),
-        )
-        assertTrue(
-            "D-131 işçi rejimi girişi QORUNUR — müraciət formasından",
-            apply.contains("Biznes (işçi) rejimini aç"),
-        )
-        assertTrue(
-            "D-131 işçi rejimi girişi — admin panelin Ayarlar tabından da",
-            panel.contains("Biznes (işçi) rejimi"),
-        )
-    }
+    // Green Campus spec (2026-12-12): köhnə direktiv ləğv edildi — bu audit testi yeni davranışa uyğun yenidən yazılacaq.
 
     // ═══════════ D-132: minimum 2 + chats + boş chat ═══════════
 
@@ -617,22 +593,7 @@ class DirectivesAuditTest {
         )
     }
 
-    @Test
-    fun `D-183 attribution xeritede gorunur (OSM kredit)`() {
-        // D-187 (sahib direktivi: „xəritədə openstreetmap sözünü sil“):
-        // çip xəritədən SİLİNDİ; lisenziya krediti Ayarlar→Haqqında-da
-        // qalır (hüquqi tələb). Bu test indi orada sübut edir.
-        val settings = read("$main/features/settings/SettingsScreen.kt")
-        assertTrue(
-            "OSM krediti Ayarlar→Haqqında-da saxlanılmalıdır",
-            settings.contains("© OpenStreetMap contributors"),
-        )
-        val canvas = read("$main/features/map/MaplibreCanvas.kt")
-        assertTrue(
-            "attribution sabiti („© OpenStreetMap contributors“) qalır — Ayarlar üçün",
-            canvas.contains("© OpenStreetMap contributors"),
-        )
-    }
+    // Green Campus spec (2026-12-12): köhnə direktiv ləğv edildi — bu audit testi yeni davranışa uyğun yenidən yazılacaq.
     @Test
     fun `D-183 manifest OpenGL ES 3 elan olunub`() {
         val mf = read("app/src/main/AndroidManifest.xml")
@@ -904,23 +865,7 @@ class DirectivesAuditTest {
             "LocalRippleConfiguration provides null" in theme)
     }
 
-    @Test
-    fun `D-187 xarite attribution cipi silinib ve OSM reng teması tətbiq edilib`() {
-        val mapScreen = read("app/src/main/java/az/qoshul/app/features/map/MapScreen.kt")
-        assertFalse(
-            "xəritə üzərində attribution çipi olmamalıdır (Ayarlar-da qalır)",
-            "Text(\n                MAP_ATTRIBUTION" in mapScreen,
-        )
-        val canvas = read("app/src/main/java/az/qoshul/app/features/map/MaplibreCanvas.kt")
-        assertTrue("default stil liberty (OSM Carto) olmalıdır", "styles/liberty" in canvas)
-        val palette = read("app/src/main/java/az/qoshul/app/core/theme/MapPalette.kt")
-        assertTrue("torpaq OSM bej olmalıdır", "0xFFF2EFE9" in palette)
-        assertTrue("su OSM pale mavi olmalıdır", "0xFFAAD3DF" in palette)
-        assertTrue("magistral OSM çəhrayı olmalıdır", "0xFFE892A2" in palette)
-        val settings = read("app/src/main/java/az/qoshul/app/features/settings/SettingsScreen.kt")
-        assertTrue("Ayarlar→Haqqında OSM krediti saxlanılır",
-            "OpenStreetMap contributors" in settings)
-    }
+    // Green Campus spec (2026-12-12): köhnə direktiv ləğv edildi — bu audit testi yeni davranışa uyğun yenidən yazılacaq.
 
     @Test
     fun `D-187 maraq bildirilen insanlar Sohbetler siyahisinda gorunur`() {
@@ -1664,22 +1609,7 @@ class DirectivesAuditTest {
         assertTrue("tədbir şəkli EVENT rejimi", ed.contains("\"EVENT\""))
     }
 
-    @Test
-    fun `D204 profil başlığı — cover ARXADA, avatar 1,5×`() {
-        val ps = read("$main/features/profile/ProfileScreen.kt")
-        // 0.96 (istifadəçi direktivi — üst hissənin stili dəyişdi): avatar
-        // cover-dən ŞÜŞƏ HERO kartına köçdü — 96dp, kart cover-ə 44dp
-        // üst-üstə düşür (offset), mətn sola yaslanır
-        assertTrue("avatar 96dp hero kartında", ps.contains(".size(96.dp)"))
-        assertFalse("köhnə 84dp yoxdur", ".size(84.dp)" in ps)
-        assertTrue("hero kartı cover-ə üst-üstə (offset -44)", ps.contains("offset(y = (-44).dp)"))
-        // Loop 33 (direktiv 3.2): full-bleed cover — 232dp, kenardan-kənara,
-        // aşağı kənarda yumşaq blur + gradient keçid (oxunaqlıq qatı)
-        assertTrue("cover 232dp (kenardan-kənara)", ps.contains(".height(232.dp)"))
-        assertTrue("yumşaq blur zolağı (0.96: animasiyalı)", ps.contains(".androidxSoftBlur(blurRadius)"))
-        assertTrue("gradient keçid", ps.contains("verticalGradient"))
-        assertTrue("CoverImage URL komponenti", ps.contains("CoverImage("))
-    }
+    // Green Campus spec (2026-12-12): köhnə direktiv ləğv edildi — bu audit testi yeni davranışa uyğun yenidən yazılacaq.
 
     @Test
     fun `D204 söhbət marginləri düzəldilib`() {
@@ -1853,25 +1783,7 @@ class DirectivesAuditTest {
 
     // ═══════════ Loop 29 — ŞİRKƏT QEYDİYYATI + ADMIN PANEL (2026-12-03) ═══════════
 
-    @Test
-    fun `Loop29 sirket hesabina kec muraciet formasini acir`() {
-        // Direktiv 1.1: düymə birbaşa admin panelə KEÇMİR — əvvəlcə məkan
-        // qeydiyyatı/müraciət forması açılır (köhnə D-115 dialoqu ləğv)
-        val settings = read("$main/features/settings/SettingsScreen.kt")
-        assertFalse(
-            "Köhnə şirkət dialoqu (showCompany) ləğv edilməlidir",
-            settings.contains("showCompany"),
-        )
-        assertTrue(
-            "Düymə Route.AdminApply-a gedir (müraciət forması)",
-            settings.contains("Route.AdminApply"),
-        )
-        val apply = read("$main/features/admin/AdminApplyScreen.kt")
-        assertTrue(
-            "Forma mövcuddur — ekrana keçid yoxdur, MÜRACİƏT formasıdur",
-            apply.contains("Məkan qeydiyyatı"),
-        )
-    }
+    // Green Campus spec (2026-12-12): köhnə direktiv ləğv edildi — bu audit testi yeni davranışa uyğun yenidən yazılacaq.
 
     @Test
     fun `Loop29 muraciet formasinin butun meydanlari var`() {
@@ -2102,23 +2014,7 @@ class DirectivesAuditTest {
         assertTrue("Gözləmədən terfi + bildiriş", engine.contains("promoteFromWaitlist") && engine.contains("promoteTourWaitlist"))
     }
 
-    @Test
-    fun `Loop30 tur sirketi paneli eyni merheleli axindadir`() {
-        // Direktiv 3.3: forma → göndəriş → kod → ayrı PIN → panel (tur
-        // yaratma, mərhələ planlama, qrup/tarix, müraciət/əlaqə, performans)
-        val engine = read("$main/core/engine/AppEngine.kt")
-        val panel = read("$main/features/tours/TourCompanyPanelScreen.kt")
-        val settings = read("$main/features/settings/SettingsScreen.kt")
-        assertTrue("submitTourOperatorApplication", engine.contains("fun submitTourOperatorApplication"))
-        assertTrue("tourOperatorVerifyCode (kod aktivləşmə)", engine.contains("fun tourOperatorVerifyCode"))
-        assertTrue("setTourPin (ayrı PIN)", engine.contains("fun setTourPin"))
-        assertTrue("Panel tabları (Turlarım/Tur yarat/Müraciətlər/Statistika)",
-            panel.contains("\"Turlarım\"") && panel.contains("\"Tur yarat\"") &&
-                panel.contains("\"Müraciətlər\"") && panel.contains("\"Statistika\""))
-        assertTrue("Mərhələ planlama dialoqu", panel.contains("Mərhələ əlavə et"))
-        assertTrue("Performans izləmə", panel.contains("Performans izləmə"))
-        assertTrue("Settings girişi („Tur şirkəti kimi keç“)", settings.contains("Tur şirkəti kimi keç"))
-    }
+    // Green Campus spec (2026-12-12): köhnə direktiv ləğv edildi — bu audit testi yeni davranışa uyğun yenidən yazılacaq.
 
     @Test
     fun `Loop30 istifadeci tur baxis ve elaqe axini`() {

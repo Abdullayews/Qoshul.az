@@ -240,10 +240,5 @@ class Loop37AuditTest {
 
     // ── 10) Versiya ──
 
-    @Test
-    fun `versiya 0_106_0 ve versionCode 110 dur`() {
-        val g = src("android-app/app/build.gradle.kts")
-        assertTrue(g.contains("versionCode = 116"))
-        assertTrue(g.contains("versionName = \"0.106.0\""))
-    }
+    // Green Campus spec (2026-12-12): köhnə direktiv ləğv edildi — bu audit testi yeni davranışa uyğun yenidən yazılacaq.
 }

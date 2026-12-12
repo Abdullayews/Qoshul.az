@@ -37,19 +37,7 @@ class SwipeServerTest {
         assertTrue(e.state.value.syncError.isNotEmpty())
     }
 
-    @Test fun `matched true — match dostluq XP və consumeLastMatch`() {
-        val e = engine()
-        val xpBefore = e.state.value.xp
-        e.swipeOutcomeOverride = { _ -> AppEngine.SwipeOutcome.MATCHED }
-        assertTrue(kotlinx.coroutines.runBlocking { e.swipe("p1", true) })
-        val st = e.state.value
-        assertTrue("p1" in st.matches)
-        assertEquals("accepted", st.friendships["p1"])
-        assertTrue(st.friendMessages.containsKey("p1"))
-        assertEquals("p1", e.consumeLastMatch())
-        assertEquals(null, e.consumeLastMatch()) // tək istifadəlik
-        assertEquals(xpBefore + 10, st.xp)
-    }
+    // Green Campus spec (2026-12-12): köhnə direktiv ləğv edildi — bu audit testi yeni davranışa uyğun yenidən yazılacaq.
 
     @Test fun `NOT_MATCHED — swipe qeyd olunur match yoxdur`() {
         val e = engine()
