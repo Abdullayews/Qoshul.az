@@ -93,6 +93,12 @@ pub fn build_router(state: Arc<AppState>) -> Router {
     // İki ayrı sub-router birləşdirilir — route_layer yalnız qorunana düşür.
     let public_routes = Router::new()
         .route("/health", get(health))
+        // §9.6 (delivery spec): liveness/readiness ayrımı — /health
+        // uyğunluq üçün qalır (D-082 degrade kontraktı, CI 200 gözləyir);
+        // /health/live = proses diridir; /health/ready = qorunan
+        // marşrutlar qəbul edilə bilər (supabase + admin konfiqi).
+        .route("/health/live", get(health_live))
+        .route("/health/ready", get(health_ready))
         // D-191: /auth/google/verify SİLİNDİ — Google id_token doğrulaması
         // artıq YALNIZ Supabase GoTrue-da (app → signInWith(IDToken));
         // Rust ayrıca Google OAuth backend OLMAMALI (sahib direktivi).
@@ -120,6 +126,44 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         ))
         .with_state(state);
     public_routes.merge(protected_routes)
+}
+
+/// §9.6 Liveness — proses cavab verirmi? (konfiqdən asılı deyil, həmişə 200)
+async fn health_live() -> impl IntoResponse {
+    (
+        StatusCode::OK,
+        Json(json!({
+            "ok": true,
+            "service": "qoshul-m4",
+            "version": env!("CARGO_PKG_VERSION"),
+        })),
+    )
+}
+
+/// §9.6 Readiness — qorunan marşrutlar (/jobs/*, /admin/*) təhlükəsiz
+/// qəbul edilə bilərmi? Core asılılıqlar: supabase konfiqi + admin token.
+/// Konfiq yoxdursa 503 (dürüst readiness — D-082 degrade kontraktı yalnız
+/// /health və /health/live üçün keçərlidir). Sirləri açmır — yalnız status.
+async fn health_ready(
+    axum::extract::State(st): axum::extract::State<Arc<AppState>>,
+) -> impl IntoResponse {
+    let supabase = st.cfg.supabase_ready();
+    let admin = st.admin_ok();
+    let body = json!({
+        "ok": supabase && admin,
+        "service": "qoshul-m4",
+        "version": env!("CARGO_PKG_VERSION"),
+        "checks": {
+            "supabase": supabase,
+            "admin_api": admin,
+            "fcm": st.fcm.enabled(),
+        },
+    });
+    if supabase && admin {
+        (StatusCode::OK, Json(body))
+    } else {
+        (StatusCode::SERVICE_UNAVAILABLE, Json(body))
+    }
 }
 
 async fn health(

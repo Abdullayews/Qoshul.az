@@ -158,6 +158,30 @@ async fn health_placeholder_degrade() {
     assert_eq!(v["admin_api"], json!("CONFIGURED"));
 }
 
+// ── §9.6 health liveness/readiness (delivery spec 2026-12-11) ──
+
+#[tokio::test]
+async fn health_live_her_zaman_200() {
+    let st = test_state(Arc::new(FakeBackend::new(vec![])));
+    let (status, v) = get_json(build_router(st), "/health/live", None).await;
+    assert_eq!(status, axum::http::StatusCode::OK);
+    assert_eq!(v["ok"], json!(true));
+    assert_eq!(v["service"], json!("qoshul-m4"));
+}
+
+#[tokio::test]
+async fn health_ready_placeholder_konfigde_503() {
+    // test mühitində supabase konfiqi PLACEHOLDER-dır → readiness
+    // dürüst 503 (D-082 degrade yalnız /health və /health/live üçün)
+    let st = test_state(Arc::new(FakeBackend::new(vec![])));
+    let (status, v) = get_json(build_router(st), "/health/ready", None).await;
+    assert_eq!(status, axum::http::StatusCode::SERVICE_UNAVAILABLE);
+    assert_eq!(v["ok"], json!(false));
+    assert_eq!(v["checks"]["supabase"], json!(false));
+    // sir açılmır — yalnız bool statuslar
+    assert!(v.to_string().find("SERVICE_ROLE").is_none());
+}
+
 #[tokio::test]
 async fn reminders_idempotent_ikinci_tur_gormur() {
     // sabah 10:00 rezervi — run_reminders_now öz `now`-unu götürür;
