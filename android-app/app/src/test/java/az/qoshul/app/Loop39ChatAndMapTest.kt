@@ -168,7 +168,6 @@ class Loop39ChatAndMapTest {
             src.contains("background(Color.White.copy(alpha = 0.60f), CircleShape)"),
         )
     }
-    }
 
     // ═══════════ 3. ANLIQ DB — hər pəncərə açılışında canlı məlumat ═══════════
 
