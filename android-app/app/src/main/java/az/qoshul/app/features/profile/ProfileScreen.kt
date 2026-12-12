@@ -375,26 +375,30 @@ fun ProfileScreen(
                                             )
                                         }
                                     }
-                                    // məkan sətri — pin ikonu ilə
-                                    Spacer(Modifier.height(8.dp))
-                                    Row(verticalAlignment = Alignment.Top) {
-                                        Icon(
-                                            Icons.Filled.LocationOn, null,
-                                            tint = PD.ink3,
-                                            modifier = Modifier.padding(top = 1.dp).size(13.dp),
-                                        )
-                                        Spacer(Modifier.width(4.dp))
-                                        Text(
-                                            st.city + " · " + engine.statusLabel(st.status) +
-                                                (if (st.university.isNotEmpty())
-                                                    " · ${st.university}"
-                                                else if (st.workField.isNotEmpty())
-                                                    " · ${st.workField}"
-                                                else ""),
-                                            style = T.metaSm.copy(color = PD.ink2),
-                                            maxLines = 2,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
+                                    // məkan sətri — pin ikonu ilə (yalnız məzmun
+                                    // VARSA; boş profildə „·“ qalıntısı olmamalıdır)
+                                    val locationText = listOfNotNull(
+                                        st.city.takeIf { it.isNotBlank() },
+                                        engine.statusLabel(st.status).takeIf { it.isNotBlank() },
+                                        st.university.takeIf { it.isNotBlank() }
+                                            ?: st.workField.takeIf { it.isNotBlank() },
+                                    ).joinToString(" · ")
+                                    if (locationText.isNotBlank()) {
+                                        Spacer(Modifier.height(8.dp))
+                                        Row(verticalAlignment = Alignment.Top) {
+                                            Icon(
+                                                Icons.Filled.LocationOn, null,
+                                                tint = PD.ink3,
+                                                modifier = Modifier.padding(top = 1.dp).size(13.dp),
+                                            )
+                                            Spacer(Modifier.width(4.dp))
+                                            Text(
+                                                locationText,
+                                                style = T.metaSm.copy(color = PD.ink2),
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        }
                                     }
                                     // bio — italic (skrinşot dili)
                                     if (st.bio.isNotBlank()) {
@@ -695,27 +699,27 @@ fun ProfileScreen(
                         val activeCoupons = st.coupons.count { it.isActive(engine.now()) }
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.fillMaxWidth(),
+                            // BİR sətir (dizayn) — dar ekranda kəsilmə əvəzinə
+                            // üfüqi sürüşmə; hər pill öz təbii enindədir
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
                         ) {
                             QuickPill(
                                 icon = Icons.Filled.CalendarMonth,
                                 text = "Rezerv (${st.reservations.size})",
-                                modifier = Modifier.weight(1f),
                             ) { nav.push(Route.Reservations) }
                             QuickPill(
                                 icon = Icons.Filled.ConfirmationNumber,
                                 text = "Kupon ($activeCoupons)",
-                                modifier = Modifier.weight(1f),
                             ) { nav.push(Route.MyCoupons) }
                             QuickPill(
                                 icon = Icons.Filled.CreditCard,
                                 text = "XP kartım",
-                                modifier = Modifier.weight(1f),
                             ) { nav.push(Route.XpCard) }
                             QuickPill(
                                 icon = Icons.Filled.TaskAlt,
                                 text = "Tapşırıqlar",
-                                modifier = Modifier.weight(1f),
                             ) { nav.push(Route.TaskCenter) }
                         }
                     }
@@ -1046,18 +1050,18 @@ private fun QuickPill(
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center,
         modifier = modifier
             .shadow(elevation = 2.dp, shape = PD.pill)
             .background(PD.cardSolid, PD.pill)
             .pressable(onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 9.dp),
+            .padding(horizontal = 12.dp, vertical = 9.dp),
     ) {
-        Icon(icon, null, tint = PD.ink, modifier = Modifier.size(15.dp))
-        Spacer(Modifier.width(6.dp))
+        Icon(icon, null, tint = PD.ink, modifier = Modifier.size(14.dp))
+        Spacer(Modifier.width(5.dp))
         Text(
             text,
             style = T.chipXs.copy(color = PD.ink, fontWeight = FontWeight.W600),
+            softWrap = false,
         )
     }
 }
