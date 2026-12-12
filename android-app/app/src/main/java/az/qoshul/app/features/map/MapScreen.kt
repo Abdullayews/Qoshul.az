@@ -57,6 +57,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import az.qoshul.app.BuildConfig
 import az.qoshul.app.core.engine.AppEngine
 import az.qoshul.app.core.location.QoshulLocation
@@ -110,7 +112,15 @@ fun MapScreen(engine: AppEngine, nav: NavState, focus: MapFocusState) {
     // Loop 25 (benchmark review D): tab keçidi MapScreen-i dispose edir —
     // filtrlər saveable (istifadəçi seçimi itmir)
     var category by rememberSaveable { mutableStateOf("Hamısı") }
-    var distanceKm by rememberSaveable { mutableStateOf(10) }
+    // §4.3 (Green Campus spec): məsafə — dəqiq 1/3/5/10 km + „Hər yerdə“
+    // (null). Real Haversine məsafəsi gözlənilir (aşağıda myLat/myLng ilə).
+    var distanceKm by rememberSaveable { mutableStateOf<Int?>(10) }
+    // §4.3: xəritə kontrol düymələri filtri FİKSLƏRİLMİŞ koordinatda YOX —
+    // filtr konteynerinin ÖLÇÜLMÜŞ hündürlüyünə görə dinamik yerləşir.
+    var filterHeightDp by remember { mutableStateOf(150.dp) }
+    // §4.3: onGloballyPositioned lambda-sı non-composabledir — sıxlıq
+    // qabaqcadan tutulur.
+    val measuredDensity = LocalDensity.current
     var openNow by remember { mutableStateOf(false) }
     // V2.0.1: insan filtrİ — 0=Hamını gör, 1=Yalnız onlayn (0038 real
     // presence), 2=Yalnız dostlarım; + görünürlük açarı
@@ -335,6 +345,8 @@ fun MapScreen(engine: AppEngine, nav: NavState, focus: MapFocusState) {
     }
 
     // — pinlər (filtrlərlə, D-027 görünüş rejimi) —
+    // §4.5: smart-cast üçün lokal (distanceKm delegated Int?)
+    val maxKm = distanceKm
     val venuePins = engine.partners.filter { v ->
         // Loop 25 (benchmark review D-P0): geo-suz məkanlar (0,0)
         // "okeanda" yığılırdı — yalnız insanlara tətbiq olunurdu
@@ -347,12 +359,24 @@ fun MapScreen(engine: AppEngine, nav: NavState, focus: MapFocusState) {
         // "İdman") — EventsScreen (groupOf) pariteti; əvvəl birbaşa
         // müqayisə "İdman"/"Texnologiya" seçimində hamını süpürürdü.
         (category == "Hamısı" || engine.dataSource.groupOf(it.category) == category) &&
-            it.distance <= distanceKm
+            // §4.5: köhnə `it.distance` serverdən HƏMİŞƏ 0.0 gəlirdi → filtr
+            // işləmirdi. İndi REAL Haversine (istifadəçi GPS mövqeyindən).
+            // Mövqe məlum deyilsə / „Hər yerdə“ seçilibsə → süzgəcdən keçir.
+            (maxKm == null || (myLat != 0.0 && myLng != 0.0 &&
+                QoshulLocation.distanceM(myLat, myLng, it.lat, it.lng) / 1000.0 <= maxKm))
     }.map { MapPin.Event(it) }
     // Loop 30 (direktiv 2.1): turların başlanğıc nöqtələri — ləğv edilməyənlər
     val tourPins = st.tours.filter { !it.cancelled }.map { MapPin.Tour(it) }
+    // §4.1/§4.5 (Green Campus spec): köhnə `distanceKm = 1.5` hardcode idi
+    // (hamısı „~2 km“ göstərirdi). İndi: GPS mövqe varsa REAL Haversine;
+    // yoxdursa məsafə GÖSTƏRİLMİR (fake data qadağası — §0).
     val peoplePins = engine.matchCandidates
-        .filter { it.distanceKm <= distanceKm }
+        .map { p ->
+            if (myLat != 0.0 && myLng != 0.0)
+                p.copy(distanceKm = QoshulLocation.distanceM(myLat, myLng, p.mapLat, p.mapLng) / 1000.0)
+            else p.copy(distanceKm = -1.0)
+        }
+        .filter { maxKm == null || (it.distanceKm > 0 && it.distanceKm <= maxKm) }
         // D-151 (spec 4.2): bloklanmış istifadəçilər xəritədə görünmür
         // (matchCandidates artıq blok filtri aparır — cəmi 2qat qoruma)
         .filter {
@@ -432,6 +456,9 @@ fun MapScreen(engine: AppEngine, nav: NavState, focus: MapFocusState) {
             if (backend == "google") {
                 GoogleMapCanvas(
                     pins = pins,
+                    // §4.3: kontrol düymələri filtr konteynerinin ALTINDA
+                    // dinamik (ölçülmüş hündürlük + 20dp margin).
+                    controlsTop = filterHeightDp + 20.dp,
                     myLat = myLat,
                     myLng = myLng,
                     // G.2 (D-170): dəqiqlik dairəsi + istiqamət oxu; stale
@@ -450,6 +477,9 @@ fun MapScreen(engine: AppEngine, nav: NavState, focus: MapFocusState) {
             } else {
                 MaplibreCanvas(
                     pins = pins,
+                    // §4.3: kontrol düymələri filtr konteynerinin ALTINDA
+                    // dinamik (ölçülmüş hündürlük + 20dp margin).
+                    controlsTop = filterHeightDp + 20.dp,
                     myLat = myLat,
                     myLng = myLng,
                     // G.2 (D-170): dəqiqlik dairəsi + istiqamət oxu; stale
@@ -477,7 +507,9 @@ fun MapScreen(engine: AppEngine, nav: NavState, focus: MapFocusState) {
             GlassSurface(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    .padding(top = 76.dp),
+                    // §4.3: fixed koordinat YOX — filtri ölçülən hündürlüyün
+                    // altında (əvvəl 76dp panelin ÜSTÜNƏ düşürdü).
+                    .padding(top = filterHeightDp + 20.dp),
                 shape = RoundedCornerShape(12.dp),
                 sigma = 12.dp,
                 luminance = 0.5f,
@@ -524,6 +556,9 @@ fun MapScreen(engine: AppEngine, nav: NavState, focus: MapFocusState) {
         GlassSurface(
             modifier = Modifier
                 .align(Alignment.TopCenter)
+                .onGloballyPositioned { coords ->
+                    with(measuredDensity) { filterHeightDp = coords.size.height.toDp() }
+                }
                 .padding(top = 8.dp, start = 12.dp, end = 12.dp),
             shape = RoundedCornerShape(16.dp),
             sigma = 16.dp,
@@ -578,17 +613,22 @@ fun MapScreen(engine: AppEngine, nav: NavState, focus: MapFocusState) {
                     Box(Modifier.weight(1f)) {
                         SelectBoxTrigger(
                             fieldLabel = "Məsafə",
-                            value = "$distanceKm km",
+                            // §4.3 (Green Campus spec): dəqiq siyahı — 1 km,
+                            // 3 km, 5 km, 10 km və „Hər yerdə“.
+                            value = distanceKm?.let { "$it km" } ?: "Hər yerdə",
                             icon = Icons.Filled.NearMe,
                             open = pickHost.openReq?.key == "mdist",
                             onClick = {
                                 pickHost.toggle(
                                     "mdist",
-                                    listOf(1, 3, 5, 10).map {
-                                        PickOption("$it km", Icons.Filled.NearMe)
-                                    },
-                                    "$distanceKm km",
-                                ) { distanceKm = it.removeSuffix(" km").toInt() }
+                                    (listOf(1, 3, 5, 10).map { PickOption("$it km", Icons.Filled.NearMe) } +
+                        listOf(PickOption("Hər yerdə", Icons.Filled.NearMe))),
+                                    distanceKm?.let { "$it km" } ?: "Hər yerdə",
+                                ) { sel ->
+                                    distanceKm =
+                                        if (sel == "Hər yerdə") null
+                                        else sel.removeSuffix(" km").toInt()
+                                }
                             },
                             modifier = Modifier.pickAnchor(pickHost, "mdist"),
                         )
@@ -646,12 +686,19 @@ fun MapScreen(engine: AppEngine, nav: NavState, focus: MapFocusState) {
         // — sayğac (şüşə həb) —
         // D-053 fix: nav pill zone-unun üstünə qaldırıldı (əvvəl arxasında gizlənirdi)
         GlassPill(
+            // §4.2: nav ilə artıq boşluq azaldıldı (96→86dp — ~10dp niyyətli
+            // margin; nav zone = inset + 10 + 68dp).
             modifier = Modifier.align(Alignment.BottomStart)
-                .navigationBarsPadding().padding(start = 12.dp, bottom = 96.dp),
+                .navigationBarsPadding().padding(start = 12.dp, bottom = 86.dp),
             dense = true, horizontal = 9.dp, vertical = 6.dp,
         ) {
+            // §4.1: sayğclar GÖSTƏRİLƏN pin dataset-indən (lay filtri daxil) —
+            // əvvəl söndürülmüş laylar sayğaca düşmürdü („0 məkan“ bug-u).
+            val shownVenue = pins.count { it is MapPin.Venue }
+            val shownEvent = pins.count { it is MapPin.Event }
+            val shownPeople = pins.count { it is MapPin.PersonP }
             Text(
-                "${venuePins.size} məkan · ${eventPins.size} tədbir · ${peoplePins.size} insan",
+                "$shownVenue məkan · $shownEvent tədbir · $shownPeople insan",
                 style = T.glassText(w = FontWeight.W600), // default 11sp — UI-25: 10sp qadağan
             )
         }
@@ -662,21 +709,31 @@ fun MapScreen(engine: AppEngine, nav: NavState, focus: MapFocusState) {
             // opaq photoShade dili (zoom pilləri ilə eyni qayda deyil: tünd scrim,
             // çünki xəritə üzərində şəffaf ağ oxunmur); mətn T.badge (UI-25)
             Box(
+                // §4.2 (Green Campus spec): light temada İŞIQLI səth + oxunaqlı
+                // tünd mətn (əvvəl hər temada tünd photoShade idi); dark/AMOLED
+                // köhnə dil qalır. Blur/scrim bottom-nav-ə toxunmur.
                 modifier = Modifier.align(Alignment.BottomEnd)
-                    .navigationBarsPadding().padding(end = 12.dp, bottom = 96.dp)
-                    .background(Q.photoShade.copy(alpha = 0.55f), RoundedCornerShape(Q.rPill))
+                    .navigationBarsPadding().padding(end = 12.dp, bottom = 86.dp)
+                    .background(
+                        if (Q.isDark) Q.photoShade.copy(alpha = 0.55f) else Q.card.copy(alpha = 0.94f),
+                        RoundedCornerShape(Q.rPill),
+                    )
+                    .border(1.dp, if (Q.isDark) androidx.compose.ui.graphics.Color.Transparent else Q.border, RoundedCornerShape(Q.rPill))
                     .padding(horizontal = 9.dp, vertical = 6.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         if (st.mapVisibility == MapVisibility.FRIENDS) Icons.Filled.Group
                         else Icons.Filled.VisibilityOff, null,
-                        tint = Q.primaryText, modifier = Modifier.size(12.dp),
+                        tint = if (Q.isDark) Q.photoFg else Q.foreground, modifier = Modifier.size(12.dp),
                     )
                     Spacer(Modifier.width(5.dp))
                     Text(
                         if (st.mapVisibility == MapVisibility.FRIENDS) "Yalnız dostlar görünür" else "Gizli rejim",
-                        style = T.badge.copy(fontWeight = FontWeight.W600, color = Q.photoFg),
+                        style = T.badge.copy(
+                            fontWeight = FontWeight.W600,
+                            color = if (Q.isDark) Q.photoFg else Q.foreground,
+                        ),
                     )
                 }
             }
@@ -817,7 +874,12 @@ private fun BottomCardContent(
                     Column(Modifier.weight(1f)) {
                         Text("${p.firstName}, ${p.age}", style = T.glassText(size = 14))
                         Spacer(Modifier.height(3.dp))
-                        Text("${p.distanceLabel} · ${p.match}% uyğunluq", style = T.meta)
+                        // §0 DATA RULE: fake „50% uyğunluq“ (match=50
+                        // placeholder idi) SİL; məsafə YALNIZ real GPS
+                        // hesabından gələndə göstərilir (-1 = gizli).
+                        if (p.distanceKm > 0) {
+                            Text(p.distanceLabel, style = T.meta)
+                        }
                     }
                 }
                 Spacer(Modifier.height(12.dp))

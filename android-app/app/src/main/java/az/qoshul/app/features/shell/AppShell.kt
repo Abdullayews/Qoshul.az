@@ -165,6 +165,16 @@ fun AppShell(
     var index by rememberSaveable { mutableStateOf(0) }
     var navHidden by rememberSaveable { mutableStateOf(false) }
     var wasChats by rememberSaveable { mutableStateOf(false) }
+    // §5.1 (Green Campus spec): GERİ həmişə Home-a YOX — gələn tab-a
+    // qayıdır (Profile-dən Söhbətlərə keçib GERİ → Profile). Tarixçə
+    // son 10 keçidi saxlayır; boşdursa Home, onda da fona.
+    var tabBackHistory by androidx.compose.runtime.saveable.rememberSaveable {
+        androidx.compose.runtime.mutableStateOf(listOf<Int>())
+    }
+    fun switchTab(to: Int) {
+        if (to != index) tabBackHistory = (tabBackHistory + index).takeLast(10)
+        index = to
+    }
 
     // Loop 28 (direktiv 1.3): axtarış çubuğu HEADER-in mərkəzindədir — state
     // AppShell səviyyəsində hoist olunub, FeedScreen-ə ötürülür (D-125-in
@@ -178,12 +188,12 @@ fun AppShell(
 
     // "Yol göstər / Yol tap" → xəritə tabına keç (D-050)
     LaunchedEffect(focus.request) {
-        if (focus.request != null) index = 1
+        if (focus.request != null) switchTab(1)
     }
 
     // "Qrup söhbətinə bax / Söhbətə keç" → Söhbətlər tabına keç (D-055)
     LaunchedEffect(chatFocus?.request) {
-        if (chatFocus?.request != null) index = 2
+        if (chatFocus?.request != null) switchTab(2)
     }
 
     // Loop 39 (sahib direktivi: „user hansı pəncərəni açsa anlıq olaraq
@@ -227,11 +237,17 @@ fun AppShell(
     //   · başqa tabda → ANA MENYUYA qayıdış
     //   · ana menyudaysa → tətbiqi FONA salır (öldürmür)
     val shellCtx = androidx.compose.ui.platform.LocalContext.current
+    // §5.1 (Green Campus spec): GERİ həmişə Home-a YOX — gələn tab-a qayıdır.
     BackHandler(
         enabled = !nav.canPop && (index != 0 || search.isEmpty()),
     ) {
-        if (index != 0) index = 0
-        else (shellCtx as? android.app.Activity)?.moveTaskToBack(true)
+        when {
+            tabBackHistory.isNotEmpty() -> index = tabBackHistory.last().also {
+                tabBackHistory = tabBackHistory.dropLast(1)
+            }
+            index != 0 -> index = 0
+            else -> (shellCtx as? android.app.Activity)?.moveTaskToBack(true)
+        }
     }
 
     // D-102: adaptiv rejim — Compact = alt panel (əvvəlki axın),
@@ -260,7 +276,7 @@ fun AppShell(
         if (rail) {
             LiquidRail(
                 index = index,
-                onChanged = { index = it },
+                onChanged = { switchTab(it) },
                 onCreate = onOpenCreate,
             )
         }
@@ -306,7 +322,7 @@ fun AppShell(
                     firstName = st.firstName,
                     rankSub = "${st.rank} · ${st.xp} Coin",
                     hour = engine.now().hour,
-                    onOpenProfile = { index = 3 },
+                    onOpenProfile = { switchTab(3) },
                     onCreate = onOpenCreate,
                 )
             }
@@ -352,11 +368,11 @@ fun AppShell(
                             search = search,
                             onSearchChange = {
                                 search = it
-                                if (it.isNotEmpty() && index != 0) index = 0
+                                if (it.isNotEmpty() && index != 0) switchTab(0)
                             },
                             onOpenChatWith = { personId, name ->
                                 engine.openDmWith(personId, name)
-                                index = 2
+                                switchTab(2)
                             },
                         )
                         1 -> MapScreen(engine, nav, focus)
@@ -388,7 +404,7 @@ fun AppShell(
                 hidden = navHidden,
                 connection = navScroll,
                 unread = st.unreadCount,
-                onChanged = { index = it },
+                onChanged = { switchTab(it) },
                 modifier = Modifier.align(Alignment.BottomCenter),
             )
         }
@@ -473,7 +489,9 @@ private fun AiFab(
                                 spotColor = Q.primary.copy(alpha = 0.38f),
                             )
                             .background(
-                                Brush.linearGradient(listOf(Q.primary, Q.primaryDeep)),
+                                // §2 (Green Campus spec): yaşıl qradiyent YOX —
+                                // bitişik neytral düymə dili (shared token).
+                                Q.card,
                                 CircleShape,
                             )
                     }
@@ -560,7 +578,7 @@ private fun Header(
                 // klik zəngə gedərdi (CI dərsi).
                 Row {
                     IconButton(onClick = onCreate) {
-                        Icon(Icons.Filled.AddCircleOutline, "Yarat", tint = Q.primaryText, modifier = Modifier.size(22.dp))
+                        Icon(Icons.Filled.AddCircleOutline, "Yarat", tint = Q.foreground, modifier = Modifier.size(22.dp))
                     }
                     IconButton(onClick = onBell) {
                         Icon(Icons.Filled.NotificationsNone, "Bildirişlər", tint = Q.foreground, modifier = Modifier.size(22.dp))
@@ -575,11 +593,13 @@ private fun Header(
                         PopIn {
                             Text(
                                 "$unread",
-                                // U3.3 (UI-24): Q.accentFg kontrastı ≥ 4.5:1
-                                color = Q.accentFg,
+                                // §10 (Green Campus spec): bildiriş aksenti
+                                // TEMA primary rəngindən gəlir — narıncı
+                                // hardcode SİL (U3.3 kontrast qaydası qorunur).
+                                color = Q.primaryFg,
                                 style = T.badge,
                                 modifier = Modifier
-                                    .background(Q.accent, CircleShape)
+                                    .background(Q.primary, CircleShape)
                                     .border(1.dp, Q.card, CircleShape)
                                     .padding(3.5.dp),
                             )
@@ -796,7 +816,7 @@ private fun FloatingNav(
                                     Modifier
                                         .align(Alignment.TopEnd)
                                         .size(10.dp)
-                                        .background(Q.accent, CircleShape)
+                                        .background(Q.primary, CircleShape)
                                         .border(1.dp, Q.card, CircleShape)
                                 )
                             }

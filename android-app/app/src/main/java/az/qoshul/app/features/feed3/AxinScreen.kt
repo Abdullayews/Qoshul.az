@@ -25,6 +25,16 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.filled.NorthEast
+import androidx.compose.material.icons.filled.Percent
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Storefront
+import az.qoshul.app.core.ui.EmptyState
+import az.qoshul.app.core.ui.PersonMiniCard
+import az.qoshul.app.core.ui.SectionHeading
+import az.qoshul.app.core.ui.SectionLink
+import az.qoshul.app.core.ui.VenueMiniCard
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -152,6 +162,22 @@ fun AxinScreen(
         }
     }
 
+    // ══ §2 (Green Campus spec): əvvəlki Ana səhifə bölmələri üçün data —
+    // composable body-də hesablanır (LazyListScope non-composabledır). ══
+    val eng = engine
+    val homeEst = if (eng != null) eng.state.collectAsStateWithLifecycle() else null
+    val homeVenues = remember(homeEst?.value?.city, homeEst?.value?.version) {
+        val est = homeEst?.value
+        if (eng == null || est == null) emptyList()
+        else eng.partners.filter { v -> est.city.isBlank() || v.city == est.city }
+    }
+    val homeOffersByVenue = remember(homeEst?.value?.version) {
+        if (eng == null) emptyMap() else eng.visibleOffers.groupBy { it.venueId }
+    }
+    val homePeople = remember(homeEst?.value?.version) {
+        if (eng == null) emptyList() else eng.matchCandidates
+    }
+
     Column(Modifier.fillMaxSize().background(Q.background)) {
         // QƏSDƏN başlıq YOXDUR: AppShell-in Ana-menyu başlığı (salamlaşma +
         // Yarat + zəng) bu tab-ın ÜSTÜNDƏ dayanır — ikili başlıq dili
@@ -234,6 +260,95 @@ fun AxinScreen(
                         )
                     }
                 }
+                // ══ §2 (Green Campus spec): ƏVVƏLKİ ANA SƏHİFƏ BÖLMƏLƏRİ
+                // BƏRPA — „Partnyor endirimləri“ + „Sənə uyğun insanlar“
+                // (Git: 90ac12c^ — features/feed/FeedScreen.kt; silinmiş
+                // strukturu yaddaşdan YOX, tarixçədən bərpa). Yalnız adi
+                // rejimdə (axtarış boş) göstərilir; real backend datası. ══
+                if (engine != null && search.isEmpty()) {
+                    item(key = "homePartnersHeading") {
+                        Box(Modifier.padding(horizontal = 20.dp)) {
+                            SectionHeading(
+                                title = "Partnyor endirimləri", icon = Icons.Filled.Storefront,
+                                trailing = {
+                                    SectionLink(
+                                        text = "Hamısı", icon = Icons.Filled.NorthEast,
+                                        onClick = { nav.push(Route.Partners) },
+                                    )
+                                },
+                            )
+                        }
+                    }
+                    if (homeVenues.isEmpty()) {
+                        item(key = "homePartnersEmpty") {
+                            Box(Modifier.padding(horizontal = 20.dp)) {
+                                EmptyState(
+                                    icon = Icons.Filled.Storefront,
+                                    text = "Hazırda partnyor məkan yoxdur.",
+                                )
+                            }
+                        }
+                    } else {
+                        item(key = "homePartnersRow") {
+                            LazyRow(
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 20.dp),
+                            ) {
+                                items(homeVenues, key = { it.id }, contentType = { "partner-offer" }) { v ->
+                                    PartnerOfferCard(
+                                        venue = v,
+                                        offers = homeOffersByVenue[v.id].orEmpty(),
+                                        onClick = { nav.push(Route.VenueDetail(v.id)) },
+                                    )
+                                }
+                            }
+                            Spacer(Modifier.height(16.dp))
+                        }
+                    }
+
+                    item(key = "homePeopleHeading") {
+                        Box(Modifier.padding(horizontal = 20.dp)) {
+                            SectionHeading(
+                                title = "Sənə uyğun insanlar", icon = Icons.Filled.FavoriteBorder,
+                                trailing = {
+                                    SectionLink(
+                                        text = "Hamısına bax", icon = Icons.Filled.NorthEast,
+                                        onClick = { nav.push(Route.People) },
+                                    )
+                                },
+                            )
+                        }
+                    }
+                    if (homePeople.isEmpty()) {
+                        item(key = "homePeopleEmpty") {
+                            Box(Modifier.padding(horizontal = 20.dp)) {
+                                EmptyState(
+                                    icon = Icons.Filled.Search,
+                                    text = "Yaxınlıqda yeni insan yoxdur.\nGörüşlərə qoşul, tanış ol!",
+                                )
+                            }
+                        }
+                    } else {
+                        item(key = "homePeopleRow") {
+                            LazyRow(
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 20.dp),
+                            ) {
+                                items(homePeople, key = { it.id }, contentType = { "person" }) { p ->
+                                    PersonMiniCard(
+                                        imageKey = p.image,
+                                        name = p.firstName, age = p.age,
+                                        distanceLabel = if (homeEst?.value?.showDistance == true) p.distanceLabel else p.city,
+                                        matchPercent = p.match,
+                                        onClick = { nav.push(Route.People) },
+                                    )
+                                }
+                            }
+                            Spacer(Modifier.height(16.dp))
+                        }
+                    }
+                }
+
                 if (st.offline && st.posts.isNotEmpty()) {
                     item(key = "offline") { OfflineBar() }
                 }
@@ -697,3 +812,69 @@ internal fun relTime(iso: String): String = runCatching {
         else -> "${t.toDays() / 7} həftə əvvəl"
     }
 }.getOrDefault("")
+
+
+// ══ §2 (Green Campus spec): FeedScreen-dən (90ac12c^) BƏRPA — vahid
+// partnyor kartı: məkan (VenueMiniCard) + təklif çipləri bir blokda. ══
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun PartnerOfferCard(
+    venue: az.qoshul.app.core.model.Partner,
+    offers: List<az.qoshul.app.core.model.CouponOffer>,
+    onClick: () -> Unit,
+) {
+    Column(Modifier.width(174.dp)) {
+        VenueMiniCard(
+            imageKey = venue.image, name = venue.name, category = venue.category,
+            priceRange = venue.priceRange, rating = venue.rating,
+            discount = venue.discountPercent,
+            imageUrl = venue.imageUrl,
+            onClick = onClick,
+        )
+        if (offers.isNotEmpty()) {
+            Spacer(Modifier.height(6.dp))
+            androidx.compose.foundation.layout.FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                offers.take(2).forEach { o ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .background(Q.secondary, RoundedCornerShape(8.dp))
+                            .border(
+                                1.dp,
+                                Q.primaryText.copy(alpha = 0.25f),
+                                RoundedCornerShape(8.dp),
+                            )
+                            .padding(horizontal = 7.dp, vertical = 4.dp),
+                    ) {
+                        Icon(
+                            Icons.Filled.Percent, null,
+                            tint = Q.primaryText, modifier = Modifier.height(11.dp),
+                        )
+                        Spacer(Modifier.width(3.dp))
+                        Text(
+                            if (o.percent > 0) "−${o.percent}%"
+                            else if (o.autoByLevel) "${o.label} · səviyyə"
+                            else "${o.label} · ${o.xpPrice} Coin",
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            style = T.chipXs.copy(color = Q.primaryText, fontWeight = androidx.compose.ui.text.font.FontWeight.W700),
+                        )
+                    }
+                }
+                if (offers.size > 2) {
+                    Text(
+                        "+${offers.size - 2}",
+                        style = T.chipXs.copy(
+                            color = Q.mutedFg,
+                            fontWeight = androidx.compose.ui.text.font.FontWeight.W700,
+                        ),
+                        modifier = Modifier.padding(vertical = 4.dp),
+                    )
+                }
+            }
+        }
+    }
+}

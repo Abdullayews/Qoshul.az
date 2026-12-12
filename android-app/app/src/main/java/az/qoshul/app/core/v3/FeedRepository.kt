@@ -66,6 +66,9 @@ class FeedRepository(
         if (m.value.refreshing) return
         m.value = m.value.copy(refreshing = true)
         try {
+            // §2 (Green Campus spec): refresh SONSUZ DÖVR YOX — 20s timeout;
+            // ləğv/paralel qoruması yuxarıdakı refreshing bayrağı ilə (single-flight).
+            kotlinx.coroutines.withTimeoutOrNull(20_000L) {
             api.snapsBar().onSuccess { stories ->
                 m.value = m.value.copy(stories = stories)
                 cache.saveStories(stories)
@@ -81,6 +84,7 @@ class FeedRepository(
             }.onFailure {
                 // xəta: keşdəki vəziyyət qalır (ilk açılışda offline bar)
                 if (m.value.posts.isEmpty()) m.value = m.value.copy(offline = true)
+            }
             }
         } finally {
             m.value = m.value.copy(refreshing = false)

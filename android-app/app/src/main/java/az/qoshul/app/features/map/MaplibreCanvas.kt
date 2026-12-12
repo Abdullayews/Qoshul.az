@@ -205,6 +205,8 @@ private fun pinFeatures(pins: List<MapPin>): FeatureCollection<Point, JsonObject
  */
 @Composable
 internal fun MaplibreCanvas(
+    // §4.3: kontrol düymələrinin vertical ofseti (filtr hündürlüyündən).
+    controlsTop: androidx.compose.ui.unit.Dp = 170.dp,
     pins: List<MapPin>,
     myLat: Double,
     myLng: Double,
@@ -347,6 +349,7 @@ internal fun MaplibreCanvas(
         // — kamera həbləri (D-143: +/− ləğv; düzləşdirmə üst, „mənim
         // yerim“ alt) — kamera animasiyası ilə —
         MapControls(
+            top = controlsTop,
             onResetBearing = {
                 scope.launch {
                     // D-117: fırlanmış/əyilmiş xəritəni şimala düzləşdir

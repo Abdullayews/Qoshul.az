@@ -1113,8 +1113,11 @@ internal fun parseIso(raw: String): LocalDateTime? = runCatching {
 
 // ═════════════════════ Qrup yaratma dialoqu (D-195, qorunur) ═════════════════════
 
-private val groupUsernameRegex = Regex("^[a-z0-9][a-z0-9_]{2,29}$")
-private val groupUsernameSanitizeRegex = Regex("[^a-z0-9_]")
+// §5.3 (Green Campus spec): A–Z, 0–9, alt xətt (_) və defis (-) — hər ikisi
+// işləməlidir; 3–32 simvol. Server (create_group RPC) EYNİ qaydanı yoxlayır
+// (0045 miqrasiyası) — client/server regex uyğunsuzluğu SİL.
+private val groupUsernameRegex = Regex("^[A-Za-z0-9_-]{3,32}$")
+private val groupUsernameSanitizeRegex = Regex("[^A-Za-z0-9_-]")
 
 @Composable
 private fun CreateGroupSheet(
@@ -1135,19 +1138,22 @@ private fun CreateGroupSheet(
         title = { Text("Yeni qrup") },
         text = {
             Column {
-                Text("Tədbirə bağlı OLMAYAN öz qrupun — dostlarla birbaşa söhbət.", style = T.subtitle)
-                Spacer(Modifier.height(10.dp))
                 GroupField(
                     value = username,
                     onValueChange = {
-                        username = it.lowercase().replace(groupUsernameSanitizeRegex, "")
+                        username = it.replace(groupUsernameSanitizeRegex, "")
                         error = ""
                     },
-                    hint = "qrup adı (a-z, rəqəm, _ — məs: padel_baki)",
+                    hint = "Qrup adı",
+                )
+                Text(
+                    "A–Z, 0–9, alt xətt (_) və defis (-)",
+                    style = T.bodySm.copy(color = Q.mutedFg),
+                    modifier = Modifier.padding(top = 4.dp),
                 )
                 if (username.isNotBlank() && !usernameValid) {
                     Text(
-                        "3-30 simvol, yalnız kiçik hərf/rəqəm/_ olmalıdır",
+                        "3–32 simvol: A–Z, 0–9, _ və - istifadə oluna bilər",
                         style = T.bodySm.copy(color = Q.destructive),
                         modifier = Modifier.padding(top = 4.dp),
                     )
@@ -1162,7 +1168,7 @@ private fun CreateGroupSheet(
                 GroupField(
                     value = bio,
                     onValueChange = { bio = it },
-                    hint = "Haqqında (istəyə bağlı)",
+                    hint = "Haqqında",
                 )
                 if (error.isNotBlank()) {
                     Spacer(Modifier.height(8.dp))

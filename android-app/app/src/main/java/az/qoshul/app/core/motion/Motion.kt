@@ -92,8 +92,8 @@ fun rememberAnimationsOn(): Boolean {
 
 /** StaggerIn — siyahı item-ləri üçün fade + 14dp sürüşmə (max 8 addım). */
 @Composable
-fun StaggerIn(index: Int, content: @Composable () -> Unit) {
-    val animationsOn = rememberAnimationsOn()
+fun StaggerIn(index: Int, enabled: Boolean = true, content: @Composable () -> Unit) {
+    val animationsOn = rememberAnimationsOn() && enabled
     val progress = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
         if (animationsOn) {

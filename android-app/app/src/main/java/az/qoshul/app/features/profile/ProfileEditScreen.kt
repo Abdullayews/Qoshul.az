@@ -45,6 +45,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.material.icons.filled.PhotoCamera
 import az.qoshul.app.core.data.Taxonomy
 import az.qoshul.app.core.engine.AppEngine
 import az.qoshul.app.core.motion.pressable
@@ -58,6 +59,7 @@ import az.qoshul.app.core.ui.StatusDependentFields
 import az.qoshul.app.core.ui.SearchPickSheet
 import az.qoshul.app.core.ui.imagePaint
 import az.qoshul.app.features.auth.QoshulTextField
+import az.qoshul.app.features.auth.qoshulTextFieldColors
 
 /**
  * PROFİL REDAKTƏ EKRANI — D-112 (v0.41.0, istifadəçi direktivi 2026-11-09:
@@ -104,7 +106,7 @@ fun ProfileEditScreen(engine: AppEngine, nav: NavState) {
     var langsKnown by rememberSaveable { mutableStateOf(st.languages) }
     var groupSize by rememberSaveable { mutableStateOf(st.groupSize) }
     var budget by rememberSaveable { mutableStateOf(st.budget) }
-    var level by rememberSaveable { mutableStateOf(st.languages.firstOrNull { it.endsWith("(Ana dili)") }?.let { l -> l.removeSuffix(" (Ana dili)") } ?: "") }
+// §7.6: ana dili səviyyəsi state-i SILINDI (Dillər bolmesi qalir)
     // Loop 22 (Faza III/IV): şəhər + təhsil/iş sahələri — axtarışlı
     // drop-down + statusa bağlı dinamik sahələr (D-207: bu məlumatlar
     // yalnız Profili redaktə et bölməsində qalır)
@@ -220,9 +222,9 @@ fun ProfileEditScreen(engine: AppEngine, nav: NavState) {
                         Spacer(Modifier.width(7.dp))
                         Text("Yüklənir…")
                     } else {
-                        Icon(Icons.Filled.AddPhotoAlternate, null, modifier = Modifier.size(17.dp))
+                        Icon(Icons.Filled.PhotoCamera, null, modifier = Modifier.size(17.dp))
                         Spacer(Modifier.width(7.dp))
-                        Text("Şəkil yüklə")
+                        Text("Profil şəkli seçin")
                     }
                 }
                 photoError?.let {
@@ -258,14 +260,14 @@ fun ProfileEditScreen(engine: AppEngine, nav: NavState) {
                 },
                 enabled = !photoUploading,
             ) {
-                Icon(Icons.Filled.AddPhotoAlternate, null, modifier = Modifier.size(17.dp))
+                Icon(Icons.Filled.PhotoCamera, null, modifier = Modifier.size(17.dp))
                 Spacer(Modifier.width(7.dp))
-                Text("Cover şəkli yüklə")
+                Text("Örtük şəkli seçin")
             }
             Spacer(Modifier.height(18.dp))
             // — profil şəkli: alternativ brend avatarları (yükləmə üstündə) —
             if (az.qoshul.app.core.backend.BackendConfig.photoUploadEnabled) {
-                Text("Və ya brend avatar seç", style = T.label)
+                Text("Və ya hazır avatar seç", style = T.label)
                 Spacer(Modifier.height(9.dp))
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -384,9 +386,14 @@ fun ProfileEditScreen(engine: AppEngine, nav: NavState) {
             Spacer(Modifier.height(14.dp))
             Text("Bio", style = T.label)
             Spacer(Modifier.height(7.dp))
+            // §7.4/§9.1 (Green Campus spec): bio limiti 280 simvol YOX —
+            // 80 SÖLDÜR; sayağ sağ-altda; izah mətni SİL; input eyni yumru
+            // ağ kart üslubunda (kvadrat blok YOX).
             androidx.compose.material3.OutlinedTextField(
                 value = bio,
-                onValueChange = { if (it.length <= 280) bio = it },
+                onValueChange = { v ->
+                    if (v.trim().split(Regex("\\s+")).count { it.isNotBlank() } <= 80) bio = v
+                },
                 placeholder = {
                     Text(
                         "Özün haqqında qısa yaz — maraqların, işin, həyat tərzin…",
@@ -394,15 +401,18 @@ fun ProfileEditScreen(engine: AppEngine, nav: NavState) {
                     )
                 },
                 textStyle = T.input.copy(color = Q.foreground),
-                shape = RoundedCornerShape(Q.rMd.dp),
+                shape = RoundedCornerShape(26.dp),
+                colors = qoshulTextFieldColors(),
                 minLines = 3,
                 maxLines = 5,
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                "${bio.length}/280 — profildə „Bio“ kartında görünür.",
+                "${bio.trim().split(Regex("\\s+")).count { it.isNotBlank() }}/80 söz",
                 style = T.metaSm.copy(color = Q.mutedFg),
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = androidx.compose.ui.text.style.TextAlign.End,
             )
 
             // ═══ V2 (Addım 1): MƏQSƏD NİŞANI — profil şəklinin üstündəki
@@ -508,7 +518,7 @@ fun ProfileEditScreen(engine: AppEngine, nav: NavState) {
             var username by androidx.compose.runtime.saveable.rememberSaveable(st.username) {
                 androidx.compose.runtime.mutableStateOf(st.username)
             }
-            Text("Username (@ad.soyad — axtarış üçün)", style = T.label)
+            Text("İstifadəçi adı", style = T.label)
             Spacer(Modifier.height(7.dp))
             QoshulTextField(
                 value = username,
@@ -671,15 +681,8 @@ fun ProfileEditScreen(engine: AppEngine, nav: NavState) {
                 }
             }
 
-            // — SƏVİYYƏ (ana dil səviyyəsi) —
-            Spacer(Modifier.height(16.dp))
-            SearchDropDown(
-                label = "Ana dil səviyyəsi",
-                options = Taxonomy.languageLevels,
-                selected = level,
-                allowEmpty = true,
-                emptyLabel = "Seçilməyib",
-            ) { level = it }
+            // §7.6 (Green Campus spec): „Ana dili səviyyəsi“ sahəsi və
+            // „Seçilməyib“ sətri TAM SİL — Dillər bölməsi qalır.
 
             // — DİLLƏR: bilənlər + öyrəndiklərim —
             Spacer(Modifier.height(22.dp))
@@ -784,10 +787,7 @@ fun ProfileEditScreen(engine: AppEngine, nav: NavState) {
                     } else budget
                     engine.setBudget(budgetOut)
                     // dillər: səviyyə + ana dili birləşdir → languages massivi
-                    val langList = buildList {
-                        if (level.isNotBlank()) add("$level (ana dili)")
-                        langsKnown.forEach { add(it) }
-                    }.distinct()
+                    val langList = langsKnown.distinct()
                     engine.setLanguages(langList)
                     nav.pop()
                 },

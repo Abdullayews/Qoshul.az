@@ -185,11 +185,23 @@ fun CreateEventSheet(
     var mediaUrls by rememberSaveable {
         mutableStateOf(listOf<String>())
     }
-    var mediaBusy by remember { mutableStateOf(0) }
-    var mediaError by remember { mutableStateOf("") }
+    // §3.1: göstəricilər fırlanmada/proses-death-də QORUNUR (əvvəl itirdi —
+    // „upload zonası yox olur“ bug-unun kök səbəblərindən biri).
+    var mediaBusy by rememberSaveable { mutableStateOf(0) }
+    var mediaError by rememberSaveable { mutableStateOf("") }
+    var failedUris by rememberSaveable { mutableStateOf(listOf<String>()) }
     var videoUrl by rememberSaveable { mutableStateOf("") }
-    var videoBusy by remember { mutableStateOf(false) }
+    var videoBusy by rememberSaveable { mutableStateOf(false) }
+    val uploadJobs = remember { androidx.compose.runtime.mutableStateListOf<kotlinx.coroutines.Job>() }
     val mediaCtx = LocalContext.current
+
+    fun cancelUploads() {
+        uploadJobs.forEach { it.cancel() }
+        uploadJobs.clear()
+        mediaBusy = 0
+        videoBusy = false
+        mediaError = "Yükləmə ləğv olundu."
+    }
 
     fun uploadPhotos(uris: List<android.net.Uri>) {
         val room = (6 - mediaUrls.size).coerceAtLeast(0)
@@ -197,7 +209,7 @@ fun CreateEventSheet(
             mediaError = "Karuseldə maksimum 6 foto ola bilər — ilk $room əlavə olundu."
         }
         uris.take(room).forEachIndexed { i, uri ->
-            scope.launch {
+            uploadJobs += scope.launch {
                 mediaBusy++
                 az.qoshul.app.core.backend.MediaUpload.uploadImage(
                     uri = uri,
@@ -205,17 +217,30 @@ fun CreateEventSheet(
                     bucket = "event-media",
                     prefix = "event",
                     index = i,
-                ).onSuccess { url -> mediaUrls = mediaUrls + url }
+                ).onSuccess { url ->
+                    mediaUrls = mediaUrls + url
+                    failedUris = failedUris - uri.toString()
+                }
                     .onFailure { t ->
                         mediaError = "Foto yüklənmədi: ${t.message?.take(60)}"
+                        failedUris = failedUris + uri.toString()
                     }
                 mediaBusy--
             }
         }
     }
 
+    // §3.1: uğursuz yükləmələri TƏK toxunuşla təkrar cəhd et.
+    fun retryFailedPhotos() {
+        if (failedUris.isEmpty()) return
+        val retry = failedUris.map { android.net.Uri.parse(it) }
+        failedUris = listOf()
+        mediaError = ""
+        uploadPhotos(retry)
+    }
+
     fun uploadVideo(uri: android.net.Uri) {
-        scope.launch {
+        uploadJobs += scope.launch {
             videoBusy = true
             az.qoshul.app.core.backend.MediaUpload.uploadVideo(
                 uri = uri,
@@ -357,11 +382,12 @@ fun CreateEventSheet(
         overlay = {
             // D-089: pick panelləri formanın ÜZƏRİNƏ — sheet kök qatı;
             // D-110: vahid sütun (ikon + başlıq siyahısı)
+            // §1.2 (Green Campus spec): mərkəz dialoqu LƏĞV — panel
+            // ANKER altında/üstündə açılır (ANCHOR_AUTO default; OverlayPick).
             PickHostOverlay(
                 host = pickHost,
                 panelModifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
                 maxHeight = 300.dp,
-                placement = PickPlacement.CENTERED,
             )
         },
         // V2 (Addım 1): STICKY FOOTER — „Planı Paylaş“ + „Tədbiri AI ilə
@@ -440,10 +466,15 @@ fun CreateEventSheet(
             // ── V2 (Addım 1): media karuseli — foto (maks. 6) + qısa video ──
             FormLine("Media (şəkillər + qısa video)") {
                 Column {
-                    Row(
+                    // §3.1: sabit enli Row daşırdı (6x72dp) → hər uğurlu
+                    // upload „+ Foto“ düyməsini sıxırdı. LazyRow: ölçü
+                    // sabit, toxunma ilə sürüşür, "+ Foto" həmişə görünür.
+                    androidx.compose.foundation.lazy.LazyRow(
                         horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
-                        mediaUrls.forEachIndexed { i, url ->
+                        items(mediaUrls.size, key = { i -> "ev-media-$i" }) { i ->
+                            val url = mediaUrls[i]
                             Box(
                                 Modifier
                                     .size(72.dp)
@@ -474,7 +505,7 @@ fun CreateEventSheet(
                                 }
                             }
                         }
-                        if (mediaUrls.size < 6) {
+                        if (mediaUrls.size < 6) item(key = "ev-add-photo") {
                             Box(
                                 Modifier
                                     .size(72.dp)
@@ -497,7 +528,7 @@ fun CreateEventSheet(
                                 }
                             }
                         }
-                        if (videoUrl.isBlank()) {
+                        if (videoUrl.isBlank()) item(key = "ev-add-video") {
                             Box(
                                 Modifier
                                     .size(72.dp)
@@ -527,6 +558,12 @@ fun CreateEventSheet(
                             CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(12.dp))
                             Spacer(Modifier.width(6.dp))
                             Text("Şəkil yüklənir (${mediaUrls.size} hazır)...", style = T.chipXs.copy(color = Q.mutedFg))
+                            Spacer(Modifier.weight(1f))
+                            Text(
+                                "Ləğv et",
+                                style = T.chipXs.copy(color = Q.destructive),
+                                modifier = Modifier.pressable(onClick = { cancelUploads() }),
+                            )
                         }
                     }
                     if (videoBusy) {
@@ -553,7 +590,17 @@ fun CreateEventSheet(
                     }
                     if (mediaError.isNotBlank()) {
                         Spacer(Modifier.height(6.dp))
-                        Text(mediaError, style = T.chipXs.copy(color = Q.destructive))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(mediaError, style = T.chipXs.copy(color = Q.destructive), modifier = Modifier.weight(1f))
+                            if (failedUris.isNotEmpty()) {
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    "Yenidən cəhd et (${failedUris.size})",
+                                    style = T.chipXs.copy(color = Q.primaryText, fontWeight = androidx.compose.ui.text.font.FontWeight.W700),
+                                    modifier = Modifier.pressable(onClick = { retryFailedPhotos() }),
+                                )
+                            }
+                        }
                     }
                 }
             }

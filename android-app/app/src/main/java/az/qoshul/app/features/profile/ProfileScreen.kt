@@ -222,45 +222,9 @@ fun ProfileScreen(
                         Modifier.matchParentSize(),
                     )
                 }
-                // yumşaq blur zolağı — bannerin AŞAĞI kənarından yuxarıya
-                // (API 31+; köhnə cihazlarda təbii sönümlənir, gradient qalır)
-                // 0.96 (istifadəçi direktivi): blur ARTIQ KEÇİDLƏ gəlir —
-                // alfa 0→1 və radius 0→16dp eyni 650ms ease əyrisi ilə
-                // açılır („birdən birə blurda şəkilə keçmə“ ləğv)
-                if (st.coverImageKey.isNotBlank()) {
-                    var blurSettled by androidx.compose.runtime.remember {
-                        androidx.compose.runtime.mutableStateOf(false)
-                    }
-                    androidx.compose.runtime.LaunchedEffect(Unit) { blurSettled = true }
-                    val blurAlpha by androidx.compose.animation.core.animateFloatAsState(
-                        targetValue = if (blurSettled) 1f else 0f,
-                        animationSpec = androidx.compose.animation.core.tween(
-                            650, easing = az.qoshul.app.core.motion.Motion.ease,
-                        ),
-                        label = "coverBlurAlpha",
-                    )
-                    val blurRadius by androidx.compose.animation.core.animateDpAsState(
-                        targetValue = if (blurSettled) 16.dp else 0.dp,
-                        animationSpec = androidx.compose.animation.core.tween(
-                            650, easing = az.qoshul.app.core.motion.Motion.ease,
-                        ),
-                        label = "coverBlurRadius",
-                    )
-                    Box(
-                        Modifier
-                            .align(Alignment.BottomCenter)
-                            .fillMaxWidth()
-                            .height(76.dp)
-                            .graphicsLayer { alpha = blurAlpha }
-                            .androidxSoftBlur(blurRadius)
-                    ) {
-                        az.qoshul.app.core.ui.CoverImage(
-                            coverKey = st.coverImageKey,
-                            contentDescription = null,
-                            modifier = Modifier.matchParentSize(),
-                        )
-                    }
-                }
+                // §7.2 (Green Campus spec): yarıda kəsilən blur zolağı SİL —
+                // aşağı kənar DAVAMLI, temasına uyğun gradient-lə solur
+                // (sərt düzbucaqlı blur sərhədi YOX).
                 // gradient keçidi — oxunaqlıq qatı (blur üstündə)
                 Box(
                     Modifier
@@ -562,6 +526,118 @@ fun ProfileScreen(
         // scrolling“); maraq teqləri (maks 6), Məlumatlar və quick
         // kartlar aşağıda qalırlar. ═══
         // şəxsiyyət testi — D-056: nəticə YOXDURSA CTA, VARSA 16P nəticəsi
+        // §7.7 (Green Campus spec): PROFİL MƏLUMATI birincidir — maraqlar
+        // (quş baxışı, üzgüçülük, dağ gəzintisi...) məlumat bölməsinin
+        // ƏVVƏLİNDƏ; şəhər/təhsil/dillər ardıcıllığı aşağıdadır.
+        // ── 2) SUGO TEQLƏRİ: yığcam maraq blokları + idarəetmə ──
+        item {
+            Spacer(Modifier.height(16.dp))
+            Box(Modifier.padding(horizontal = 20.dp)) {
+                InterestTags(
+                    interests = st.interests,
+                    onManage = { interestsOpen = true },
+                )
+            }
+        }
+        // ── 4) INFORMATION BLOKU: Loop 33 (direktiv 3.3) — müasir kart
+        // dizaynında məlumat paneli (boy, çəki, peşə, təhsil) ──
+        item {
+            Spacer(Modifier.height(20.dp))
+            Box(Modifier.padding(horizontal = 20.dp)) {
+                SectionHeading(title = "Məlumatlar", icon = Icons.Filled.Info)
+                // V2 (Addım 1): Boy/Çəki ƏSAS VİTRİNDƏN ÇIXARILDI —
+                // yerinə Bio + Məqsəd Nişanı + sosial linklər gəldi
+                // (dəyərlər redaktorda qalır, burada göstərilmir).
+                InfoPanel(
+                    heightCm = null,
+                    weightKg = null,
+                    workField = st.workField,
+                    university = st.university,
+                    city = st.city,
+                    languages = st.languages,
+                )
+            }
+        }
+        if (st.personality == null) {
+            item {
+                Spacer(Modifier.height(20.dp))
+                Box(Modifier.padding(horizontal = 20.dp)) {
+                    CommunityBanner(
+                        icon = Icons.Filled.Psychology,
+                        title = "Şəxsiyyət testi",
+                        subtitle = "60 sual · 16 şəxsiyyət tipindən biri. Nəticə profilində görünür; şəkil, bio və maraqlar mövcud olanda +${XpRules.PERSONALITY_QUIZ_XP} Qoşul Coin.",
+                        onClick = { nav.push(Route.Quiz) },
+                        trailing = { },
+                    )
+                }
+            }
+        } else {
+            // Loop 37 (direktiv 1.1 — „test nəticələri göstərilərkən yaranan
+            // qarışıqlıq tam aradan qaldırılsın“): nəticə VAHİD KARTDA —
+            // başlıq sətri, tip, xülasə, ayırıcı və 4 oxun bar-ları aydın
+            // vizual iyerarxiya ilə (əvvəl banner + xam TraitBars bir-birinə
+            // girirdi). Kart 16dp yuxarı ritmində, öz konturu ilə ayrılır.
+            item(key = "personalityResult") {
+                Spacer(Modifier.height(20.dp))
+                Box(Modifier.padding(horizontal = 20.dp)) {
+                    val pr = st.personality
+                    if (pr != null) {
+                        PersonalityResultCard(
+                            pr = pr,
+                            labels = engine.dataSource.traitLabels,
+                            onRetake = { nav.push(Route.Quiz) },
+                        )
+                    }
+                }
+            }
+        }
+        // ── V2: Qoshul Coin balans kartı — YUXARIDA (wallet) ──
+        item {
+            Spacer(Modifier.height(12.dp))
+            Box(Modifier.padding(horizontal = 20.dp)) {
+                WalletPanel(
+                    coinXp = st.xp,
+                    discountXp = st.discountXpTotal,
+                    eventCount = st.joined.size,
+                    loginStreak = st.loginStreak,
+                    rank = st.rank,
+                    progress = prog,
+                )
+            }
+        }
+        // ── V2 (Addım 7): „Görüşlər / Paylaşımlar / Cavablar / Dostlar“ ──
+        // §7.7 (Green Campus spec): PROFİL MƏLUMATI birincidir — maraqlar
+        // (quş baxışı, üzgüçülük, dağ gəzintisi...) məlumat bölməsinin
+        // ƏVVƏLİNDƏ; şəhər/təhsil/dillər ardıcıllığı aşağıdadır.
+        // ── 2) SUGO TEQLƏRİ: yığcam maraq blokları + idarəetmə ──
+        item {
+            Spacer(Modifier.height(16.dp))
+            Box(Modifier.padding(horizontal = 20.dp)) {
+                InterestTags(
+                    interests = st.interests,
+                    onManage = { interestsOpen = true },
+                )
+            }
+        }
+        // ── 4) INFORMATION BLOKU: Loop 33 (direktiv 3.3) — müasir kart
+        // dizaynında məlumat paneli (boy, çəki, peşə, təhsil) ──
+        item {
+            Spacer(Modifier.height(20.dp))
+            Box(Modifier.padding(horizontal = 20.dp)) {
+                SectionHeading(title = "Məlumatlar", icon = Icons.Filled.Info)
+                // V2 (Addım 1): Boy/Çəki ƏSAS VİTRİNDƏN ÇIXARILDI —
+                // yerinə Bio + Məqsəd Nişanı + sosial linklər gəldi
+                // (dəyərlər redaktorda qalır, burada göstərilmir).
+                InfoPanel(
+                    heightCm = null,
+                    weightKg = null,
+                    workField = st.workField,
+                    university = st.university,
+                    city = st.city,
+                    languages = st.languages,
+                )
+            }
+        }
         if (st.personality == null) {
             item {
                 Spacer(Modifier.height(20.dp))
@@ -741,35 +817,6 @@ fun ProfileScreen(
                 Box(Modifier.padding(horizontal = 20.dp)) { FriendsTab(engine) }
             }
         }
-        // ── 2) SUGO TEQLƏRİ: yığcam maraq blokları + idarəetmə ──
-        item {
-            Spacer(Modifier.height(16.dp))
-            Box(Modifier.padding(horizontal = 20.dp)) {
-                InterestTags(
-                    interests = st.interests,
-                    onManage = { interestsOpen = true },
-                )
-            }
-        }
-        // ── 4) INFORMATION BLOKU: Loop 33 (direktiv 3.3) — müasir kart
-        // dizaynında məlumat paneli (boy, çəki, peşə, təhsil) ──
-        item {
-            Spacer(Modifier.height(20.dp))
-            Box(Modifier.padding(horizontal = 20.dp)) {
-                SectionHeading(title = "Məlumatlar", icon = Icons.Filled.Info)
-                // V2 (Addım 1): Boy/Çəki ƏSAS VİTRİNDƏN ÇIXARILDI —
-                // yerinə Bio + Məqsəd Nişanı + sosial linklər gəldi
-                // (dəyərlər redaktorda qalır, burada göstərilmir).
-                InfoPanel(
-                    heightCm = null,
-                    weightKg = null,
-                    workField = st.workField,
-                    university = st.university,
-                    city = st.city,
-                    languages = st.languages,
-                )
-            }
-        }
         // ── 5) ALT PANEL: rezervlər / kuponlar / Qoşul Coin (Loop 33,
         // direktiv 3.4: vizual iyerarxiya + daşan mətn düzəlişi) ──
         item {
@@ -835,6 +882,9 @@ fun ProfileScreen(
             }
             }
         }
+        // §7.7 (Green Campus spec): Görüşlər/Paylaşımlar/Cavablar/Dostlar
+        // (böyük statistika kartı) PROFİLİN SONUNA köçürüldü — məlumat
+        // bölməsinin ÜSTÜNƏ YOX (əvvəl orada idi).
     }
 
     // — D-055: tədbir detal sheeti (profil kartlarından) —

@@ -57,6 +57,8 @@ import kotlinx.coroutines.launch
  */
 @Composable
 internal fun GoogleMapCanvas(
+    // §4.3: kontrol düymələrinin vertical ofseti (filtr hündürlüyündən).
+    controlsTop: androidx.compose.ui.unit.Dp = 170.dp,
     pins: List<MapPin>,
     myLat: Double,
     myLng: Double,
@@ -272,6 +274,7 @@ internal fun GoogleMapCanvas(
     // — kamera həbləri (D-143: +/− ləğv; düzləşdirmə üst, „mənim yerim“
     // alt — ortaq xrom; kamera animasiyaları backend-ə xasdır) —
     MapControls(
+        top = controlsTop,
         onResetBearing = {
             scope.launch {
                 // D-117: fırlanmış/əyilmiş xəritəni şimala düzləşdir —

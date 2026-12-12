@@ -95,7 +95,7 @@ fun AssistantScreen(engine: AppEngine, nav: NavState, onOpenCreate: () -> Unit) 
             listState.animateScrollToItem(st.assistantMsgs.size - 1)
     }
 
-    PushScreenScaffold(title = "Qoşa — köməkçi", onBack = { nav.pop() }) { mod ->
+    PushScreenScaffold(title = "Qoşa AI", onBack = { nav.pop() }) { mod ->
         Column(mod.fillMaxSize()) {
             LazyColumn(
                 state = listState,
@@ -144,7 +144,7 @@ fun AssistantScreen(engine: AppEngine, nav: NavState, onOpenCreate: () -> Unit) 
                 // qorunur (əvvəl body-hash kompoziti typing-də partlayırdı)
                 itemsIndexed(st.assistantMsgs, key = { _, m -> m.id }) { _, m ->
                     ChatBubble(
-                        sender = if (m.mine) "Sən" else "Qoşa",
+                        sender = if (m.mine) "Sən" else "Qoşa AI",
                         body = parseAssistantEvent(m.body).text,
                         mine = m.mine,
                     )

@@ -42,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import az.qoshul.app.core.motion.pressable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import az.qoshul.app.core.engine.AppEngine
 import az.qoshul.app.core.model.XpLedgerEntry
@@ -75,6 +76,8 @@ import az.qoshul.app.core.ui.ViewHeading
 fun MyCouponsScreen(engine: AppEngine, nav: NavState) {
     val st by engine.state.collectAsStateWithLifecycle()
     var qrCoupon by remember { mutableStateOf<az.qoshul.app.core.model.UserCoupon?>(null) }
+    // §8.4: genişlənən kupon kartı ID-si
+    var expandedId by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
 
     // 3.2: bütün məkanların son hərəkətləri — vaxta görə birləşdirilir
     val history = remember(st.version) {
@@ -182,7 +185,14 @@ fun MyCouponsScreen(engine: AppEngine, nav: NavState) {
                 }
             } else {
                 itemsIndexed(st.coupons, key = { _, c -> "cpn-${c.id}" }) { _, c ->
-                    MyCouponCard(coupon = c, now = now, onQr = { qrCoupon = c })
+                    // §8.4: kart GENİŞLƏNƏ/DARALA BİLƏR — bir toxunuş açır,
+                    // ikinci toxunuş bağlayır (təkrar-təkrar, proqnozlaşa bilən).
+                    MyCouponCard(
+                        coupon = c, now = now,
+                        expanded = expandedId == c.id,
+                        onToggle = { expandedId = if (expandedId == c.id) null else c.id },
+                        onQr = { qrCoupon = c },
+                    )
                 }
             }
             item(key = "buyLink") {
@@ -229,9 +239,8 @@ fun MyCouponsScreen(engine: AppEngine, nav: NavState) {
                 ) {
                     Text(c.venueName, style = T.personName.copy(fontWeight = FontWeight.W800))
                     Spacer(Modifier.height(10.dp))
+                    // §8.4: QR ƏVVƏLDƏ, BÖYÜK; altında kod izahı YOX
                     QrCode(payload = qrPair?.first ?: c.code)
-                    Spacer(Modifier.height(8.dp))
-                    Text(qrPair?.second ?: c.code, style = T.meta)
                 }
             },
             confirmButton = {
@@ -315,6 +324,8 @@ private fun LedgerRow(e: XpLedgerEntry) {
 private fun MyCouponCard(
     coupon: az.qoshul.app.core.model.UserCoupon,
     now: java.time.LocalDateTime,
+    expanded: Boolean,
+    onToggle: () -> Unit,
     onQr: () -> Unit,
 ) {
     val activeCp = coupon.isActive(now)
@@ -352,11 +363,17 @@ private fun MyCouponCard(
                 )
             }
             Spacer(Modifier.width(10.dp))
-            Column(Modifier.weight(1f)) {
+            Column(
+                Modifier
+                    .weight(1f)
+                    // §8.4: toxunuş → genişlən/daral (təkrar işləyir)
+                    .pressable(onClick = onToggle),
+            ) {
                 Text(coupon.label, style = T.bodySm.copy(fontWeight = FontWeight.W800), maxLines = 1)
                 Spacer(Modifier.height(3.dp))
                 Text(
-                    coupon.venueName + " · " + coupon.code,
+                    // §8.4: daxili kod gizlədilir
+                    coupon.venueName,
                     style = T.metaSm.copy(color = Q.mutedFg), maxLines = 1,
                 )
             }
@@ -376,7 +393,8 @@ private fun MyCouponCard(
                 }
             }
         }
-        if (activeCp) {
+        // §8.4: detal + QR düyməsi yalnız GENİŞLƏNƏNDƏ görünür
+        if (activeCp && expanded) {
             Spacer(Modifier.height(10.dp))
             Button(
                 onClick = onQr,

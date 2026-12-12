@@ -87,8 +87,10 @@ fun CouponsScreen(engine: AppEngine, nav: NavState) {
                         Icon(Icons.Filled.Toll, null, tint = Q.primaryText, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.padding(6.dp))
                         Text(
-                            "Kuponlar obyektin Endirim Coin balansından alınır — D-026 ayrı baza " +
-                                "qaydası (Xankəndi Coin-i yalnız Xankəndidə işləyir)",
+                            // §8.1 (Green Campus spec): köhnə „Xankəndi Coin“
+                            // izahı SİL — Qoşul Coin məkan mükafat sistemidir.
+                            "Kuponlar məkanın Qoşul Coin balansından alınır — endirim üzvü " +
+                                "olduğun məkanlarda qazan və xərclə.",
                             style = T.bodySmSemi.copy(color = Q.primaryText),
                         )
                     }
@@ -182,7 +184,9 @@ fun CouponsScreen(engine: AppEngine, nav: NavState) {
                                         Text(c.label, style = T.h3)
                                         Spacer(Modifier.height(4.dp))
                                         Text(
-                                            c.venueName + " · " + c.code + "\n" +
+                                            // §8.4: daxili kod (QSHUL-…) istifadəçiyə
+                                            // GÖSTƏRİLMİR — yalnız məkan adı + status.
+                                            c.venueName + "\n" +
                                                 c.statusLabel(engine.now()) +
                                                 (if (active) " · ${c.daysLeft(engine.now())} gün qalıb" else ""),
                                             style = T.meta,
@@ -216,9 +220,9 @@ fun CouponsScreen(engine: AppEngine, nav: NavState) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
                     Text(c.venueName, style = T.personName.copy(fontWeight = FontWeight.W800))
                     Spacer(Modifier.height(10.dp))
+                    // §8.4: QR ƏVVƏLDƏ, BÖYÜK; altında kod mətni YOX —
+                    // skan üçün QR özü kifayətdir.
                     QrCode(payload = c.code)
-                    Spacer(Modifier.height(8.dp))
-                    Text(c.code, style = T.meta)
                 }
             },
             confirmButton = {

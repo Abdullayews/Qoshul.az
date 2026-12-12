@@ -364,6 +364,8 @@ fun EventsScreen(
                 // — Loop 33 (direktiv 2.1): ALT KATEQORİYA seçimi — tam
                 // siyahı („Yarat“ pariteti); qrup seçilibsə yalnız həmin
                 // qrupun alt kateqoriyaları göstərilir.
+                // §3.4: kateqoriya və alt-kateqoriya arasında eyni ritm (10dp)
+                item(key = "v2SubcatGap") { Spacer(Modifier.height(10.dp)) }
                 item(key = "eventSubcategory") {
                     StaggerIn(0) {
                         val subOptions = if (category == "Hamısı") engine.dataSource.allCategories
@@ -403,21 +405,28 @@ fun EventsScreen(
                 // .. „B. 16“ dinamik, bu günündən başlayır; bir toxunuşla
                 // həmin günün tədbirləri süzülür (ağır təqvim menyusu YOX).
                 item(key = "v2DateStrip") {
+                    // §3.3 (Green Campus spec): TAM AY — ayın HƏR günü toxunma
+                    // ilə hər iki istiqamətdə scroll edilərək çatılmalıdır
+                    // (18-dən sonrakılar da); ox düymələri YOX; LazyRow +
+                    // stabil tarix açarları + qorunan scroll state.
                     val todayD = java.time.LocalDate.now()
-                    val days = (0..6).map { todayD.plusDays(it.toLong()) }
-                    Row(
+                    val firstD = todayD.withDayOfMonth(1)
+                    val total = todayD.lengthOfMonth()
+                    val days = (0 until total).map { firstD.plusDays(it.toLong()) }
+                    androidx.compose.foundation.lazy.LazyRow(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
                         // „Bütün“ — lenti sıfırlayır („Hamısı“ DEYİL —
                         // kateqoriya triggeri ilə mətn toqquşması olmasın)
-                        DateStripCell(
-                            top = "Bütün", bottom = "",
-                            active = stripDay == null,
-                        ) { stripDay = null }
-                        days.forEach { d ->
+                        item(key = "v2DateAll") {
+                            DateStripCell(
+                                top = "Bütün", bottom = "",
+                                active = stripDay == null,
+                            ) { stripDay = null }
+                        }
+                        items(days.size, key = { i -> "v2Date-${days[i].toEpochDay()}" }) { i ->
+                            val d = days[i]
                             val epoch = d.toEpochDay().toInt()
                             val dow = when (d.dayOfWeek) {
                                 java.time.DayOfWeek.MONDAY -> "B.e"
@@ -764,7 +773,6 @@ fun EventsScreen(
                         )
                     }
                 }
-                item { SafetyNote() }
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 120.dp))
         // D-110: kateqoriya paneli — siyahının ÜZƏRİNƏ (root Box son qatı);
@@ -887,7 +895,7 @@ fun EventCard(
                         modifier = Modifier.size(14.dp),
                     )
                     Spacer(Modifier.width(4.dp))
-                    Text(event.category, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    Text(event.category, maxLines = 2, overflow = TextOverflow.Ellipsis,
                         style = T.metaSm.copy(fontWeight = FontWeight.W700, color = if (event.category == "Qəhvə") Q.accentFg else Q.primaryText))
                 }
                 Spacer(Modifier.height(7.dp))
@@ -897,7 +905,7 @@ fun EventCard(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Filled.LocationOn, null, tint = Q.mutedFg, modifier = Modifier.size(14.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text(event.location, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    Text(event.location, maxLines = 2, overflow = TextOverflow.Ellipsis,
                         style = T.meta, modifier = Modifier.weight(1f))
                 }
                 Spacer(Modifier.height(7.dp))
