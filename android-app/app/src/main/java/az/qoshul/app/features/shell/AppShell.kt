@@ -20,13 +20,13 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -79,7 +79,6 @@ import az.qoshul.app.core.engine.AppEngine
 import az.qoshul.app.features.chats.ChatsScreen
 import az.qoshul.app.features.map.MapScreen
 import az.qoshul.app.features.profile.ProfileScreen
-import az.qoshul.app.core.glass.LiquidGlassSurface
 import az.qoshul.app.core.theme.Q
 import az.qoshul.app.core.motion.Motion
 import az.qoshul.app.core.motion.PopIn
@@ -93,23 +92,11 @@ import az.qoshul.app.core.ui.QoshulLogo
 import az.qoshul.app.core.ui.Route
 import az.qoshul.app.core.ui.WindowWidthClass
 import az.qoshul.app.core.ui.rememberWindowWidthClass
-import az.qoshul.app.core.ui.floatingtabbar.FloatingTabBar
-import az.qoshul.app.core.ui.floatingtabbar.FloatingTabBarDefaults
 import az.qoshul.app.core.ui.floatingtabbar.FloatingTabBarInlineBehavior
 import az.qoshul.app.core.ui.floatingtabbar.FloatingTabBarScrollConnection
 import az.qoshul.app.core.ui.floatingtabbar.rememberFloatingTabBarScrollConnection
 import az.qoshul.app.core.model.QoshulEvent
-// — D-107: əsl liquid glass (Echo-Music recipesi, Kyant0/backdrop) —
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
-import az.qoshul.app.core.glass.LocalAppBackdrop
-import az.qoshul.app.core.glass.NavPalette
-import az.qoshul.app.core.glass.isLiquidGlassAvailable
-import az.qoshul.app.core.glass.liquidGlassNavBar
-import az.qoshul.app.core.glass.navFallbackPalette
-import az.qoshul.app.core.glass.navGlassPalette
-import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 
 /**
  * Əsas tətbiq qabığı — 4 tab: Kəşf · Xəritə · [Yarat] · Söhbətlər · Profil.
@@ -259,18 +246,8 @@ fun AppShell(
     // zəngi + D-105 Söhbətlər dairəsi nöqtəsi eyni mənbəyi paylaşır
     val st by engine.state.collectAsStateWithLifecycle()
 
-    // — D-107: app backdrop — şüşə pill-ın nümunə götürdüyü qat. Yalnız
-    // Compact məzmun qutusu qeydə alınır (rail rejimində glass istehlakçı
-    // yoxdur — qeydə alma modifier-i tətbiq olunmur, xərc sıfır). Qeydə
-    // alma qutu çəkməsindən SONRA baş verir (LayerBackdropNode.draw:
-    // drawContent + recordLayer) — bar özünü nümunə ala bilməz (overlay
-    // Row-dan KƏNARDA qurulur).
-    val appBackdrop = rememberLayerBackdrop {
-        drawRect(Q.background)
-        drawContent()
-    }
-
-    CompositionLocalProvider(LocalAppBackdrop provides appBackdrop) {
+    // v0.110 „Sistem Dili“: glass backdrop LƏĞV — iOS bərabər səthlər
+    // (opaque tab bar / kartlar; blur yalnız status qatının öz dili).
     Row(Modifier.fillMaxSize().background(Q.background)) {
         // — D-102: LiquidRail (yalnız geniş pəncərələrdə) —
         if (rail) {
@@ -334,7 +311,6 @@ fun AppShell(
             Box(
                 if (rail) Modifier.weight(1f)
                 else Modifier.weight(1f).nestedScroll(navScroll)
-                    .layerBackdrop(appBackdrop)
             ) {
                 // D-113 (direktiv: „tablar arası keçiş animasiyasını dəyişdir,
                 // xəritədən ana menyuya keçəndə xəritə bir neçə saniyəlik
@@ -399,10 +375,9 @@ fun AppShell(
     // Compact pəncərələrdə (rail rejimində ikinci naviqasiya ola bilməz)
     if (!rail) {
         Box(Modifier.fillMaxSize()) {
-            FloatingNav(
+            IosTabBar(
                 index = index,
                 hidden = navHidden,
-                connection = navScroll,
                 unread = st.unreadCount,
                 onChanged = { switchTab(it) },
                 modifier = Modifier.align(Alignment.BottomCenter),
@@ -428,7 +403,6 @@ fun AppShell(
             modifier = Modifier.align(Alignment.BottomEnd),
         )
     }
-    } // CompositionLocalProvider (D-107 app backdrop)
 }
 
 /**
@@ -451,9 +425,8 @@ private fun AiFab(
     modifier: Modifier = Modifier,
 ) {
     val interaction = remember { MutableInteractionSource() }
-    // D-130: glass gate — FloatingNav ilə eyni qayda (backdrop + API 31+)
-    val glassOn = isLiquidGlassAvailable() && LocalAppBackdrop.current != null
-    val iconTint = if (glassOn) navGlassPalette().selected else Q.primaryFg
+    // v0.110 iOS: solid tint dairə — Apple dili (tint dolgu + ağ ikon +
+    // yumşaq kölgə); glass ləğv. Mövqe/davranış dəyişməz (D-111/D-130).
     AnimatedVisibility(
         visible = visible,
         modifier = modifier,
@@ -472,34 +445,20 @@ private fun AiFab(
             Modifier
                 .padding(end = 16.dp)
                 .navigationBarsPadding()
-                // nav pill zone-unun üstü (pill + 10 + 24dp qədər)
-                .padding(bottom = 96.dp)
+                // standart tab barın üstü (bar 56 + 16dp boşluq)
+                .padding(bottom = 72.dp)
                 .pressable(interaction, onClick = onClick)
-                .size(54.dp)
-                .then(
-                    if (glassOn) {
-                        // D-130: liquid glass dairə — nav bar recipesi (Shadow
-                        // və highlight glass boru xəttindən gəlir)
-                        Modifier.liquidGlassNavBar(CircleShape)
-                    } else {
-                        Modifier
-                            .shadow(
-                                9.dp, CircleShape,
-                                ambientColor = Q.primary.copy(alpha = 0.32f),
-                                spotColor = Q.primary.copy(alpha = 0.38f),
-                            )
-                            .background(
-                                // §2 (Green Campus spec): yaşıl qradiyent YOX —
-                                // bitişik neytral düymə dili (shared token).
-                                Q.card,
-                                CircleShape,
-                            )
-                    }
+                .size(50.dp)
+                .shadow(
+                    5.dp, CircleShape,
+                    ambientColor = Q.primary.copy(alpha = 0.28f),
+                    spotColor = Q.primary.copy(alpha = 0.34f),
                 )
+                .background(Q.primary, CircleShape)
                 .semantics { contentDescription = "AI köməkçi" },
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Filled.SmartToy, null, tint = iconTint, modifier = Modifier.size(24.dp))
+            Icon(Icons.Filled.SmartToy, null, tint = Q.primaryFg, modifier = Modifier.size(23.dp))
         }
     }
 }
@@ -532,26 +491,24 @@ private fun Header(
     hour: Int = 12,
     onOpenProfile: () -> Unit = {},
 ) {
-    Box(
+    // v0.110 iOS: large-title başlıq — böyük W800 salamlaşma (Title dili),
+    // alt sətir mutedFg; sağda tint bar-düymələri (Apple bar button dili);
+    // alt kənar hairline (separator). Loqo sol küncdə qalır (Loop 28).
+    Column(
         Modifier
             .fillMaxWidth()
-            .background(Q.card)
+            .background(Q.background)
+            .padding(horizontal = 16.dp),
     ) {
+        Spacer(Modifier.height(6.dp))
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(64.dp)
-                .padding(horizontal = 12.dp),
+                .height(52.dp),
         ) {
-            // Loop 28: sol künc — dairəvi çərçivədə loqo (ad mətni YOX)
-            QoshulLogo(size = 36.dp)
-            // ── Loop 37 (direktiv 5.2 — „yuxarı hissədəki boşluq
-            // dəyərləndirilsin: statik yazı əvəzinə istifadəçiyə görə
-            // dəyişən dinamik mətnlər və interaktiv elementlər“): vaxta
-            // görə salamlaşma + ad; altında səviyyə/Coin sətri; KLİK →
-            // Profil (interaktiv element). ──
-            Spacer(Modifier.width(10.dp))
+            QoshulLogo(size = 32.dp)
+            Spacer(Modifier.width(12.dp))
             Column(
                 modifier = Modifier
                     .weight(1f)
@@ -559,7 +516,10 @@ private fun Header(
             ) {
                 Text(
                     headerGreeting(hour, firstName),
-                    style = T.bodySm.copy(fontWeight = FontWeight.W800),
+                    style = T.h2.copy(
+                        fontWeight = FontWeight.W800,
+                        color = Q.foreground,
+                    ),
                     maxLines = 1,
                 )
                 if (rankSub.isNotBlank()) {
@@ -570,36 +530,32 @@ private fun Header(
                     )
                 }
             }
-            // SAĞ — bildirişlər
+            IconButton(onClick = onCreate) {
+                Icon(
+                    Icons.Filled.AddCircleOutline, "Yarat",
+                    tint = Q.primaryText, modifier = Modifier.size(23.dp),
+                )
+            }
             Box {
-                // V2 (Addım 8): YARAT — mərkəz slotu Xəritəyə verildi,
-                // tədbir yaratma başlıq panelinə keçdi (5-slot alt panel).
-                // QEYD: iki IconButton Row içində — Box-da üst-üstə düşər,
-                // klik zəngə gedərdi (CI dərsi).
-                Row {
-                    IconButton(onClick = onCreate) {
-                        Icon(Icons.Filled.AddCircleOutline, "Yarat", tint = Q.foreground, modifier = Modifier.size(22.dp))
-                    }
-                    IconButton(onClick = onBell) {
-                        Icon(Icons.Filled.NotificationsNone, "Bildirişlər", tint = Q.foreground, modifier = Modifier.size(22.dp))
-                    }
+                IconButton(onClick = onBell) {
+                    Icon(
+                        Icons.Filled.NotificationsNone, "Bildirişlər",
+                        tint = Q.primaryText, modifier = Modifier.size(23.dp),
+                    )
                 }
                 if (unread > 0) {
                     Box(
                         Modifier
                             .align(Alignment.TopEnd)
-                            .padding(top = 7.dp, end = 7.dp)
+                            .padding(top = 5.dp, end = 5.dp)
                     ) {
                         PopIn {
                             Text(
                                 "$unread",
-                                // §10 (Green Campus spec): bildiriş aksenti
-                                // TEMA primary rəngindən gəlir — narıncı
-                                // hardcode SİL (U3.3 kontrast qaydası qorunur).
                                 color = Q.primaryFg,
                                 style = T.badge,
                                 modifier = Modifier
-                                    .background(Q.primary, CircleShape)
+                                    .background(Q.destructive, CircleShape)
                                     .border(1.dp, Q.card, CircleShape)
                                     .padding(3.5.dp),
                             )
@@ -608,12 +564,12 @@ private fun Header(
                 }
             }
         }
-        // alt haşiyə
+        Spacer(Modifier.height(6.dp))
+        // iOS hairline separator
         Box(
             Modifier
-                .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .height(1.dp)
+                .height(0.5.dp)
                 .background(Q.border)
         )
     }
@@ -674,20 +630,19 @@ private fun headerGreeting(hour: Int, firstName: String): String {
  *    (Q.card fon, primary/mutedFg, Q.secondary kapsul) — reqressiya yox.
  */
 @Composable
-private fun FloatingNav(
+private fun IosTabBar(
     index: Int,
     hidden: Boolean,
-    connection: FloatingTabBarScrollConnection,
     unread: Int,
     onChanged: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // D-107: glass gate — backdrop təmin olunubsa və cihaz dəstəkləyirsə
-    val glassOn = isLiquidGlassAvailable() && LocalAppBackdrop.current != null
-    val pal = if (glassOn) navGlassPalette() else navFallbackPalette()
-    // D-121: haptik — hər tab klikində yüngül „tick“ (pressable istifadə
-    // edə bilmirik — klik vendored FloatingTabBar-in combinedClickable-idir,
-    // ona görə indication=null DSL parametri + rememberHaptic)
+    // v0.110 „Sistem Dili“: FloatingTabBar (iOS-26 liquid pill) TAM ƏVƏZ —
+    // KLASSİK iOS alt tab bar: tam-en opaque Q.card panel, üst kənarında
+    // 0.5dp hairline, 5 slot (ikon 23dp + 11sp etiket), aktiv = tint
+    // (Q.primaryText), qeyri-aktiv = Q.mutedFg; Söhbətlər slotunda oxunmamış
+    // nöqtəsi. Davranış dili qorunur: D-098/7 (Söhbətlər tabında panel
+    // GİZLİDİR — immersive), D-121 haptik, D-111 slot sırası.
     val haptic = rememberHaptic()
     AnimatedVisibility(
         visible = !hidden,
@@ -699,175 +654,100 @@ private fun FloatingNav(
         exit = fadeOut(tween(160)) +
             slideOutVertically(tween(220, easing = Motion.ease)) { it },
     ) {
-        FloatingTabBar(
-            selectedTabKey = index,
-            scrollConnection = connection,
-            // D-122: scope tab keçidində yenidən qurulur — vendored
-            // FloatingTabBar remember(contentKey) ilə tab obyektlərini
-            // DONDRUR; sabit açarla slot content-i (ikon/etiket rəngi)
-            // ilk kompozisiyanın görünüşündə qalırdı (v0.41.0 reqressiyası:
-            // xəritə/profil tablarında Ana menyu aktif rəngdə, kapsul isə
-            // düzgün slotda — piksel sübutu 24-map/05-profile). Açar=index
-            // → hər keçiddə təzə lambdalar → slotlar recompose olunur.
-            contentKey = index,
-            // D-107: glass rejimi — Echo-Music inteqrasiya nümunəsi:
-            // şəffaf fon + effect modifier (şüşə özü çəkir); solid
-            // fallback D-103 dilində qalır
-            colors = FloatingTabBarDefaults.colors(
-                backgroundColor = if (glassOn) Color.Transparent else Q.card,
-                accessoryBackgroundColor = if (glassOn) Color.Transparent else Q.card,
-                selectedIndicatorColor = pal.indicator,
-            ),
-            tabBarContentModifier =
-                if (glassOn) Modifier.liquidGlassNavBar(RoundedCornerShape(percent = 50))
-                else Modifier,
-            shapes = FloatingTabBarDefaults.shapes(
-                tabBarShape = RoundedCornerShape(100),
-                tabShape = RoundedCornerShape(100),
-                standaloneTabShape = CircleShape,
-                accessoryShape = RoundedCornerShape(100),
-            ),
-            sizes = FloatingTabBarDefaults.sizes(
-                tabBarContentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp),
-                tabInlineContentPadding = PaddingValues(12.dp),
-                tabExpandedContentPadding = PaddingValues(horizontal = 2.dp, vertical = 4.dp),
-                componentSpacing = 8.dp,
-                tabSpacing = 0.dp,
-            ),
-            elevations = FloatingTabBarDefaults.elevations(
-                // D-107: glass rejimində Compose kölgəsi sıfır — yumşaq
-                // kölgəni Shadow.Default (glass pipeline) verir
-                inlineElevation = if (glassOn) 0.dp else 6.dp,
-                expandedElevation = if (glassOn) 0.dp else 10.dp,
-            ),
-            modifier = Modifier
-                .padding(horizontal = 8.dp)
-                .padding(bottom = 10.dp)
-                .navigationBarsPadding()
-                // D-102: adaptiv test qarmağı + a11y — alt panel identikliyi
-                .semantics { contentDescription = "Alt naviqasiya paneli" },
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .background(Q.card)
+                .navigationBarsPadding(),
         ) {
-            // — həb: Ana menyu · Xəritə · Yarat (action) · Profil · Söhbətlər —
-            // D-111 (direktiv: „ana menyu, xəritə, yarat, profil və chat
-            // düyməsi yan yana olsun, chat ayrıca yox“ + „kəşf adını
-            // dəyişdir“): Söhbətlər ARTIQ həb daxilində adi slotdur (5 tab
-            // yan-yana); standaloneTab yalnız YIĞILMIŞ halın sağ dairəsi
-            // üçün qalır (FloatingTabBar D-111 modu).
-            // (D-107: pal — glass monoxrom / D-103 solid fallback)
-            tab(
-                key = 0,
-                title = { NavLabel("Ana səhifə", index == 0, pal) },
-                icon = { NavIcon(Icons.Outlined.Home, Icons.Rounded.Home, index == 0, "Ana səhifə", pal) },
-                onClick = { haptic(); onChanged(0) },
-                indication = null,
+            // iOS hairline (üst kənar)
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(0.5.dp)
+                    .background(Q.border)
             )
-            tab(
-                // V2 (Addım 8): TƏDBİRLƏR — Feed-in tədbir görünüşünə birbaşa
-                key = 4,
-                title = { NavLabel("Tədbirlər", index == 4, pal) },
-                icon = { NavIcon(Icons.Outlined.Event, Icons.Rounded.Event, index == 4, "Tədbirlər", pal) },
-                onClick = { haptic(); onChanged(4) },
-                indication = null,
-            )
-            tab(
-                // V2 (Addım 8): XƏRİTƏ — MƏRKƏZ slot (əvvəl Yarat idi;
-                // yaratma başlığa köçdü)
-                key = 1,
-                title = { NavLabel("Xəritə", index == 1, pal) },
-                icon = { NavIcon(Icons.Outlined.Map, Icons.Rounded.Map, index == 1, "Xəritə", pal) },
-                onClick = { haptic(); onChanged(1) },
-                indication = null,
-            )
-            tab(
-                // D-111: chat — adi slot (etiketli)
-                key = 2,
-                title = { NavLabel("Söhbətlər", index == 2, pal) },
-                icon = { NavIcon(Icons.Outlined.ChatBubble, Icons.Rounded.ChatBubble, index == 2, "Söhbətlər", pal) },
-                onClick = { haptic(); onChanged(2) },
-                indication = null,
-            )
-            tab(
-                key = 3,
-                title = { NavLabel("Profil", index == 3, pal) },
-                icon = { NavIcon(Icons.Outlined.Person, Icons.Rounded.Person, index == 3, "Profil", pal) },
-                onClick = { haptic(); onChanged(3) },
-                indication = null,
-            )
-            // — standalone dairə: YALNIZ yığılmış hal üçün (sağ kənar) —
-            // açıq halda Söhbətlər yuxarıdakı adi slotdur
-            standaloneTab(
-                key = 2,
-                icon = {
-                    val tint by animateColorAsState(
-                        targetValue = if (index == 2) pal.selected else pal.unselected,
-                        animationSpec = tween(Motion.D2), label = "chatTint",
-                    )
-                    Box {
-                        Icon(
-                            if (index == 2) Icons.Rounded.ChatBubble else Icons.Outlined.ChatBubble,
-                            "Söhbətlər", tint = tint,
-                            modifier = Modifier.size(22.dp),
-                        )
-                        if (unread > 0) {
-                            // nöqtə dili: dairə clip-i daxilində qalır
-                            // (say rəqəmi artıq Header zəngində görünür)
-                            PopIn {
-                                Box(
-                                    Modifier
-                                        .align(Alignment.TopEnd)
-                                        .size(10.dp)
-                                        .background(Q.primary, CircleShape)
-                                        .border(1.dp, Q.card, CircleShape)
-                                )
-                            }
-                        }
-                    }
-                },
-                onClick = { haptic(); onChanged(2) },
-                indication = null,
-            )
+            Row(Modifier.fillMaxWidth().height(54.dp)) {
+                IosTabItem(
+                    label = "Ana səhifə", inactive = Icons.Outlined.Home,
+                    active = Icons.Rounded.Home, selected = index == 0,
+                    onClick = { haptic(); onChanged(0) },
+                )
+                IosTabItem(
+                    label = "Tədbirlər", inactive = Icons.Outlined.Event,
+                    active = Icons.Rounded.Event, selected = index == 4,
+                    onClick = { haptic(); onChanged(4) },
+                )
+                IosTabItem(
+                    label = "Xəritə", inactive = Icons.Outlined.Map,
+                    active = Icons.Rounded.Map, selected = index == 1,
+                    onClick = { haptic(); onChanged(1) },
+                )
+                IosTabItem(
+                    label = "Söhbətlər", inactive = Icons.Outlined.ChatBubble,
+                    active = Icons.Rounded.ChatBubble, selected = index == 2,
+                    unread = unread,
+                    onClick = { haptic(); onChanged(2) },
+                )
+                IosTabItem(
+                    label = "Profil", inactive = Icons.Outlined.Person,
+                    active = Icons.Rounded.Person, selected = index == 3,
+                    onClick = { haptic(); onChanged(3) },
+                )
+            }
         }
     }
 }
 
-/**
- * D-105: həb etiketi — D-103 rəng dili (aktiv primary/W700, qeyri-aktiv
- * mutedFg/W500); D-107: [pal] glass monoxromu (seçili tam tünd / 65% alfa)
- * və ya fallback D-103 dili.
- */
+/** v0.110 iOS tab slot — bərabər en, ikon + etiket, aktiv tint. */
 @Composable
-private fun NavLabel(label: String, active: Boolean, pal: NavPalette) {
-    Text(
-        label,
-        style = T.metaSm.copy(
-            fontWeight = if (active) FontWeight.W700 else FontWeight.W500,
-            color = if (active) pal.selected else pal.unselected,
-        ),
-        maxLines = 1,
-    )
-}
-
-/** D-105: həb ikonu — aktiv/qeyri-aktiv variant + rəng keçidi (tween D2); D-107: [pal]. */
-@Composable
-private fun NavIcon(
+private fun RowScope.IosTabItem(
+    label: String,
     inactive: ImageVector,
     active: ImageVector,
-    isActive: Boolean,
-    desc: String,
-    pal: NavPalette,
+    selected: Boolean,
+    onClick: () -> Unit,
+    unread: Int = 0,
 ) {
+    val interaction = remember { MutableInteractionSource() }
     val tint by animateColorAsState(
-        targetValue = if (isActive) pal.selected else pal.unselected,
-        animationSpec = tween(Motion.D2), label = "navTint",
+        targetValue = if (selected) Q.primaryText else Q.mutedFg,
+        animationSpec = tween(Motion.D2), label = "tabTint",
     )
-    Icon(
-        if (isActive) active else inactive,
-        desc,
-        tint = tint,
-        modifier = Modifier.size(20.dp),
-    )
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .weight(1f)
+            .fillMaxHeight()
+            .pressable(interaction, onClick = onClick),
+    ) {
+        Box(Modifier.weight(1f), contentAlignment = Alignment.BottomCenter) {
+            Icon(
+                if (selected) active else inactive, label,
+                tint = tint, modifier = Modifier.size(23.dp),
+            )
+            if (unread > 0) {
+                Box(
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(start = 14.dp)
+                        .size(8.dp)
+                        .background(Q.destructive, CircleShape)
+                )
+            }
+        }
+        Spacer(Modifier.height(2.dp))
+        Text(
+            label,
+            style = T.metaSm.copy(
+                fontWeight = if (selected) FontWeight.W700 else FontWeight.W500,
+                color = tint,
+            ),
+            maxLines = 1,
+        )
+        Spacer(Modifier.height(2.dp))
+    }
 }
-
 
 /**
  * LIQUID RAIL — D-102 (v0.35.0): geniş pəncərələrdə (≥600dp) sol şaquli
@@ -899,14 +779,16 @@ private fun LiquidRail(
         RailItem(Icons.Outlined.Person, Icons.Rounded.Person, "Profil", 3),
     )
 
-    LiquidGlassSurface(
+    // v0.110 iOS: glass rail → KLASSİK sidebar — opaque Q.card səth,
+    // sağ kənarda hairline; davranış (slot sırası, Yarat FAB) dəyişməz.
+    Box(
         modifier = Modifier
             .fillMaxHeight()
             .width(84.dp)
-            // D-102: adaptiv test qarmağı + a11y — rail identikliyi
+            .background(Q.card)
+            // iOS hairline (sağ kənar)
+            .border(0.5.dp, Q.border, RoundedCornerShape(0.dp))
             .semantics { contentDescription = "Yan naviqasiya paneli" },
-        shape = RoundedCornerShape(topEnd = 30.dp, bottomEnd = 30.dp),
-        intensity = 0.35f,
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -956,17 +838,14 @@ private fun CreateFab(onCreate: () -> Unit) {
             Modifier
                 .size(42.dp)
                 .shadow(
-                    9.dp, CircleShape,
-                    ambientColor = Q.primary.copy(alpha = 0.32f),
-                    spotColor = Q.primary.copy(alpha = 0.38f),
+                    5.dp, CircleShape,
+                    ambientColor = Q.primary.copy(alpha = 0.28f),
+                    spotColor = Q.primary.copy(alpha = 0.34f),
                 )
-                .background(
-                    Brush.linearGradient(listOf(Q.primary, Q.primaryDeep)),
-                    CircleShape,
-                ),
+                .background(Q.primary, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Filled.Add, "Yarat", tint = Q.primaryFg, modifier = Modifier.size(22.dp))
+            Icon(Icons.Filled.Add, "Yarat", tint = Q.primaryFg, modifier = Modifier.size(21.dp))
         }
         Spacer(Modifier.height(4.dp))
         Text("Yarat", style = T.metaSm.copy(fontWeight = FontWeight.W600))

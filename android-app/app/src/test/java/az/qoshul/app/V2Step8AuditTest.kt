@@ -57,7 +57,7 @@ class V2Step8AuditTest {
         // insan = göy (V2Brand.azure token)
         assertTrue(
             "V2Brand.azure token təyin olunmalı",
-            splash.contains("val azure = Color(0xFF2563EB)"),
+            splash.contains("val azure = Color(0xFF007AFF)"),
         )
         assertTrue(
             "insan pinləri göy olmalıdır",
@@ -135,23 +135,23 @@ class V2Step8AuditTest {
     fun `V2 alt panel 5 slottur ve Xəritə mərkəzdədir`() {
         val shell = read("$main/features/shell/AppShell.kt")
         val eventsScreen = read("$main/features/events/EventsScreen.kt")
-        // 5 slot: Ana səhifə / Tədbirlər / Xəritə / Söhbətlər / Profil
+        // v0.110 iOS: alt panel klassik tab bar (IosTabBar) — 5 slot
+        // dil dəyişib: NavLabel → IosTabItem(label = "…")
         assertTrue(
             "Ana səhifə slotu",
-            shell.contains("NavLabel(\"Ana səhifę\"".replace('ę', 'ə')) ||
-                shell.contains("Ana səhifə"),
+            shell.contains("label = \"Ana səhifə\""),
         )
         assertTrue(
-            "Tədbirlər slotu (key=4)",
-            shell.contains("key = 4") && shell.contains("NavLabel(\"Tədbirlər\""),
+            "Tədbirlər slotu (index=4)",
+            shell.contains("label = \"Tədbirlər\"") && shell.contains("selected = index == 4"),
         )
         assertTrue(
             "Söhbətlər slotu qalır",
-            shell.contains("NavLabel(\"Söhbətlər\""),
+            shell.contains("label = \"Söhbətlər\""),
         )
         assertTrue(
             "Profil slotu qalır",
-            shell.contains("NavLabel(\"Profil\""),
+            shell.contains("label = \"Profil\""),
         )
         // Yarat mərkəz slotu DEYİL — başlıqdadır
         assertTrue(

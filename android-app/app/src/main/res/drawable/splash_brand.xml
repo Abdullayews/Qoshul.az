@@ -1,16 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- V2 (Addım 1): Brend Splash fonu — zümrüdü-yaşıldan ağa yumşaq keçid.
-     İlk kadr öncəsi ağ flaşın qarşısını alır (D-128-in window tərəfi);
-     Compose Splash eyni qradienti çəkir → keçidsiz görünür. -->
+<!-- v0.110 "Sistem Dili" (iOS): splash fonu — iOS launch dili: temiz
+     systemGroupedBackground (#F2F2F7) duz seth, qradient LEGV.
+     Ilk kadr oncesi ag flasin qarsisini alir (D-128 window terefi);
+     Compose Splash eyni rengde cekir -> kecidsiz gorunur. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="rectangle">
-            <gradient
-                android:angle="270"
-                android:startColor="#059669"
-                android:centerColor="#ECFDF5"
-                android:endColor="#FFFFFF"
-                android:type="linear" />
+            <solid android:color="#F2F2F7" />
         </shape>
     </item>
 </layer-list>

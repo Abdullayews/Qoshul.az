@@ -86,9 +86,10 @@ class TokenAuditTest {
         // keçdi — GlassPill ləğv, şüşə deyil (IosCircleButton, Q token dili) → 7.
         // Səth TİPİ sayı dəyişməz (rail = naviqasiya səthinin şaquli forması,
         // D-096 "5 icazəli səth" dili pozulmur — status çipi keçici overlaydir).
+        // v0.110 iOS: LiquidRail glass LƏĞV (klassik sidebar) → 6
         assertEquals(
             "glass səthləri: ${uses.joinToString("; ")}",
-            7,
+            6,
             uses.size,
         )
     }

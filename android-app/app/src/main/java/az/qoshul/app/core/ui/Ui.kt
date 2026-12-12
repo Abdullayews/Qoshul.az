@@ -384,20 +384,23 @@ fun Segmented(labels: List<String>, active: Int, onChanged: (Int) -> Unit) {
     // D-090 (istifadəçi direktifi 2026-11-07): arxa trackin boz qalıntısı
     // SİLİNDİ — fond 100% şəffafdır, yalnız aktiv ağ kapsul görünür.
     // ("seçimə basdıqda arxa planda boşluqlarına görə boz kimi qalıntı qalır")
+    // v0.110 iOS: klassik segmented control — systemFill track, ağ
+    // seqment yumşaq kölgə ilə, mətn 12sp aktiv W700 / passiv W500.
     Row(
         Modifier
             .fillMaxWidth()
             .padding(top = 16.dp, bottom = 22.dp)
-            .background(Color.Transparent, RoundedCornerShape(Q.rPill))
-            .padding(4.dp)
+            .background(Q.muted, RoundedCornerShape(9.dp))
+            .padding(2.dp)
     ) {
         labels.forEachIndexed { i, label ->
             val isActive = i == active
             Box(
                 Modifier
                     .weight(1f)
-                    .height(38.dp)
-                    .background(if (isActive) Q.card else Color.Transparent, RoundedCornerShape(Q.rPill))
+                    .height(30.dp)
+                    .shadow(1.5.dp, RoundedCornerShape(7.dp))
+                    .background(if (isActive) Q.card else Color.Transparent, RoundedCornerShape(7.dp))
                     .clickable { onChanged(i) },
                 contentAlignment = Alignment.Center,
             ) {
@@ -405,7 +408,7 @@ fun Segmented(labels: List<String>, active: Int, onChanged: (Int) -> Unit) {
                     label, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     style = T.chipXs.copy(
                         fontWeight = if (isActive) FontWeight.W700 else FontWeight.W500,
-                        color = if (isActive) Q.primaryText else Q.mutedFg),
+                        color = if (isActive) Q.foreground else Q.mutedFg),
                 )
             }
         }
@@ -439,19 +442,14 @@ fun SearchBarField(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(50.dp)
-                    .background(Q.card, RoundedCornerShape(16.dp))
-                    .border(
-                        1.4.dp.takeIf { focused } ?: 1.dp,
-                        if (focused) Q.primaryText else Q.border,
-                        RoundedCornerShape(16.dp),
-                    )
-                    .padding(horizontal = 14.dp),
+                    .height(44.dp)
+                    .background(Q.muted, RoundedCornerShape(10.dp))
+                    .padding(horizontal = 12.dp),
             ) {
                 Icon(
                     Icons.Filled.Search, null,
-                    tint = if (focused) Q.primaryText else Q.mutedFg,
-                    modifier = Modifier.size(19.dp),
+                    tint = Q.mutedFg,
+                    modifier = Modifier.size(17.dp),
                 )
                 Spacer(Modifier.width(10.dp))
                 Box(Modifier.weight(1f)) {
@@ -486,13 +484,9 @@ fun CategoryChip(
             .scaleTap(interaction)
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
             .scale(scale)
-            .height(36.dp)
+            .height(34.dp)
             .background(
-                if (active) Q.primary else Q.card,
-                RoundedCornerShape(Q.rPill),
-            )
-            .border(
-                1.dp, if (active) Q.primaryText else Q.border,
+                if (active) Q.primary else Q.muted,
                 RoundedCornerShape(Q.rPill),
             )
             .padding(horizontal = 14.dp),
@@ -523,25 +517,18 @@ fun CommunityBanner(
             .clickable(interactionSource = interaction, indication = null, enabled = onClick != null) {
                 onClick?.invoke()
             }
-            .background(Q.secondary)
-            .border(1.dp, Color.Transparent)
-            .padding(horizontal = 18.dp, vertical = 17.dp),
+            // v0.110 iOS: grouped-cell banner — yumşaq fill fon, ikon
+            // dolğu dairəsində, sol zolaq dili ləğv
+            .background(Q.secondary, RoundedCornerShape(Q.rMd.dp))
+            .padding(horizontal = 16.dp, vertical = 15.dp),
     ) {
-        // Sol yaşıl zolaq (web border-left: 3px primary)
         Box(
             Modifier
-                .width(3.dp)
-                .height(44.dp)
-                .background(Q.primary)
-        ) { }
-        Spacer(Modifier.width(13.dp))
-        Box(
-            Modifier
-                .size(40.dp)
+                .size(38.dp)
                 .background(Q.card, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(icon, null, tint = Q.primaryText, modifier = Modifier.size(19.dp))
+            Icon(icon, null, tint = Q.primaryText, modifier = Modifier.size(18.dp))
         }
         Spacer(Modifier.width(13.dp))
         Column(Modifier.weight(1f)) {
@@ -562,7 +549,6 @@ fun AiBox(content: @Composable () -> Unit) {
             .fillMaxWidth()
             .padding(vertical = 10.dp)
             .background(Q.aiBoxBg, RoundedCornerShape(Q.rAiBox.dp))
-            .border(1.dp, Q.primaryText, RoundedCornerShape(Q.rAiBox.dp))
             .padding(12.dp)
     ) { content() }
 }
@@ -659,14 +645,19 @@ fun ChatBubble(sender: String, body: String, mine: Boolean, status: String? = nu
             Modifier
                 .fillMaxWidth(0.8f)
                 .background(
-                    if (mine) Q.secondary else Q.muted,
-                    RoundedCornerShape(Q.rLg.dp),
+                    if (mine) Q.primary else Q.muted,
+                    // v0.110 iOS: bubble dili — tərəfə görə „quyruq“ küncü
+                    RoundedCornerShape(
+                        topStart = 18.dp, topEnd = 18.dp,
+                        bottomStart = if (mine) 18.dp else 5.dp,
+                        bottomEnd = if (mine) 5.dp else 18.dp,
+                    ),
                 )
-                .padding(horizontal = 14.dp, vertical = 11.dp)
+                .padding(horizontal = 14.dp, vertical = 10.dp)
         ) {
-            Text(sender, style = T.metaSm.copy(fontWeight = FontWeight.W700, color = Q.primaryText))
+            Text(sender, style = T.metaSm.copy(fontWeight = FontWeight.W700, color = if (mine) Q.primaryFg else Q.mutedFg))
             Spacer(Modifier.height(3.dp))
-            Text(body, style = T.body)
+            Text(body, style = T.body.copy(color = if (mine) Q.primaryFg else Q.foreground))
             if (mine && status != null) {
                 Spacer(Modifier.height(3.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -780,10 +771,6 @@ fun BadgeChip(badge: BadgeDef, earned: Boolean) {
                 if (earned) Q.secondary else Q.muted,
                 RoundedCornerShape(Q.rPill),
             )
-            .border(
-                1.dp, if (earned) Q.primaryText else Q.border,
-                RoundedCornerShape(Q.rPill),
-            )
             .padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
         Icon(
@@ -814,9 +801,8 @@ fun VenueMiniCard(
             .clickable(interactionSource = interaction, indication = null, enabled = onClick != null) {
                 onClick?.invoke()
             }
-            .shadow(3.dp, RoundedCornerShape(Q.rLg.dp))
+            .shadow(2.dp, RoundedCornerShape(Q.rLg.dp))
             .background(Q.card, RoundedCornerShape(Q.rLg.dp))
-            .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
     ) {
         Box(Modifier.fillMaxWidth().height(98.dp)) {
             VenueImage(
@@ -917,10 +903,9 @@ fun PersonMiniCard(
             .clickable(interactionSource = interaction, indication = null, enabled = onClick != null) {
                 onClick?.invoke()
             }
-            .shadow(3.dp, RoundedCornerShape(Q.rLg.dp))
+            .shadow(2.dp, RoundedCornerShape(Q.rLg.dp))
             .background(Q.card, RoundedCornerShape(Q.rLg.dp))
-            .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
-            // D-063: mini kart daxili 11→12dp (vahid mini-kart padding-i)
+            // D-063: mini kart daxili (vahid mini-kart padding-i)
             .padding(12.dp),
     ) {
         Box {
@@ -962,12 +947,8 @@ fun OfferCard(
         modifier = Modifier
             .fillMaxWidth()
             .padding(bottom = 12.dp)
-            .shadow(3.dp, RoundedCornerShape(Q.rLg.dp))
+            .shadow(2.dp, RoundedCornerShape(Q.rLg.dp))
             .background(Q.card, RoundedCornerShape(Q.rLg.dp))
-            .border(
-                1.dp, if (unlocked) Q.border else Q.muted,
-                RoundedCornerShape(Q.rLg.dp),
-            )
             .padding(14.dp),
     ) {
         Box(
@@ -1105,7 +1086,7 @@ fun QRDropDown(
                 textStyle = T.input.copy(
                     color = if (shown.isBlank()) Q.mutedFg else Q.foreground,
                 ),
-                shape = RoundedCornerShape(Q.rPill),
+                shape = RoundedCornerShape(10.dp),
                 colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(
                     unfocusedBorderColor = Q.border,
                     focusedBorderColor = Q.primaryText,

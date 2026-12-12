@@ -46,8 +46,8 @@ class V2Step1AuditTest {
             themes.contains("android:windowBackground\">@drawable/splash_brand"),
         )
         assertTrue(
-            "splash_brand zümrüdü-yaşıl qradientdən başlamalıdır (#059669)",
-            drawable.contains("#059669"),
+            "v0.110 iOS: splash_brand #F2F2F7 düz səthdən başlamalıdır",
+            drawable.contains("#F2F2F7"),
         )
     }
 

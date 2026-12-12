@@ -132,8 +132,9 @@ class DirectivesAuditTest {
     fun `D130 ai fab liquid glass ve tab qaydası`() {
         val shell = read("$main/features/shell/AppShell.kt")
         assertTrue(
-            "AiFab liquidGlassNavBar recipesi istifadə etməlidir",
-            shell.contains("liquidGlassNavBar(CircleShape)"),
+            // v0.110 iOS: AiFab solid tint dairə (glass ləğv)
+            "AiFab iOS solid tint dairədir (Q.primary dolgu)",
+            shell.contains("background(Q.primary, CircleShape)"),
         )
         assertTrue(
             "Görünüş qaydası: yalnız xəritə (1) və söhbətlər (2) gizli",
@@ -244,11 +245,12 @@ class DirectivesAuditTest {
     // ═══════════ Əsas rənglər sabit (istifadəçi direktivi: dəyişməz) ═══════════
 
     @Test
-    fun `esas brend rengleri 008B2D ve EAC66C sabitdir`() {
+    fun `esas brend rengleri 248A3D ve EAC66C sabitdir`() {
+        // v0.110 iOS: yaşıl brend Apple „darkened green“ #248A3D
         val c = read("$main/core/theme/Color.kt")
         assertTrue(
-            "Yaşıl brend #008B2D sabit qalmalıdır",
-            c.contains("0xFF008B2D"),
+            "Yaşıl brend #248A3D sabit qalmalıdır (Apple green)",
+            c.contains("0xFF248A3D"),
         )
         assertTrue(
             "Qızılı brend #EAC66C sabit qalmalıdır",
@@ -827,10 +829,10 @@ class DirectivesAuditTest {
             "Uzun şəkil (cover)" in edit && "androidxCoverPick" in edit)
         val profile = read("app/src/main/java/az/qoshul/app/features/profile/ProfileScreen.kt")
         // D-204 (Loop 15): cover ARXADA (150dp, Q.rLg künc — CoverImage URL/paket),
-        // avatar 1.5× üst-üstə; yumru künc Q.rLg tokenindən gəlir (20dp dəyəri Color.kt-də)
+        // avatar 1.5× üst-üstə; yumru künc Q.rLg tokenindən gəlir (v0.110 iOS: 12dp)
         assertTrue("profil başlığında cover göstərilir (CoverImage, D-204)",
             "coverImageKey" in profile && "CoverImage(" in profile)
-        assertTrue("cover Q.rLg yumru künc (rLg=20dp, D-204)",
+        assertTrue("cover Q.rLg yumru künc (D-204)",
             "RoundedCornerShape(Q.rLg.dp)" in profile)
         val engine = read("app/src/main/java/az/qoshul/app/core/engine/AppEngine.kt")
         assertTrue("engine setCover + SetCoverIntent göndərir",

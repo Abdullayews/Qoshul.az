@@ -140,37 +140,37 @@ import az.qoshul.app.features.events.EventDetailSheet
  * Qayda U1-ə uyğun olaraq rənglər BURADA, bir yerdə adlandırılıb.
  */
 private object PD {
-    /** Ekran fonu — mavi-göy pasteldən açıq yaşıla şaquli gradient. */
-    val bgTop = Color(0xFFE8EEF4)
-    val bgBottom = Color(0xFFE6F0EA)
+    /** v0.110 iOS: fon — systemGroupedBackground düz səth (Q.background). */
+    val bgTop = Color(0xFFF2F2F7)
+    val bgBottom = Color(0xFFF2F2F7)
 
-    /** Mətn iyerarxiyasi: əsas / ikinci / köməkçi. */
-    val ink = Color(0xFF111827)
-    val ink2 = Color(0xFF374151)
-    val ink3 = Color(0xFF6B7280)
+    /** Mətn iyerarxiyasi — Apple label / secondaryLabel / tertiaryLabel. */
+    val ink = Color(0xFF000000)
+    val ink2 = Color(0xFF3C3C43)
+    val ink3 = Color(0xFF636366)
 
-    /** Yaşıl vurğu ailəsi: halqa+online / mətn / bar gradienti. */
-    val green = Color(0xFF22C55E)
-    val greenDeep = Color(0xFF16A34A)
-    val greenA = Color(0xFF34D399)
-    val greenB = Color(0xFF10B981)
+    /** Yaşıl vurğu ailəsi — Apple green: canlı tint / darkened dolgu. */
+    val green = Color(0xFF34C759)
+    val greenDeep = Color(0xFF248A3D)
+    val greenA = Color(0xFF34C759)
+    val greenB = Color(0xFF248A3D)
 
-    /** Neytrallar: ayırıcılar / bar trayektori / „Yeni“ badge fonu. */
-    val divider = Color(0xFFD1D5DB)
-    val chipBg = Color(0xFFE5E7EB)
+    /** Neytrallar — Apple separator / systemFill. */
+    val divider = Color(0xFFD1D1D6)
+    val chipBg = Color(0xFFE9E9EB)
 
-    /** Şüşə kart üzlüyü: ağ ~%66 + ağ kontur (radius 24dp karta, pill kapsul). */
-    val card = Color(0xFFFFFFFF).copy(alpha = 0.66f)
-    val cardSolid = Color(0xFFFFFFFF).copy(alpha = 0.70f)
-    val cardBorder = Color(0xFFFFFFFF).copy(alpha = 0.80f)
-    val radius = RoundedCornerShape(24.dp)
+    /** iOS kart üzlüyü: OPAG ağ kartlar (grouped list dili — kontur YOX). */
+    val card = Color(0xFFFFFFFF)
+    val cardSolid = Color(0xFFFFFFFF)
+    val cardBorder = Color(0x00FFFFFF)
+    val fill = Color(0xFFE9E9EB)
+    val radius = RoundedCornerShape(14.dp)
     val pill = RoundedCornerShape(Q.rPill)
 
     /** Şüşə kart modifikatoru — vahid üzlük (fon + kontur + kölgə). */
     fun glass(modifier: Modifier = Modifier): Modifier = modifier
-        .shadow(elevation = 4.dp, shape = radius)
+        .shadow(elevation = 2.dp, shape = radius)
         .background(card, radius)
-        .border(1.dp, cardBorder.copy(alpha = 0.95f), radius)
 }
 
 @Composable
@@ -246,7 +246,16 @@ fun ProfileScreen(
                                 modifier = Modifier.matchParentSize(),
                             )
                         } else {
-                            ProfileAuroraCover(Modifier.matchParentSize())
+                            // v0.110 iOS: aurora ləğv — yumşaq brend keçidi
+                            Box(
+                                Modifier
+                                    .matchParentSize()
+                                    .background(
+                                        Brush.verticalGradient(
+                                            listOf(PD.green.copy(alpha = 0.22f), PD.bgTop),
+                                        ),
+                                    ),
+                            )
                         }
                         // pastel fona yumşaq keçid (oxunaqlıq qatı)
                         Box(
@@ -354,7 +363,7 @@ fun ProfileScreen(
                                             verticalAlignment = Alignment.CenterVertically,
                                             modifier = Modifier
                                                 .background(
-                                                    Q.iconOnPhoto.copy(alpha = 0.50f),
+                                                    PD.fill,
                                                     PD.pill,
                                                 )
                                                 .padding(horizontal = 11.dp, vertical = 6.dp),
@@ -732,9 +741,8 @@ fun ProfileScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .background(PD.card, PD.pill)
-                                .border(1.dp, PD.cardBorder, PD.pill)
-                                .padding(4.dp),
+                                .background(PD.fill, RoundedCornerShape(9.dp))
+                                .padding(2.dp),
                         ) {
                             listOf("Görüşlər", "Paylaşım", "Cavablar", "Dostlar")
                                 .forEachIndexed { i, label ->
@@ -742,11 +750,11 @@ fun ProfileScreen(
                                     Box(
                                         Modifier
                                             .weight(1f)
-                                            .height(34.dp)
+                                            .height(30.dp)
+                                            .shadow(1.5.dp, RoundedCornerShape(7.dp))
                                             .background(
-                                                if (sel) Q.iconOnPhoto
-                                                else Color.Transparent,
-                                                PD.pill,
+                                                if (sel) PD.card else Color.Transparent,
+                                                RoundedCornerShape(7.dp),
                                             )
                                             .pressable(onClick = { tab = i }),
                                         contentAlignment = Alignment.Center,
@@ -793,20 +801,13 @@ fun ProfileScreen(
                                         Text(
                                             label,
                                             style = T.chipXs.copy(
-                                                color = if (sel) PD.greenDeep else PD.ink3,
+                                                color = if (sel) Q.primaryFg else PD.ink3,
                                                 fontWeight = if (sel) FontWeight.W700
                                                 else FontWeight.W500,
                                             ),
                                             modifier = Modifier
                                                 .background(
-                                                    Q.iconOnPhoto.copy(
-                                                        alpha = if (sel) 0.72f else 0.55f,
-                                                    ),
-                                                    PD.pill,
-                                                )
-                                                .border(
-                                                    1.5.dp,
-                                                    if (sel) PD.green else Color.Transparent,
+                                                    if (sel) PD.greenDeep else PD.fill,
                                                     PD.pill,
                                                 )
                                                 .pressable(onClick = { meetFilter = i })
@@ -959,13 +960,12 @@ private fun GlassCircleButton(
 ) {
     Box(
         Modifier
-            .size(34.dp)
-            .background(Q.iconOnPhoto.copy(alpha = 0.60f), CircleShape)
-            .border(1.dp, PD.cardBorder, CircleShape)
+            .size(32.dp)
+            .background(Q.photoShade.copy(alpha = 0.30f), CircleShape)
             .pressable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, label, tint = PD.ink2, modifier = Modifier.size(17.dp))
+        Icon(icon, label, tint = Q.iconOnPhoto, modifier = Modifier.size(16.dp))
     }
 }
 
@@ -1022,7 +1022,7 @@ private fun InterestPill(
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
-            .background(PD.cardSolid, PD.pill)
+            .background(PD.fill, PD.pill)
             .pressable(onClick = onClick)
             .padding(horizontal = 11.dp, vertical = 6.dp),
     ) {
@@ -1051,10 +1051,9 @@ private fun QuickPill(
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
-            .shadow(elevation = 2.dp, shape = PD.pill)
-            .background(PD.cardSolid, PD.pill)
+            .background(PD.fill, PD.pill)
             .pressable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 9.dp),
+            .padding(horizontal = 13.dp, vertical = 9.dp),
     ) {
         Icon(icon, null, tint = PD.ink, modifier = Modifier.size(14.dp))
         Spacer(Modifier.width(5.dp))
@@ -1587,90 +1586,6 @@ private fun TraitBars(traits: Map<String, Int>, labels: Map<String, String>) {
                     Spacer(Modifier.height(6.dp))
                     XpBar(progress = v / 100f, height = 4.dp)
                 }
-            }
-        }
-    }
-}
-
-/**
- * CANLI AURORA COVER — cover şəkli olmayan profillər üçün brend ləkələri
- * (zümrüd/narıncı/göy) Lissajous trayektoriyaları ilə süzülür, üstündə
- * toxumlu parıltılar qalxır. Splash səhnəsi ilə eyni dil — vahid brend
- * hərəkəti (MOTION birliyi).
- */
-@Composable
-internal fun ProfileAuroraCover(modifier: Modifier = Modifier) {
-    val ambient = androidx.compose.animation.core.rememberInfiniteTransition(
-        label = "profileAurora",
-    )
-    val drift by ambient.animateFloat(
-        initialValue = 0f, targetValue = 1f,
-        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
-            androidx.compose.animation.core.tween(13_000, easing = LinearEasing),
-            RepeatMode.Restart,
-        ),
-        label = "drift",
-    )
-    val sparkle by ambient.animateFloat(
-        initialValue = 0f, targetValue = 1f,
-        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
-            androidx.compose.animation.core.tween(5_000, easing = LinearEasing),
-            RepeatMode.Restart,
-        ),
-        label = "sparkle",
-    )
-    androidx.compose.foundation.layout.Box(
-        modifier.background(
-            Brush.verticalGradient(listOf(PD.bgTop, PD.bgBottom)),
-        ),
-    ) {
-        Canvas(Modifier.matchParentSize()) {
-            val t = drift * 2f * Math.PI.toFloat()
-            fun blob(cx: Float, cy: Float, r: Float, color: Color, a: Float) {
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(color.copy(alpha = a), Color.Transparent),
-                        center = androidx.compose.ui.geometry.Offset(cx, cy),
-                        radius = r,
-                    ),
-                    radius = r,
-                    center = androidx.compose.ui.geometry.Offset(cx, cy),
-                )
-            }
-            val w = size.width
-            val h = size.height
-            blob(
-                w * (0.28f + 0.10f * kotlin.math.cos(t)),
-                h * (0.30f + 0.08f * kotlin.math.sin(t)),
-                w * 0.55f, az.qoshul.app.core.ui.V2Brand.emerald, 0.34f,
-            )
-            blob(
-                w * (0.75f + 0.08f * kotlin.math.sin(t * 0.7f + 1.4f)),
-                h * (0.24f + 0.06f * kotlin.math.cos(t * 0.7f)),
-                w * 0.40f, az.qoshul.app.core.ui.V2Brand.amber, 0.22f,
-            )
-            blob(
-                w * (0.55f + 0.12f * kotlin.math.cos(t * 0.5f + 2.4f)),
-                h * (0.85f + 0.05f * kotlin.math.sin(t * 0.5f + 0.6f)),
-                w * 0.45f, az.qoshul.app.core.ui.V2Brand.azure, 0.18f,
-            )
-        }
-        // toxumlu parıltılar (deterministik ulduz xəritəsi)
-        Canvas(Modifier.matchParentSize()) {
-            val rnd = kotlin.random.Random(7)
-            repeat(10) { i ->
-                val x0 = rnd.nextFloat() * size.width
-                val speed = 0.4f + rnd.nextFloat() * 0.6f
-                val p = (sparkle * speed + rnd.nextFloat()) % 1f
-                val y = size.height * (1.05f - p * 1.1f)
-                val wob = 5.dp.toPx() * kotlin.math.sin(p * 4f * Math.PI.toFloat() + i)
-                val a = (kotlin.math.sin(p * Math.PI.toFloat()) * 0.6f).coerceIn(0f, 1f)
-                drawCircle(
-                    color = az.qoshul.app.core.ui.V2Brand.mint,
-                    radius = (1.4f + rnd.nextFloat() * 2.0f) * density,
-                    alpha = a,
-                    center = androidx.compose.ui.geometry.Offset(x0 + wob, y),
-                )
             }
         }
     }

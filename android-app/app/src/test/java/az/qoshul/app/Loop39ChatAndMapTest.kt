@@ -164,8 +164,8 @@ class Loop39ChatAndMapTest {
             src.contains("GlassCircleButton"),
         )
         assertTrue(
-            "şüşə fon: ağ ~60% dairə",
-            src.contains("background(Q.iconOnPhoto.copy(alpha = 0.60f), CircleShape)"),
+            "v0.110 iOS overlay: tünd şəffaf dairə",
+            src.contains("background(Q.photoShade.copy(alpha = 0.30f), CircleShape)"),
         )
     }
 

@@ -127,32 +127,38 @@ class PaletteContrastTest {
         // kart qaradan ayrılır (səviyyə ayrılığı — qara üstündə kölgə görünməz)
         assertNotEquals(Q.background, Q.card)
         assertTrue("AMOLED kartı #000-dən açıq olmalıdır", luminance(Q.card) > 0.0)
-        // QARA mod ≠ AMOLED (Material #121212 dili — qara-boz)
+        // v0.110 iOS: QARA mod = Apple dark — fon TÜM QARA (#000, iOS
+        // systemBackground); AMOLED-dən KART hündürlüyü ilə ayrılır (QARA
+        // kart #1C1C1E elevated — Material dili; AMOLED kart #0F0F11 —
+        // OLED üçün daha dərin). Fon eyni, kart fərqlidir.
         Q.apply(DesignColor.GREEN, DesignMode.DARK)
-        assertNotEquals(Color(0xFF000000), Q.background)
-        // üç mod üç fərqli fonda
-        val bgs = DesignMode.entries.map { m ->
-            Q.apply(DesignColor.GREEN, m); Q.background
+        assertEquals(Color(0xFF000000), Q.background)
+        assertEquals(Color(0xFF1C1C1E), Q.card)
+        // üç mod üç fərqli KART səthi (fon yox — kart dili ilə ayrılır)
+        val cards = DesignMode.entries.map { m ->
+            Q.apply(DesignColor.GREEN, m); Q.card
         }
-        assertEquals(3, bgs.toSet().size)
+        assertEquals(3, cards.toSet().size)
     }
 
     // ═══════════ 4. primaryText — mod-adaptiv brend tonu ═══════════
 
     @Test
     fun `primaryText — ag modda tund, qara-amoledde isiq, brend dolgu sabit`() {
-        // YAŞIL: ağ #007428 (5.2:1+), qara #4EC97A (6.1:1+)
+        // v0.110 iOS (Apple GREEN): ağ modda tint #1B7030 (≥5:1 bütün
+        // səthlərdə), qara/AMOLED-da Apple dark green #30D158 (8:1+);
+        // dolgu #248A3D (Apple „darkened green“ — AA-large 4.4:1).
         Q.apply(DesignColor.GREEN, DesignMode.LIGHT)
-        assertEquals(Color(0xFF007428), Q.primaryText)
-        assertEquals(Color(0xFF008B2D), Q.primary)
+        assertEquals(Color(0xFF1B7030), Q.primaryText)
+        assertEquals(Color(0xFF248A3D), Q.primary)
         Q.apply(DesignColor.GREEN, DesignMode.DARK)
-        assertEquals(Color(0xFF4EC97A), Q.primaryText)
+        assertEquals(Color(0xFF30D158), Q.primaryText)
         Q.apply(DesignColor.GREEN, DesignMode.AMOLED)
-        assertEquals(Color(0xFF4EC97A), Q.primaryText)
+        assertEquals(Color(0xFF30D158), Q.primaryText)
         // QIZILI: ağ #7E5812 (brend özü 1.6:1 oxunmazdır), qara brend özü
         Q.apply(DesignColor.GOLD, DesignMode.LIGHT)
         assertEquals(Color(0xFF7E5812), Q.primaryText)
-        assertEquals(Color(0xFFEAC66C), Q.primary)
+        assertEquals(Color(0xFFF0C75E), Q.primary)
         Q.apply(DesignColor.GOLD, DesignMode.DARK)
         assertEquals(Color(0xFFEAC66C), Q.primaryText)
     }
