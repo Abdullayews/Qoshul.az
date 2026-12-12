@@ -106,11 +106,13 @@ where not exists (
 -- FIX (0046-era tapıntı): coupons_offers o1/o2/o3 heç bir miqrasiyada
 -- yaradılmırdı → user_coupons FK-sı TƏZƏ bazada 0041-i qırırdı. İdempotent.
 insert into public.coupons_offers (id, venue_id, label, percent, min_rank_index, xp_price, validity_days, active)
-values
+select r.oid, r.ven, r.lbl, r.pc, r.mri, r.xp, r.vd, r.act
+from (values
     ('o1', 'seed-venue-01', '2+1 çay təklifi', 33, 0, 30, 30, true),
     ('o2', 'seed-venue-03', '7 AZN-ə 2 oyun', 40, 0, 45, 21, true),
     ('o3', 'seed-venue-02', 'Balıq yeməyinə 10% endirim', 10, 1, 60, 30, true)
-on conflict (id) do nothing;
+) as r(oid, ven, lbl, pc, mri, xp, vd, act)
+where not exists (select 1 from public.coupons_offers c where c.id = r.oid);
 
 -- ── 7) İSTİFADƏÇİ KUPONLARI (user_coupons) — ACTIVE + istifadə olunmuş ──
 insert into public.user_coupons (profile_id, offer_id, venue_id, code, status, expires_at, venue_name, label)
