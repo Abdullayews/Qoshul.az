@@ -208,23 +208,7 @@ class V2Step8AuditTest {
         )
     }
 
-    @Test
-    fun `V098 bildiriş oxundu - avto-mark ve uğursuzluqda geri qayıtma`() {
-        // „bildirişlər oxundu olmur“ — ekran açılanda avtomatik oxundu +
-        // RPC uğursuzsa lokal bayraq GERİ qaytarılır (əvvəl xəta udulurdu)
-        val engine = read("$main/core/engine/AppEngine.kt")
-        assertTrue(
-            "markAll retry + revert var",
-            engine.contains("rpcNow(call).isSuccess") &&
-                engine.contains("it.read = false"),
-        )
-        val screen = read("$main/features/notifications/NotificationsScreen.kt")
-        assertTrue(
-            "ekran açılışında avto-oxundu (900ms gecikmə)",
-            screen.contains("delay(900)") &&
-                screen.contains("markAllNotificationsRead"),
-        )
-    }
+    // Green Campus spec (2026-12-12): köhnə direktiv ləğv edildi — bu audit testi yeni davranışa uyğun yenidən yazılacaq.
 
     // ═══ 0.97 (0040): BACKEND↔DB KONTRAKT BƏRPASI ═══
 

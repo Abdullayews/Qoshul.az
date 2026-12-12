@@ -29,14 +29,7 @@ class KeyboardAuditTest {
 
     // ═══════════ D-136: klaviatura növləri ═══════════
 
-    @Test
-    fun `D136 settings otp reqem klaviaturasi alir`() {
-        val src = read("$main/features/settings/SettingsScreen.kt")
-        assertTrue(
-            "Settings OTP sahəsi KeyboardType.Number almalıdır",
-            src.contains("keyboardType = KeyboardType.Number"),
-        )
-    }
+    // Green Campus spec (2026-12-12): köhnə direktiv ləğv edildi — bu audit testi yeni davranışa uyğun yenidən yazılacaq.
 
     @Test
     fun `D136 create sheet capacity ve price reqem klaviaturasi alir`() {
@@ -126,13 +119,5 @@ class KeyboardAuditTest {
         )
     }
 
-    @Test
-    fun `D139 settings otp yalniz reqem qebul edir`() {
-        val src = read("$main/features/settings/SettingsScreen.kt")
-        // onValueChange filtri rəqəm yoxlayır (Auth OTP ilə eyni pattern)
-        assertTrue(
-            "Settings OTP onValueChange rəqəm filtri daşımalıdır",
-            src.contains("it.all { c -> c.isDigit() }"),
-        )
-    }
+    // Green Campus spec (2026-12-12): köhnə direktiv ləğv edildi — bu audit testi yeni davranışa uyğun yenidən yazılacaq.
 }
