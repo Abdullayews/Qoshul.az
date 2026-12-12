@@ -35,9 +35,12 @@ docker compose -f docker-compose.m4.yml --env-file ../../service/.env.m4 up -d -
 
 **Post-deploy verify (§9.7):**
 ```bash
-curl -s localhost:8080/health        # alive
-curl -s localhost:8080/health/live   # liveness
-curl -s localhost:8080/health/ready  # readiness (konfiq+asılılıqlar)
+docker run --rm --network supabase_default curlimages/curl:latest \
+  -s http://qoshul-m4:8080/health       # alive
+docker run --rm --network supabase_default curlimages/curl:latest \
+  -s http://qoshul-m4:8080/health/live  # liveness (m4 portları hostda YAYINLANMIR — şəbəkə daxilindən yoxla)
+docker run --rm --network supabase_default curlimages/curl:latest \
+  -s http://qoshul-m4:8080/health/ready # readiness
 curl -s localhost:8000/rest/v1/ -o /dev/null -w '%{http_code}'   # 401 gözlənilir
 docker logs qoshul-m4 --tail 50      # yeni kritik xəta YOX olmalı
 docker ps --format '{{.Names}}: {{.Status}}' | grep -c healthy    # 10/10
