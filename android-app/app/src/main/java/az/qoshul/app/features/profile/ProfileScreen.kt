@@ -46,12 +46,12 @@ import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.NorthEast
 import androidx.compose.material.icons.filled.PersonRemove
 import androidx.compose.material.icons.filled.Psychology
-import androidx.compose.material.icons.filled.QrCode
-import androidx.compose.material.icons.filled.Savings
+import androidx.compose.material.icons.filled.CreditCard
+import androidx.compose.material.icons.filled.Toll
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Sell
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.TableRestaurant
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.TaskAlt
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.automirrored.filled.Send
@@ -77,6 +77,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -165,10 +166,11 @@ private object PD {
     val radius = RoundedCornerShape(24.dp)
     val pill = RoundedCornerShape(Q.rPill)
 
-    /** Şüşə kart modifikatoru — vahid üzlük (fon + kontur + radius). */
+    /** Şüşə kart modifikatoru — vahid üzlük (fon + kontur + kölgə). */
     fun glass(modifier: Modifier = Modifier): Modifier = modifier
+        .shadow(elevation = 4.dp, shape = radius)
         .background(card, radius)
-        .border(1.dp, cardBorder, radius)
+        .border(1.dp, cardBorder.copy(alpha = 0.95f), radius)
 }
 
 @Composable
@@ -504,7 +506,7 @@ fun ProfileScreen(
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
                                 StatCol(
-                                    value = "${st.xp}", icon = Icons.Filled.Savings,
+                                    value = "${st.xp}", icon = Icons.Filled.Toll,
                                     label = "Qoşul Coin", modifier = Modifier.weight(1f),
                                 )
                                 StatDivider()
@@ -690,26 +692,30 @@ fun ProfileScreen(
                 item(key = "profileQuick") {
                     Spacer(Modifier.height(14.dp))
                     Box(Modifier.padding(horizontal = 20.dp)) {
-                        androidx.compose.foundation.layout.FlowRow(
+                        val activeCoupons = st.coupons.count { it.isActive(engine.now()) }
+                        Row(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth(),
                         ) {
-                            val activeCoupons = st.coupons.count { it.isActive(engine.now()) }
                             QuickPill(
-                                icon = Icons.Filled.TableRestaurant,
+                                icon = Icons.Filled.CalendarMonth,
                                 text = "Rezerv (${st.reservations.size})",
+                                modifier = Modifier.weight(1f),
                             ) { nav.push(Route.Reservations) }
                             QuickPill(
                                 icon = Icons.Filled.ConfirmationNumber,
                                 text = "Kupon ($activeCoupons)",
+                                modifier = Modifier.weight(1f),
                             ) { nav.push(Route.MyCoupons) }
                             QuickPill(
-                                icon = Icons.Filled.QrCode,
+                                icon = Icons.Filled.CreditCard,
                                 text = "XP kartım",
+                                modifier = Modifier.weight(1f),
                             ) { nav.push(Route.XpCard) }
                             QuickPill(
                                 icon = Icons.Filled.TaskAlt,
                                 text = "Tapşırıqlar",
+                                modifier = Modifier.weight(1f),
                             ) { nav.push(Route.TaskCenter) }
                         }
                     }
@@ -734,7 +740,7 @@ fun ProfileScreen(
                                             .weight(1f)
                                             .height(34.dp)
                                             .background(
-                                                if (sel) Q.iconOnPhoto.copy(alpha = 0.92f)
+                                                if (sel) Q.iconOnPhoto
                                                 else Color.Transparent,
                                                 PD.pill,
                                             )
@@ -1035,14 +1041,17 @@ private fun InterestPill(
 private fun QuickPill(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     text: String,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
+        horizontalArrangement = Arrangement.Center,
+        modifier = modifier
+            .shadow(elevation = 2.dp, shape = PD.pill)
             .background(PD.cardSolid, PD.pill)
             .pressable(onClick = onClick)
-            .padding(horizontal = 13.dp, vertical = 9.dp),
+            .padding(horizontal = 8.dp, vertical = 9.dp),
     ) {
         Icon(icon, null, tint = PD.ink, modifier = Modifier.size(15.dp))
         Spacer(Modifier.width(6.dp))
@@ -1606,7 +1615,11 @@ internal fun ProfileAuroraCover(modifier: Modifier = Modifier) {
         ),
         label = "sparkle",
     )
-    androidx.compose.foundation.layout.Box(modifier.background(Q.overlayDark)) {
+    androidx.compose.foundation.layout.Box(
+        modifier.background(
+            Brush.verticalGradient(listOf(PD.bgTop, PD.bgBottom)),
+        ),
+    ) {
         Canvas(Modifier.matchParentSize()) {
             val t = drift * 2f * Math.PI.toFloat()
             fun blob(cx: Float, cy: Float, r: Float, color: Color, a: Float) {
