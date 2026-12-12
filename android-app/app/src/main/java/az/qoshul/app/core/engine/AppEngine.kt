@@ -197,6 +197,8 @@ class AppEngine(
     // Qara) — başlanğıc Q tokenlərinin ilkin dəyərləri ilə eynidir —
     private var designColorV = DesignColor.GREEN
     private var designModeV = DesignMode.LIGHT
+    // §9.5 (Green Campus spec): UI dili (az/ru/en) — L10n tərəfindən oxunur.
+    private var uiLangV = "az"
 
     // — XP 1: Peşəkarlıq (xərclənmir) —
     // I.1 (D-170): başlanğıc XP 0 — köhnə 320 static idi; XP yalnız
@@ -404,7 +406,7 @@ class AppEngine(
         photoCount = photoCountV, phoneVerified = phoneVerifiedV,
         profileCompleted = profileCompletedV,
         mapVisibility = mapVisibilityV, showDistance = showDistanceV,
-        designColor = designColorV, designMode = designModeV,
+        designColor = designColorV, designMode = designModeV, uiLang = uiLangV,
         xp = xpV, awardedKeys = xpEventIds.toSet(), earnedBadges = earnedBadgesV.toSet(), loginStreak = loginStreakV,
         venueXp = venueXp, discountXpTotal = venueXp.values.sumOf { it.balance },
         xpCard = xpCardV, xpCardVenueId = xpCardVenueIdV,
@@ -707,14 +709,9 @@ class AppEngine(
         return awarded
     }
 
-    /** ROL B: telefon təsdiqi → badge + +40 XP (bir dəfə). */
-    fun verifyPhone() {
-        if (phoneVerifiedV) return
-        phoneVerifiedV = true
-        earnedBadgesV.add("verified")
-        award("phone-verify", XpRules.PHONE_VERIFY_XP)
-        emit()
-    }
+    // §9.2 (Green Campus spec): verifyPhone SİLİNDİ — telefon təsdiqi axını
+    // ləğv olundu; e-poçt təsdiqi əvəz edir (server: 0045 email-verify
+    // trigger; UI: Ayarlar → E-poçt).
 
     /**
      * ROL F: günlük giriş +5; 7 günlük seriya bonusu +30.
@@ -1375,6 +1372,15 @@ class AppEngine(
         if (designModeV == m) return
         designModeV = m
         Q.apply(designColorV, designModeV)
+        emit()
+    }
+
+    /** §9.5: UI dili — dərhal tətbiq olunur (L10n recompose) + hesabda saxlanır. */
+    fun setUiLang(code: String) {
+        if (uiLangV == code) return
+        uiLangV = code
+        az.qoshul.app.core.ui.L10n.lang = code
+        report(SyncEvent.PrefsIntent(uiLang = code))
         emit()
     }
 
@@ -4198,9 +4204,10 @@ data class AppUiState(
     // məxfilik
     val mapVisibility: MapVisibility,
     val showDistance: Boolean,
-    // dizayn (D-119)
+    // dizayn (D-119) + §9.5 UI dili
     val designColor: DesignColor,
     val designMode: DesignMode,
+    val uiLang: String = "az",
     // XP 1
     val xp: Int,
     /** D-155 TaskCenter: verilmiş XP açarları (prefiks uyğunluğu ilə yoxlanır). */

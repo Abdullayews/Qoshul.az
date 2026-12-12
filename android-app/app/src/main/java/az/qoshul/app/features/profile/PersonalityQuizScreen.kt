@@ -84,6 +84,10 @@ fun PersonalityQuizScreen(engine: AppEngine, nav: NavState) {
         ),
     ) { mutableStateListOf<Int>() }
 
+    // §7.8 (Green Campus spec): istifadəçi HEÇ VAXT testdə tələnmiş
+    // qalmır — suallardan GERİ → intro/məlumat ekranı; intro-dan GERİ →
+    // Profil (scaffold-ın öz pop-u).
+    androidx.activity.compose.BackHandler(enabled = step >= 0) { step = -1 }
     PushScreenScaffold(title = "Şəxsiyyət testi", onBack = { nav.pop() }) { pad ->
         // D-063: məzmun yuxarıda topa-laşib, ekranın ~60%-i boş qalırdı
         // (vizual audit: "bottom 60% completely empty — looks like a loading error").
@@ -160,7 +164,7 @@ private fun Intro(questionCount: Int, onStart: () -> Unit) {
                 )
                 Spacer(Modifier.height(10.dp))
                 Text(
-                    "Nəticə profili tamamlayır: şəkil + bio + maraqlar varsa +${XpRules.PERSONALITY_QUIZ_XP} Qoşul Coin.",
+                    "Nəticə profili tamamlayır: şəkil, bio və maraqlar mövcud olanda +${XpRules.PERSONALITY_QUIZ_XP} Qoşul Coin.",
                     style = T.meta.copy(textAlign = TextAlign.Center),
                 )
                 Spacer(Modifier.height(28.dp))
@@ -217,11 +221,9 @@ private fun QuestionStep(index: Int, total: Int, text: String, onAnswer: (Int) -
                     ) { Text(label, style = T.button.copy(fontWeight = FontWeight.W600)) }
                     Spacer(Modifier.height(14.dp))
                 }
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    "Cavabın dərhal növbəti suala keçirir — geri qayıtmaq olmur.",
-                    style = T.meta,
-                )
+                // §7.8 (Green Campus spec): „növbəti sual dərhal görünür,
+                // geri qayıtmaq olmur“ göstərişi SİL — GERİ həmişə işləyir
+                // (BackHandler aşağıda: suallardan → intro, introdan → Profil).
             }
         }
     }

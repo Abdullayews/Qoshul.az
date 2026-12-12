@@ -174,6 +174,8 @@ sealed interface SyncEvent {
     data class PrefsIntent(
         val mapVisibility: String? = null,
         val showDistance: Boolean? = null,
+        /** §9.5 (Green Campus spec): UI dili (az/ru/en) — hesabda saxlanır. */
+        val uiLang: String? = null,
     ) : SyncEvent
 
     /** set_avatar (D-152) — profil şəkli açarı. */

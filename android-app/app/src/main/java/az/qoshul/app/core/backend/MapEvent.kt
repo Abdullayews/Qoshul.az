@@ -34,6 +34,8 @@ internal fun mapEventImpl(e: SyncEvent): BackendCall? = when (e) {
             "save_prefs",
             "p_map_visibility" to e.mapVisibility,
             "p_show_distance" to e.showDistance,
+            // §9.5: UI dili (az/ru/en) — 0045-də RPC-yə əlavə olundu.
+            "p_ui_lang" to e.uiLang,
         )
     is SyncEvent.CheckInIntent ->
         rpcCall(

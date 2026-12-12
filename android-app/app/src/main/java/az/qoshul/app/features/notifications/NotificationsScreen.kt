@@ -64,13 +64,17 @@ fun NotificationsScreen(engine: AppEngine, nav: NavState) {
     var showPrefs by remember { mutableStateOf(false) }
     val st by engine.state.collectAsStateWithLifecycle()
 
-    // V0.98 (istifadəçi: „bildirişlər oxundu olmur“): ekrana GİRƏNDƏ bütün
-    // bildirişlər avtomatik oxundu işarələnir — 900ms gecikmə ilə: istifadəçi
-    // vurğulanmış (oxunmamış) kartları qısa müddətə görür, sonra səth
-    // sakitləşir. Serverdə qalıcı (mark_all RPC); uğursuzluqda geri qaytarılır.
+    // §5.5 (Green Campus spec): ekrana GİRİŞ avtomatik „oxundu“ ETMƏZ —
+    // bildiriş YALNIZ nəzərdə tutulan hərəkətlə oxunur (karta toxunuş →
+    // mark_notification_read; „Hamısını oxunmuş et“ düyməsi → mark_all).
+    // Stagger animasiyası yalnız İLK girişdə; scroll-da yenidən işə
+    // düşmür (böyük boşluq/tullanma hissi SİL).
+    var entranceDone by androidx.compose.runtime.remember {
+        androidx.compose.runtime.mutableStateOf(false)
+    }
     androidx.compose.runtime.LaunchedEffect(Unit) {
-        kotlinx.coroutines.delay(900)
-        if (engine.unreadCount > 0) engine.markAllNotificationsRead()
+        kotlinx.coroutines.delay(700)
+        entranceDone = true
     }
 
     PushScreenScaffold(
@@ -108,7 +112,7 @@ fun NotificationsScreen(engine: AppEngine, nav: NavState) {
                     }
                 }
                 itemsIndexed(st.notifications, key = { _, n -> n.id }) { i, n ->
-                    StaggerIn(i.coerceIn(0, 8)) {
+                    StaggerIn(i.coerceIn(0, 8), enabled = !entranceDone) {
                         Column(
                             Modifier
                                 .fillMaxWidth()

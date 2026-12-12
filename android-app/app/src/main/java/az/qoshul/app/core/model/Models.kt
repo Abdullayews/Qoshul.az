@@ -289,29 +289,27 @@ val personalityTypes: Map<String, PersonalityType> = listOf(
  * UI fazası: simulyasiya; backend fazasında server tərəfində (qayda 8).
  */
 object XpRules {
-    // XP hadisələri
+    // §8.2 (Green Campus spec): YENİ mükafat cədvəli — 2026-12-12.
+    // Telefon təsdiqi SİLİNDİ (email təsdiqi əvəz edir); 7-gün streak
+    // yeganə 10-luq streak mükafatıdır; sadə/gündəlik hərəkətlər maks 3.
+    // Server tərəfi (0045 miqrasiyası) EYNİ dəyərləri verir — bu sabitlər
+    // optimistic güzgüdür (avtoritet: xp_events + RPC-lər).
     const val REGISTRATION_XP = 50
-    const val PROFILE_COMPLETE_XP = 30
-    const val PHONE_VERIFY_XP = 40
-    // Loop 25 (benchmark review E): 16P testi XP-i — əvvəl PHONE_VERIFY_XP
-    // „borc“ alınmışdı (kopya-paste); UI mətnləri (+30) motorla (+40) zidd
-    // idi. Ayrı sabit: hər yer eyni mənbədən oxuyur.
-    const val PERSONALITY_QUIZ_XP = 40
-    const val DAILY_LOGIN_XP = 5
-    const val STREAK_BONUS_XP = 30
-    const val MATCH_XP = 10
+    const val PROFILE_COMPLETE_XP = 3
+    const val EMAIL_VERIFY_XP = 5
+    const val PERSONALITY_QUIZ_XP = 3
+    const val DAILY_LOGIN_XP = 3
+    const val STREAK_BONUS_XP = 10
+    const val MATCH_XP = 3
     const val JOIN_XP = 10
-    const val CHECK_IN_XP = 40
-    const val HOSTING_XP = 60
-    const val RESERVATION_XP = 30
-    const val REVIEW_XP = 15
-    const val INVITE_XP = 100
-    // 0014 (Loop 27): Tapşırıqlar Mərkəzi genişləndirməsi — yeni award
-    // açarları. Server (0014 miqrasiyası) EYNİ məbləğlər verir (idempotent);
-    // buradakı dəyərlər optimistic güzgüdür — award() mirror.
-    const val BODY_INFO_XP = 15
-    const val COVER_XP = 15
-    const val FIRST_FRIEND_XP = 20
+    const val CHECK_IN_XP = 5
+    const val HOSTING_XP = 20
+    const val RESERVATION_XP = 10
+    const val REVIEW_XP = 3
+    const val INVITE_XP = 30
+    const val BODY_INFO_XP = 5
+    const val COVER_XP = 3
+    const val FIRST_FRIEND_XP = 3
 
     // limitlər
     const val MATCH_XP_DAILY_CAP = 3
@@ -423,9 +421,10 @@ data class BadgeDef(val id: String, val name: String, val description: String)
  * Mükafatlar „Qoşul Coin“ (XP) ilə — XpRules dəyərləri ilə sinxron.
  */
 enum class TaskTier(val label: String, val hint: String) {
-    NOVICE("Novice — Başlanğıc", "Onboarding və profil doldurulması"),
-    DAILY("Daily — Gündəlik", "Gündəlik aktivliyin saxlanılması"),
-    ADVANCED("Advanced — İrəli", "Yüksək sosial aktivlik"),
+    // §8.2: „Novice“ ingiliscə etiket YOX — yalnız „Başlanğıc“.
+    NOVICE("Başlanğıc", "Onboarding və profil doldurulması"),
+    DAILY("Gündəlik", "Gündəlik aktivliyin saxlanılması"),
+    ADVANCED("İrəli", "Yüksək sosial aktivlik"),
 }
 
 data class TaskDef(
@@ -451,12 +450,14 @@ val taskDefs = listOf(
     // 0014 (Loop 27): yeni Novice tapşırıqları — server award-ları ilə sinxron
     TaskDef("body-info", TaskTier.NOVICE, "Boy və çəkini doldur", XpRules.BODY_INFO_XP, "body-info"),
     TaskDef("cover-set", TaskTier.NOVICE, "Cover şəkli yüklə", XpRules.COVER_XP, "cover-set"),
-    TaskDef("phone-verify", TaskTier.NOVICE, "Telefonunu təsdiqlə", XpRules.PHONE_VERIFY_XP, "phone-verify"),
+    // §8.2: telefon təsdiqi SİLİNDİ — e-poçt təsdiqi əvəz edir (auth
+    // təsdiqi → 0045 trigger: xp_events 'email-verify' +5, bir dəfə).
+    TaskDef("email-verify", TaskTier.NOVICE, "E-poçtunu təsdiqlə", XpRules.EMAIL_VERIFY_XP, "email-verify"),
     // ── Daily: gündəlik aktivlik (+10 planı; login+streak sistemi birləşdirilir) ──
     TaskDef("daily-login", TaskTier.DAILY, "Hər gün proqrama daxil ol", XpRules.DAILY_LOGIN_XP, "login"),
     TaskDef("streak-7", TaskTier.DAILY, "7 günlük seriya tamamla", XpRules.STREAK_BONUS_XP, "streak-7"),
     TaskDef("browse-event", TaskTier.DAILY, "Bir tədbirə bax və qoşul", XpRules.JOIN_XP, "join"),
-    TaskDef("match-first", TaskTier.DAILY, "Yeni matç qazan", XpRules.MATCH_XP, "match-"),
+    TaskDef("match-first", TaskTier.DAILY, "Yeni Match qazan", XpRules.MATCH_XP, "match-"),
     TaskDef("venue-review", TaskTier.DAILY, "Tədbirə rəy yaz", XpRules.REVIEW_XP, "review-"),
     // ── Advanced: yüksək sosial aktivlik (+100 planı; təşkilatçılıq) ──
     TaskDef("host-event", TaskTier.ADVANCED, "Həftədə 2 tədbir təşkil et", XpRules.HOSTING_XP, "hosting"),

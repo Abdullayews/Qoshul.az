@@ -202,9 +202,9 @@ fun ReservationsScreen(engine: AppEngine, nav: NavState) {
                     Text("${r.date}, ${r.time} · ${r.party} nəfər", style = T.meta)
                     Spacer(Modifier.height(14.dp))
                     if (r.qrCode.isNotBlank()) {
+                        // §8.5: daxili QR identifikatoru (QSH-r-…) mətn kimi
+                        // SİL — skan üçün QR özü kifayətdir.
                         QrCode(payload = r.qrCode)
-                        Spacer(Modifier.height(8.dp))
-                        Text(r.qrCode, style = T.metaBold)
                     } else {
                         // I.2 (D-170): QR serverdə yaranır — kod hələ gəlməyibsə
                         CircularProgressIndicator(

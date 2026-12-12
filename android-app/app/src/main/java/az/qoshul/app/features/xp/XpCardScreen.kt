@@ -255,7 +255,7 @@ private fun DynamicQrSection(account: VenueXpAccount, engine: AppEngine) {
                 // heç nə solğunlaşdırmırdı; indi QR-ın öz modifierinə keçirilib.
                 PopIn(key = card?.nonce ?: "yox") {
                     QrCode(
-                        payload = card?.nonce ?: "expired", size = 124.dp,
+                        payload = card?.nonce ?: "expired", size = 200.dp,
                         modifier = Modifier.alphaReduced(if (valid) 1f else 0.35f),
                     )
                 }
@@ -380,17 +380,10 @@ private fun Modifier.androidxDrawAlpha(a: Float): Modifier = this.alpha(a)
  */
 @Composable
 private fun RewardedAdCard(engine: AppEngine) {
-    val st by engine.state.collectAsStateWithLifecycle()
-    val left = st.adsRewardedLeft
-    var watching by remember { mutableStateOf(false) }
-    var result by remember { mutableStateOf("") }
-
-    LaunchedEffect(Unit) {
-        if (left > 0) {
-            // ev reklamı məzmunu (impressiya analitikası yalnız baxışdan sonra)
-        }
-    }
-
+    // §8.3 (Green Campus spec): mükafat YALNIZ real rewarded-ad provayderinin
+    // server təsdiqindən (SSV/callback) sonra verilə bilər. Google AdMob
+    // hesabı/app ID hələ tənzimlənməyib → SIMULASIYA QADAĞDIR: mükafat
+    // düyməsi YOX, dürüst izah VAR (nəyin lazım olduğu açıq deyilir).
     Column(
         Modifier
             .fillMaxWidth()
@@ -400,45 +393,21 @@ private fun RewardedAdCard(engine: AppEngine) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
                 Icons.Filled.OndemandVideo, null,
-                tint = Q.primaryText, modifier = Modifier.size(20.dp),
+                tint = Q.mutedFg, modifier = Modifier.size(20.dp),
             )
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text(
-                    "Reklama bax, +${az.qoshul.app.core.model.AdsConfig.REWARDED_XP} Qoşul Coin qazan",
+                    "Reklama bax, +${az.qoshul.app.core.model.AdsConfig.REWARDED_XP} XP qazan",
                     style = T.bodySm.copy(fontWeight = FontWeight.W700),
                 )
                 Text(
-                    if (left > 0) "Bugün $left baxış qalıb (hər biri +${az.qoshul.app.core.model.AdsConfig.REWARDED_XP} Coin)"
-                    else "Bugünlük mükafat limiti bitib — sabah yenidən",
+                    "Reklam provayderi (Google AdMob) hesabı tənzimlənməyib — " +
+                        "təsdiqlənəndən sonra gündəlik 1 dəfə +${az.qoshul.app.core.model.AdsConfig.REWARDED_XP} XP " +
+                        "mükafatlı real reklamlar aktivləşəcək.",
                     style = T.metaSm.copy(color = Q.mutedFg),
                 )
             }
-            if (left > 0) {
-                androidx.compose.material3.Button(
-                    onClick = {
-                        if (!watching) {
-                            watching = true
-                            engine.watchRewardedAd { ok, err ->
-                                watching = false
-                                result = if (ok) {
-                                    "+" + az.qoshul.app.core.model.AdsConfig.REWARDED_XP + " Coin əlavə olundu!"
-                                } else err
-                            }
-                        }
-                    },
-                    enabled = !watching,
-                    shape = androidx.compose.foundation.shape.RoundedCornerShape(Q.rPill),
-                ) {
-                    Text(if (watching) "Baxılır..." else "Bax")
-                }
-            }
-        }
-        if (result.isNotBlank()) {
-            Spacer(Modifier.height(6.dp))
-            Text(
-                result, style = T.metaSm.copy(color = Q.primaryText),
-            )
         }
     }
 }

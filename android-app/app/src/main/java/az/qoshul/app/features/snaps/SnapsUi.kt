@@ -154,19 +154,7 @@ fun SnapsTray(
         items(tray, key = { it.id }) { snap ->
             TrayFriendCard(snap = snap, onOpen = { onOpenViewer(snap) })
         }
-        if (tray.isEmpty()) {
-            item(key = "tray-hint") {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.width(180.dp).padding(top = 18.dp),
-                ) {
-                    Text(
-                        "Şip-Şak çək — dostların yalnız 1 dəfə baxa biləcək anlık fotolarını göndər.",
-                        style = T.metaSm.copy(color = Q.mutedFg, textAlign = TextAlign.Center),
-                    )
-                }
-            }
-        }
+        // §5.2 (Green Campus spec): bir-dəfəlik şəkil izah/promo mesajı SİL.
     }
 
     if (noteOpen) {

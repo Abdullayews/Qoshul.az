@@ -112,7 +112,10 @@ fun SettingsScreen(engine: AppEngine, nav: NavState) {
     var showVisibility by remember { mutableStateOf(false) }
     var showBlocked by remember { mutableStateOf(false) }
     var showDelete by remember { mutableStateOf(false) }
-    var showPhone by remember { mutableStateOf(false) }
+    // §9.2: parol AYRI dialoqda (e-poçt bölməsində parol YOX)
+    var passwordOpen by remember { mutableStateOf(false) }
+    // §9.5: dil seçimi — kompakt səth (tema seçici üslubu)
+    var langOpen by remember { mutableStateOf(false) }
     // D-115 → Loop 29: şirkət dialoqu ləğv — birbaşa müraciət forması
     var showTerms by remember { mutableStateOf(false) }
     // D-131: Biznes rejimi sheet-i (şirkət dialoqundan açılır)
@@ -202,7 +205,7 @@ fun SettingsScreen(engine: AppEngine, nav: NavState) {
                 start = 20.dp, end = 20.dp, top = 21.dp, bottom = 24.dp
             ),
         ) {
-            item { SectionLabel("Hesab") }
+            item { SectionLabel(az.qoshul.app.core.ui.L10n.t("Hesab", "Аккаунт", "Account")) }
             item {
                 SettingsCard {
                     RowItem(Icons.Filled.Person, "Ad", st.profileName)
@@ -227,7 +230,7 @@ fun SettingsScreen(engine: AppEngine, nav: NavState) {
                         DividerLine()
                         NavRow(Icons.Filled.Lock, "Şifrə",
                             if (hasEmailIdentity == true) "Dəyiş" else "Qeyd et — e-poçt girişi üçün",
-                        ) { emailOpen = true }
+                        ) { passwordOpen = true }
                         DividerLine()
                     }
                     // D-207 (sahib direktivi): status/dillər/qrup ölçüsü/büdcə
@@ -248,16 +251,11 @@ fun SettingsScreen(engine: AppEngine, nav: NavState) {
                     // yəni məsələn server modunda olması kimi artıq məlumat
                     // vermə“): „Server statusu“ sətri SİLİNDİ — texniki
                     // detal istifadəçiyə aid deyil.
-                    DividerLine()
-                    NavRow(
-                        Icons.Filled.VerifiedUser, "Hesabı təsdiqlə (telefon)",
-                        if (st.phoneVerified) "Təsdiqlənmiş (+${XpRules.PHONE_VERIFY_XP} Qoşul Coin)"
-                        else "Təsdiq edilməyib",
-                        valueColor = if (st.phoneVerified) Q.primaryText else androidx.compose.ui.graphics.Color.Unspecified,
-                    ) { if (!st.phoneVerified) showPhone = true }
                 }
             }
-            item { SectionLabel("Məxfilik") }
+            // §9.2 (Green Campus spec): telefon təsdiqi/ödəniş axını SİL —
+            // e-poçt təsdiqi əvəz edir (E-poçt sətri yuxarıda).
+            item { SectionLabel(az.qoshul.app.core.ui.L10n.t("Məxfilik", "Конфиденциальность", "Privacy")) }
             item {
                 SettingsCard {
                     NavRow(
@@ -270,23 +268,17 @@ fun SettingsScreen(engine: AppEngine, nav: NavState) {
                 }
             }
             item {
+                // §4.5 (Green Campus spec): KÖHNE mətn „dəqiq koordinat heç
+                // kimə göstərilmir“ YALNış idi — məsafələr DƏQIQ koordinatlarla
+                // hesablanır; görünüş məxfilik ayarları ilə idarə olunur.
                 Text(
-                    "Dəqiq koordinatın heç kimə göstərilmir — yalnız təxmini məsafə. " +
-                        "Qoşul Coin-in müddəti yoxdur — balans = qazanma − xərcləmə.",
+                    "Məkan və tədbir məsafələri dəqiq koordinatlardan hesablanır. " +
+                        "Kimin səni xəritədə görə biləcəyi „Xəritədə görünmə“ ayarı ilə idarə olunur.",
                     style = T.chipXs.copy(color = Q.mutedFg),
                     modifier = Modifier.padding(bottom = 6.dp),
                 )
             }
-            item { SectionLabel("Bildirişlər") }
-            item {
-                SettingsCard {
-                    NavRow(Icons.Filled.Tune, "Bildiriş seçimləri", null,
-                        subtitle = "Hər tip ayrıca; marketinq 23:00-08:00 sükut") {
-                        nav.push(Route.Notifications)
-                    }
-                }
-            }
-            item { SectionLabel("Dizayn") }
+            item { SectionLabel(az.qoshul.app.core.ui.L10n.t("Dizayn", "Оформление", "Design")) }
             item {
                 // D-119 (direktiv 2026-11-10: „ayarlarda dizayn bölməsində ağ və
                 // qara modu əlavə olunacaq, seçim olaraq rənglər #008b2d
@@ -304,7 +296,7 @@ fun SettingsScreen(engine: AppEngine, nav: NavState) {
                     ) { showDesignMode = true }
                 }
             }
-            item { SectionLabel("Təhlükəsizlik və dəstək") }
+            item { SectionLabel(az.qoshul.app.core.ui.L10n.t("Təhlükəsizlik və dəstək", "Безопасность и поддержка", "Safety & support")) }
             item {
                 SettingsCard {
                     NavRow(Icons.Outlined.HealthAndSafety, "İlk görüş məsləhətləri", null) {
@@ -312,71 +304,23 @@ fun SettingsScreen(engine: AppEngine, nav: NavState) {
                     }
                     DividerLine()
                     NavRow(Icons.Filled.Block, "Bloklananlar (${st.blocked.size})", null,
-                        subtitle = if (st.blocked.isEmpty()) "Bloklanan istifadəçi yoxdur"
-                        else "Bəzi istifadəçilər bloklanıb",
-                        enabled = st.blocked.isNotEmpty()) { showBlocked = true }
+                        subtitle = if (st.blocked.isEmpty()) "Heç kim bloklamamısınız"
+                        else "Bəzi istifadəçilər bloklanıb") { showBlocked = true }
                     DividerLine()
-                    NavRow(Icons.Filled.Language, "Dil", null, subtitle = "Azərbaycan dili")
+                    NavRow(Icons.Filled.Language, "Dil", null,
+                        subtitle = when (st.uiLang) { "ru" -> "Русский"; "en" -> "English"; else -> "Azərbaycan dili" })
+                    { langOpen = true }
+                    DividerLine()
+                    // §9.5: „Haqqında“ „Şərtlər və məxfilik“-dən ALTDADIR;
+                    // „Xəritə məlumatları“ sətri SİLİNDİ.
+                    NavRow(Icons.Filled.Description, "Şərtlər və məxfilik", null) { showTerms = true }
                     DividerLine()
                     NavRow(Icons.Filled.Info, "Haqqında (v${BuildConfig.VERSION_NAME})", null,
                         subtitle = "Native (Compose)")
-                    DividerLine()
-                    // D-117: xəritə krediti — xəritə üzərindəki SDK atribusiya
-                    // zolağı gizlədilib (overlay ləğv); OSM/OpenFreeMap lisenziya
-                    // krediti burada, Haqqında-da qalır.
-                    NavRow(Icons.Filled.Public, "Xəritə məlumatları",
-                        value = "© OpenStreetMap contributors",
-                        subtitle = "OpenFreeMap × OpenMapTiles tile-ları")
-                    DividerLine()
-                    NavRow(Icons.Filled.Description, "Şərtlər və məxfilik", null) { showTerms = true }
                 }
             }
-            item {
-                // D-115 (direktiv: „ayarların sonuna yaxın bir yerdə şirkət
-                // hesabına keç düyməsi olsun“): təhlükəsizlik kartından
-                // SONRA, hesab silmə/çıxış düymələrindən ƏVVƏL.
-                Spacer(Modifier.height(14.dp))
-                OutlinedButton(
-                    onClick = {
-                        // Loop 29 (sahib direktivi 1.1): düymə BİRBAŞA admin
-                        // panelə YOX — əvvəlcə məkan qeydiyyatı/müraciət
-                        // forması açılır; müraciət aktivdirsə PIN qapısı
-                        // gözləyir (direktiv 2.3).
-                        nav.push(
-                            if (st.adminApplication?.status == az.qoshul.app.core.model.AdminApplyStatus.ACTIVE) {
-                                Route.AdminPanel
-                            } else Route.AdminApply
-                        )
-                    },
-                    modifier = Modifier.fillMaxWidth().height(52.dp),
-                    shape = RoundedCornerShape(Q.rPill),
-                    colors = ButtonDefaults.outlinedButtonColors(containerColor = Q.card, contentColor = Q.primaryText),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Q.primaryText),
-                ) {
-                    Icon(Icons.Filled.BusinessCenter, null, modifier = Modifier.height(16.dp))
-                    Spacer(Modifier.padding(4.dp))
-                    Text("Şirkət hesabına keç", style = T.button)
-                }
-            }
-            item {
-                // Loop 30 (direktiv 3.3): tur şirkəti girişi — EYNİ mərhələli
-                // təsdiq/aktivləşmə axını (forma → kod → ayrı PIN → panel)
-                Spacer(Modifier.height(10.dp))
-                OutlinedButton(
-                    onClick = {
-                        // tək ekran özü mərhələni seçir: forma → status → PIN → panel
-                        nav.push(Route.TourCompany)
-                    },
-                    modifier = Modifier.fillMaxWidth().height(52.dp),
-                    shape = RoundedCornerShape(Q.rPill),
-                    colors = ButtonDefaults.outlinedButtonColors(containerColor = Q.card, contentColor = Q.primaryText),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Q.primaryText),
-                ) {
-                    Icon(Icons.Filled.Hiking, null, modifier = Modifier.height(16.dp))
-                    Spacer(Modifier.padding(4.dp))
-                    Text("Tur şirkəti kimi keç", style = T.button)
-                }
-            }
+            // §9.5 (Green Campus spec): „Şirkət hesabına keç“ və „Tur
+            // şirkəti kimi keç“ düymələri SİLİNDİ.
             item {
                 Spacer(Modifier.height(14.dp))
                 OutlinedButton(
@@ -578,85 +522,7 @@ fun SettingsScreen(engine: AppEngine, nav: NavState) {
         )
     }
 
-    if (showPhone) {
-        var code by remember { mutableStateOf("") }
-        AlertDialog(
-            onDismissRequest = { showPhone = false },
-            title = { Text("Hesabı təsdiqlə") },
-            text = {
-                Column {
-                    Text(
-                        "Telefon nömrəni əlavə et və SMS kodunu yaz. Təsdiq " +
-                            "„Təsdiqlənmiş“ nişanı + ${XpRules.PHONE_VERIFY_XP} Qoşul Coin verir.",
-                        style = T.bodySm,
-                    )
-                    Spacer(Modifier.height(12.dp))
-                    QoshulTextField(value = code,
-                        onValueChange = { if (it.length <= 6 && it.all { c -> c.isDigit() }) code = it },
-                        hint = "SMS kodu",
-                        keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Number,
-                            imeAction = ImeAction.Done,
-                        ),
-                        onImeAction = {
-                            if (code.trim().length == 6) {
-                                engine.verifyPhone(); showPhone = false
-                            }
-                        })
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    if (code.trim().length == 6) {
-                        engine.verifyPhone(); showPhone = false
-                    }
-                }) { Text("Təsdiqlə") }
-            },
-            dismissButton = { TextButton(onClick = { showPhone = false }) { Text("Ləğv et") } },
-        )
-    }
-
-    if (showDelete) {
-        AlertDialog(
-            onDismissRequest = { showDelete = false },
-            title = { Text("Hesabı silmək?") },
-            text = {
-                Text(
-                    "Hesabın DƏRHAL DONDRULACAQ (deaktiv) və 14 gün sonra bütün " +
-                        "məlumatların (profil, tədbirlər, söhbətlər, Qoşul Coin və kuponlar) " +
-                        "TAMAMİLƏ və qalıcı silinəcək. 14 gün ərzində yenidən daxil olsan, " +
-                        "hesabın avtomatik BƏRPA olunacaq və silinmə ləğv ediləcək. " +
-                        "Davam etməklə bu şərtləri qəbul edirsən.",
-                    style = T.bodyXs,
-                )
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        showDelete = false
-                        // Loop 33 (direktiv 5.2): real silmə — əvvəl bu düymə
-                        // YALNIZ çıxış edirdi (bug). Artıq: delete_account RPC
-                        // (0018) dondurur + deletion_scheduled_at = +14g;
-                        // girişdə ləğv, 14g sonra cron qalıcı silir.
-                        engine.deleteAccount { ok ->
-                            if (ok) {
-                                kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
-                                    runCatching {
-                                        az.qoshul.app.core.backend.SupabaseBackend.signOut(signOutCtx)
-                                    }
-                                    nav.popAll()
-                                }
-                            }
-                        }
-                    },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Q.destructive, contentColor = Q.destructiveFg),
-                ) { Text("Sil") }
-            },
-            dismissButton = { TextButton(onClick = { showDelete = false }) { Text("İmtina") } },
-        )
-    }
-
+    // §9.2: telefon təsdiqi dialoqu SİLİNDİ (e-poçt təsdiqi əvəz edir).
     // — D-055: şəhər seçimi sheeti —
     if (cityOpen) {
         CityPickerSheet(engine = engine, onDismiss = { cityOpen = false })
@@ -697,7 +563,27 @@ fun SettingsScreen(engine: AppEngine, nav: NavState) {
                         Text(if (hasEmailIdentity == true) "E-poçtu dəyiş" else "E-poçtu əlavə et",
                             style = T.button)
                     }
-                    Spacer(Modifier.height(14.dp))
+                    mailMsg?.let {
+                        Spacer(Modifier.height(8.dp))
+                        Text(it, style = T.chipXs.copy(color = Q.primaryText))
+                    }
+                    mailErr?.let {
+                        Spacer(Modifier.height(8.dp))
+                        Text(it, style = T.chipXs.copy(color = Q.destructive))
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {},
+        )
+    }
+    // §9.2: PAROL idarəsi — AYRI dialoq (e-poçt bölməsində parol YOX).
+    if (passwordOpen) {
+        AlertDialog(
+            onDismissRequest = { passwordOpen = false },
+            title = { Text(if (hasEmailIdentity == true) "Şifrəni dəyiş" else "Şifrə qeyd et") },
+            text = {
+                Column {
                     az.qoshul.app.features.auth.QoshulTextField(
                         value = newPass,
                         onValueChange = { if (it.length <= 64) newPass = it },
@@ -729,9 +615,48 @@ fun SettingsScreen(engine: AppEngine, nav: NavState) {
                 }
             },
             confirmButton = {},
-            dismissButton = {},
+            dismissButton = {
+                TextButton(onClick = { passwordOpen = false }) { Text("Bağla") }
+            },
         )
     }
+
+    // §9.5: DİL seçimi — kompakt səth (görünmə dialoqu üslubunda);
+    // AZ/RU/EN — dərhal tətbiq + hesabda saxlanılır.
+    if (langOpen) {
+        AlertDialog(
+            onDismissRequest = { langOpen = false },
+            title = { Text("Dil") },
+            text = {
+                Column {
+                    listOf(
+                        Triple("az", "Azərbaycan dili", "Azerbaijani"),
+                        Triple("ru", "Русский", "Russian"),
+                        Triple("en", "English", "English"),
+                    ).forEach { (code, label, native) ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .androidxVisRow { engine.setUiLang(code); langOpen = false }
+                                .padding(vertical = 10.dp, horizontal = 4.dp),
+                        ) {
+                            Icon(
+                                if (st.uiLang == code) Icons.Filled.RadioButtonChecked
+                                else Icons.Filled.RadioButtonUnchecked, null,
+                                tint = if (st.uiLang == code) Q.primaryText else Q.mutedFg,
+                                modifier = Modifier.height(19.dp),
+                            )
+                            Spacer(Modifier.padding(6.dp))
+                            Text(label, style = T.bodyBold)
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { langOpen = false }) { Text("Bağla") } },
+        )
+    }
+
     // — D-207: qrup ölçüsü/büdcə dialoqları silindi (yalnız Profili redaktə-də) —
 
     // — D-056: dost dəvəti dialoqu (INVITE_XP əvvəl heç bir UI-a bağlı deyildi) —

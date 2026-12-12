@@ -110,7 +110,9 @@ class QrGeometry(
 fun QrCode(
     payload: String,
     modifier: Modifier = Modifier,
-    size: Dp = 132.dp,
+    // §8.4 (Green Campus spec): QR BÖYÜK — başqa telefon etibarlı skan
+    // edə bilsin (132 → 220dp).
+    size: Dp = 220.dp,
     // U3.3 (UI-48): dark default Q.foreground-un hardcoded dublikatı deyil artıq —
     // vahid token; light — skan üçün ağ (Q.qrLight)
     dark: Color = Q.foreground,

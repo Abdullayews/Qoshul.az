@@ -84,7 +84,9 @@ fun TaskCenterScreen(engine: AppEngine, nav: NavState) {
                 )
             }
             for (tier in TaskTier.entries) {
-                val tierTasks = taskDefs.filter { it.tier == tier }
+                // §8.2 (Green Campus spec): hər kateqoriyada mükafat üzrə
+                // ARTAN sıralama (Başlanğıc/Gündəlik/İrəli — hamısı).
+                val tierTasks = taskDefs.filter { it.tier == tier }.sortedBy { it.rewardXp }
                 val tierDone = tierTasks.count { t -> done.any { k: String -> k.startsWith(t.awardKey) } }
                 item(key = tier.name) {
                     TierHeader(tier, doneCount = tierDone, totalCount = tierTasks.size)

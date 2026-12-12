@@ -56,11 +56,14 @@ import az.qoshul.app.core.theme.T
 internal fun BoxScope.MapControls(
     onResetBearing: () -> Unit,
     onMyLocation: () -> Unit,
+    // §4.3 (Green Campus spec): vertical mövqe filtri ölçmüş hündürlükdən
+    // gəlir (MapScreen → canvas). Default 170dp = keçmiş fixed davranış.
+    top: androidx.compose.ui.unit.Dp = 170.dp,
 ) {
     Column(
         Modifier
             .align(Alignment.TopEnd)
-            .padding(top = 170.dp, end = 12.dp)
+            .padding(top = top, end = 12.dp)
     ) {
         // D-143: böyütmə həbinin yerində düzləşdirmə (direktiv)
         ZoomPill(Icons.Filled.Explore, "Xəritəni düzləşdir") { onResetBearing() }
