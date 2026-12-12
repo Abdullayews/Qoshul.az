@@ -19,6 +19,7 @@ const RANGES: &[(u32, u32)] = &[
     (0x0100, 0x017F), // Ext-A: ğ ı İ ş
     (0x0180, 0x024F), // Ext-B
     (0x0250, 0x02AF), // IPA — ə (U+0259)
+    (0x0410, 0x044F), // Cyrillic — Русский (§9.5 Dil seçimi; Ё/ё EXTRA-da)
     (0x2000, 0x206F), // General Punctuation
     (0x2070, 0x209F), // super/subscript
     (0x20A0, 0x20CF), // Currency — ₼ (U+20BC)
@@ -29,6 +30,7 @@ const RANGES: &[(u32, u32)] = &[
 ];
 const EXTRA: &[u32] = &[
     0x00D7, 0x00F7, 0x2022, 0x00B7, 0x25CF, 0x2026, 0x00AD, 0x2219, 0x2713,
+    0x0401, 0x0451, // Ё ё — Rus dili (§9.5)
 ];
 
 const FONTS: &[&str] = &[
