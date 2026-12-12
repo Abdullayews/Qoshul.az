@@ -54,5 +54,8 @@ docker exec supabase-db psql -U postgres -d postgres -v ON_ERROR_STOP=1   -f /tm
 docker exec supabase-db psql -U postgres -d postgres -c   "select constraint_definition from information_schema.check_constraints where constraint_name='groups_username_format';"
 # → '^[A-Za-z0-9_-]{3,32}$' gözlənilir
 docker exec supabase-db psql -U postgres -d postgres -c   "select count(*) from information_schema.triggers where trigger_name='trg_email_verified_award';"
+docker exec supabase-db psql -U postgres -d postgres -c \
+  "select proname from pg_proc where proname='fn_save_prefs';"
+# → fn_save_prefs gözlənilir (p_ui_lang DEFAULT NULL ilə — v0.106.0 pariteti)
 # → 1 gözlənilir
 ```
