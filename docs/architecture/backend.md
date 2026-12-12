@@ -60,6 +60,6 @@ M4 yeridilməsə də APK işləyir: push/mail/AI/admin features səssiz deqradas
 cd ~/Qoshul.az && git pull origin main          # repo sinxron
 cd infra/selfhost
 docker compose -f docker-compose.m4.yml --env-file ../../service/.env.m4 up -d --build
-curl -s localhost:8080/health                    # + /health/live + /health/ready
+docker run --rm --network supabase_default curlimages/curl:latest -s http://qoshul-m4:8080/health  # + /health/live, /health/ready
 ```
 ⚠️ Loop 31 dərsi: `--env-file` SİZ `up` çağırışında da olmalıdır — əks halda konteyner boş SERVICE_ROLE_KEY ilə qalxır.

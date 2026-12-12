@@ -6,7 +6,8 @@
 
 **Cron (hər 6 saat):** `~/bin/health-check.sh` → `~/backups/health.log`
 - Ölmüş konteynerləri avtomatik start edir (`docker start`)
-- Yoxlayır: REST `/rest/v1/` (401 gözlənilir), M4 `/health`, disk %, RAM
+- Yoxlayır: REST `/rest/v1/` (401 gözlənilir), M4 `/health/live`, disk %, RAM
+- ⚠️ 2026-12-12 düzəliş: M4 yoxlaması əvvəl `localhost:8080` ilə ÇATILMAZ idi (portlar hosta yayınlanmır — health.log-da tarixi `CURL_FAIL`-lər); indi docker şəbəkəsindən yoxlanır (`docker run --network supabase_default curlimages/curl → http://qoshul-m4:8080/health/live`)
 - Xəbərdarlıq sətirləri: `!! XƏBƏRDARLIQ: ...` — log-da axtarılır
 
 ## 2. Health endpointləri
