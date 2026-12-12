@@ -53,6 +53,39 @@ GRANT EXECUTE ON FUNCTION create_group(text, text, text, text) TO authenticated,
 -- ── §9.5: UI dili (az/ru/en) — hesabda saxlanılır ──
 ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS ui_lang text NOT NULL DEFAULT 'az';
 
+-- KRİTİK: klient (v0.106.0) save_prefs-ə p_ui_lang GÖNDƏRİR — RPC imzası
+-- genişləndirilməlidir, yoxsa PostgREST PGRST202 (funksiya tapılmadı) ilə
+-- BÜTÜN prefs save-lər (xəritə görünüşü də) qırılar. DEFAULT NULL =
+-- köhnə APK-lar (yalnız 2 parametr göndərən) DAİMİ uyğun gəlir.
+CREATE OR REPLACE FUNCTION fn_save_prefs(
+    p_map_visibility text,
+    p_show_distance boolean,
+    p_ui_lang text DEFAULT NULL
+) RETURNS boolean
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = 'public', 'extensions'
+AS $$
+declare me uuid := auth.uid();
+begin
+  if me is null then raise exception 'NOT_AUTHENTICATED'; end if;
+  if p_map_visibility is not null and p_map_visibility not in
+       ('EVERYONE','FRIENDS','OFF') then
+    raise exception 'BAD_VISIBILITY';
+  end if;
+  if p_ui_lang is not null and p_ui_lang not in ('az','ru','en') then
+    raise exception 'BAD_UI_LANG';
+  end if;
+  update public.profiles set
+    map_visibility = coalesce(p_map_visibility, map_visibility),
+    show_distance  = coalesce(p_show_distance, show_distance),
+    ui_lang        = coalesce(p_ui_lang, ui_lang)
+  where id = me;
+  return true;
+end;
+$$;
+REVOKE ALL ON FUNCTION fn_save_prefs(text, boolean, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION fn_save_prefs(text, boolean, text) TO service_role, authenticated;
+
 -- ── §8.2: e-poçt təsdiqi → +5 Coin (bir dəfə; telefon təsdiqi SİL) ──
 CREATE OR REPLACE FUNCTION on_email_verified_award() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = 'public', 'extensions'
