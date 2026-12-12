@@ -49,7 +49,9 @@ class Loop37AuditTest {
         assertTrue(edit.contains("var bio by rememberSaveable"))
         assertTrue(edit.contains("engine.setBio(bio)"))
         assertTrue(edit.contains("280")) // simvol limiti
-        assertTrue(profile.contains("item(key = \"profileBio\")"))
+        // 2026-12-12 dizayn direktivi: bio HERO kartı daxilində italic
+        assertTrue(profile.contains("st.bio.isNotBlank()"))
+        assertTrue(profile.contains("FontStyle.Italic"))
         assertTrue(engine.contains("fun setBio("))
     }
 

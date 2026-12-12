@@ -154,18 +154,20 @@ class Loop39ChatAndMapTest {
             "dairə fon olmamalıdır",
             !src.contains("background(Q.foreground.copy(alpha = 0.85f), CircleShape)"),
         )
-        // ikon xətləri AĞ (hər iki düymə — redaktə + ayarlar; Loop 39:
-        // Q.iconOnPhoto tokeni — U1 „rənglər Q-dan“ qaydası ilə)
+        // 2026-12-12 profil dizayn direktivi (skrinşot): düymələr ŞÜŞƏ
+        // dairədir (ağ ~60% fon + ağ kontur), ikon tünd (#374151) —
+        // cover üzərində iOS-vari glass dil.
         assertTrue(src.contains("Icons.Filled.Edit"))
         assertTrue(src.contains("Icons.Filled.Settings"))
-        assertEquals(
-            "iki ağ ikon tint",
-            2,
-            Regex("tint = Q\\.iconOnPhoto").findAll(src).count(),
+        assertTrue(
+            "şüşə dairə düymə komponenti olmalıdır",
+            src.contains("GlassCircleButton"),
         )
-        // token ÖZÜ hər modda ağdır (Color.kt)
-        val color = File(dir, "android-app/app/src/main/java/az/qoshul/app/core/theme/Color.kt").readText()
-        assertTrue(color.contains("val iconOnPhoto = Color(0xFFFFFFFF)"))
+        assertTrue(
+            "şüşə fon: ağ ~60% dairə",
+            src.contains("background(Color.White.copy(alpha = 0.60f), CircleShape)"),
+        )
+    }
     }
 
     // ═══════════ 3. ANLIQ DB — hər pəncərə açılışında canlı məlumat ═══════════
