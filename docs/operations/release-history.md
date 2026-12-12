@@ -59,3 +59,38 @@ docker exec supabase-db psql -U postgres -d postgres -c \
 # → fn_save_prefs gözlənilir (p_ui_lang DEFAULT NULL ilə — v0.106.0 pariteti)
 # → 1 gözlənilir
 ```
+
+
+## v0.107.0 — SERVER RUNBOOK (operator üçün, 2026-12-12)
+
+CI 4/4 yaşıl olandan sonra serverdə icra (sıra — deployment.md §1):
+
+```bash
+# 0. Pre-deploy
+docker ps --format '{{.Names}}: {{.Status}}'   # hamısı healthy
+ls -la ~/backups/ | tail -3                     # gecəlik backup VAR
+
+# 1. Backup + kod
+cd ~/Qoshul.az && git pull origin main          # 7fc64b9 olmalı
+# AD-HOC BACKUP (bax backup-restore.md)
+
+# 2. Miqrasiyalar — 0041(fixed)+0045(fixed)+0046+0047+0048:
+#    0046: load_home GIZLILIK BERMUASI (KRITIK — her istifadeci
+#          haminin bildirishini gorurdu!)
+#    0047: ai_chat_messages (Qosa AI yaddashi)
+#    0048: taksonomiya cedvelleri + taxonomy() RPC
+for m in 0045_green_campus_spec 0046_load_home_privacy 0047_ai_chat_memory 0048_taxonomy_server; do
+  docker cp supabase/migrations/$m.sql supabase-db:/tmp/
+  docker exec supabase-db psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/$m.sql
+done
+# (0041-in offers FK duzelishi TESH bazalar ucundur; prod-da 0041 artiq tetbiq olunub)
+
+# 3. M4 DEPLOY — BU RELEASE-DE MUTLEQ (AI yaddashi ucun):
+cd infra/selfhost
+docker compose -f docker-compose.m4.yml --env-file ../../service/.env.m4 up -d --build
+
+# 4. Verify
+docker run --rm --network supabase_default curlimages/curl -s http://qoshul-m4:8080/health
+curl -s -X POST https://supabase.qoshul.com/rest/v1/rpc/taxonomy   -H "apikey: ANON" -H "Authorization: Bearer ANON" | head -c 200
+# → {"cities": [{...79 sheher...}]} gowlenilir
+```
