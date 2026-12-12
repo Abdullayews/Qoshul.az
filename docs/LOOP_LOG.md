@@ -3043,3 +3043,89 @@ V0.99-in „axtarış V3-ə çevriləcək“ vədi tamamlandı: tab 0-da yazanda
 
 ### Loop 52 — V0.104 (2026-12-11) — V3 Faza 6-a: köhnə ev silindi
 Ölü kod təmizliyi: Faza 5-dən sonra Route.Discover heç yerdən push edilmirdi → features/feed/ (1398 sətir), Route.Discover, handler, ölü import silindi. SearchBarField (core/ui) qalır — Axın istifadə edir. 6 tarixi test faylı yeni kontrakta yeniləndi. AppEngine-şrink başladı. 570 test, 0 real.
+## Loop 53 — P4 metrik loopu: V3/Green Campus ağacında tam REAL ölçmə (2026-12-12, cron 553775)
+
+**Məqsəd**: Master Prompt-un P4 metrik loopu — bütün metrikaların REAL
+ölçməsi + P0 statusunun yeni ağacda yoxlanışı (qaydalar: uydurma rəqəm YOX;
+ölçülməyən „ölçülmədi (səbəb)“; nömrələmə LOOP_LOG-un son nömrəsindən —
+Loop 52 → bu loop: Loop 53).
+
+**Mühit bərpası (sandbox recycle — scripts/download Loop 39 erasına
+qayıtdı):** repo remote main-dən yenidən clone — HEAD **876fd58 „docs
+(runbook): fn_save_prefs verify addimi“** (v0.106.0/117). Paralel sessiya
+xətti 12-11-də Loop 44-52 (V0.96→V0.104, V3 fazaları 1-6) + v0.105/v0.106
+(Green Campus spec — 16 bölmə, Kiril font subset, 0045 fn_save_prefs fix)
+push etmişdi. Loop 43 dərsi təsdiqləndi: **remote həqiqət mənbəyidir** —
+lokal patch/hesabat itkiləri remote-dakı pushlarla əvəz olunur. Dərs
+(Loop 40/43) yenə təsdiqləndi: test zənciri YALNIZ `-Xmx1g` ilə keçir
+(4GB sandbox), runner skripti bərpa olundu.
+
+**P0 statusu (v0.106.0 ağacında (876fd58) yoxlandı):**
+
+| Bənd | Status |
+|---|---|
+| GPS dəqiqliyi ≤20m + stale/mock rəddi | ✓ koddadır — `MAX_ACCURACY_M = 20f` (QoshulLocation.kt:158), mock RƏDD (isMock API 31+ / isFromMockProvider fallback, QoshulLocation.kt). Real cihaz verifikasiyası sahibdən |
+| Google login düzgün hesaba düşməsi | ✓ koddadır — Credential Manager + IDToken grant (SupabaseBackend.kt) |
+| 15 saniyə auth timeout | ✓ koddadır — `AUTH_TIMEOUT_MS = 15_000L` (AuthScreen.kt:74) |
+| Crash düzəlişləri | ✓ kod-səviyyəsində — bugünkü real run: **641 test / 0 alınmayan**. Runtime çökmə ölçümü real cihaz tələb edir → ölçülmədi |
+
+**Nəticə**: P0 kod-səviyyəsində TAMDIR (4/4). Bu loopda kod optimizasiyası
+APARILMADI — tam ölçmə + qeyd (P4 metrik loopu qaydası).
+
+**Metrikalar (hamısı lokal XML/API/fakt — uydurma YOX):**
+- Testlər (lokal JUnit XML, real run, BUILD SUCCESSFUL 22m35s): **APP 641
+  ümumi / 0 alınmayan / 13 ötürülən** (61 XML) — CI artifact (main, a9d97b7)
+  ilə BİREBİR: 628 keçən / 0 alınmayan / 13 ötürülən / 641 ümumi. **SHARED
+  29/29** (1 XML). V3/Green Campus xətti test sayını 570→641 artırdı və
+  hamısı yaşıl (lokal + CI iki tərəfli).
+- Android lint (lokal lintDebug XML): **95 issue — 69 Warning + 26 Hint +
+  0 Error**. Loop 43 bazası (v2.0.1 ağacı) 92 (67W+25H+0E) → **+2 Warning,
+  +1 Hint; Error hələ 0**. Ən böyük qruplar DƏYİŞMƏZ: AutoboxingStateCreation
+  ×26, UseKtx ×14, GradleDependency ×11, NewerVersionAvailable ×10,
+  ModifierParameter ×7 → növbəti optimizasiya loopunun P1 namizədi.
+- APK (release, GitHub API asset.size — CI qurması): **v0.106.0 =
+  18,920,152 bayt (18.0 MB)** · əvvəlki v0.105.0 (18,984,292 B) → **−63 KB**;
+  v2.0.1-beta (18,971,540 B) həddinə görə **−51 KB**. Release
+  tam-releasesidir (prerelease deyil, 2026-12-12 03:22 UTC).
+- APK (lokal assembleDebug): **56,187,782 bayt (53.6 MB)** debug. Dünənki
+  v2.0.1 ölçməsi 56,194,854 B → **−7 KB** (V3-də 1398+ sətir ölü kod silindi,
+  Green Campus əlavələri gəldi — torpaq dəyişməz səviyyədə). QEYD:
+  debug/release müqayisəsi DEYİL.
+- SQL lint: OK — 0 xəbərdarlıq (**37 fayl, 52 cədvəl, 274 funksiya**; Loop 43
+  bazası 30/52/266 → miqrasiyalar 0039-0045: +7 fayl, +8 funksiya).
+- Rust clippy: 0 xəbərdarlıq (CI -D warnings — a9d97b7 main yaşıl) · CI
+  (main, a9d97b7): **success**.
+- Soyuq başlanğıc / login vaxtı: **ölçülmədi — real cihaz tələb olunur**.
+- Server (canlı) qeydlər: 0045 fn_save_prefs (p_ui_lang DEFAULT NULL) fixi
+  push olundu + runbook yazıldı (a9d97b7, 876fd58) — serverdə tətbiq statusu
+  sandbox-dan yoxlana bilməz (SSH yoxdur) → sahib runbook-u ilə təsdiqləyir;
+  0038 presence migrasiyası da AGENT_STATE-də „tətbiq gözləyir“ qeydlidir.
+
+**Loop 43 (12-11, v2.0.1) və Loop 52 (12-11, V0.104) ilə müqayisə (±):**
+- Testlər: Loop 43 ağacında 634 → bu ağacda **641 (+7)**; Loop 52 qeydində
+  570 → **+71** (Green Campus + 0.106 testləri). Alınmayan **0** (hər iki
+  mənbədən təsdiq).
+- Lint: **92→95 (+3)**, Error **0→0** (səviyyə saxlanıldı).
+- APK: release **−63 KB** (v0.105→v0.106), debug **−7 KB**.
+- SQL: 274 funksiya (+8), lint OK.
+- İrəliləyiş: bu loop docs-only-dır (ölçmə + qeyd) — amma əvvəlki 2 loopda
+  paralel xətt REAL irəliləyiş verdi (V3 fazaları + Green Campus + release),
+  „ardıcıl 2 irəliləyişsiz loop“ şərti YOXDUR → davam.
+
+**Push**: sahibin açıq direktivi ilə (token) main-ə push olunur — docs-only
+commit (LOOP_LOG qeydləri).
+
+**Növbəti optimizasiya loopunun P1 namizədləri (ölçülmüş faktlar):**
+1. 48-lint-fix seriyasının bu ağaca tətbiqi: AutoboxingStateCreation ×26,
+   UseKtx ×14, ModifierParameter ×7, DefaultLocale (kompilyasiya + tam test
+   zənciri ilə təsdiq, -Xmx1g qaydası ilə).
+2. 0038 + 0045 miqrasiyalarının serverdə tətbiq təsdiqi (sahibin SSH/runbook).
+
+### Metrik qeydi — 2026-12-12 05:32 (avtomatik)
+
+- Release: v0.106.0 · APK 18920152 bayt (18.0 MB) · əvvəlki v0.105.0 (18.1 MB) → ± -63 KB
+- CI (main, a9d97b7): success
+- Testlər (CI artifact, real run): 628 keçən / 0 alınmayan / 13 ötürülməz — 641 ümumi (61 JUnit fayl; @Test grep sayı: 641)
+- Android lint: 95 issue — 69 Warning + 26 Hint + 0 Error (lokal lintDebug report: android-app/app/build/reports/lint-results-debug.xml) · SQL lint: OK — 0 xəbərdarlıq (37 fayl, 52 cədvəl, 274 funksiya) · Rust clippy: 0 xəbərdarlıq (CI-də -D warnings — a9d97b7 yaşılırsa təsdiq)
+- Soyuq başlanğıc / login vaxtı: ölçülmədi — real cihaz tələb olunur
+
