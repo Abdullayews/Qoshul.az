@@ -88,9 +88,9 @@ class DesignSettingsTest {
         Q.apply(DesignColor.GREEN, DesignMode.DARK)
         assertTrue(Q.isDark)
         assertEquals(Color(0xFF000000), Q.background)
-        // D-123: qara/AMOLED vahid işıq mətni #EDF4EF (qara modda #ECF3EE idi)
+        // v0.110 iOS: qara/AMOLED vahid işıq mətni #F2F2F7 (Apple label dark)
         assertEquals(Color(0xFFF2F2F7), Q.foreground)
-        assertEquals(Color(0xFF141B16), Q.card)
+        assertEquals(Color(0xFF1C1C1E), Q.card)
         // brend rəngi moddan asılı deyil (rəng seçimidir)
         assertEquals(Color(0xFF248A3D), Q.primary)
     }
@@ -110,7 +110,7 @@ class DesignSettingsTest {
         Q.apply(DesignColor.GREEN, DesignMode.AMOLED)
         assertTrue(Q.isDark)
         assertEquals(Color(0xFF000000), Q.background)
-        assertEquals(Color(0xFF0D100E), Q.card)
+        assertEquals(Color(0xFF0F0F11), Q.card)
         assertEquals(Color(0xFF248A3D), Q.primary)
         // D-123: mətn tonu qara modda işıq brend tonudur
         assertEquals(Color(0xFF30D158), Q.primaryText)
