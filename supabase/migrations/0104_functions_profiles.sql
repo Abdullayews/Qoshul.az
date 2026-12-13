@@ -121,12 +121,19 @@ $$;
 -- ─────────────────────── Auth triggerləri ─────────────────────────
 
 -- auth.users → profil sətri + standart bildiriş tərcihatları.
+-- D-180: INSERT və metadata/email UPDATE-da işləyir; ad boşdursa
+-- raw_user_meta_data-dan doldurulur (klient qəbulu asılı deyil).
 create or replace function public.ensure_profile() returns trigger
 language plpgsql security definer set search_path to public, extensions as $$
 begin
   insert into public.profiles (id, first_name)
   values (new.id, left(coalesce(new.raw_user_meta_data ->> 'full_name', ''), 80))
   on conflict (id) do nothing;
+
+  update public.profiles
+    set first_name = left(coalesce(new.raw_user_meta_data ->> 'full_name', ''), 80)
+    where id = new.id
+      and btrim(coalesce(first_name, '')) = '';
 
   insert into public.notification_settings (profile_id, notif_type)
   select new.id, t from unnest(array[
@@ -143,7 +150,7 @@ begin
 end;
 $$;
 
-create trigger on_auth_user_created after insert on auth.users
+create trigger on_auth_user_sync after insert or update of raw_user_meta_data, email on auth.users
   for each row execute function public.ensure_profile();
 
 -- Email təsdiqi → +5 coin (Green Campus §8.2; köhnə 0045-dəki

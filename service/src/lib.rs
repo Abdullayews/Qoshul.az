@@ -21,6 +21,7 @@ pub mod config;
 pub mod fcm;
 pub mod jobs;
 pub mod mail;
+pub mod media;
 pub mod supabase;
 
 pub use config::Config;
@@ -120,6 +121,7 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         .route("/admin/profiles/{id}", post(admin::restrict_profile))
         .route("/admin/reviews/{id}", post(admin::moderate_review))
         .route("/admin/actions", get(admin::list_actions))
+        .route("/admin/media", get(admin::media_status))
         .route_layer(axum::middleware::from_fn_with_state(
             state.clone(),
             require_admin_token,

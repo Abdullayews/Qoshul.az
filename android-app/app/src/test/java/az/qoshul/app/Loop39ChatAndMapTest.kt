@@ -205,26 +205,30 @@ class Loop39ChatAndMapTest {
     // ═══════════ 4. SQL 0030 — chat v4 (PERSONAL ≡ DM + chat_open) ═══════════
 
     @Test
-    fun `0030 personal dm normallasdirmasi ve chat_open saxlayir`() {
+    fun `PERSONAL dm normallasdirmasi ve chat_open saxlanir (v0.107)`() {
         val dir = repoDir() ?: return
-        val sqlFile = File(dir, "supabase/migrations/0030_chat_v4_personalkind_fix.sql")
-        assertTrue("0030 mövcuddur", sqlFile.exists())
-        val sql = sqlFile.readText()
-        // KÖK DÜZƏLİŞ: 'PERSONAL' → 'DM' normallaşdırma (prod INVALID_KIND)
-        assertTrue(sql.contains("case p_kind when 'PERSONAL' then 'DM'"))
-        // chat_open (prod-da yox idi) — REAL id qaytarır
-        assertTrue(sql.contains("FUNCTION public.chat_open(p_kind text, p_event_id text, p_group_id text, p_recipient_id uuid)"))
+        val sql = File(dir, "supabase/migrations/0105_functions_chat.sql").readText()
+        // KÖK DÜZƏLİŞ qorunur: 'PERSONAL' → 'DM' normallaşdırma
+        assertTrue(sql.contains("p_kind in ('DM', 'PERSONAL') then 'DM'"))
+        // chat_open REAL id qaytarır
+        assertTrue(sql.contains("function public.chat_open(p_kind text, p_event_id text, p_group_id text, p_recipient_id uuid)"))
         assertTrue(sql.contains("'conversation_id'"))
-        // chat_send: PERSONAL/DM hər ikisi qəbul olunur
-        assertTrue(sql.contains("p_kind not in ('EVENT', 'DM', 'PERSONAL', 'GROUP')"))
-        // idempotentlik (hər DB vəziyyətində təhlükəsiz)
-        assertTrue(sql.contains("CREATE TABLE IF NOT EXISTS public.conversations"))
-        assertTrue(sql.contains("CREATE OR REPLACE FUNCTION public.chat_send"))
-        assertTrue(sql.contains("CREATE OR REPLACE FUNCTION public.recontact_person"))
-        // DISTINCT ON dedup (tarixçə üç qatından biri)
-        assertTrue(sql.contains("distinct on (s.target_id)"))
+        // keçərsiz kind → aydın xəta
+        assertTrue(sql.contains("raise exception 'BAD_INPUT'"))
+        // idempotentlik: cədvəllər + unikal event/group indeksləri (0101)
+        val schema = File(dir, "supabase/migrations/0101_schema.sql").readText()
+        assertTrue(Regex("create\s+table\s+public\.conversations",
+            RegexOption.IGNORE_CASE).containsMatchIn(schema))
+        assertTrue(sql.contains("create or replace function public.chat_send"))
+        assertTrue(sql.contains("create or replace function public.recontact_person") ||
+            File(dir, "supabase/migrations/0106_functions_people.sql").readText()
+                .contains("create or replace function public.recontact_person"))
+        // DISTINCT ON dedup (tarixçə üçqatından biri)
+        assertTrue(File(dir, "supabase/migrations/0106_functions_people.sql").readText()
+            .contains("distinct on (s.target_id)"))
         // reys qorunması (DM + EVENT/GROUP unikallıq)
-        assertTrue(sql.contains("on conflict (dm_key) do nothing"))
-        assertTrue(sql.contains("conversations_event_uidx"))
+        assertTrue(schema.contains("dm_key          text unique"))
+        assertTrue(schema.contains("conversations_event_key"))
     }
+
 }

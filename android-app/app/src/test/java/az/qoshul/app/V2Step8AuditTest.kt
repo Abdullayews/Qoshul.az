@@ -121,13 +121,14 @@ class V2Step8AuditTest {
             chats.contains("engine.acceptFriend(personId, true)") &&
                 chats.contains("engine.acceptFriend(personId, false)"),
         )
-        // şəhər icma çatları: title sütunu (0035) → „<Şəhər> İcması“
-        val sql = read("supabase/migrations/0035_v2_ecosystem.sql")
+        // şəhər icma çatları (v0.107: community_key + „<Şəhər> şəhər söhbəti“ başlığı)
+        val sql = read("supabase/migrations/0105_functions_chat.sql")
         assertTrue(
             "icma çatları title daşıyır",
-            sql.contains("community_key") && sql.contains("İcması"),
+            sql.contains("community_key") && sql.contains("şəhər söhbəti"),
         )
     }
+
 
     // ═══ 3. Alt panel ═══
 
@@ -179,23 +180,25 @@ class V2Step8AuditTest {
     // ═══ 0.98 (0041): ZƏNGİN SEED + SESSİYA/BİLDİRİŞ BƏRPASI ═══
 
     @Test
-    fun `V0041 seed bütün boş xüsusiyyət cədvəllərini doldurur`() {
-        val sql = read("supabase/migrations/0041_v2_seed_rich.sql")
+    fun `demo seed bütün boş xüsusiyyət cədvəllərini doldurur (v0.107)`() {
+        val sql = read("supabase/migrations/0114_demo_seed.sql")
         // istifadəçi direktivi: „databaseyə bütün xüsusiyyətləri test etmək
         // üçün data yerləşdir“ — boş qalan hər cədvəl üçün idempotent seed
         assertTrue("rəylər (reviews)", sql.contains("insert into public.reviews"))
         assertTrue("məkan rəyləri", sql.contains("insert into public.venue_reviews"))
         assertTrue("Şip-Şak snap-ları", sql.contains("insert into public.ship_shak_snaps"))
         assertTrue("24s qeydləri", sql.contains("insert into public.user_notes"))
-        assertTrue("kuponzlar (ACTIVE + USED)", sql.contains("insert into public.user_coupons"))
+        assertTrue("kuponzlar", sql.contains("insert into public.user_coupons"))
         assertTrue("XP hesabları", sql.contains("insert into public.venue_xp_accounts"))
-        assertTrue("rezervasiyalar (PENDING/CONFIRMED/USED)", sql.contains("insert into public.reservations"))
+        assertTrue("rezervasiyalar", sql.contains("insert into public.reservations"))
         assertTrue("dostluqlar + match + bildirişlər", sql.contains("insert into public.friendships"))
-        // idempotentlik — hər blok NOT EXISTS / ON CONFLICT qorunmalıdır
-        val inserts = Regex("insert into public\\.[a-z_]+").findAll(sql).count()
-        val guards = Regex("where not exists").findAll(sql).count()
+        assertTrue("demo söhbətlər (yeni çat sistemi)", sql.contains("insert into public.chat_messages"))
+        // idempotentlik — hər insert NOT EXISTS / ON CONFLICT qorunmalıdır
+        val inserts = Regex("insert into public\.[a-z_]+").findAll(sql).count()
+        val guards = sql.split("where not exists").size - 1 + sql.split("on conflict").size - 1
         assertTrue("hər insert qorunandır ($inserts insert / $guards guard)", guards >= inserts)
     }
+
 
     @Test
     fun `V098 sessiya sabitliyi - GoTrue reuse interval 60s`() {
@@ -213,39 +216,38 @@ class V2Step8AuditTest {
     // ═══ 0.97 (0040): BACKEND↔DB KONTRAKT BƏRPASI ═══
 
     @Test
-    fun `V0040 notes_set user_notes sxeminin uc NOT NULL sutununu yazar`() {
-        val sql = read("supabase/migrations/0040_v2_backend_contract_fixes.sql")
+    fun `notes_set user_notes sxeminin uc NOT NULL sutununu yazar`() {
+        val sql = read("supabase/migrations/0110_functions_ecosystem.sql")
         assertTrue(
-            "notes_set user_name (profildən) yazır",
-            sql.contains("user_name (profildən)") && sql.contains("btrim(first_name || ' ' || last_name)"),
+            "notes_set user_name (profildən; username birinci) yazır",
+            sql.contains("coalesce(nullif(username, ''),") &&
+                sql.contains("coalesce(last_name, ''))"),
         )
         assertTrue(
             "notes_set user_avatar (photo_urls[0]) yazır",
-            sql.contains("photo_urls ->> 0"),
+            sql.contains("public.first_photo_url(photo_urls)"),
         )
         assertTrue(
             "notes_set expires_at 24 saat yazır (24s qeyd semantikası)",
             sql.contains("interval '24 hours'"),
         )
-        // yazılan sütun dəsti user_notes (0035) NOT NULL tələblərini qarşılayır
         assertTrue(
-            "insert bütün NOT NULL sütunları əhatə edir",
-            sql.contains("insert into public.user_notes (user_id, user_name, user_avatar, text, audience, expires_at)"),
+            "insert bütün NOT NULL sütunları əhatə edir (expires_at default-dur)",
+            sql.contains("insert into public.user_notes (user_id, user_name, user_avatar, text, audience)"),
         )
     }
 
+
     @Test
-    fun `V0040 notif_type check app enumu ile uzlasir - SYSTEM ve TOUR`() {
-        val sql = read("supabase/migrations/0040_v2_backend_contract_fixes.sql")
-        // app Domain.kt NotifType: SYSTEM (Loop 29) və TOUR (Loop 30)
-        // DB check-da əvvəl YOX idi → toggle 400 check pozuntusu
-        assertTrue("SYSTEM əlavə edildi", sql.contains("'SYSTEM'"))
-        assertTrue("TOUR əlavə edildi", sql.contains("'TOUR'"))
+    fun `notif_type check app enumu ile uzlasir - SYSTEM ve TOUR`() {
+        val sql = read("supabase/migrations/0101_schema.sql")
+        // app Domain.kt NotifType: SYSTEM və TOUR daxil — DB check-da
+        assertTrue("SYSTEM əlavə edilib", sql.contains("'SYSTEM'"))
+        assertTrue("TOUR əlavə edilib", sql.contains("'TOUR'"))
         assertTrue(
             "köhnə dəyərlər qorunur (ACCOUNT daxil)",
             sql.contains("'ACCOUNT'"),
         )
-        // app: toggleNotifPref serverə PERSIST olunur (0040-un app tərəfi)
         val engine = read("$main/core/engine/AppEngine.kt")
         assertTrue(
             "toggleNotifPref serverə yazılır (NotifPrefIntent)",
@@ -254,29 +256,29 @@ class V2Step8AuditTest {
         )
     }
 
+
     // ═══ V0.104.2: ONLAYN-PRESENCE (0038) ═══
 
     @Test
-    fun `V2 onlayn presence 0038 sxem ve axinini dasiyir`() {
-        val sql = read("supabase/migrations/0038_v2_presence.sql")
+    fun `V2 onlayn presence sxem ve axinini dasiyir (v0.107)`() {
+        val schema = read("supabase/migrations/0101_schema.sql")
+        val fns = read("supabase/migrations/0104_functions_profiles.sql")
+        val views = read("supabase/migrations/0103_views.sql")
         val model = read("$main/core/model/Models.kt")
         val reader = read("$main/core/backend/SupabaseReader.kt")
         val engine = read("$main/core/engine/AppEngine.kt")
         val eco = read("$main/core/backend/EcosystemBackend.kt")
-        // sxem: sütun + RPC (D-200: prefikssiz) + görünüş sütunu
-        assertTrue("profiles.last_seen_at sütunu", sql.contains("add column if not exists last_seen_at"))
+        assertTrue("profiles.last_seen_at sütunu",
+            Regex("last_seen_at\s+timestamptz", RegexOption.IGNORE_CASE).containsMatchIn(schema))
         assertTrue(
             "touch_presence RPC (prefikssiz — D-200)",
-            sql.contains("function public.touch_presence()") && "fn_touch_presence" !in sql,
+            fns.contains("function public.touch_presence()") && "fn_touch_presence" !in fns,
         )
-        assertTrue("profile_cards.last_seen_min", sql.contains("as last_seen_min"))
-        // model + reader
+        assertTrue("profile_cards.last_seen_min", views.contains("as last_seen_min"))
         assertTrue("Person.lastSeenMin", model.contains("val lastSeenMin: Int? = null"))
         assertTrue("reader last_seen_min oxuyur", reader.contains("last_seen_min"))
-        // engine: refreshEcosystem → touchPresence (aktivlik nəfəsi)
         assertTrue("engine presence touch", engine.contains("touchPresence()"))
         assertTrue("EcosystemBackend.touchPresence", eco.contains("suspend fun touchPresence()"))
-        // xəritə halosu
         val canvas = read("$main/features/map/MaplibreCanvas.kt")
         assertTrue(
             "onlayn halosu qatı (filter on)",
@@ -288,6 +290,7 @@ class V2Step8AuditTest {
             canvas.contains("put(\"on\""),
         )
     }
+
 
     @Test
     fun `V2 LiquidRail bes slotla alt panel ile paritetdadir`() {

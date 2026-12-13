@@ -31,31 +31,36 @@ class Loop31AuditTest {
     private fun existsRoot(rel: String): Boolean = java.io.File(root, rel).exists()
 
     private val migration: String
-        get() = readRoot("supabase/migrations/0015_chat_v2_history_analytics.sql")
+        get() = listOf(
+            "0101_schema.sql", "0103_views.sql", "0105_functions_chat.sql",
+            "0106_functions_people.sql", "0109_functions_commerce.sql",
+            "0111_functions_admin.sql",
+        ).joinToString("\n") { readRoot("supabase/migrations/$it") }
 
     // ═══ 1. Çat sistemi — sıfırdan (DB) ═══
 
     @Test
     fun `cat v2 migration normallasdirilmis saxlanma formatindadir`() {
         val sql = migration
-        // 3 əsas cədvəl — JSONB blob YOX, relational
-        assertTrue(sql.contains("CREATE TABLE public.conversations"))
-        assertTrue(sql.contains("CREATE TABLE public.conversation_participants"))
-        assertTrue(sql.contains("CREATE TABLE public.chat_messages"))
+        // 3 əsas cədvəl — JSONB blob YOX, relational (v0.107: 0101)
+        assertTrue(sql.contains("create table public.conversations"))
+        assertTrue(sql.contains("create table public.conversation_participants"))
+        assertTrue(sql.contains("create table public.chat_messages"))
         // kursor səhifələmə (bigint identity) + oxunmamış (last_read_at)
-        assertTrue(sql.contains("GENERATED ALWAYS AS IDENTITY"))
+        assertTrue(Regex("generated\s+always\s+as\s+identity",
+            RegexOption.IGNORE_CASE).containsMatchIn(sql))
         assertTrue(sql.contains("last_read_at"))
-        // keçmiş mesajların köçürülməsi (messages → chat_messages)
-        assertTrue(sql.contains("kind = 'PERSONAL'"))
-        // RLS
-        assertTrue(sql.contains("ENABLE ROW LEVEL SECURITY"))
-        // funksiyalar
+        // v1 kompatibilik view-u: DM → PERSONAL xəritələnməsi (0103)
+        assertTrue(sql.contains("'PERSONAL'"))
+        assertTrue(Regex("enable\s+row\s+level\s+security",
+            RegexOption.IGNORE_CASE).containsMatchIn(sql))
         assertTrue(sql.contains("chat_send"))
         assertTrue(sql.contains("chat_conversations"))
         assertTrue(sql.contains("chat_history"))
         assertTrue(sql.contains("chat_mark_read"))
         assertTrue(sql.contains("chat_clear_for_me"))
     }
+
 
     @Test
     fun `cat v2 client modelleri ve oxuculari hazirdir`() {
@@ -119,19 +124,17 @@ class Loop31AuditTest {
     @Test
     fun `sene uygun insanlar gecdikleri tarixcesi ve yeniden yaz`() {
         val people = read("$main/features/people/PeopleScreen.kt")
-        // Loop 38 direktivi: tarixçə düyməsi SAĞDA (actions slot) — Loop 31-in
-        // sol yerləşdirməsi geri alındı
         assertTrue(people.contains("actions = {"))
         assertTrue(!people.contains("leading = {"))
         assertTrue(people.contains("Keçdiklərimin tarixçəsi"))
         assertTrue(people.contains("PassedHistorySheet"))
         assertTrue(people.contains("Yenidən yaz"))
         assertTrue(people.contains("recontactPerson"))
-        // server funksiyaları
         val sql = migration
         assertTrue(sql.contains("read_pass_history"))
         assertTrue(sql.contains("recontact_person"))
     }
+
 
     // ═══ 3. Bildiriş oxundu — serverdə qalıcı ═══
 
@@ -146,6 +149,7 @@ class Loop31AuditTest {
         val notif = read("$main/features/notifications/NotificationsScreen.kt")
         assertTrue(notif.contains("markNotificationRead")) // toxunuş → oxundu
     }
+
 
     // ═══ 4. OTP — ayrı-ayrı ekranlar ═══
 
@@ -177,16 +181,18 @@ class Loop31AuditTest {
     @Test
     fun `referal link sistemi ve eyni insana ikinci link qorunmasi`() {
         val sql = migration
-        assertTrue(sql.contains("CREATE TABLE public.referral_links"))
-        assertTrue(sql.contains("CREATE TABLE public.referral_claims"))
-        // EYNİ İNSANA İKİNCİ LİNK FAYDASIZ — unikal məhdudiyyət
-        assertTrue(sql.contains("referral_claims_invitee_unique UNIQUE (invitee_id)"))
+        assertTrue(Regex("create\s+table\s+public\.referral_links",
+            RegexOption.IGNORE_CASE).containsMatchIn(sql))
+        assertTrue(Regex("create\s+table\s+public\.referral_claims",
+            RegexOption.IGNORE_CASE).containsMatchIn(sql))
+        // EYNİ İNSANA İKİNCİ LİNK FAYDASIZ — unikal məhdudiyyət (invitee başına 1 claim)
+        assertTrue("unique (invitee_id)" in sql)
         assertTrue(sql.contains("create_referral_link"))
         assertTrue(sql.contains("claim_referral"))
         assertTrue(sql.contains("confirm_referral"))
-        // yalnız TƏSDİQDƏ +100 XP
-        assertTrue(sql.contains("'referral-' || v_claim.id::text, 100"))
-        // UI: dəvət ekranı + deep link
+        // yalnız TƏSDİQDƏ coin (Green Campus §8.2: +30; idempotent açar)
+        assertTrue(sql.contains("'referral_' || me"))
+        assertTrue(sql.contains("award_xp(v_claim.inviter_id, 'referral_' || me, 30"))
         assertTrue(File(repoDir(), "$main/features/referrals/ReferralScreen.kt").exists())
         assertTrue(read("$main/features/referrals/ReferralScreen.kt").contains("createReferralLink"))
         val manifest = read("app/src/main/AndroidManifest.xml")
@@ -196,29 +202,31 @@ class Loop31AuditTest {
         assertTrue(ma.contains("claimReferralCode"))
     }
 
+
     // ═══ 6. Universal tarixçə ═══
 
     @Test
     fun `butun funksiyalar ucun tarixce sistemi`() {
         val sql = migration
-        assertTrue(sql.contains("CREATE TABLE public.activity_log"))
+        assertTrue(Regex("create\s+table\s+public\.activity_log",
+            RegexOption.IGNORE_CASE).containsMatchIn(sql))
         assertTrue(sql.contains("record_activities"))
         assertTrue(sql.contains("list_activity"))
         val engine = read("$main/core/engine/AppEngine.kt")
-        // mərkəzi qeyd kanalı — report() hook
         assertTrue(engine.contains("logActivityFrom(e)"))
         assertTrue(engine.contains("fun logActivity"))
-        // UI ekranı + settings girişi
         assertTrue(File(repoDir(), "$main/features/history/HistoryScreen.kt").exists())
         assertTrue(read("$main/features/settings/SettingsScreen.kt").contains("Tarixçəm"))
     }
+
 
     // ═══ 7. Analitika + user izlənməsi ═══
 
     @Test
     fun `analitika sistemi izlenme ve dashboard`() {
         val sql = migration
-        assertTrue(sql.contains("CREATE TABLE public.analytics_events"))
+        assertTrue(Regex("create\s+table\s+public\.analytics_events",
+            RegexOption.IGNORE_CASE).containsMatchIn(sql))
         assertTrue(sql.contains("track_events"))
         assertTrue(sql.contains("analytics_dashboard"))
         assertTrue(File(repoDir(), "$main/core/analytics/Analytics.kt").exists())
@@ -226,11 +234,10 @@ class Loop31AuditTest {
         assertTrue(analytics.contains("screen_view"))
         assertTrue(analytics.contains("fun track"))
         assertTrue(analytics.contains("fun flush"))
-        // ekran baxışları RouteScreen-də
         assertTrue(read("$main/MainActivity.kt").contains("Analytics.screen"))
-        // admin dashboard ekranı
         assertTrue(File(repoDir(), "$main/features/admin/AnalyticsScreen.kt").exists())
     }
+
 
     // ═══ 8. Reklamlar + Google Ads/Brevo inteqrasiya nöqtələri ═══
 

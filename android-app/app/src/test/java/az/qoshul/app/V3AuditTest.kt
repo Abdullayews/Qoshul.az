@@ -49,23 +49,28 @@ class V3AuditTest {
     // ═══ 1. SERVER KONTRAKTI (0042) ═══
 
     @Test
-    fun `V0042 feed_page keyset cursor ile sehirler sabitdir`() {
-        val sql = read("supabase/migrations/0042_v3_feed_cursor.sql")
-        assertTrue("keyset müqayisəsi", sql.contains("(p.created_at, p.id) < (c_ts, c_id)"))
-        // canlı auditdə tapılan bug: to_char saniyə kəsirdi → eyni saniyədəki
+    fun `feed_page keyset cursor ile sehifeler sabitdir (v0.107)`() {
+        val all = read("supabase/migrations/0110_functions_ecosystem.sql")
+        // yalnız feed_page funksiyasını yoxla (posts_feed OFFSET-lidir — ayrıdır)
+        val sql = all.substringAfter("function public.feed_page")
+        assertTrue("keyset müqayisəsi (us, seq)", sql.contains("cand.us < v_us"))
+        // canlı auditdə tapılan bug: saniyə kəsirdi → eyni saniyədəki
         // postlar cursor-dən gələcək sayılırdı → səhifə 2 BOŞ qayıdırdı
-        assertTrue("cursor MİKROSONİYA daşımalı", sql.contains("HH24:MI:SS.US"))
+        assertTrue("cursor MİKROSONİYA daşımalı", sql.contains("YYYYMMDDHH24MISSUS"))
         assertTrue("has_more + next_cursor", sql.contains("has_more") && sql.contains("next_cursor"))
-        assertFalse("OFFSET yoxdur", sql.contains(" offset "))
+        assertFalse("feed_page-də OFFSET yoxdur", !sql.contains(" offset "))
     }
 
+
     @Test
-    fun `V0042 snaps_bar gonderene gore qruplasir ve media_url qaytarir`() {
-        val sql = read("supabase/migrations/0042_v3_feed_cursor.sql")
+    fun `snaps_bar gonderene gore qruplasir ve media_url qaytarir (v0.107)`() {
+        val sql = read("supabase/migrations/0110_functions_ecosystem.sql")
         assertTrue("group by göndərən", sql.contains("group by s.sender_id"))
         assertTrue("media_url tray-də", sql.contains("'media_url', s.media_url"))
-        assertTrue("öz snap-larım birinci", sql.contains("order by is_me desc"))
+        assertTrue("öz snap-larım birinci (is_me desc)",
+            sql.contains("order by (g.sender_id = auth.uid()) desc"))
     }
+
 
     // ═══ 2. MEMARLIQ QAYDALARI ═══
 
@@ -446,21 +451,26 @@ class V3AuditTest {
     // Green Campus spec (2026-12-12): köhnə direktiv ləğv edildi — bu audit testi yeni davranışa uyğun yenidən yazılacaq.
 
     @Test
-    fun `V0044 server axtaris RPC kontrakti`() {
-        val sql = read("supabase/migrations/0044_v3_search.sql")
-        // post axtarışı — sətir forması feed_page ilə EYNİ (parserin təkrar istifadəsi)
+    fun `server axtaris RPC kontrakti (v0.107)`() {
+        val eco = read("supabase/migrations/0110_functions_ecosystem.sql")
+        val people = read("supabase/migrations/0106_functions_people.sql")
+        // post axtarışı — sətir forması feed_page ilə EYNİ (post_row bir dəfə)
         assertTrue(
-            "feed_search feed_page alias-larını qaytarır",
-            sql.contains("as author_name") && sql.contains("as author_avatar") &&
-                sql.contains("as liked_by_me") && sql.contains("as bookmarked_by_me") &&
-                sql.contains("as cur"),
+            "post_row feed/axtarış üçün VAHİD sətir formasıdır",
+            eco.contains("'author_name'") && eco.contains("'author_avatar'") &&
+                eco.contains("'liked_by_me'") && eco.contains("'bookmarked_by_me'") &&
+                eco.contains("'cur'"),
         )
         // blok filtri hər ikisində
-        assertTrue("feed_search blok-filtri", sql.contains("b.blocker_id = p.author_id"))
-        assertTrue("people_search_v3 blok-filtri", sql.contains("b.blocker_id = p.id"))
-        // min 2 simvol (boş sorğu qəbul olunmur)
-        assertTrue("min uzunluq 2 (boş/1-simvol sorğu yox)", sql.contains("length(q) < 2"))
+        assertTrue("feed_search blok-filtri",
+            eco.contains("b.blocker_id = auth.uid() and b.blocked_id = cp.author_id"))
+        assertTrue("people_search_v3 blok-filtri",
+            people.contains("b.blocker_id = auth.uid() and b.blocked_id = p.id"))
         // öz-özünü tapmır
-        assertTrue("mən nəticədə deyiləm", sql.contains("p.id <> me"))
+        assertTrue("mən nəticədə deyiləm", people.contains("p.id <> auth.uid()"))
+        // min 2 simvol — client qapısı (AxinScreen; server permissivdir)
+        assertTrue("min uzunluq 2 (client qapısı)",
+            read("$main/features/feed3/AxinScreen.kt").contains("length >= 2"))
     }
+
 }

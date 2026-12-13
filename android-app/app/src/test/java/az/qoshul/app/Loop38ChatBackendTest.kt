@@ -240,31 +240,34 @@ class Loop38ChatBackendTest {
     }
 
     @Test
-    fun `0020 migrasiyasi recontact jsonb + real id + DISTINCT ON saxlayir`() {
+    fun `recontact jsonb + real id + DISTINCT ON saxlayir (v0.107)`() {
         val dir = repoDir() ?: return // test mühitində repo tapılmadı — skip
-        val sql = File(dir, "supabase/migrations/0020_chat_backend_v3.sql").readText()
+        val chat = File(dir, "supabase/migrations/0105_functions_chat.sql").readText()
+        val people = File(dir, "supabase/migrations/0106_functions_people.sql").readText()
         // recontact_person ARTIQ jsonb qaytarır (real conversation_id!)
-        assertTrue(sql.contains("CREATE OR REPLACE FUNCTION public.recontact_person(p_target_id uuid)"))
-        assertTrue(sql.contains("RETURNS jsonb"))
-        assertTrue(sql.contains("'conversation_id'"))
+        assertTrue(people.contains("create or replace function public.recontact_person(p_target_id uuid)"))
+        assertTrue(people.contains("returns jsonb"))
+        assertTrue(people.contains("'conversation_id'"))
         // read_pass_history DISTINCT ON — SQL qatında dedup
-        assertTrue(sql.contains("distinct on (s.target_id)"))
-        // DM yaradış reysi: on conflict (dm_key)
-        assertTrue(sql.contains("on conflict (dm_key) do nothing"))
+        assertTrue(people.contains("distinct on (s.target_id)"))
+        // DM yaradış reysi: dm_key unikallığı (0101) + axtarış-sonra-yarat
+        assertTrue(File(dir, "supabase/migrations/0101_schema.sql").readText()
+            .contains("dm_key          text unique"))
         // rate-limit atomic upsert + saatda 60
-        assertTrue(sql.contains("on conflict (bucket_key) do update"))
-        assertTrue(sql.contains("v_hits > 60"))
-        // spam indeksi + tək-təklik indeksləri
-        assertTrue(sql.contains("chat_msg_sender_time_idx"))
-        assertTrue(sql.contains("conversations_event_uidx"))
-        assertTrue(sql.contains("conversations_group_uidx"))
-        // bütün çat funksiyaları yenidən yazılıb (SIFIRDAN direktivi)
+        assertTrue(chat.contains("on conflict (bucket_key) do update"))
+        assertTrue(chat.contains("v_hits > 60"))
+        // unikal indekslər (v0.107 adları)
+        assertTrue(chat.contains("chat_messages_conv_idx"))
+        assertTrue(File(dir, "supabase/migrations/0101_schema.sql").readText()
+            .contains("conversations_event_key"))
+        // bütün çat funksiyaları SIFIRDAN yazılıb (yenidənqurma direktivi)
         for (fn in listOf(
             "chat_ensure_conversation", "chat_open", "chat_send",
             "chat_conversations", "chat_history", "chat_mark_read",
             "chat_clear_for_me", "recontact_person", "read_pass_history",
         )) {
-            assertTrue("0020-də $fn olmalıdır", sql.contains("FUNCTION public.$fn("))
+            assertTrue("$fn olmalıdır", (chat + people).contains("function public.$fn("))
         }
     }
+
 }

@@ -35,48 +35,61 @@ class V2Step2AuditTest {
     // ═══ 1. SQL sxemləri ═══
 
     @Test
-    fun `V2 0035 cədvəlləri user_notes ship_shak_snaps community_posts tours daşıyır`() {
-        val sql = read("supabase/migrations/0035_v2_ecosystem.sql")
-        assertTrue("user_notes cədvəli olmalıdır", sql.contains("CREATE TABLE IF NOT EXISTS public.user_notes"))
-        assertTrue("ship_shak_snaps cədvəli olmalıdır", sql.contains("CREATE TABLE IF NOT EXISTS public.ship_shak_snaps"))
-        assertTrue("community_posts cədvəli olmalıdır", sql.contains("CREATE TABLE IF NOT EXISTS public.community_posts"))
-        assertTrue("community_post_replies olmalıdır", sql.contains("CREATE TABLE IF NOT EXISTS public.community_post_replies"))
-        assertTrue("community_post_bookmarks olmalıdır", sql.contains("CREATE TABLE IF NOT EXISTS public.community_post_bookmarks"))
-        assertTrue("tours cədvəli olmalıdır", sql.contains("CREATE TABLE IF NOT EXISTS public.tours"))
-        assertTrue("tour_participants olmalıdır", sql.contains("CREATE TABLE IF NOT EXISTS public.tour_participants"))
-        assertTrue("coin_transactions görünüşü olmalıdır", sql.contains("CREATE OR REPLACE VIEW public.coin_transactions"))
+    fun `V2 cədvəlləri user_notes ship_shak_snaps community_posts tours daşıyır (v0.107)`() {
+        val sql = read("supabase/migrations/0101_schema.sql") +
+            read("supabase/migrations/0103_views.sql")
+        assertTrue("user_notes cədvəli olmalıdır",
+            Regex("create\s+table\s+public\.user_notes", RegexOption.IGNORE_CASE).containsMatchIn(sql))
+        assertTrue("ship_shak_snaps cədvəli olmalıdır",
+            Regex("create\s+table\s+public\.ship_shak_snaps", RegexOption.IGNORE_CASE).containsMatchIn(sql))
+        assertTrue("community_posts olmalıdır",
+            Regex("create\s+table\s+public\.community_posts", RegexOption.IGNORE_CASE).containsMatchIn(sql))
+        assertTrue("community_post_replies olmalıdır",
+            Regex("create\s+table\s+public\.community_post_replies", RegexOption.IGNORE_CASE).containsMatchIn(sql))
+        assertTrue("community_post_bookmarks olmalıdır",
+            Regex("create\s+table\s+public\.community_post_bookmarks", RegexOption.IGNORE_CASE).containsMatchIn(sql))
+        assertTrue("tours cədvəli olmalıdır",
+            Regex("create\s+table\s+public\.tours", RegexOption.IGNORE_CASE).containsMatchIn(sql))
+        assertTrue("tour_participants olmalıdır",
+            Regex("create\s+table\s+public\.tour_participants", RegexOption.IGNORE_CASE).containsMatchIn(sql))
+        assertTrue("coin_transactions görünüşü olmalıdır",
+            Regex("create\s+view\s+public\.coin_transactions", RegexOption.IGNORE_CASE).containsMatchIn(sql))
         assertTrue("tours.chat_room_id (auto qrup çatı) olmalıdır", sql.contains("chat_room_id uuid"))
-        // spec action_type siyahısı
+        // Green Campus §8.2 mükafat xəritələnməsi (v0.107 aktualləşdirilmiş)
         listOf("daily_login", "onboarding_complete", "mbti_test", "first_ship_shak",
-            "create_event", "partner_qr_scan", "coupon_redeem", "event_boost",
+               "first_photo", "body_info", "email_verify", "cover_set",
         ).forEach {
-            assertTrue("coin_transactions action_type '$it' xəritələnməlidir", sql.contains("'$it'"))
+            assertTrue("coin_transactions action_type '\$it' xəritələnməlidir", sql.contains("'$it'"))
         }
     }
+
 
     // ═══ 2. Məxfilik qaydaları (spec: STRICT PRIVACY) ═══
 
     @Test
     fun `V2 snap məxfiliyi allowed viewers və 24 saat pəncərəsi ilə qorunur`() {
-        val sql = read("supabase/migrations/0035_v2_ecosystem.sql")
+        val eco = read("supabase/migrations/0110_functions_ecosystem.sql")
+        val schema = read("supabase/migrations/0101_schema.sql")
         assertTrue(
-            "RLS: yalnız auditoriya üzvləri + göndərən oxuya bilər",
-            sql.contains("auth.uid() = ANY (allowed_viewer_ids)") &&
-                sql.contains("expires_at > now()"),
+            "görüş qapısı: yalnız auditoriya üzvləri + göndərən oxuya bilər",
+            eco.contains("auth.uid() = any (s.allowed_viewer_ids)") &&
+                eco.contains("expires_at > now()"),
         )
         assertTrue(
-            "1x: viewed_by-ya düşən bir daha aça bilməz (ALREADY_VIEWED)",
-            sql.contains("ALREADY_VIEWED"),
+            "1x: viewed_by-ya düşən bir daha aça bilməz (already_viewed)",
+            eco.contains("'already_viewed'"),
         )
         assertTrue(
             "24 saat üst həddi (created_at + 24h CHECK)",
-            sql.contains("created_at + interval '24 hours'"),
+            schema.contains("created_at + interval '24 hours'"),
         )
         assertTrue(
-            "günün ilk paylaşımına +15 Coin (award_xp)",
-            sql.contains("'ship-shak-'") && sql.contains("15"),
+            "günün ilk paylaşımına +3 Coin (Green Campus §8.2; idempotent açar)",
+            eco.contains("'snap_' || to_char(public.az_today()") &&
+                eco.contains("3, 'Şip-Şak göndərildi'"),
         )
     }
+
 
     // ═══ 3. Kotlin data qatı ═══
 

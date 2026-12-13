@@ -78,68 +78,68 @@ class VenueImageTest {
         assertTrue(slots.isEmpty())
     }
 
-    @Test fun `0004+0001 migration server-avtoritet RPC-ləri (SQL mətn paritesi)`() {
-        // Təməl zənciri: cədvəllər 0001-də, RPC-lər 0004-də (public sxem)
+    @Test fun `server-avtoritet RPC-ləri (SQL mətn paritesi, v0.107)`() {
+        // V0.107 sıfırdan zənciri: RPC-lər BAŞDAN prefikssiz adlarla
+        // yazılıb (D-200 ruhu — heç bir rename tarixinə ehtiyac yoxdur).
         fun m(name: String): String = sequenceOf(
             java.io.File("supabase/migrations/$name"),
             java.io.File("../../supabase/migrations/$name"),
             java.io.File("../../../supabase/migrations/$name"),
         ).firstOrNull { it.exists() }?.readText()
             ?: error("$name tapılmadı (repo kökünü axtar)")
-        val fns = m("0004_functions.sql")
-        val schema = m("0001_schema.sql")
-        // D-200: 0004 tarixi mənbədir (fn_ adları ilə); yeni adlar 0009 RENAME-də.
-        // Burada hər ikisi yoxlanılır: tarixi tərif + 0009-dakı yeni ad.
-        val m9 = m("0009_rename_rpc_and_columns.sql")
-        assertTrue("venues.image_url sütunu", schema.contains("image_url text"))
-        assertTrue("assistant_reply (0004, tarixi)", fns.contains("public.fn_assistant_reply"))
-        assertTrue("recommend_events (0004, tarixi)", fns.contains("public.fn_recommend_events"))
-        assertTrue("request_friend (0004, tarixi)", fns.contains("public.fn_request_friend"))
-        assertTrue("respond_friend (0004, tarixi)", fns.contains("public.fn_respond_friend"))
-        assertTrue("add_venue_review (0004, tarixi)", fns.contains("public.fn_add_venue_review"))
-        assertTrue("read_swipes (0004, tarixi)", fns.contains("public.fn_read_swipes"))
-        // D-200: yeni adlar (fel_isim, prefiks YOX)
-        assertTrue("D-200 assistant_reply rename", m9.contains("RENAME TO assistant_reply;"))
-        assertTrue("D-200 read_swipes rename", m9.contains("RENAME TO read_swipes;"))
+        val schema = m("0101_schema.sql")
+        val fns = m("0106_functions_people.sql") + m("0107_functions_events.sql") + m("0108_functions_venues.sql")
+        assertTrue("venues.image_url sütunu", schema.contains("image_url"))
+        assertTrue("assistant_reply", fns.contains("public.assistant_reply"))
+        assertTrue("recommend_events", fns.contains("public.recommend_events"))
+        assertTrue("request_friend", fns.contains("public.request_friend"))
+        assertTrue("respond_friend", fns.contains("public.respond_friend"))
+        assertTrue("add_venue_review", fns.contains("public.add_venue_review"))
+        assertTrue("read_swipes", fns.contains("public.read_swipes"))
     }
 
-    @Test fun `0001+0003 login-profil bərpası + xəritə koordinatı (SQL mətn paritesi)`() {
+
+    @Test fun `login-profil bərpası + xəritə koordinatı (SQL mətn paritesi, v0.107)`() {
         fun m(name: String): String = sequenceOf(
             java.io.File("supabase/migrations/$name"),
             java.io.File("../../supabase/migrations/$name"),
             java.io.File("../../../supabase/migrations/$name"),
         ).firstOrNull { it.exists() }?.readText()
             ?: error("$name tapılmadı (repo kökünü axtar)")
-        val schema = m("0001_schema.sql")
-        val views = m("0003_views.sql")
+        val schema = m("0101_schema.sql")
+        val fns = m("0104_functions_profiles.sql")
         // D-180 (1): trigger INSERT+UPDATE — login-də profil bərpası
-        assertTrue(schema.contains(
-            "AFTER INSERT OR UPDATE OF raw_user_meta_data, email ON auth.users"))
+        assertTrue("trigger INSERT+UPDATE (raw_user_meta_data, email)",
+            fns.contains("after insert or update of raw_user_meta_data, email on auth.users"))
         // D-180 (1): ad boşdursa metadata-dan doldurulur (klient win qorunur)
-        assertTrue(schema.contains("case when btrim(first_name) = ''"))
-        // D-180 (3): bir dəfəlik bərpa (0013) tarixdə icra olunub — təməl
-        // zəncirində yalnız QURUM qalır: INSERT+UPDATE trigger + metadata doldurma
-        assertTrue(schema.contains("raw_user_meta_data"))
-        // D-180 (4): profile_cards view — yuvarlaqlaşdırılmış koordinat
-        // (schema-qualified extensions.st_* — SECURITY pin-i ilə uyğun)
-        assertTrue(views.contains("round((extensions.st_y((last_location)::extensions.geometry))::numeric, 2)"))
-        assertTrue(views.contains("round((extensions.st_x((last_location)::extensions.geometry))::numeric, 2)"))
-        // privacy: OFF → null; ROL I (dəqiq koordinat YOX) qorunur
-        assertTrue(views.contains("WHEN ((map_visibility = 'OFF'::text) OR (last_location IS NULL))"))
+        assertTrue("metadata-dan ad doldurma",
+            fns.contains("btrim(coalesce(first_name, '')) = ''"))
+        assertTrue("raw_user_meta_data oxunur", fns.contains("raw_user_meta_data"))
+        // D-180 (4): yuvarlaqlaşdırılmış koordinat — GENERATED sütunlar (0101)
+        // privacy: OFF → null; dəqiq koordinat API-yə çıxmır (D-225)
+        assertTrue("st_y yuvarlaqlaşdırması",
+            Regex("round\s*\(\s*extensions\.st_y", RegexOption.IGNORE_CASE).containsMatchIn(schema))
+        assertTrue("st_x yuvarlaqlaşdırması",
+            Regex("round\s*\(\s*extensions\.st_x", RegexOption.IGNORE_CASE).containsMatchIn(schema))
+        assertTrue("OFF → null (privacy)",
+            schema.contains("case when map_visibility = 'OFF' then null"))
     }
 
-    @Test fun `0014 migration maraq FK guard (SQL mətn paritesi)`() {
+
+    @Test fun `maraq FK guard (SQL mətn paritesi, v0.107)`() {
         val sql = sequenceOf(
-            java.io.File("supabase/migrations/0004_functions.sql"),
-            java.io.File("../../supabase/migrations/0004_functions.sql"),
-            java.io.File("../../../supabase/migrations/0004_functions.sql"),
+            java.io.File("supabase/migrations/0104_functions_profiles.sql"),
+            java.io.File("../../supabase/migrations/0104_functions_profiles.sql"),
+            java.io.File("../../../supabase/migrations/0104_functions_profiles.sql"),
         ).firstOrNull { it.exists() }?.readText()
-            ?: error("0004 migration faylı tapılmadı (repo kökünü axtar)")
-        // D-181: insert yalnız categories-də MÖVCUD slüqlarla (join filtri)
-        assertTrue(sql.contains("join public.categories c on c.slug = ui.category_slug"))
-        // zərərli tarixi qalıqların təmizliyi
-        assertTrue(sql.contains("delete from public.user_interests where profile_id = me"))
+            ?: error("0104 migration faylı tapılmadı (repo kökünü axtar)")
+        // D-181: insert yalnız categories-də MÖVCUD slüqlarla (exists filtri)
+        assertTrue("FK guard — yalnız mövcud slüqlar",
+            sql.contains("where exists (select 1 from public.categories c where c.slug = t.slug)"))
+        assertTrue("əvvəlki maraqlar təmizlənir",
+            sql.contains("delete from public.user_interests where profile_id = me"))
         // zərərli slüq artıq əməliyyatı partlatmır — FK guard filtri buna görədir
     }
+
 }
 

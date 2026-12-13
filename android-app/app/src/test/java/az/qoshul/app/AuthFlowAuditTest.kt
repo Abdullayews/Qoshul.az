@@ -103,29 +103,28 @@ class AuthFlowAuditTest {
 
     @Test
     fun `pgrst_koku_tezden_yaradilib_tek_jsonb_parametr`() {
-        // Təməl zənciri + 0007: PGRST202 kökü TAM aradan qaldırılıb.
-        // Funksiya TƏK jsonb parametr qəbul edir (PostgREST „single unnamed
-        // json parameter“) — istənilən açar alt dəsti işləyir; DEFAULT
-        // arqument yoxdur, adlı-imza axtarışı ümumiyyətlə yoxdur.
-        // D-200: 0007 tarixi mənbədir (fn_ adı ilə); yeni ad save_profile
-        // 0009 RENAME-dən gəlir — hər ikisi aşağıda yoxlanılır.
-        val m = src("../supabase/migrations/0007_jsonb_rpc_and_username.sql")
+        // V0.107 sıfırdan zənciri: PGRST202 kökü TAM aradan qaldırılıb.
+        // save_profile TƏK ADSIZ jsonb parametr qəbul edir (PostgREST
+        // „single unnamed json parameter“) — istənilən açar alt dəsti
+        // işləyir; adlı-imza axtarışı ümumiyyətlə yoxdur.
+        val m = src("../supabase/migrations/0104_functions_profiles.sql")
         assertTrue(
-            "save_profile tək jsonb parametrli olmalıdır (0007, tarixi fn_ adı)",
-            m.contains("CREATE OR REPLACE FUNCTION public.fn_save_profile(jsonb) RETURNS boolean"),
+            "save_profile tək adsız jsonb parametrli olmalıdır (v0.107)",
+            m.contains("create or replace function public.save_profile(jsonb) returns boolean"),
         )
         assertTrue(
-            "köhnə 21-parametrli imza DROP edilməlidir",
-            Regex("DROP FUNCTION IF EXISTS public\\.fn_save_profile\\(p_first_name").containsMatchIn(m),
+            "body TAM jsonb parametrə düşür (\$1 alias)",
+            m.contains("p_payload jsonb := \$1;"),
         )
         assertFalse(
             "api sxemində funksiya qalmayıb",
-            Regex("function\\s+api\\.", RegexOption.IGNORE_CASE).containsMatchIn(m),
+            Regex("function\s+api\.", RegexOption.IGNORE_CASE).containsMatchIn(m),
         )
-        val m9 = src("../supabase/migrations/0009_rename_rpc_and_columns.sql")
         assertTrue(
-            "D-200: fn_save_profile(jsonb) → save_profile",
-            m9.contains("ALTER FUNCTION public.fn_save_profile(jsonb) RENAME TO save_profile;"),
+            "save_profile üçün adlı overload YOXDUR",
+            !Regex("function\s+public\.save_profile\s*\(p_").containsMatchIn(m),
         )
     }
+
+
 }

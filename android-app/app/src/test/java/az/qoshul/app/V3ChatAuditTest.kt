@@ -33,12 +33,11 @@ class V3ChatAuditTest {
     // ═══ 1. SERVER KONTRAKTI (0043) ═══
 
     @Test
-    fun `V0043 chat_history 3-arqumentli keyset müqaviləsi bərpa olunub`() {
-        val sql = read("supabase/migrations/0043_chat_history_keyset_restore.sql")
+    fun `chat_history 3-arqumentli keyset müqaviləsi bərpa olunub (v0.107)`() {
+        val sql = read("supabase/migrations/0105_functions_chat.sql")
         assertTrue(
-            "app-in gözlədiyi imza: (uuid, bigint, integer)",
-            sql.contains("p_conversation_id uuid,") && sql.contains("p_before bigint") &&
-                sql.contains("p_limit integer"),
+            "app-in gözlədiyi imza: (uuid, bigint, int)",
+            sql.contains("p_conversation_id uuid, p_before bigint, p_limit int"),
         )
         assertTrue("keyset: m.id < p_before", sql.contains("m.id < p_before"))
         assertTrue("DESC sıra (yeni əvvəl)", sql.contains("order by m.id desc"))
@@ -46,20 +45,21 @@ class V3ChatAuditTest {
             "limit qıfılı (1..100 — flood qorunması)",
             sql.contains("least(greatest(coalesce(p_limit, 50), 1), 100)"),
         )
-        // privasiya: iştirakçı yoxdursa FORBIDDEN
-        assertTrue("FORBIDDEN — iştirakçı deyilsəm görmərəm", sql.contains("FORBIDDEN"))
-        // köhnə 1-arqumentli overload silinir (qeyri-müəyyənlik YOX)
-        assertTrue("sürüşmüş 1-arq overload DROP", sql.contains("DROP FUNCTION IF EXISTS public.chat_history(uuid)"))
+        // privasiya: iştirakçı deyilsəm — BOŞ tarixçə (məlumat sızmır)
+        assertTrue("iştirakçı yoxdursa boş qayıdır",
+            sql.contains("if not exists (select 1 from public.conversation_participants"))
     }
 
+
     @Test
-    fun `V0043 watermark cleared_before hörmət olunur`() {
-        val sql = read("supabase/migrations/0043_chat_history_keyset_restore.sql")
+    fun `watermark cleared_before hörmət olunur (v0.107)`() {
+        val sql = read("supabase/migrations/0105_functions_chat.sql")
         assertTrue(
             "„mənim üçün təmizlənmiş“ mesajlar gizlidir",
-            sql.contains("m.id > v_cleared"),
+            sql.contains("cleared_before"),
         )
     }
+
 
     // ═══ 2. OFFLINE-FIRST ÇAT KEŞİ ═══
 

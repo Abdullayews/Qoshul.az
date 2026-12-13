@@ -54,31 +54,41 @@ begin
     ),
     'events', (
       select coalesce(jsonb_agg(
-        to_jsonb(e) || jsonb_build_object(
-          'participant_avatars', coalesce(prev.avatars, '[]'::jsonb))
-        order by e.epoch_day), '[]'::jsonb)
+        jsonb_build_object(
+          'id', e.id, 'title', e.title, 'category', e.category, 'city', e.city,
+          'location', e.location,
+          'location_geo', extensions.st_asgeojson(e.location_geo)::jsonb,
+          'epoch_day', e.epoch_day, 'event_time', e.event_time,
+          'event_date', e.event_date, 'capacity', e.capacity,
+          'description', e.description, 'price_azn', e.price_azn,
+          'age_limit', e.age_limit, 'language', e.language, 'level', e.level,
+          'format', e.format, 'approval', e.approval, 'recurring', e.recurring,
+          'tags', e.tags, 'image', e.image, 'image_url', e.image_url,
+          'media_urls', e.media_urls, 'video_url', e.video_url,
+          'duration_minutes', e.duration_minutes,
+          'participants', prev.cnt,
+          'participant_avatars', prev.avatars,
+          'host_profile_id', e.host_profile_id, 'venue_id', e.venue_id
+        ) order by e.epoch_day), '[]'::jsonb)
       from public.events e
       left join lateral (
-        select jsonb_build_object('count', pc.cnt, 'avatars', pc.avatars) as avatars
-        from (
-          select count(*)::int as cnt,
-                 coalesce((
-                   select jsonb_agg(jsonb_build_object(
-                     'id', a.id,
-                     'name', coalesce(nullif(a.username, ''),
-                           trim(coalesce(a.first_name, '') || ' ' || coalesce(a.last_name, ''))),
-                     'avatar', public.first_photo_url(a.photo_urls))
+        select count(*)::int as cnt,
+               coalesce((
+                 select jsonb_agg(jsonb_build_object(
+                   'id', a.id,
+                   'name', coalesce(nullif(a.username, ''),
+                         trim(coalesce(a.first_name, '') || ' ' || coalesce(a.last_name, ''))),
+                   'avatar', public.first_photo_url(a.photo_urls))
                    order by ep2.joined_at nulls last)
-                   from (
-                     select profile_id, joined_at from public.event_participants
-                     where event_id = e.id and status in ('JOINED', 'PENDING')
-                     order by joined_at limit 5
-                   ) ep2
-                   join public.profiles a on a.id = ep2.profile_id
-                 ), '[]'::jsonb) as avatars
-          from public.event_participants ep3
-          where ep3.event_id = e.id and ep3.status in ('JOINED', 'PENDING')
-        ) pc
+                 from (
+                   select profile_id, joined_at from public.event_participants
+                   where event_id = e.id and status in ('JOINED', 'PENDING')
+                   order by joined_at limit 5
+                 ) ep2
+                 join public.profiles a on a.id = ep2.profile_id
+               ), '[]'::jsonb) as avatars
+        from public.event_participants ep3
+        where ep3.event_id = e.id and ep3.status in ('JOINED', 'PENDING')
       ) prev on true
       where e.epoch_day >= (public.az_today() - date '1970-01-01') - 1
         and not exists (select 1 from public.blocks b
@@ -86,7 +96,18 @@ begin
                            or (b.blocker_id = e.host_profile_id and b.blocked_id = me))
     ),
     'partners', (
-      select coalesce(jsonb_agg(to_jsonb(v)), '[]'::jsonb)
+      select coalesce(jsonb_agg(jsonb_build_object(
+        'id', v.id, 'name', v.name, 'category', v.category,
+        'address', v.address, 'city', v.city, 'deal', v.deal, 'hours', v.hours,
+        'image', v.image, 'image_url', v.image_url, 'photo_urls', v.photo_urls,
+        'price_range', v.price_range, 'auto_accept', v.auto_accept,
+        'rating', v.rating, 'reviews_count', v.reviews_count,
+        'open_from', v.open_from, 'open_to', v.open_to,
+        'discount_percent', v.discount_percent,
+        'location', extensions.st_asgeojson(v.location)::jsonb,
+        'xp_per_azn', v.xp_per_azn, 'max_discount_percent', v.max_discount_percent,
+        'min_bill_azn', v.min_bill_azn, 'managed_by', v.managed_by
+      )), '[]'::jsonb)
       from public.venues v
     ),
     'offers', (

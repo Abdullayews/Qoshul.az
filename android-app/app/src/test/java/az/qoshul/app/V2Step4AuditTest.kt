@@ -131,15 +131,15 @@ class V2Step4AuditTest {
     }
 
     @Test
-    fun `V2 SQL 1x semantikasi ve +15 Coin qaydasi`() {
-        val sql = read("supabase/migrations/0035_v2_ecosystem.sql")
-        // +15 Coin — günün ilki (idempotent açar)
+    fun `V2 SQL 1x semantikasi ve gunun ilk snap-i ucun Coin qaydasi`() {
+        val sql = read("supabase/migrations/0110_functions_ecosystem.sql")
+        // Green Campus §8.2: günün ilk paylaşımı +3 Coin (idempotent açar)
         assertTrue(
-            "+15 Coin ship-shak-<tarix> açarı",
-            sql.contains("'ship-shak-' ||") && sql.contains("15"),
+            "+3 Coin snap_<tarix> açarı (GC §8.2)",
+            sql.contains("'snap_' || to_char(public.az_today()") && sql.contains("3, 'Şip-Şak göndərildi'"),
         )
         // viewed_by bir dəfə yazılır, media bir dəfə qayıdır
-        assertTrue("ALREADY_VIEWED qaydası", sql.contains("ALREADY_VIEWED"))
+        assertTrue("1x baxış qaydası", sql.contains("'already_viewed'"))
         // ChatsScreen bağlantısı
         val chats = read("$main/features/chats/ChatsScreen.kt")
         assertTrue(
@@ -147,4 +147,5 @@ class V2Step4AuditTest {
             chats.contains("SnapCameraSheet(") && chats.contains("SnapViewerOverlay("),
         )
     }
+
 }

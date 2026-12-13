@@ -248,3 +248,18 @@ pub async fn list_actions(
     }
 }
 
+
+/// GET /admin/media — media_moves növbəsinin statusu (v0.111 media idarəetməsi:
+/// pending/running/done/failed sayları + son 50 hərəkət).
+pub async fn media_status(
+    State(st): State<std::sync::Arc<AppState>>,
+    headers: axum::http::HeaderMap,
+) -> axum::response::Response {
+    if !auth_ok(&st, &headers) {
+        return forbidden();
+    }
+    match st.db.rpc("media_move_status", serde_json::json!({})).await {
+        Ok(v) => (StatusCode::OK, Json(v)).into_response(),
+        Err(e) => bad_gateway(e),
+    }
+}

@@ -46,6 +46,7 @@ list of known defects and the open questions are in
 | Safety | Reporting, blocking and unblocking, restricted accounts, account deletion |
 | Assistant | An AI assistant that suggests events, with a server-side fallback reply |
 | Administration | Application to become a moderator or administrator, admin panel |
+| Media management | Username-based storage folders, automatic move queue (username/event rename), orphan scan |
 
 Signing in works with an e-mail address and password, with an e-mail one-time code, with
 password reset, and with Google.
@@ -71,7 +72,7 @@ Qoshul.az/
 ├── android-app/          Android app (:app) and shared Kotlin Multiplatform library (:shared)
 │   └── app/src/main/     core/ (backend, data, engine, model, rust, theme, ui, ...)
 │                         features/ (one package per screen)
-├── supabase/             Database migrations (25 files), rollback file, optional test data, database guide
+├── supabase/             Database migrations (16 files), rollback file, optional test data, database guide
 ├── service/              Rust service: assistant proxy, scheduled jobs, admin API
 ├── rust-core/            Rust core (rules, QR, geometry), JNI bridge, font audit tool
 ├── infra/selfhost/       Docker Compose files for the server and its deployment guide

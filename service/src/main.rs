@@ -88,6 +88,19 @@ async fn main() {
                     Ok(_) => {}
                     Err(e) => eprintln!("[jobs] ekosistem təmizliyi xətası: {e}"),
                 }
+                // v0.111: media_moves növbəsi — username dəyişimi / event-slug
+                // köçürmələri / hesab-purge faylları (storage API + ref rewrite)
+                let rep = qoshul_service::media::run_media_job(
+                    &st.cfg.supabase_url,
+                    &st.cfg.service_role_key,
+                )
+                .await;
+                if rep.processed > 0 {
+                    println!(
+                        "[jobs] media: {} əməliyyat ({} köçürülüb, {} silinib, {} xəta)",
+                        rep.processed, rep.moved, rep.purged, rep.failed
+                    );
+                }
             }
         });
     }

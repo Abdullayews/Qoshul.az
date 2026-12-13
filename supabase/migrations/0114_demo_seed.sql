@@ -666,7 +666,10 @@ join (values
   ('a0000000-0000-4000-8000-000000000003'::uuid, 'a0000000-0000-4000-8000-000000000004'::uuid,
    'Caz gecəsinə biletim var, gəlirsən?', 90::int)
 ) p(a, b, body, mins)
-  on c.dm_key = least(p.a, p.b) || ':' || greatest(p.a, p.b) and c.kind = 'DM';
+  on c.dm_key = least(p.a, p.b) || ':' || greatest(p.a, p.b) and c.kind = 'DM'
+where not exists (select 1 from public.chat_messages cm
+                  where cm.conversation_id = c.id and cm.sender_id = p.a
+                    and cm.body = p.body);
 
 update public.conversations c
 set last_message_at = m.created_at

@@ -45,3 +45,10 @@
 ## 8. Git (§8.3)
 
 `feat(scope): AZ icmal` / `fix(...)` / `refactor(...)` / `db(...)` / `docs(...)` / `chore(release)` — scope: feature/layer adı. Yeni commitlər bu formada.
+
+## Media yolları (v0.111+)
+
+Storage obyekt yolları USERNAME əsaslıdır (`avatars/{username}/avatar-…`);
+tədbir media-sı tədbir SLUG qovluğunda (`event-media/e/{slug}/foto-01.jpg`).
+Username dəyişəndə `media_moves` növbəsi faylları köçürür. Tam konvensiya:
+`docs/operations/media-management.md`.

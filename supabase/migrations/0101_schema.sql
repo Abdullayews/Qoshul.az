@@ -591,6 +591,16 @@ create index xp_events_profile_idx on public.xp_events (profile_id, at desc);
 
 -- ────────────────────── QR (ticket / kupon) ──────────────────────
 
+-- AI açarları — yalnız M4 (service_role) oxuyur; RLS aktiv, app-a grant YOX.
+create table public.ai_api_keys (
+  id            text primary key default public.ulid(),
+  provider      text not null check (provider in ('GEMINI', 'OPENAI')),
+  key_encrypted text not null,
+  is_active     boolean not null default true,
+  created_at    timestamptz not null default now()
+);
+alter table public.ai_api_keys enable row level security;
+
 create table public.qr_secrets (
   id     int primary key,
   secret text not null

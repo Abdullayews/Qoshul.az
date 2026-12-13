@@ -152,24 +152,28 @@ class V2Step1AuditTest {
     // ═══ 5. SQL 0034 ═══
 
     @Test
-    fun `V2 miqrasiya 0034 intent_badge və media karuseli daşıyır`() {
-        val sql = read("supabase/migrations/0034_v2_step1_profile_intent_event_media.sql")
-        assertTrue("intent_badge sütunu olmalıdır", sql.contains("intent_badge text"))
+    fun `V2 intent_badge və media karuseli daşıyır (v0.107 zənciri)`() {
+        val schema = read("supabase/migrations/0101_schema.sql")
+        val events = read("supabase/migrations/0107_functions_events.sql")
+        assertTrue("intent_badge sütunu olmalıdır", Regex("intent_badge\s+text",
+            RegexOption.IGNORE_CASE).containsMatchIn(schema))
         assertTrue(
             "intent_badge 3 dəyərlik CHECK daşımalıdır",
-            sql.contains("'Dostluq üçün buradayam'") &&
-                sql.contains("'Tədbir axtarıram'") &&
-                sql.contains("'Səyahət yoldaşı axtarıram'"),
+            schema.contains("'Dostluq üçün buradayam'") &&
+                schema.contains("'Tədbir axtarıram'") &&
+                schema.contains("'Səyahət yoldaşı axtarıram'"),
         )
-        assertTrue("social_links jsonb olmalıdır", sql.contains("social_links jsonb"))
-        assertTrue("events.media_urls olmalıdır", sql.contains("media_urls jsonb"))
-        assertTrue("events.video_url olmalıdır", sql.contains("video_url text"))
+        assertTrue("social_links jsonb olmalıdır", schema.contains("social_links jsonb"))
+        assertTrue("events.media_urls olmalıdır", schema.contains("media_urls"))
+        assertTrue("events.video_url olmalıdır", schema.contains("video_url"))
         assertTrue(
             "create_event media parametrləri olmalıdır",
-            sql.contains("p_media_urls jsonb") && sql.contains("p_video_url text"),
+            events.contains("p_media_urls jsonb") && events.contains("p_video_url text"),
         )
-        assertTrue("event-media bucket olmalıdır", sql.contains("'event-media'"))
+        assertTrue("event-media bucket olmalıdır",
+            read("supabase/migrations/0112_storage.sql").contains("'event-media'"))
     }
+
 
     // ═══ Model düzgünlüyü (kataloq = DB CHECK) ═══
 

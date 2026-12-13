@@ -68,20 +68,22 @@ class Loop37AuditTest {
     // ── 2) Cover 403 (2.2): 0019 idempotent RLS yenidən-təsdiqi ──
 
     @Test
-    fun `0019 storage siyaretlerini idempotent teyid edir`() {
-        val sql = src("supabase/migrations/0019_storage_policy_reassert.sql")
-        // öz-qovluq RLS siyasətləri yenidən qurulur + covers select/delete əlavə
-        for (p in listOf(
-            "avatars_insert_own", "avatars_select_own", "avatars_update_own",
-            "avatars_delete_own", "covers_insert_own", "covers_select_own",
-            "covers_update_own", "covers_delete_own",
-        )) {
-            assertTrue("siyasət yoxdur: $p", sql.contains(p))
+    fun `storage siyaretleri idempotent teyid edir (v0.107)`() {
+        val sql = src("supabase/migrations/0112_storage.sql")
+        // öz-qovluq RLS siyasətləri — 5 bucket üzrə DO dövrü ilə
+        // idempotent qurulur (drop if exists + create policy)
+        for (b in listOf("avatars", "covers", "event-media", "snaps", "posts")) {
+            assertTrue("bucket loop-da: $b", sql.contains("'$b'"))
         }
-        assertTrue(sql.contains("DROP POLICY IF EXISTS"))
-        assertTrue(sql.contains("(storage.foldername(name))[1]"))
-        assertTrue(sql.contains("auth.uid()::text"))
+        assertTrue("idempotent DROP POLICY IF EXISTS",
+            Regex("drop\s+policy\s+if\s+exists", RegexOption.IGNORE_CASE).containsMatchIn(sql))
+        assertTrue("(storage.foldername(name))[1]",
+            sql.contains("(storage.foldername(name))[1]"))
+        assertTrue("auth.uid()::text", sql.contains("auth.uid()::text"))
+        assertTrue("v0.107: username qovluğu da icazəli (media idarəetməsi)",
+            sql.contains("public.my_username()"))
     }
+
 
     // ── 3) OSM + „Mərkəzə pin qoy“ (4.1) ──
 

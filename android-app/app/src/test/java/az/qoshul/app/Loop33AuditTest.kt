@@ -30,32 +30,40 @@ class Loop33AuditTest {
 
     @Test
     fun `chat_open migrationu var ve real uuid qaytarir`() {
-        val sql = src("supabase/migrations/0016_chat_open_realtime.sql")
+        val sql = src("supabase/migrations/0105_functions_chat.sql")
         assertTrue(sql.contains("public.chat_open"))
         assertTrue(sql.contains("conversation_id"))
-        assertTrue(sql.contains("supabase_realtime"))
-        assertTrue(sql.contains("chat_messages"))
+        // realtime nəşri 0112-də qurulur
+        assertTrue(src("supabase/migrations/0112_storage.sql")
+            .contains("supabase_realtime"))
+        assertTrue(src("supabase/migrations/0112_storage.sql")
+            .contains("chat_messages") || sql.contains("chat_messages"))
     }
+
 
     @Test
     fun `qr migrationu imzali token + skan tesdiqi verir`() {
-        val sql = src("supabase/migrations/0017_qr_tokens.sql")
+        val sql = src("supabase/migrations/0109_functions_commerce.sql")
         assertTrue(sql.contains("public.qr_issue"))
         assertTrue(sql.contains("public.qr_verify"))
-        assertTrue(sql.contains("hmac"))
-        assertTrue(sql.contains("checkin-"))
+        // v0.107: imza = sha256 digest (uuid || secret)
+        assertTrue(sql.contains("digest("))
+        assertTrue(sql.contains("checkin_"))
         assertTrue(sql.contains("used_at"))
+        assertTrue(sql.contains("purpose")) // ticket | coupon
     }
+
 
     @Test
     fun `hesab silme 14 gunluk gozleme ile isleyir`() {
-        val sql = src("supabase/migrations/0018_account_deletion.sql")
+        val sql = src("supabase/migrations/0104_functions_profiles.sql")
         assertTrue(sql.contains("deletion_scheduled_at"))
         assertTrue(sql.contains("public.delete_account"))
         assertTrue(sql.contains("public.cancel_account_deletion"))
         assertTrue(sql.contains("public.purge_scheduled_accounts"))
         assertTrue(sql.contains("14 days"))
     }
+
 
     // ── 2) Ana səhifə: axtarış şəhər həbinin yanında; Turlar sırası ──
 
