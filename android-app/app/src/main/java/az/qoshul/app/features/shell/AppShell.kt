@@ -203,7 +203,20 @@ fun AppShell(
     // insanlar/çat siyahısı hamısı). Qoruma: paralel çağırış refreshingV
     // bayrağı ilə udulur (AppEngine) — tab tez-tez dəyişsə belə həddindən
     // artıq sorğu yoxdur.
-    LaunchedEffect(index) { engine.refreshFromServer() }
+    // 0046 (keş rejimi): hər tab açılışında TAM load_home DEYİL — 45 saniyə
+    // keçibsə yenilənir. Pull-to-refresh və yazma əməliyyatları dərhal
+    // refresh tələb edir (refreshFromServer çağırışları qorunur); taksonomiya
+    // versiyası TaxonomyRemote ilə ayrıca idarə olunur (yalnız fərq olanda).
+    val lastTabRefreshAt = androidx.compose.runtime.remember {
+        androidx.compose.runtime.mutableLongStateOf(0L)
+    }
+    LaunchedEffect(index) {
+        val nowMs = System.currentTimeMillis()
+        if (nowMs - lastTabRefreshAt.longValue > 45_000) {
+            lastTabRefreshAt.longValue = nowMs
+            engine.refreshFromServer()
+        }
+    }
 
     // D-105: collapse/expand scroll keçidi — komponentin öz
     // NestedScrollConnection-ı. 14dp hədd — D-098/7 tuningi miras alınır;

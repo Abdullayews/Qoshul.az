@@ -91,6 +91,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
+import az.qoshul.app.core.data.RemoteContent
 import az.qoshul.app.R
 import az.qoshul.app.core.model.BadgeDef
 import az.qoshul.app.core.theme.Q
@@ -207,7 +208,7 @@ fun AvatarImage(
  *    köhnə `image ?: "friends"` fallback boş məkana "Dostlar Bakıda" şəkli
  *    qoyurdu — yanlış məzmun idi).
  *
- * Kateqoriya ikonu: qrup adına görə (Taxonomy.groupOf — İdman →
+ * Kateqoriya ikonu: qrup adına görə (RemoteContent.groupOf — İdman →
  * DirectionsRun, Yemək və içki → Restaurant, ...). Coil/Glide asılılığı
  * YOXDUR (D-023 sıfır-əlavə-asılılıq qaydası; produceState + IO).
  */
@@ -257,7 +258,7 @@ fun VenueImage(
 
 /** D-177: kateqoriya → ikon (placeholder üçün; Taxonomy qrupları). */
 fun venueCategoryIcon(category: String): androidx.compose.ui.graphics.vector.ImageVector =
-    when (az.qoshul.app.core.data.Taxonomy.groupOf(category)) {
+    when (az.qoshul.app.core.data.RemoteContent.groupOf(category)) {
         "İdman" -> Icons.Filled.DirectionsRun
         "Təbiət" -> Icons.Filled.Park
         "Yemək və içki" -> Icons.Filled.Restaurant

@@ -421,16 +421,20 @@ private fun CardFace(
         // uyğunluq çipi
         // U3.1 (UI-06): uyğunluq çipi şüşə deyil (D-096, design-spec §2/4)
         // — opaq photoShade dili; mətn T.badge (10.5sp — UI-25: 9sp qadağan)
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(12.dp)
-                .background(Q.photoShade.copy(alpha = 0.55f), RoundedCornerShape(Q.rPill))
-                .border(1.dp, Q.photoShade.copy(alpha = 0.7f), RoundedCornerShape(Q.rPill))
-                .padding(horizontal = 10.dp, vertical = 5.dp),
-        ) {
-            Text("${person.match}% uyğunluq",
-                style = T.badge.copy(fontWeight = FontWeight.W600, color = Q.photoFg))
+        // 0046: saxta „50%“ SİLİNDİ — çip YALNIZ real skor varsa (1..99)
+        // göstərilir; skorsuz kartlarda yalançı faiz göstərilmir.
+        if (person.match in 1..99) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(12.dp)
+                    .background(Q.photoShade.copy(alpha = 0.55f), RoundedCornerShape(Q.rPill))
+                    .border(1.dp, Q.photoShade.copy(alpha = 0.7f), RoundedCornerShape(Q.rPill))
+                    .padding(horizontal = 10.dp, vertical = 5.dp),
+            ) {
+                Text("${person.match}% uyğunluq",
+                    style = T.badge.copy(fontWeight = FontWeight.W600, color = Q.photoFg))
+            }
         }
         // report/blok menyu
         Box(Modifier.align(Alignment.TopStart).padding(4.dp)) {

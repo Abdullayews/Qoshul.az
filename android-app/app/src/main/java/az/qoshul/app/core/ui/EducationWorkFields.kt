@@ -1,6 +1,7 @@
 package az.qoshul.app.core.ui
 
 import androidx.compose.runtime.Composable
+import az.qoshul.app.core.data.RemoteContent
 import az.qoshul.app.core.data.Taxonomy
 
 /**
@@ -30,7 +31,7 @@ fun statusWorkLabel(status: String): String? = when (status) {
     else -> null
 }
 
-// Kanonik status ID-ləri (Taxonomy.statuses ilə eyni dəyərlər — adlandırılmış
+// Kanonik status ID-ləri (RemoteContent.statuses ilə eyni dəyərlər — adlandırılmış
 // sabitlər magic string-lərin təkrarına yol vermir).
 private const val STATUS_SCHOOL = "school"
 private const val STATUS_STUDENT = "student"
@@ -55,8 +56,8 @@ fun StatusDependentFields(
     statusEducationLabel(status)?.let { label ->
         SearchDropDown(
             label = label,
-            options = if (status == STATUS_SCHOOL) Taxonomy.schools
-            else Taxonomy.universities,
+            options = if (status == STATUS_SCHOOL) RemoteContent.schools
+            else RemoteContent.universities,
             selected = education,
             allowEmpty = true,
             emptyLabel = "Seçilməyib",
@@ -66,7 +67,7 @@ fun StatusDependentFields(
     statusWorkLabel(status)?.let { label ->
         SearchDropDown(
             label = label,
-            options = Taxonomy.workFields,
+            options = RemoteContent.workFields,
             selected = work,
             allowEmpty = true,
             emptyLabel = "Seçilməyib",

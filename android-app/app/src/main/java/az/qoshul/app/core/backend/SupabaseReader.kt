@@ -1,5 +1,6 @@
 package az.qoshul.app.core.backend
 
+import az.qoshul.app.core.data.RemoteContent
 import az.qoshul.app.core.data.VenueReview
 import az.qoshul.app.core.model.AppNotification
 import az.qoshul.app.core.model.ChatMessage
@@ -328,7 +329,7 @@ object SupabaseReader {
                     org = p["university"]?.jsonPrimitive?.contentOrNull
                         ?: p["work_field"]?.jsonPrimitive?.contentOrNull ?: "",
                     interest = p["goals"]?.jsonArray?.joinToString(" · ") { it.jsonPrimitive.content } ?: "",
-                    match = 50, reason = "",
+                    match = 0, reason = "", // 0046: saxta 50% SİLİNDİ — real skor (M3) gələndə doldurulacaq
                     intentBadge = p["intent_badge"]?.jsonPrimitive?.contentOrNull ?: "",
                 )
             }.getOrNull()
@@ -759,7 +760,7 @@ object SupabaseReader {
             // D-177 (ikinci dalğa): image fallback "friends" SİLİNDİ — boş
             // açar kateqoriyadan törəyir (imageForCategory; DataSource-da)
             image = this["image"]?.jsonPrimitive?.contentOrNull
-                ?: az.qoshul.app.core.data.Taxonomy.imageKeyForCategory(
+                ?: az.qoshul.app.core.data.RemoteContent.imageKeyForCategory(
                     this["category"]?.jsonPrimitive?.contentOrNull ?: "",
                 ),
             // D-202: istifadəçi tədbir şəkli (events.image_url, 0010)
@@ -939,7 +940,7 @@ object SupabaseReader {
                     org = p["university"]?.jsonPrimitive?.contentOrNull
                         ?: p["work_field"]?.jsonPrimitive?.contentOrNull ?: "",
                     interest = p["goals"]?.jsonArray?.joinToString(" · ") { it.jsonPrimitive.content } ?: "",
-                    match = 50, // real uyğunluq skoru M3 (matchmaking alqoritmi)
+                    match = 0, // 0046: saxta 50% SİLİNDİ (M3 real skoru gələndə doldurulacaq)
                     reason = "",
                     intentBadge = p["intent_badge"]?.jsonPrimitive?.contentOrNull ?: "",
                 )

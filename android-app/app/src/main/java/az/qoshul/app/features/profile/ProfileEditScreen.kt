@@ -46,6 +46,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.material.icons.filled.PhotoCamera
+import az.qoshul.app.core.data.RemoteContent
 import az.qoshul.app.core.data.Taxonomy
 import az.qoshul.app.core.engine.AppEngine
 import az.qoshul.app.core.motion.pressable
@@ -81,7 +82,7 @@ import az.qoshul.app.features.auth.qoshulTextFieldColors
  *    (hər dilə səviyyə: Başlanğıc/Orta/Yaxşı/Ana dili). Serverdə
  *    languages jsonb massivi — „Dil (Səviyyə)“ formatında saxlanılır
  *    („English (Orta)“) — bir sahə, iki mənalı;
- *  - QRUP ÖLÇÜSÜ — Taxonomy.groupSizes + „Heç nə“ (DB NULL-a qayıdış
+ *  - QRUP ÖLÇÜSÜ — RemoteContent.groupSizes + „Heç nə“ (DB NULL-a qayıdış
  *    yolu — allowEmpty; server tərəfdə p_group_size=NULL keçir);
  *  - BÜDCƏ — hazırkı siyahı + „Fərq etmir“ + „Öz aralığım“ (min<=max
  *    AZN; validasiya: min<=max, hər ikisi ≥0; boş min = yalnız max);
@@ -543,7 +544,7 @@ fun ProfileEditScreen(engine: AppEngine, nav: NavState) {
             Spacer(Modifier.height(22.dp))
             SearchDropDown(
                 label = "Şəhər",
-                options = Taxonomy.cities.map { it.name },
+                options = RemoteContent.cities.map { it.name },
                 selected = city,
                 allowEmpty = true,
                 emptyLabel = "Seçilməyib",
@@ -555,13 +556,13 @@ fun ProfileEditScreen(engine: AppEngine, nav: NavState) {
             Spacer(Modifier.height(14.dp))
             SearchDropDown(
                 label = "Status",
-                options = Taxonomy.statuses.map { Taxonomy.statusLabel(it) },
-                selected = Taxonomy.statusLabel(st.status),
+                options = RemoteContent.statuses.map { RemoteContent.statusLabel(it) },
+                selected = RemoteContent.statusLabel(st.status),
                 allowEmpty = true,
                 emptyLabel = "Seçilməyib",
             ) { picked ->
-                val code = Taxonomy.statuses.firstOrNull {
-                    Taxonomy.statusLabel(it) == picked
+                val code = RemoteContent.statuses.firstOrNull {
+                    RemoteContent.statusLabel(it) == picked
                 } ?: ""
                 engine.setStatus(code)
             }
@@ -617,7 +618,7 @@ fun ProfileEditScreen(engine: AppEngine, nav: NavState) {
             Spacer(Modifier.height(22.dp))
             SearchDropDown(
                 label = "Qrup ölçüsü",
-                options = Taxonomy.groupSizes,
+                options = RemoteContent.groupSizes,
                 selected = groupSize,
                 allowEmpty = true,
                 emptyLabel = "Heç nə",
@@ -628,7 +629,7 @@ fun ProfileEditScreen(engine: AppEngine, nav: NavState) {
             if (!budgetCustom) {
                 SearchDropDown(
                     label = "Büdcə",
-                    options = Taxonomy.budgets,
+                    options = RemoteContent.budgets,
                     selected = budget,
                     allowEmpty = true,
                     emptyLabel = "Seçilməyib",
@@ -825,7 +826,7 @@ fun ProfileEditScreen(engine: AppEngine, nav: NavState) {
     if (addLangOpen) {
         SearchPickSheet(
             title = "Dil seç",
-            options = Taxonomy.languageOptions.filter { l ->
+            options = RemoteContent.languageOptions.filter { l ->
                 // artıq əlavə olunmuş dili gizlət
                 langsKnown.none { it.startsWith(l) }
             },
@@ -842,7 +843,7 @@ fun ProfileEditScreen(engine: AppEngine, nav: NavState) {
     if (addLangLevelOpen && pendingLang != null) {
         SearchPickSheet(
             title = "Səviyyə — $pendingLang",
-            options = Taxonomy.languageLevels,
+            options = RemoteContent.languageLevels,
             selected = "",
             searchHint = "Səviyyə axtar…",
             onPick = { lvl ->

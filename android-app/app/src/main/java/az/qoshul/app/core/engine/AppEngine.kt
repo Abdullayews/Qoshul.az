@@ -3,6 +3,7 @@ package az.qoshul.app.core.engine
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 
+import az.qoshul.app.core.data.RemoteContent
 import az.qoshul.app.core.data.QoshulDataSource
 import az.qoshul.app.core.data.Taxonomy
 import az.qoshul.app.core.data.ServerDataSource
@@ -827,7 +828,7 @@ class AppEngine(
                 // slug → insan-oxunan ad; Loop 17: əks-xəritə bir dəfə qurulur
                 // (əvvəl hər slug üçün 89 kateqoriya üzrə firstOrNull — O(I×89))
                 interestsV = me.interests.map { slug ->
-                    Taxonomy.categoryBySlug[slug] ?: slug
+                    RemoteContent.categoryBySlug[slug] ?: slug
                 }
             }
             // D-176: avatar açarı serverdən bərpa (set_avatar orada yazır)
@@ -946,6 +947,47 @@ class AppEngine(
      * düşür. Test engine-ləri (FakeData fixture) təsirlənmir —
      * PLACEHOLDER build-də funksiya heç başlamır.
      */
+    // ── 0046: server həqiqəti köməkçiləri (badge + XP ledger) ──────────
+
+    /** Badge-lər serverdən oxunur — lokal set server dəyəri ilə əvəz olunur. */
+    private suspend fun syncServerBadges() {
+        val badges = az.qoshul.app.core.backend.ServerTruth.myBadges()
+        if (badges.isNotEmpty()) {
+            earnedBadgesV.clear()
+            earnedBadgesV.addAll(badges)
+            emit()
+        }
+    }
+
+    /**
+     * XP hərəkətləri server ledgerindən hesablara seed olunur (balans
+     * DƏYİŞMİR — seedHistory yalnız tarixçə yazır). Yalnız boş hesablara:
+     * optimistik girişlər sessiya içində qorunur, dublikat yoxdur.
+     */
+    private suspend fun seedServerLedger() {
+        val rows = az.qoshul.app.core.backend.ServerTruth.venueLedger(30)
+        if (rows.isEmpty()) return
+        rows.reversed().forEach { r ->
+            val acct = venueXpV[r.venueId] ?: return@forEach
+            if (acct.recentLedger.isNotEmpty()) return@forEach
+            val at = runCatching {
+                java.time.OffsetDateTime.parse(r.at).toLocalDateTime()
+            }.getOrElse { now() }
+            acct.seedHistory(
+                az.qoshul.app.core.model.XpLedgerEntry(
+                    "srv-${r.at}-${r.venueId}", r.venueId, r.delta > 0,
+                    kotlin.math.abs(r.delta), r.balance, r.note, at,
+                ),
+            )
+        }
+    }
+
+    /** Badge ver — lokalda qeyd et və SERVERƏ yaz (restart-da itmir, 0046). */
+    fun grantBadge(key: String) {
+        if (!earnedBadgesV.add(key)) return
+        scope?.launch { az.qoshul.app.core.backend.ServerTruth.grantBadge(key) }
+    }
+
     fun refreshFromServer() {
         val s = scope ?: return
         if (!az.qoshul.app.core.backend.BackendConfig.isConfigured) return
@@ -954,6 +996,9 @@ class AppEngine(
         refreshingV.value = true
         s.launch {
             try {
+                // 0046 (keş rejimi): taksonomiya keşdən ANINDA (0 RTT);
+                // versiya fərqi aşağıdakı canlı refreshdə yoxlanılır.
+                runCatching { az.qoshul.app.core.backend.TaxonomyRemote.preloadFromDisk() }
                 // D-193 (sahib direktivi: „proqramdan çıxıb yenidən girdikdə
                 // cache ilə açılsın“): ƏVVƏLCƏ disk keşindən DƏRHAL UI —
                 // eyni istifadəçinin keşə yazılmış son uğurlu datası
@@ -983,6 +1028,12 @@ class AppEngine(
                         kotlinx.coroutines.Dispatchers.Default,
                     ) { az.qoshul.app.core.backend.SupabaseReader.loadAll(now()) }
                     applyServerData(data)
+                    // 0046 (keş rejimi): taksonomiya YALNIZ versiya dəyişəndə
+                    // çəkilir; badge və XP hərəkətləri server həqiqətindən
+                    // oxunur — restartdan sonra da qalırlar.
+                    runCatching { az.qoshul.app.core.backend.TaxonomyRemote.refreshIfChanged() }
+                    runCatching { syncServerBadges() }
+                    runCatching { seedServerLedger() }
                     // profil oxundu — onboarded qərarı artıq etibarlıdır
                     profileLoadedV = true
                     syncErrorV = ""
@@ -1079,7 +1130,7 @@ class AppEngine(
         // adı fallback slüqa düşüb FK pozurdu (user_interests →
         // categories.slug). Buradan yalnız DB-də mövcud slüqlar çıxır.
         report(
-            SyncEvent.SaveProfileIntent(interests = intr.flatMap { Taxonomy.slugsForSelection(it) }.distinct()),
+            SyncEvent.SaveProfileIntent(interests = intr.flatMap { RemoteContent.slugsForSelection(it) }.distinct()),
         )
     }
 
@@ -1466,14 +1517,14 @@ class AppEngine(
         report(SyncEvent.CheckInIntent(id, lat = null, lng = null))
         checkedInV.add(id)
         award("checkin-$id", XpRules.CHECK_IN_XP)
-        // Nişanlar (ROL F)
+        // Nişanlar (ROL F) — 0046: serverdə saxlanır (restart-da itmir)
         if (!earnedBadgesV.contains("firstEvent")) {
-            earnedBadgesV.add("firstEvent")
+            grantBadge("firstEvent")
         } else if (checkedInV.size >= 10) {
-            earnedBadgesV.add("tenEvents")
+            grantBadge("tenEvents")
         }
-        if (e.city != cityV) earnedBadgesV.add("traveler")
-        if (at.hour >= 20) earnedBadgesV.add("nightOwl")
+        if (e.city != cityV) grantBadge("traveler")
+        if (at.hour >= 20) grantBadge("nightOwl")
         // ROL F: öz tədbirimdə ≥3 iştirakçı gəlibsə hosting XP
         if (e.host == profileNameV && e.participants >= XpRules.HOSTING_MIN_PARTICIPANTS) {
             award("hosting-$id", XpRules.HOSTING_XP)

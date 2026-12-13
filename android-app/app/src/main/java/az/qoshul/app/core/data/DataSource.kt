@@ -1,5 +1,6 @@
 package az.qoshul.app.core.data
 
+import az.qoshul.app.core.data.RemoteContent
 import az.qoshul.app.core.model.AppNotification
 import az.qoshul.app.core.model.CategoryGroupData
 import az.qoshul.app.core.model.ChatMessage
@@ -49,47 +50,47 @@ interface QoshulDataSource {
 
     /** Bütün kateqoriyalar (qruplardan düzənir). */
     val allCategories: List<String>
-        get() = Taxonomy.allCategories
+        get() = RemoteContent.allCategories
 
     /** Kateqoriyanın qrup adı ("Qəhvə" → "Yemək və içki"). */
-    fun groupOf(category: String): String = Taxonomy.groupOf(category)
+    fun groupOf(category: String): String = RemoteContent.groupOf(category)
 
     /** Yeni tədbir üçün şəkil açarı — qrupa görə (Taxonomy; D-177). */
-    fun imageForCategory(category: String): String = Taxonomy.imageKeyForCategory(category)
+    fun imageForCategory(category: String): String = RemoteContent.imageKeyForCategory(category)
 
     /** Şəhər adından koordinat (naməlum → null; çağıran fallback edir). */
-    fun findCity(name: String): City? = Taxonomy.findCity(name)
+    fun findCity(name: String): City? = RemoteContent.findCity(name)
 
     // Onboarding statik siyahıları (web onboarding.ts)
     val statusLabels: Map<String, String>
-        get() = Taxonomy.statusLabels
+        get() = RemoteContent.statusLabels
     val statuses: List<String>
-        get() = Taxonomy.statuses
+        get() = RemoteContent.statuses
     val universities: List<String>
-        get() = Taxonomy.universities
+        get() = RemoteContent.universities
     val languageOptions: List<String>
-        get() = Taxonomy.languageOptions
+        get() = RemoteContent.languageOptions
     val languageLevels: List<String>
-        get() = Taxonomy.languageLevels
+        get() = RemoteContent.languageLevels
     val goals: List<String>
-        get() = Taxonomy.goals
+        get() = RemoteContent.goals
     val availabilityOptions: List<String>
-        get() = Taxonomy.availabilityOptions
+        get() = RemoteContent.availabilityOptions
     val groupSizes: List<String>
-        get() = Taxonomy.groupSizes
+        get() = RemoteContent.groupSizes
     val budgets: List<String>
-        get() = Taxonomy.budgets
+        get() = RemoteContent.budgets
     val traitLabels: Map<String, String>
-        get() = Taxonomy.traitLabels
+        get() = RemoteContent.traitLabels
     val personalityQuestions: List<Pair<String, Pair<String, Boolean>>>
-        get() = Taxonomy.personalityQuestions
+        get() = RemoteContent.personalityQuestions
     val rolCategories: List<String>
-        get() = Taxonomy.rolCategories
+        get() = RemoteContent.rolCategories
     val rolCategoryHints: Map<String, String>
-        get() = Taxonomy.rolCategoryHints
+        get() = RemoteContent.rolCategoryHints
 
     /** Status ID → görünən etiket (statusLabels xəritəsindən). */
-    fun statusLabel(id: String?): String = Taxonomy.statusLabel(id)
+    fun statusLabel(id: String?): String = RemoteContent.statusLabel(id)
 }
 
 /**
@@ -101,8 +102,8 @@ interface QoshulDataSource {
  */
 object ServerDataSource : QoshulDataSource {
     // Taksonomiya — Taxonomy mənbəyindən (rejimdən asılı deyil)
-    override val cities: List<City> get() = Taxonomy.cities
-    override val categoryGroups: List<CategoryGroupData> get() = Taxonomy.categoryGroups
+    override val cities: List<City> get() = RemoteContent.cities
+    override val categoryGroups: List<CategoryGroupData> get() = RemoteContent.categoryGroups
 
     val eventsM = mutableListOf<QoshulEvent>()
     val peopleM = mutableListOf<Person>()

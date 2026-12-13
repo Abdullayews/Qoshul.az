@@ -605,86 +605,12 @@ fun ProfileScreen(
                 )
             }
         }
-        // ── V2 (Addım 7): „Görüşlər / Paylaşımlar / Cavablar / Dostlar“ ──
-        // §7.7 (Green Campus spec): PROFİL MƏLUMATI birincidir — maraqlar
-        // (quş baxışı, üzgüçülük, dağ gəzintisi...) məlumat bölməsinin
-        // ƏVVƏLİNDƏ; şəhər/təhsil/dillər ardıcıllığı aşağıdadır.
-        // ── 2) SUGO TEQLƏRİ: yığcam maraq blokları + idarəetmə ──
-        item {
-            Spacer(Modifier.height(16.dp))
-            Box(Modifier.padding(horizontal = 20.dp)) {
-                InterestTags(
-                    interests = st.interests,
-                    onManage = { interestsOpen = true },
-                )
-            }
-        }
-        // ── 4) INFORMATION BLOKU: Loop 33 (direktiv 3.3) — müasir kart
-        // dizaynında məlumat paneli (boy, çəki, peşə, təhsil) ──
-        item {
-            Spacer(Modifier.height(20.dp))
-            Box(Modifier.padding(horizontal = 20.dp)) {
-                SectionHeading(title = "Məlumatlar", icon = Icons.Filled.Info)
-                // V2 (Addım 1): Boy/Çəki ƏSAS VİTRİNDƏN ÇIXARILDI —
-                // yerinə Bio + Məqsəd Nişanı + sosial linklər gəldi
-                // (dəyərlər redaktorda qalır, burada göstərilmir).
-                InfoPanel(
-                    heightCm = null,
-                    weightKg = null,
-                    workField = st.workField,
-                    university = st.university,
-                    city = st.city,
-                    languages = st.languages,
-                )
-            }
-        }
-        if (st.personality == null) {
-            item {
-                Spacer(Modifier.height(20.dp))
-                Box(Modifier.padding(horizontal = 20.dp)) {
-                    CommunityBanner(
-                        icon = Icons.Filled.Psychology,
-                        title = "Şəxsiyyət testi",
-                        subtitle = "60 sual · 16 şəxsiyyət tipindən biri. Nəticə profilində görünür, şəkil+bio+maraqlar varsa +${XpRules.PERSONALITY_QUIZ_XP} Qoşul Coin.",
-                        onClick = { nav.push(Route.Quiz) },
-                        trailing = { },
-                    )
-                }
-            }
-        } else {
-            // Loop 37 (direktiv 1.1 — „test nəticələri göstərilərkən yaranan
-            // qarışıqlıq tam aradan qaldırılsın“): nəticə VAHİD KARTDA —
-            // başlıq sətri, tip, xülasə, ayırıcı və 4 oxun bar-ları aydın
-            // vizual iyerarxiya ilə (əvvəl banner + xam TraitBars bir-birinə
-            // girirdi). Kart 16dp yuxarı ritmində, öz konturu ilə ayrılır.
-            item(key = "personalityResult") {
-                Spacer(Modifier.height(20.dp))
-                Box(Modifier.padding(horizontal = 20.dp)) {
-                    val pr = st.personality
-                    if (pr != null) {
-                        PersonalityResultCard(
-                            pr = pr,
-                            labels = engine.dataSource.traitLabels,
-                            onRetake = { nav.push(Route.Quiz) },
-                        )
-                    }
-                }
-            }
-        }
-        // ── V2: Qoshul Coin balans kartı — YUXARIDA (wallet) ──
-        item {
-            Spacer(Modifier.height(12.dp))
-            Box(Modifier.padding(horizontal = 20.dp)) {
-                WalletPanel(
-                    coinXp = st.xp,
-                    discountXp = st.discountXpTotal,
-                    eventCount = st.joined.size,
-                    loginStreak = st.loginStreak,
-                    rank = st.rank,
-                    progress = prog,
-                )
-            }
-        }
+        // D-200 (2026-12-13, direktiv „haqqında hissəsi alt-alta“): DUBLİKAT
+        // blok SİLİNDİ — maraqlar, Məlumatlar, şəxsiyyət testi və Coin kartı
+        // yuxarıdakı blokda YALNIZ bir dəfə, alt-alta göstərilir. İkinci
+        // nüsxə həm ekranı ikiqat uzadırdı, həm eyni "personalityResult"
+        // LazyColumn açarını ikinci dəfə qeyd edib IllegalArgumentException
+        // (key reuse) verirdi — testi bitirmiş istifadəçidə CRASH idi.
         // ── V2 (Addım 7): „Görüşlər / Paylaşımlar / Cavablar / Dostlar“ ──
         item {
             Spacer(Modifier.height(16.dp))

@@ -85,6 +85,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.Image
+import az.qoshul.app.core.data.RemoteContent
 import az.qoshul.app.core.engine.AppEngine
 import az.qoshul.app.core.theme.Q
 import az.qoshul.app.core.model.QoshulEvent
@@ -559,7 +560,7 @@ fun EventsScreen(
                         else -> true
                     }
                     val interestOk = !interestOnly ||
-                        az.qoshul.app.core.data.Taxonomy.slugOf(e.category) in myInterests
+                        az.qoshul.app.core.data.RemoteContent.slugOf(e.category) in myInterests
                     // ═══ V2 (Addım 5) filtrləri ═══
                     // tarix lenti: seçilən gün
                     val stripOk = stripDay == null || e.epochDay == stripDay
