@@ -245,8 +245,7 @@ fun ProfilePhotoCropDialog(
                                                 out,
                                             )
                                             SupabaseBackend.uploadPhoto(
-                                                "avatars/" +
-                                                    SupabaseBackend.currentMediaFolder() +
+                                                "avatars/${SupabaseBackend.currentMediaFolder()}" +
                                                     "/avatar-${System.currentTimeMillis()}.jpg",
                                                 out.toByteArray(),
                                             ).getOrThrow()

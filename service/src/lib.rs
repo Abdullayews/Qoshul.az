@@ -20,7 +20,6 @@ pub mod auth;
 pub mod config;
 pub mod fcm;
 pub mod jobs;
-pub mod media;
 pub mod mail;
 pub mod supabase;
 
