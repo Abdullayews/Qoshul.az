@@ -69,6 +69,14 @@ object HomeCache {
     }
 
     /** Çıxışda keş tam silinir (məxfilik: başqa hesab görməz). */
+    /** Diskdəki home keşindən hazırkı username (media qovluğu üçün; v0.107). */
+    fun currentUsername(userId: String): String? = runCatching {
+        val raw = load(userId) ?: return null
+        val root = Json.parseToJsonElement(raw).jsonObject
+        val un = (root["my_profile"] as? JsonObject)?.get("username")?.toString()?.trim('"')
+        un?.takeIf { it.isNotBlank() && it != "null" }
+    }.getOrNull()
+
     fun clear() {
         runCatching {
             val ctx = az.qoshul.app.QoshulApplication.instance

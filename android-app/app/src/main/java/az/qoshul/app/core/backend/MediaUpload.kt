@@ -45,7 +45,7 @@ object MediaUpload {
                 val out = java.io.ByteArrayOutputStream()
                 scaled.compress(android.graphics.Bitmap.CompressFormat.JPEG, 85, out)
                 SupabaseBackend.uploadFile(
-                    path = "$bucket/$uid/$prefix-${System.currentTimeMillis()}-$index.jpg",
+                    path = "$bucket/${SupabaseBackend.currentMediaFolder() ?: uid}/$prefix-${System.currentTimeMillis()}-$index.jpg",
                     bytes = out.toByteArray(),
                     contentType = "image/jpeg",
                 ).getOrThrow()
@@ -76,7 +76,7 @@ object MediaUpload {
             val bytes = resolver.openInputStream(uri)?.use { it.readBytes() }
                 ?: error("video oxuna bilmədi")
             SupabaseBackend.uploadFile(
-                path = "$bucket/$uid/$prefix-${System.currentTimeMillis()}.mp4",
+                path = "$bucket/${SupabaseBackend.currentMediaFolder() ?: uid}/$prefix-${System.currentTimeMillis()}.mp4",
                 bytes = bytes,
                 contentType = "video/mp4",
             ).getOrThrow()

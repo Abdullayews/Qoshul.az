@@ -148,14 +148,18 @@ fun ImageEditorScreen(
                 runCatching {
                     val out = ByteArrayOutputStream()
                     b.compress(Bitmap.CompressFormat.JPEG, 85, out)
-                    val dir = if (kind == ImageEditorKind.COVER) "covers" else "avatars"
+                    val dir = when (kind) {
+                        ImageEditorKind.COVER -> "covers"
+                        ImageEditorKind.EVENT -> "event-media"
+                        else -> "avatars"
+                    }
                     val name = when (kind) {
                         ImageEditorKind.COVER -> "cover"
-                        ImageEditorKind.EVENT -> "event"
+                        ImageEditorKind.EVENT -> "staging-event"
                         else -> "photo"
                     }
                     SupabaseBackend.uploadPhoto(
-                        "$dir/${SupabaseBackend.currentUserId()}" +
+                        "$dir/${SupabaseBackend.currentMediaFolder()}" +
                             "/$name-${System.currentTimeMillis()}.jpg",
                         out.toByteArray(),
                     ).getOrThrow()

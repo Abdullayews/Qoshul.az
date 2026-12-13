@@ -1,9 +1,9 @@
--- ══════════════════════════════════════════════════════════════════
--- Qoshul.az — SEED — statik istinad datası (2026-11-29, sıfırdan yenidənqurma)
--- Qaydalar: hər şey `public` sxemində; hər cədvəldə PK + RLS;
--- FK-lar auth.users (Supabase) + daxili cədvəllərə.
--- ══════════════════════════════════════════════════════════════════
--- categories
+set search_path to public, extensions;
+
+-- ═══════════════════════════════════════════════════════════════════
+-- 0113_reference_seed.sql — istinad datası (dəyişməz məhsul datası).
+-- ═══════════════════════════════════════════════════════════════════
+
 COPY public.categories (slug, title, group_title, sort) FROM stdin;
 futbol	Futbol	İdman	1
 basketbol	Basketbol	İdman	2
@@ -104,3 +104,24 @@ COPY public.levels (rank_index, name, rank_max, badge) FROM stdin;
 4	Lider	2999	
 5	Əfsanə	9999999	
 \.
+
+
+
+INSERT INTO public.venue_category_groups (venue_category, group_title) VALUES
+    ('Qəhvə', 'Yemək və içki'),
+    ('Kafe', 'Yemək və içki'),
+    ('Restoran', 'Yemək və içki'),
+    ('Bar', 'Yemək və içki'),
+    ('Şirniyyat', 'Yemək və içki'),
+    ('İdman', 'İdman'),
+    ('Fitnes', 'İdman'),
+    ('Piknik', 'Təbiət'),
+    ('Texnologiya', 'Texnologiya'),
+    ('Mədəniyyət', 'Mədəniyyət'),
+    ('Musiqi', 'Musiqi'),
+    ('Oyunlar', 'Oyunlar'),
+    ('İncəsənət', 'İncəsənət'),
+    ('Təhsil', 'Təhsil'),
+    ('Könüllülük', 'Könüllülük'),
+    ('Səyahət', 'Səyahət və digər')
+ON CONFLICT (venue_category) DO NOTHING;
