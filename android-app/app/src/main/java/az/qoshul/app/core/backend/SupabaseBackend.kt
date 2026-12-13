@@ -526,6 +526,18 @@ object SupabaseBackend {
         client?.auth?.currentUserOrNull()?.id
     }.getOrNull()
 
+    /**
+     * Media qovluğu (v0.107): username (varsa), yoxsa uid (onboarding).
+     * Server storage siyasəti ikisini də qəbul edir; username dəyişəndə
+     * media_moves növbəsi faylları yeni qovluğa köçürür (backend).
+     */
+    fun currentMediaFolder(): String? {
+        val uid = currentUserId() ?: return null
+        return HomeCache.currentUsername(uid)
+            ?.takeIf { it.matches(Regex("^[a-z0-9][a-z0-9.]{0,28}[a-z0-9]$")) }
+            ?: uid
+    }
+
     suspend fun rpcNow(call: BackendCall): Result<JsonElement?> {
         val c = requireClient()
         return runCatching { c.postgrest.rpc(function = call.fn, parameters = call.params) as JsonElement? }
@@ -630,7 +642,7 @@ object SupabaseBackend {
                 // cache-buster: yeni ad — client keşləri köhnə şəkli göstərməz
                 val name = if (kind == "cover") "cover" else "avatar"
                 uploadPhoto(
-                    "$dir/$uid/$name-${System.currentTimeMillis()}.jpg",
+                    "$dir/${currentMediaFolder() ?: uid}/$name-${System.currentTimeMillis()}.jpg",
                     out.toByteArray(),
                 ).getOrThrow()
             } finally {

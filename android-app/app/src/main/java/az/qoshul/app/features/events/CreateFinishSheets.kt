@@ -215,7 +215,7 @@ fun CreateEventSheet(
                     uri = uri,
                     resolver = mediaCtx.contentResolver,
                     bucket = "event-media",
-                    prefix = "event",
+                    prefix = "staging-event",
                     index = i,
                 ).onSuccess { url ->
                     mediaUrls = mediaUrls + url
