@@ -277,7 +277,8 @@ async fn save_ai_memory(
         json!({"profile_id": user_id, "role": "user", "content": query}),
         json!({"profile_id": user_id, "role": "model", "content": reply}),
     ];
-    db.insert("ai_chat_messages", serde_json::Value::Array(rows)).await?;
+    db.insert("ai_chat_messages", serde_json::Value::Array(rows))
+        .await?;
     Ok(())
 }
 

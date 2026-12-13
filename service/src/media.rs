@@ -38,7 +38,9 @@ pub async fn run_media_job(supabase_url: &str, service_key: &str) -> MediaJobRep
     let storage = format!("{}/storage/v1", supabase_url.trim_end_matches('/'));
 
     let moves: Vec<MediaMove> = match http
-        .get(format!("{rest}/media_moves?status=eq.PENDING&order=id&limit={MAX_MOVES_PER_PASS}"))
+        .get(format!(
+            "{rest}/media_moves?status=eq.PENDING&order=id&limit={MAX_MOVES_PER_PASS}"
+        ))
         .header("apikey", service_key)
         .header("Authorization", format!("Bearer {service_key}"))
         .send()
@@ -61,12 +63,26 @@ pub async fn run_media_job(supabase_url: &str, service_key: &str) -> MediaJobRep
 
         let outcome = match m.kind.as_str() {
             "path" => {
-                move_object(&http, &storage, service_key, &m.bucket, &m.old_path, &m.new_path)
-                    .await
+                move_object(
+                    &http,
+                    &storage,
+                    service_key,
+                    &m.bucket,
+                    &m.old_path,
+                    &m.new_path,
+                )
+                .await
             }
             "prefix" => {
-                move_prefix(&http, &storage, service_key, &m.bucket, &m.old_path, &m.new_path)
-                    .await
+                move_prefix(
+                    &http,
+                    &storage,
+                    service_key,
+                    &m.bucket,
+                    &m.old_path,
+                    &m.new_path,
+                )
+                .await
             }
             "purge" => purge_prefix(&http, &storage, service_key, &m.bucket, &m.old_path).await,
             _ => Err(format!("bilinməyən növ: {}", m.kind)),
@@ -153,7 +169,9 @@ async fn list_prefix(
         .post(format!("{storage}/object/list/{bucket}"))
         .header("apikey", key)
         .header("Authorization", format!("Bearer {key}"))
-        .json(&json!({"prefix": prefix, "limit": MAX_OBJECTS_PER_PREFIX, "offset": 0, "search": ""}))
+        .json(
+            &json!({"prefix": prefix, "limit": MAX_OBJECTS_PER_PREFIX, "offset": 0, "search": ""}),
+        )
         .send()
         .await
         .map_err(|e| e.to_string())?
@@ -179,7 +197,10 @@ async fn move_prefix(
     for name in names {
         let tail = name.strip_prefix(old_prefix).unwrap_or(&name);
         let dest = format!("{new_prefix}{tail}");
-        if move_object(http, storage, key, bucket, &name, &dest).await.is_ok() {
+        if move_object(http, storage, key, bucket, &name, &dest)
+            .await
+            .is_ok()
+        {
             done += 1;
         }
     }
