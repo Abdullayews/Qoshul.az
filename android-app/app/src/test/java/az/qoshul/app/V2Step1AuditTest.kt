@@ -163,7 +163,8 @@ class V2Step1AuditTest {
                 schema.contains("'Tədbir axtarıram'") &&
                 schema.contains("'Səyahət yoldaşı axtarıram'"),
         )
-        assertTrue("social_links jsonb olmalıdır", schema.contains("social_links jsonb"))
+        assertTrue("social_links jsonb olmalıdır",
+            Regex("social_links\\s+jsonb").containsMatchIn(schema))
         assertTrue("events.media_urls olmalıdır", schema.contains("media_urls"))
         assertTrue("events.video_url olmalıdır", schema.contains("video_url"))
         assertTrue(

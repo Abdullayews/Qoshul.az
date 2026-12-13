@@ -56,7 +56,8 @@ class V3AuditTest {
         assertTrue("keyset müqayisəsi (us, seq)", sql.contains("cand.us < v_us"))
         // canlı auditdə tapılan bug: saniyə kəsirdi → eyni saniyədəki
         // postlar cursor-dən gələcək sayılırdı → səhifə 2 BOŞ qayıdırdı
-        assertTrue("cursor MİKROSONİYA daşımalı", sql.contains("YYYYMMDDHH24MISSUS"))
+        assertTrue("cursor MİKROSONİYA daşımalı (post_row cur — feed ilə eyni format)",
+            all.contains("YYYYMMDDHH24MISSUS"))
         assertTrue("has_more + next_cursor", sql.contains("has_more") && sql.contains("next_cursor"))
         assertFalse("feed_page-də OFFSET yoxdur", !sql.contains(" offset "))
     }

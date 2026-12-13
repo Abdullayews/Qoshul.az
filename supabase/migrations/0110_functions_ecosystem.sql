@@ -406,7 +406,10 @@ begin
   into v_result
   from (select 1) dummy
   left join lateral (
-    select us, seq from page order by created_at desc offset v_lim - 1 limit 1
+    select us, seq from (
+      select us, seq, row_number() over (order by created_at desc) as rn
+      from page
+    ) r where r.rn = v_lim
   ) lr on true;
 
   return v_result;

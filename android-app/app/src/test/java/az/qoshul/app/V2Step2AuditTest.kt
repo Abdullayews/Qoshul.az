@@ -54,7 +54,8 @@ class V2Step2AuditTest {
             Regex("create\\s+table\\s+public\\.tour_participants", RegexOption.IGNORE_CASE).containsMatchIn(sql))
         assertTrue("coin_transactions görünüşü olmalıdır",
             Regex("create\\s+view\\s+public\\.coin_transactions", RegexOption.IGNORE_CASE).containsMatchIn(sql))
-        assertTrue("tours.chat_room_id (auto qrup çatı) olmalıdır", sql.contains("chat_room_id uuid"))
+        assertTrue("tours.chat_room_id (auto qrup çatı) olmalıdır",
+            Regex("chat_room_id\\s+uuid").containsMatchIn(sql))
         // Green Campus §8.2 mükafat xəritələnməsi (v0.107 aktualləşdirilmiş)
         listOf("daily_login", "onboarding_complete", "mbti_test", "first_ship_shak",
                "first_photo", "body_info", "email_verify", "cover_set",

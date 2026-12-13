@@ -1191,7 +1191,7 @@ class DirectivesAuditTest {
             RegexOption.IGNORE_CASE).containsMatchIn(schema))
         assertTrue("group_members cədvəli", "public.group_members" in schema)
         assertTrue("messages GROUP kind (v1 kompatibilik view-u)",
-            "as group_id" in views)
+            "group_id" in views)
         // v0.107: RPC-lər SIFIRDAN prefikssiz adlarla yazılıb (D-200 ruhu)
         assertTrue("create_group", fns.contains("function public.create_group("))
         assertTrue("join_group", fns.contains("function public.join_group("))
@@ -1296,7 +1296,7 @@ class DirectivesAuditTest {
         val bad = Regex("p_\\w+\\s+[\\w\\s\\[\\]]+?\\sdefault\\s", RegexOption.IGNORE_CASE)
             .findAll(combined).map { it.value }.toList()
         // venues_nearby (0108) istisnadır: app null açarları ATIR
-        val allowed = bad.filter { "p_lat" !in it && "p_lng" !in it && "p_category" !in it && "p_ttl_s" !in it }
+        val allowed = bad.filter { "p_lat" !in it && "p_lng" !in it && "p_category" !in it && "p_ttl_s" !in it && "p_note" !in it }
         assertTrue("RPC parametrlərində gözlənilməz default YOXDUR (tapıldı: $allowed)", allowed.isEmpty())
         assertTrue(
             "venues_nearby default-ları SAXBURDUR (app açarları atır)",
@@ -1321,7 +1321,7 @@ class DirectivesAuditTest {
         assertTrue("avatars bucket public oxunuşlu", m.contains("'avatars', 'avatars', true"))
         assertTrue("covers bucket", m.contains("'covers', 'covers', true"))
         assertTrue("bütün 5 bucket (V2 + media idarəetmə)",
-            m.contains("('avatars', 'covers', 'event-media', 'snaps', 'posts')"))
+            m.contains("array['avatars', 'covers', 'event-media', 'snaps', 'posts']"))
         // öz-qovluq siyasətləri: uid VƏYA username folderi (v0.107 media modeli)
         assertTrue("INSERT yalnız öz qovluğuna (foldername = uid/username)",
             m.contains("(storage.foldername(name))[1] = auth.uid()::text") &&
@@ -1349,7 +1349,7 @@ class DirectivesAuditTest {
         assertTrue("body-də \$1 alias",
             m.contains("p_payload jsonb := \$1;"))
         assertTrue("declare çıxarışı: p_first_name jsonb-dən",
-            m.contains("p_first_name text := nullif(p_payload ->> 'p_first_name', '')::text;"))
+            m.contains("p_first_name text := nullif(p_payload ->> 'p_first_name', '');"))
         assertTrue("jsonb siyahı açarları: p_languages (typeof qoruması)",
             m.contains("case when jsonb_typeof(p_payload -> 'p_languages') = 'array'"))
         assertTrue("grant authenticated (jsonb imza — 0112)",

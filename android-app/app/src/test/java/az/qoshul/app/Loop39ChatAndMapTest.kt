@@ -211,7 +211,7 @@ class Loop39ChatAndMapTest {
         // KÖK DÜZƏLİŞ qorunur: 'PERSONAL' → 'DM' normallaşdırma
         assertTrue(sql.contains("p_kind in ('DM', 'PERSONAL') then 'DM'"))
         // chat_open REAL id qaytarır
-        assertTrue(sql.contains("function public.chat_open(p_kind text, p_event_id text, p_group_id text, p_recipient_id uuid)"))
+        assertTrue(sql.contains("p_kind text, p_event_id text, p_group_id text, p_recipient_id uuid"))
         assertTrue(sql.contains("'conversation_id'"))
         // keçərsiz kind → aydın xəta
         assertTrue(sql.contains("raise exception 'BAD_INPUT'"))

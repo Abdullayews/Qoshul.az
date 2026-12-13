@@ -184,18 +184,28 @@ class V2Step8AuditTest {
         val sql = read("supabase/migrations/0114_demo_seed.sql")
         // istifadəçi direktivi: „databaseyə bütün xüsusiyyətləri test etmək
         // üçün data yerləşdir“ — boş qalan hər cədvəl üçün idempotent seed
-        assertTrue("rəylər (reviews)", sql.contains("insert into public.reviews"))
-        assertTrue("məkan rəyləri", sql.contains("insert into public.venue_reviews"))
-        assertTrue("Şip-Şak snap-ları", sql.contains("insert into public.ship_shak_snaps"))
-        assertTrue("24s qeydləri", sql.contains("insert into public.user_notes"))
-        assertTrue("kuponzlar", sql.contains("insert into public.user_coupons"))
-        assertTrue("XP hesabları", sql.contains("insert into public.venue_xp_accounts"))
-        assertTrue("rezervasiyalar", sql.contains("insert into public.reservations"))
-        assertTrue("dostluqlar + match + bildirişlər", sql.contains("insert into public.friendships"))
-        assertTrue("demo söhbətlər (yeni çat sistemi)", sql.contains("insert into public.chat_messages"))
+        assertTrue("rəylər (reviews)", Regex("insert\\s+into\\s+public\\.reviews", RegexOption.IGNORE_CASE)
+                .containsMatchIn(sql))
+        assertTrue("məkan rəyləri", Regex("insert\\s+into\\s+public\\.venue_reviews", RegexOption.IGNORE_CASE)
+                .containsMatchIn(sql))
+        assertTrue("Şip-Şak snap-ları", Regex("insert\\s+into\\s+public\\.ship_shak_snaps", RegexOption.IGNORE_CASE)
+                .containsMatchIn(sql))
+        assertTrue("24s qeydləri", Regex("insert\\s+into\\s+public\\.user_notes", RegexOption.IGNORE_CASE)
+                .containsMatchIn(sql))
+        assertTrue("kuponzlar", Regex("insert\\s+into\\s+public\\.user_coupons", RegexOption.IGNORE_CASE)
+                .containsMatchIn(sql))
+        assertTrue("XP hesabları", Regex("insert\\s+into\\s+public\\.venue_xp_accounts", RegexOption.IGNORE_CASE)
+                .containsMatchIn(sql))
+        assertTrue("rezervasiyalar", Regex("insert\\s+into\\s+public\\.reservations", RegexOption.IGNORE_CASE)
+                .containsMatchIn(sql))
+        assertTrue("dostluqlar + match + bildirişlər", Regex("insert\\s+into\\s+public\\.friendships", RegexOption.IGNORE_CASE)
+                .containsMatchIn(sql))
+        assertTrue("demo söhbətlər (yeni çat sistemi)", Regex("insert\\s+into\\s+public\\.chat_messages", RegexOption.IGNORE_CASE)
+                .containsMatchIn(sql))
         // idempotentlik — hər insert NOT EXISTS / ON CONFLICT qorunmalıdır
-        val inserts = Regex("insert into public\\.[a-z_]+").findAll(sql).count()
-        val guards = sql.split("where not exists").size - 1 + sql.split("on conflict").size - 1
+        val inserts = Regex("insert\\s+into\\s+public\\.[a-z_]+", RegexOption.IGNORE_CASE).findAll(sql).count()
+        val guards = Regex("where not exists", RegexOption.IGNORE_CASE).findAll(sql).count() +
+            Regex("on conflict", RegexOption.IGNORE_CASE).findAll(sql).count()
         assertTrue("hər insert qorunandır ($inserts insert / $guards guard)", guards >= inserts)
     }
 
@@ -217,7 +227,8 @@ class V2Step8AuditTest {
 
     @Test
     fun `notes_set user_notes sxeminin uc NOT NULL sutununu yazar`() {
-        val sql = read("supabase/migrations/0110_functions_ecosystem.sql")
+        val sql = read("supabase/migrations/0101_schema.sql") +
+            read("supabase/migrations/0110_functions_ecosystem.sql")
         assertTrue(
             "notes_set user_name (profildən; username birinci) yazır",
             sql.contains("coalesce(nullif(username, ''),") &&
