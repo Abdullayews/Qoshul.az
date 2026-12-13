@@ -12,15 +12,16 @@ echo "── e2e istifadəçiləri:"
 UIDS=$(PSQL "SELECT string_agg(''''||id::text||'''', ',') FROM auth.users WHERE email LIKE 'e2etest%'")
 if [ -z "$UIDS" ]; then echo "heç biri yoxdur — təmizdir ✓"; exit 0; fi
 
-echo "── bağlı datalar:"
-PSQL "SELECT count(*) FROM public.profiles WHERE user_id IN ($UIDS)" | xargs echo "  profiles silinəcək:"
-PSQL "SELECT count(*) FROM public.user_badges WHERE user_id IN ($UIDS)" | xargs echo "  user_badges silinəcək:"
-PSQL "SELECT count(*) FROM public.business_applications WHERE user_id IN ($UIDS)" 2>/dev/null | xargs echo "  business_applications silinəcək:"
+echo "── bağlı datalar (id — auth.users ilə eyni FK):"
+PSQL "SELECT count(*) FROM public.profiles WHERE id IN ($UIDS)" | xargs echo "  profiles silinəcək:"
+PSQL "SELECT count(*) FROM public.profile_badges WHERE profile_id IN ($UIDS)" | xargs echo "  profile_badges silinəcək:"
+PSQL "SELECT count(*) FROM public.business_applications WHERE profile_id IN ($UIDS)" | xargs echo "  business_applications silinəcək:"
 
-# sil (uşaq cədvəllər əvvəl)
-PSQL "DELETE FROM public.user_badges WHERE user_id IN ($UIDS)" > /dev/null
-PSQL "DELETE FROM public.profiles WHERE user_id IN ($UIDS)" > /dev/null
-PSQL "DELETE FROM public.business_applications WHERE user_id IN ($UIDS)" 2>/dev/null > /dev/null
+# sil: əvvəl FK istinad edən uşaqlar, sonra auth.users (geri qalan
+# cascade-lər öz arxasında gedir; 0022 ON DELETE CASCADE)
+PSQL "DELETE FROM public.profile_badges WHERE profile_id IN ($UIDS)" > /dev/null
+PSQL "DELETE FROM public.business_applications WHERE profile_id IN ($UIDS)" > /dev/null
+PSQL "DELETE FROM public.profiles WHERE id IN ($UIDS)" > /dev/null
 # auth.users cascade qalan hər şeyi götürür (FK ON DELETE CASCADE)
 for u in $(PSQL "SELECT id FROM auth.users WHERE email LIKE 'e2etest%'"); do
   curl -s -X DELETE "$BASE/auth/v1/admin/users/$u" \
