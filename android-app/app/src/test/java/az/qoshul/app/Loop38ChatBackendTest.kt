@@ -240,7 +240,7 @@ class Loop38ChatBackendTest {
     }
 
     @Test
-    fun `recontact jsonb + real id + DISTINCT ON saxlayir (v0.107)`() {
+    fun `recontact jsonb + real id + DISTINCT ON saxlayir (v0-107)`() {
         val dir = repoDir() ?: return // test mühitində repo tapılmadı — skip
         val chat = File(dir, "supabase/migrations/0105_functions_chat.sql").readText()
         val people = File(dir, "supabase/migrations/0106_functions_people.sql").readText()

@@ -205,7 +205,7 @@ class Loop39ChatAndMapTest {
     // ═══════════ 4. SQL 0030 — chat v4 (PERSONAL ≡ DM + chat_open) ═══════════
 
     @Test
-    fun `PERSONAL dm normallasdirmasi ve chat_open saxlanir (v0.107)`() {
+    fun `PERSONAL dm normallasdirmasi ve chat_open saxlanir (v0-107)`() {
         val dir = repoDir() ?: return
         val sql = File(dir, "supabase/migrations/0105_functions_chat.sql").readText()
         // KÖK DÜZƏLİŞ qorunur: 'PERSONAL' → 'DM' normallaşdırma

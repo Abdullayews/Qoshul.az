@@ -104,10 +104,10 @@ class V2Step3AuditTest {
     fun `V2 seed 12 məkan 8 tur 10 tədbir 15 post və bələdçi daşıyır`() {
         val sql = read("supabase/migrations/0114_demo_seed.sql")
         fun distinctCount(re: Regex) = re.findAll(sql).map { it.value }.distinct().count()
-        assertEquals("12 partnyor məkan", 12, distinctCount(Regex("'seed-venue-\d+'")))
-        assertEquals("8 tur", 8, distinctCount(Regex("'seed-tur-\d+'")))
-        assertEquals("10 icma tədbiri", 10, distinctCount(Regex("'seed-evt-\d+'")))
-        assertEquals("15 icma paylaşımı", 15, distinctCount(Regex("'seed-pst-\d+'")))
+        assertEquals("12 partnyor məkan", 12, distinctCount(Regex("'seed-venue-\\d+'")))
+        assertEquals("8 tur", 8, distinctCount(Regex("'seed-tur-\\d+'")))
+        assertEquals("10 icma tədbiri", 10, distinctCount(Regex("'seed-evt-\\d+'")))
+        assertEquals("15 icma paylaşımı", 15, distinctCount(Regex("'seed-pst-\\d+'")))
         assertTrue("bələdçi bot profili", sql.contains("qoshul.beledci"))
         assertTrue("guide_bot_ensure RPC (0105)",
             read("supabase/migrations/0105_functions_chat.sql").contains("public.guide_bot_ensure"))

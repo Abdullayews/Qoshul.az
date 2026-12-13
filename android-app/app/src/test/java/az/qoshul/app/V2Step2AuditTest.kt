@@ -35,7 +35,7 @@ class V2Step2AuditTest {
     // ═══ 1. SQL sxemləri ═══
 
     @Test
-    fun `V2 cədvəlləri user_notes ship_shak_snaps community_posts tours daşıyır (v0.107)`() {
+    fun `V2 cədvəlləri user_notes ship_shak_snaps community_posts tours daşıyır (v0-107)`() {
         val sql = read("supabase/migrations/0101_schema.sql") +
             read("supabase/migrations/0103_views.sql")
         assertTrue("user_notes cədvəli olmalıdır",

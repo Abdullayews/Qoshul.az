@@ -33,7 +33,7 @@ class V3ChatAuditTest {
     // ═══ 1. SERVER KONTRAKTI (0043) ═══
 
     @Test
-    fun `chat_history 3-arqumentli keyset müqaviləsi bərpa olunub (v0.107)`() {
+    fun `chat_history 3-arqumentli keyset müqaviləsi bərpa olunub (v0-107)`() {
         val sql = read("supabase/migrations/0105_functions_chat.sql")
         assertTrue(
             "app-in gözlədiyi imza: (uuid, bigint, int)",
@@ -52,7 +52,7 @@ class V3ChatAuditTest {
 
 
     @Test
-    fun `watermark cleared_before hörmət olunur (v0.107)`() {
+    fun `watermark cleared_before hörmət olunur (v0-107)`() {
         val sql = read("supabase/migrations/0105_functions_chat.sql")
         assertTrue(
             "„mənim üçün təmizlənmiş“ mesajlar gizlidir",

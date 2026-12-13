@@ -152,7 +152,7 @@ class V2Step1AuditTest {
     // ═══ 5. SQL 0034 ═══
 
     @Test
-    fun `V2 intent_badge və media karuseli daşıyır (v0.107 zənciri)`() {
+    fun `V2 intent_badge və media karuseli daşıyır (v0-107 zənciri)`() {
         val schema = read("supabase/migrations/0101_schema.sql")
         val events = read("supabase/migrations/0107_functions_events.sql")
         assertTrue("intent_badge sütunu olmalıdır", Regex("intent_badge\\s+text",

@@ -49,7 +49,7 @@ class V3AuditTest {
     // ═══ 1. SERVER KONTRAKTI (0042) ═══
 
     @Test
-    fun `feed_page keyset cursor ile sehifeler sabitdir (v0.107)`() {
+    fun `feed_page keyset cursor ile sehifeler sabitdir (v0-107)`() {
         val all = read("supabase/migrations/0110_functions_ecosystem.sql")
         // yalnız feed_page funksiyasını yoxla (posts_feed OFFSET-lidir — ayrıdır)
         val sql = all.substringAfter("function public.feed_page")
@@ -63,7 +63,7 @@ class V3AuditTest {
 
 
     @Test
-    fun `snaps_bar gonderene gore qruplasir ve media_url qaytarir (v0.107)`() {
+    fun `snaps_bar gonderene gore qruplasir ve media_url qaytarir (v0-107)`() {
         val sql = read("supabase/migrations/0110_functions_ecosystem.sql")
         assertTrue("group by göndərən", sql.contains("group by s.sender_id"))
         assertTrue("media_url tray-də", sql.contains("'media_url', s.media_url"))
@@ -451,7 +451,7 @@ class V3AuditTest {
     // Green Campus spec (2026-12-12): köhnə direktiv ləğv edildi — bu audit testi yeni davranışa uyğun yenidən yazılacaq.
 
     @Test
-    fun `server axtaris RPC kontrakti (v0.107)`() {
+    fun `server axtaris RPC kontrakti (v0-107)`() {
         val eco = read("supabase/migrations/0110_functions_ecosystem.sql")
         val people = read("supabase/migrations/0106_functions_people.sql")
         // post axtarışı — sətir forması feed_page ilə EYNİ (post_row bir dəfə)

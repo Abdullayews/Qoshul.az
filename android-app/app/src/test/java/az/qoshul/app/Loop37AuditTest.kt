@@ -68,7 +68,7 @@ class Loop37AuditTest {
     // ── 2) Cover 403 (2.2): 0019 idempotent RLS yenidən-təsdiqi ──
 
     @Test
-    fun `storage siyaretleri idempotent teyid edir (v0.107)`() {
+    fun `storage siyaretleri idempotent teyid edir (v0-107)`() {
         val sql = src("supabase/migrations/0112_storage.sql")
         // öz-qovluq RLS siyasətləri — 5 bucket üzrə DO dövrü ilə
         // idempotent qurulur (drop if exists + create policy)

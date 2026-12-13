@@ -180,7 +180,7 @@ class V2Step8AuditTest {
     // ═══ 0.98 (0041): ZƏNGİN SEED + SESSİYA/BİLDİRİŞ BƏRPASI ═══
 
     @Test
-    fun `demo seed bütün boş xüsusiyyət cədvəllərini doldurur (v0.107)`() {
+    fun `demo seed bütün boş xüsusiyyət cədvəllərini doldurur (v0-107)`() {
         val sql = read("supabase/migrations/0114_demo_seed.sql")
         // istifadəçi direktivi: „databaseyə bütün xüsusiyyətləri test etmək
         // üçün data yerləşdir“ — boş qalan hər cədvəl üçün idempotent seed
@@ -260,7 +260,7 @@ class V2Step8AuditTest {
     // ═══ V0.104.2: ONLAYN-PRESENCE (0038) ═══
 
     @Test
-    fun `V2 onlayn presence sxem ve axinini dasiyir (v0.107)`() {
+    fun `V2 onlayn presence sxem ve axinini dasiyir (v0-107)`() {
         val schema = read("supabase/migrations/0101_schema.sql")
         val fns = read("supabase/migrations/0104_functions_profiles.sql")
         val views = read("supabase/migrations/0103_views.sql")

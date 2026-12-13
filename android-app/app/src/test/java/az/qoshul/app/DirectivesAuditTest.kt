@@ -721,7 +721,7 @@ class DirectivesAuditTest {
     }
 
     @Test
-    fun `D-184 serverde null clearing (v0.107 zənciri)`() {
+    fun `D-184 serverde null clearing (v0-107 zənciri)`() {
         val mig = read("../supabase/migrations/0104_functions_profiles.sql")
         assertTrue(
             "p_group_size btrim('')='' → NULL yazır",
@@ -1293,7 +1293,7 @@ class DirectivesAuditTest {
         val m106 = File(repoRoot, "supabase/migrations/0106_functions_people.sql").readText()
         val combined = m104 + m105 + m106
         // p_* parametrində default axtar (regex, hər iki qrammatika)
-        val bad = Regex("p_\w+\\s+[\w\\s\[\]]+?\\sdefault\\s", RegexOption.IGNORE_CASE)
+        val bad = Regex("p_\\w+\\s+[\\w\\s\\[\\]]+?\\sdefault\\s", RegexOption.IGNORE_CASE)
             .findAll(combined).map { it.value }.toList()
         // venues_nearby (0108) istisnadır: app null açarları ATIR
         val allowed = bad.filter { "p_lat" !in it && "p_lng" !in it && "p_category" !in it && "p_ttl_s" !in it }
@@ -1515,7 +1515,7 @@ class DirectivesAuditTest {
     }
 
     @Test
-    fun `D200 adlandırma — prefiks YOX, fel_isim + role sütunları (v0.107)`() {
+    fun `D200 adlandırma — prefiks YOX, fel_isim + role sütunları (v0-107)`() {
         // V0.107 sıfırdan zənciri: 0009-un rename+shim tarixi ARTIQ MÖVCUD
         // DEYİL — adlar BAŞDAN təmizdir. Qorunan invariantlar:
         val repoRoot = repoDir().parentFile!!

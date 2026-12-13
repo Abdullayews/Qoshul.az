@@ -78,7 +78,7 @@ class VenueImageTest {
         assertTrue(slots.isEmpty())
     }
 
-    @Test fun `server-avtoritet RPC-ləri (SQL mətn paritesi, v0.107)`() {
+    @Test fun `server-avtoritet RPC-ləri (SQL mətn paritesi, v0-107)`() {
         // V0.107 sıfırdan zənciri: RPC-lər BAŞDAN prefikssiz adlarla
         // yazılıb (D-200 ruhu — heç bir rename tarixinə ehtiyac yoxdur).
         fun m(name: String): String = sequenceOf(
@@ -99,7 +99,7 @@ class VenueImageTest {
     }
 
 
-    @Test fun `login-profil bərpası + xəritə koordinatı (SQL mətn paritesi, v0.107)`() {
+    @Test fun `login-profil bərpası + xəritə koordinatı (SQL mətn paritesi, v0-107)`() {
         fun m(name: String): String = sequenceOf(
             java.io.File("supabase/migrations/$name"),
             java.io.File("../../supabase/migrations/$name"),
@@ -126,7 +126,7 @@ class VenueImageTest {
     }
 
 
-    @Test fun `maraq FK guard (SQL mətn paritesi, v0.107)`() {
+    @Test fun `maraq FK guard (SQL mətn paritesi, v0-107)`() {
         val sql = sequenceOf(
             java.io.File("supabase/migrations/0104_functions_profiles.sql"),
             java.io.File("../../supabase/migrations/0104_functions_profiles.sql"),

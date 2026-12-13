@@ -72,7 +72,7 @@ pub async fn run_media_job(supabase_url: &str, service_key: &str) -> MediaJobRep
             _ => Err(format!("bilinməyən növ: {}", m.kind)),
         };
 
-        let (status, n_done) = match outcome {
+        let (status, _n_done) = match outcome {
             Ok(n) => {
                 report.moved += n.min(1) as u32;
                 report.purged += n.saturating_sub(1) as u32;
