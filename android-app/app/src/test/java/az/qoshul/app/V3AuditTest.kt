@@ -59,7 +59,7 @@ class V3AuditTest {
         assertTrue("cursor MİKROSONİYA daşımalı (post_row cur — feed ilə eyni format)",
             all.contains("YYYYMMDDHH24MISSUS"))
         assertTrue("has_more + next_cursor", sql.contains("has_more") && sql.contains("next_cursor"))
-        assertFalse("feed_page-də OFFSET yoxdur", !sql.contains(" offset "))
+        assertFalse("feed_page-də OFFSET yoxdur", sql.contains(" offset "))
     }
 
 

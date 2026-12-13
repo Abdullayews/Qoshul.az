@@ -852,3 +852,18 @@ where not exists (
     where n.profile_id = r.pid::uuid and n.title = r.title
 );
 
+
+-- ═══ 0041-dən venue_xp_accounts (V0041 kontraktı) ═══
+
+insert into public.venue_xp_accounts (profile_id, venue_id, balance)
+select r.pid::uuid, r.ven, r.bal
+from (values
+    ('a0000000-0000-4000-8000-000000000001','seed-venue-01',140),
+    ('a0000000-0000-4000-8000-000000000002','seed-venue-02',85),
+    ('a0000000-0000-4000-8000-000000000004','seed-venue-03',210),
+    ('a0000000-0000-4000-8000-000000000005','seed-venue-01',60)
+) as r(pid, ven, bal)
+where not exists (
+    select 1 from public.venue_xp_accounts x where x.profile_id = r.pid::uuid and x.venue_id = r.ven
+);
+
