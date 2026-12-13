@@ -64,6 +64,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -832,13 +833,21 @@ private fun PartnerOfferCard(
     offers: List<az.qoshul.app.core.model.CouponOffer>,
     onClick: () -> Unit,
 ) {
-    Column(Modifier.width(174.dp)) {
+    // v0.110 iOS: məkan + təklif çipləri BİR vahid kart daxilində (əvvəl
+    // çiplər kartdan kənarda „üzürdü“ — orphan görünüş).
+    Column(
+        Modifier
+            .width(174.dp)
+            .shadow(2.dp, RoundedCornerShape(Q.rLg.dp))
+            .background(Q.card, RoundedCornerShape(Q.rLg.dp)),
+    ) {
         VenueMiniCard(
             imageKey = venue.image, name = venue.name, category = venue.category,
             priceRange = venue.priceRange, rating = venue.rating,
             discount = venue.discountPercent,
             imageUrl = venue.imageUrl,
             onClick = onClick,
+            flat = true,
         )
         if (offers.isNotEmpty()) {
             Spacer(Modifier.height(6.dp))
@@ -850,12 +859,7 @@ private fun PartnerOfferCard(
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
-                            .background(Q.secondary, RoundedCornerShape(8.dp))
-                            .border(
-                                1.dp,
-                                Q.primaryText.copy(alpha = 0.25f),
-                                RoundedCornerShape(8.dp),
-                            )
+                            .background(Q.secondary, RoundedCornerShape(6.dp))
                             .padding(horizontal = 7.dp, vertical = 4.dp),
                     ) {
                         Icon(

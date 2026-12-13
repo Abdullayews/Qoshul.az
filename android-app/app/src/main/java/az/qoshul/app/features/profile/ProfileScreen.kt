@@ -257,18 +257,21 @@ fun ProfileScreen(
                                     ),
                             )
                         }
-                        // pastel fona yumşaq keçid (oxunaqlıq qatı)
-                        Box(
-                            Modifier
-                                .matchParentSize()
-                                .background(
-                                    Brush.verticalGradient(
-                                        0.40f to Color.Transparent,
-                                        0.72f to PD.bgTop.copy(alpha = 0.42f),
-                                        1f to PD.bgTop.copy(alpha = 0.97f),
+                        // pastel fona yumşaq keçid — YALNIZ foto cover halında
+                        // (flat brend səthində qradiyent „halo“ qalığı yaratmır)
+                        if (st.coverImageKey.isNotBlank()) {
+                            Box(
+                                Modifier
+                                    .matchParentSize()
+                                    .background(
+                                        Brush.verticalGradient(
+                                            0.40f to Color.Transparent,
+                                            0.72f to PD.bgTop.copy(alpha = 0.42f),
+                                            1f to PD.bgTop.copy(alpha = 0.97f),
+                                        ),
                                     ),
-                                ),
-                        )
+                            )
+                        }
                         // skrinşot: sağ üstdə 2 ŞÜŞƏ dairə (qələm + dişli)
                         Row(
                             verticalAlignment = Alignment.CenterVertically,

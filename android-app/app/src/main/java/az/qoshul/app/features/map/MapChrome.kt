@@ -80,7 +80,6 @@ private fun ZoomPill(icon: ImageVector, desc: String, onClick: () -> Unit) {
     Box(
         Modifier
             .background(Q.card, RoundedCornerShape(Q.rPill))
-            .border(1.dp, Q.border, RoundedCornerShape(Q.rPill))
             .padding(7.dp)
     ) {
         // U1.3 (UI-04): 48dp toxunma hədəfi — IconButton davranışı, ripple YOX
@@ -111,7 +110,6 @@ internal fun MapLoadFailedCard(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier
             .background(Q.card, RoundedCornerShape(Q.rXl.dp))
-            .border(1.dp, Q.border, RoundedCornerShape(Q.rXl.dp))
             .padding(horizontal = 26.dp, vertical = 20.dp),
     ) {
         Icon(Icons.Filled.CloudOff, null, tint = Q.destructive, modifier = Modifier.size(28.dp))

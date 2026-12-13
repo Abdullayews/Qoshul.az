@@ -519,7 +519,9 @@ fun QoshulTextField(
             { Text(it, style = T.input.copy(color = Q.mutedFg)) }
         },
         textStyle = T.input,
-        shape = RoundedCornerShape(Q.rPill),
+        // v0.110 iOS: fill mətn sahəsi — systemFill dolğu, kontur YOX,
+        // 12dp radius (Apple forma dili)
+        shape = RoundedCornerShape(12.dp),
         colors = qoshulTextFieldColors(),
         // D-191: göz ikonu — basanda şifrə görünür/gizlənir
         trailingIcon = if (passwordToggle) {
@@ -538,13 +540,13 @@ fun QoshulTextField(
     )
 }
 
-/** Theme InputDecorationTheme portu: ağ fon, border, fokus yaşıl. */
+/** v0.110 iOS: fill forma sahəsi — systemFill dolğu, kontur YOX. */
 @Composable
 fun qoshulTextFieldColors() = OutlinedTextFieldDefaults.colors(
-    focusedContainerColor = Q.card,
-    unfocusedContainerColor = Q.card,
-    focusedBorderColor = Q.primaryText,
-    unfocusedBorderColor = Q.border,
+    focusedContainerColor = Q.muted,
+    unfocusedContainerColor = Q.muted,
+    focusedBorderColor = androidx.compose.ui.graphics.Color.Transparent,
+    unfocusedBorderColor = androidx.compose.ui.graphics.Color.Transparent,
     focusedTextColor = Q.foreground,
     unfocusedTextColor = Q.foreground,
     focusedPlaceholderColor = Q.mutedFg,

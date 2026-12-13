@@ -792,6 +792,9 @@ fun VenueMiniCard(
     // D-205 (sahib direktivi: „hər məkan kartında məsafə mütləq göstərilməlidir“):
     // server distance_m-dən formatlanmış etiket („850 m“ / „2.1 km“); null = gizli
     distanceLabel: String? = null,
+    /** v0.110 iOS: true — kart üzlüyü (fon+kölgə) SÖNDÜRÜLÜR; məzmun
+     *  daha böyük vahid kartın İÇİNDƏ istifadə olunur (PartnerOfferCard). */
+    flat: Boolean = false,
 ) {
     val interaction = remember { MutableInteractionSource() }
     Column(
@@ -801,8 +804,12 @@ fun VenueMiniCard(
             .clickable(interactionSource = interaction, indication = null, enabled = onClick != null) {
                 onClick?.invoke()
             }
-            .shadow(2.dp, RoundedCornerShape(Q.rLg.dp))
-            .background(Q.card, RoundedCornerShape(Q.rLg.dp))
+            .then(
+                if (flat) Modifier
+                else Modifier
+                    .shadow(2.dp, RoundedCornerShape(Q.rLg.dp))
+                    .background(Q.card, RoundedCornerShape(Q.rLg.dp))
+            )
     ) {
         Box(Modifier.fillMaxWidth().height(98.dp)) {
             VenueImage(
@@ -1088,10 +1095,11 @@ fun QRDropDown(
                 ),
                 shape = RoundedCornerShape(10.dp),
                 colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(
-                    unfocusedBorderColor = Q.border,
-                    focusedBorderColor = Q.primaryText,
-                    unfocusedContainerColor = Q.card,
-                    focusedContainerColor = Q.card,
+                    // v0.110 iOS: kontur YOX — fill sahə (systemFill)
+                    unfocusedBorderColor = Color.Transparent,
+                    focusedBorderColor = Color.Transparent,
+                    unfocusedContainerColor = Q.muted,
+                    focusedContainerColor = Q.muted,
                 ),
                 trailingIcon = {
                     ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)

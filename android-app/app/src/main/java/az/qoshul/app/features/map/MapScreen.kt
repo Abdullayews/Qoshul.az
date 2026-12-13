@@ -946,28 +946,28 @@ private fun BottomCardButton(
 @Composable
 private fun GlassFilterChip(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, active: Boolean, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
+    // v0.110 iOS: opaq ağ çip (Apple Maps kontrol dili) — kontur YOX,
+    // aktiv = brend tint; mətn 1 sətir (12sp şkalada sınıma DÜZƏLDİLDİ).
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .pressable(interaction, onClick = onClick)
-            .height(31.dp)
+            .height(34.dp)
             .androidxChipBg(active)
             .padding(horizontal = 11.dp),
     ) {
         Icon(icon, null, tint = if (active) Q.primaryFg else Q.foreground, modifier = Modifier.size(14.dp))
         Spacer(Modifier.width(5.dp))
-        Text(label, style = T.chipXs.copy(fontWeight = if (active) FontWeight.W700 else FontWeight.W500, color = if (active) Q.primaryFg else Q.foreground))
+        Text(
+            label, maxLines = 1,
+            style = T.chipXs.copy(fontWeight = if (active) FontWeight.W700 else FontWeight.W500, color = if (active) Q.primaryFg else Q.foreground),
+        )
     }
 }
 
 private fun Modifier.androidxChipBg(active: Boolean): Modifier = this.then(
     Modifier
-        .background(if (active) Q.primary.copy(alpha = 0.88f) else Q.mapPin.copy(alpha = 0.42f), RoundedCornerShape(Q.rMd.dp))
-        .border(
-            if (active) 1.2.dp else 1.dp,
-            if (active) Q.primaryText else Q.mapPin.copy(alpha = 0.6f),
-            RoundedCornerShape(Q.rMd.dp),
-        )
+        .background(if (active) Q.primary else Q.card, RoundedCornerShape(Q.rMd.dp))
 )
 
 /** D-155 (master-spec §8): xəritə ana layları — müstəqil idarəetmə. */

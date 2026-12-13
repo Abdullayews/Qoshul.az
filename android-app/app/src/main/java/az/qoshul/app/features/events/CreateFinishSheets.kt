@@ -510,7 +510,6 @@ fun CreateEventSheet(
                                 Modifier
                                     .size(72.dp)
                                     .background(Q.muted, RoundedCornerShape(Q.rMd.dp))
-                                    .border(1.dp, Q.border, RoundedCornerShape(Q.rMd.dp))
                                     .pressable(onClick = {
                                         mediaError = ""
                                         mediaPhotoPicker.launch(
@@ -533,7 +532,6 @@ fun CreateEventSheet(
                                 Modifier
                                     .size(72.dp)
                                     .background(Q.muted, RoundedCornerShape(Q.rMd.dp))
-                                    .border(1.dp, Q.border, RoundedCornerShape(Q.rMd.dp))
                                     .pressable(onClick = {
                                         mediaError = ""
                                         mediaVideoPicker.launch(

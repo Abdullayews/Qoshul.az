@@ -532,12 +532,13 @@ private fun SearchField(value: String, onValueChange: (String) -> Unit) {
                 }
             }
         },
-        shape = RoundedCornerShape(Q.rPill),
+        shape = RoundedCornerShape(10.dp),
         colors = OutlinedTextFieldDefaults.colors(
-            unfocusedContainerColor = Q.card,
-            focusedContainerColor = Q.card,
-            unfocusedBorderColor = Q.border,
-            focusedBorderColor = Q.primary,
+            // v0.110 iOS: fill axtarış — kontur YOX (systemFill)
+            unfocusedContainerColor = Q.muted,
+            focusedContainerColor = Q.muted,
+            unfocusedBorderColor = androidx.compose.ui.graphics.Color.Transparent,
+            focusedBorderColor = androidx.compose.ui.graphics.Color.Transparent,
         ),
         modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
     )

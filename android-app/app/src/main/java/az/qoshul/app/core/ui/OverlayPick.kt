@@ -238,12 +238,7 @@ fun SelectBoxTrigger(
                 .scaleTap(interaction)
                 .clickable(interactionSource = interaction, indication = null, onClick = onClick)
                 .graphicsLayer { scaleX = pop; scaleY = pop }
-                .background(if (open) Q.secondary else Q.card, RoundedCornerShape(Q.rMd.dp))
-                .border(
-                    if (open) 1.2.dp else 1.dp,
-                    if (open) Q.primaryText else Q.border,
-                    RoundedCornerShape(Q.rMd.dp),
-                )
+                .background(if (open) Q.secondary else Q.muted, RoundedCornerShape(Q.rMd.dp))
                 .padding(horizontal = 13.dp, vertical = 12.dp),
         ) {
             if (icon != null) {

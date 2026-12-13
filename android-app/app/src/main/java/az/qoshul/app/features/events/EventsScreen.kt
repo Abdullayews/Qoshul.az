@@ -1075,23 +1075,20 @@ private fun DateStripCell(
     active: Boolean,
     onClick: () -> Unit,
 ) {
+    // v0.110 iOS: tarix hüceyrəsi — aktiv brend tint dolğu, passiv systemFill
+    // (kontur YOX — Apple kalender dil dəyişikliyi)
     Column(
         horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
         modifier = Modifier
             .background(
-                if (active) Q.primary else Q.card,
-                RoundedCornerShape(14.dp),
-            )
-            .border(
-                1.dp,
-                if (active) Q.primary else Q.border,
+                if (active) Q.primary else Q.muted,
                 RoundedCornerShape(14.dp),
             )
             .pressable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 8.dp),
     ) {
         Text(
-            top,
+            top, maxLines = 1,
             style = T.chipXs.copy(
                 color = if (active) Q.primaryFg else Q.mutedFg,
                 fontWeight = androidx.compose.ui.text.font.FontWeight.W700,
@@ -1123,12 +1120,7 @@ private fun FilterPill(
             .scaleTap(interaction)
             .pressable(interaction, onClick = onClick)
             .background(
-                if (active) Q.secondary else Q.card,
-                RoundedCornerShape(Q.rPill),
-            )
-            .border(
-                1.dp,
-                if (active) Q.primary else Q.border,
+                if (active) Q.secondary else Q.muted,
                 RoundedCornerShape(Q.rPill),
             )
             .padding(horizontal = 12.dp, vertical = 8.dp),
