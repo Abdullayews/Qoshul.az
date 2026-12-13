@@ -81,7 +81,15 @@ fun ReservationsScreen(engine: AppEngine, nav: NavState) {
             Box(mod.fillMaxSize(), contentAlignment = Alignment.Center) {
                 EmptyState(
                     icon = Icons.Filled.TableRestaurant,
-                    text = "Hələ rezervin yoxdur.\nXəritədən məkan seç, stol ayır.",
+                    text = "Hələ rezervin yoxdur",
+                    subtitle = "Xəritədən məkan seç, stol ayır — QR kodu məkanda təqdim et.",
+                    action = {
+                        androidx.compose.material3.Button(
+                            onClick = { nav.pop() },
+                        ) {
+                            androidx.compose.material3.Text("Məkanlara bax")
+                        }
+                    },
                 )
             }
         } else {

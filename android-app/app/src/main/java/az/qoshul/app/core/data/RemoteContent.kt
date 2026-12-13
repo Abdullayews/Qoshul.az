@@ -83,8 +83,20 @@ object RemoteContent {
 
     /** Kateqoriyanın qrupu — GÜNCƏL server qruplarından (fallback: builtin). */
     fun groupOf(category: String): String =
-        groupsV.firstOrNull { it.items.contains(category) }?.title
+        groupsV.firstOrNull { it.items.contains(category) }?.group
             ?: Taxonomy.groupOf(category)
+
+    // ── Slug köməkçiləri (DB FK-safe; builtin xəritə əsasında) ──────────
+
+    /** Ad → slug (naməlum adda sadə çevirmə). */
+    fun slugOf(category: String): String = Taxonomy.slugOf(category)
+
+    /** Slug → ad (Loop 17 əks-xəritəsi). */
+    val categoryBySlug: Map<String, String> get() = Taxonomy.categoryBySlug
+
+    /** Onboarding maraq SEÇİMİ → server slüqları (D-181, FK-safe). */
+    fun slugsForSelection(selection: String): List<String> =
+        Taxonomy.slugsForSelection(selection)
 
     fun findCity(name: String): City? = citiesV.firstOrNull { it.name.equals(name, ignoreCase = true) }
 

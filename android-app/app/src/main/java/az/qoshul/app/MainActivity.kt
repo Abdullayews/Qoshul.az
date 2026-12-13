@@ -332,7 +332,8 @@ fun QoshulApp(engineOverride: AppEngine? = null) {
             null -> az.qoshul.app.core.ui.QoshulSplash()
         }
         // D-176 (ikinci dalğa): sync xətaları Snackbar — BoxScope daxilində
-        SyncErrorSnackbar(st.syncError)
+        // 0046: retry action ilə (passiv xəta bildirişi YOX)
+        SyncErrorSnackbar(st.syncError, onRetry = { engine.refreshFromServer() })
     }
 
     // — Modal sheet-lər (yaratma / bitirmə) —
@@ -412,14 +413,24 @@ private fun MainShell(
 /**
  * D-176: syncError Snackbar — shell daxilində xəta baş olanda (metadata
  * report xətası, kritik rollback) istifadəçiyə qısa bildiriş göstərir.
+ * 0046 (dizayn-audit): xəta PASSİV GÖSTƏRİLMİR — „Yenidən cəhd et“
+ * action-ı ilə gəlir (M3: error state həmişə bərpa yolunu təklif edir).
  * Xəta boş olanda heç nə göstərilmir; eyni mətn təkrar göstərilmir.
  */
 @Composable
-private fun androidx.compose.foundation.layout.BoxScope.SyncErrorSnackbar(syncError: String) {
+private fun androidx.compose.foundation.layout.BoxScope.SyncErrorSnackbar(
+    syncError: String,
+    onRetry: () -> Unit,
+) {
     if (syncError.isEmpty()) return
     val snackbar = remember { androidx.compose.material3.SnackbarHostState() }
     LaunchedEffect(syncError) {
-        snackbar.showSnackbar(syncError, duration = androidx.compose.material3.SnackbarDuration.Short)
+        val result = snackbar.showSnackbar(
+            syncError,
+            actionLabel = "Yenidən cəhd et",
+            duration = androidx.compose.material3.SnackbarDuration.Long,
+        )
+        if (result == androidx.compose.material3.SnackbarResult.ActionPerformed) onRetry()
     }
     androidx.compose.material3.SnackbarHost(
         hostState = snackbar,

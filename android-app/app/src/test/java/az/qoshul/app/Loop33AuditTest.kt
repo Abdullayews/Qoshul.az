@@ -92,7 +92,8 @@ class Loop33AuditTest {
         assertTrue(ev.contains("distanceFilter"))
         assertTrue(ev.contains("priceFilter"))
         assertTrue(ev.contains("interestOnly"))
-        assertTrue(ev.contains("Taxonomy.slugOf(e.category) in myInterests"))
+        // 0046: Taxonomy.slugOf → RemoteContent.slugOf (server məzmun qatı)
+        assertTrue(ev.contains("RemoteContent.slugOf(e.category) in myInterests"))
     }
 
     // ── 4) Profil: header yalnız Ana menyuda; full-bleed cover + blur ──

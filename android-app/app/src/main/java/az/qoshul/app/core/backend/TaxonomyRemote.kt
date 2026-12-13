@@ -13,7 +13,6 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.put
 
 /**
  * TAKSONOMİYA UZAQ MƏNBƏYİ (0046): bütün statik məzmun (şəhərlər,
@@ -46,22 +45,31 @@ object TaxonomyRemote {
     suspend fun refreshIfChanged() {
         runCatching {
             val serverVersion = fetchVersion() ?: return
-            val cached = withContext(Dispatchers.IO) { readCache() }
-            val cachedVersion = cached?.get(KEY_VERSION)?.jsonPrimitive?.contentOrNull
+            val cachedVersion = readCacheVersion()
             if (serverVersion == cachedVersion) return
             val payload = fetchPayload() ?: return
-            val raw = buildJsonObject {
-                put(KEY_VERSION, serverVersion)
+            // JsonObject-u birbaşa kopyala — versiyanı üstünə yaz.
+            val raw = kotlinx.serialization.json.buildJsonObject {
                 payload.forEach { (k, v) -> put(k, v) }
+            }.let { obj ->
+                kotlinx.serialization.json.JsonObject(
+                    obj.toMutableMap().apply {
+                        put(KEY_VERSION, kotlinx.serialization.json.JsonPrimitive(serverVersion))
+                    },
+                )
             }.toString()
             applyPayload(raw)
             withContext(Dispatchers.IO) { writeCache(raw) }
         }
     }
 
-    // ── daxili ─────────────────────────────────────────────────────────
-
-    private fun client() = SupabaseBackend.client
+    private suspend fun readCacheVersion(): String? {
+        val cached = withContext(Dispatchers.IO) { readCache() } ?: return null
+        return runCatching {
+            (cached as? kotlinx.serialization.json.JsonObject)
+                ?.get(KEY_VERSION) as? kotlinx.serialization.json.JsonPrimitive
+        }.getOrNull()?.content
+    }
 
     private suspend fun fetchVersion(): String? = runCatching {
         val el = SupabaseBackend.rpcNow(

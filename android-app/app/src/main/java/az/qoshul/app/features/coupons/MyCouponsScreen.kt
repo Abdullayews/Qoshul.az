@@ -178,9 +178,17 @@ fun MyCouponsScreen(engine: AppEngine, nav: NavState) {
             }
             if (st.coupons.isEmpty()) {
                 item(key = "couponsEmpty") {
+                    // 0046 (dizayn-audit): passiv boş state YOX — subtitle
+                    // kontekst + CTA kupon mağazasına aparır.
                     EmptyState(
                         icon = Icons.Filled.ConfirmationNumber,
-                        text = "Hələ kuponun yoxdur.\nQazandığın Coin-lərlə endirim kuponu al.",
+                        text = "Hələ kuponun yoxdur",
+                        subtitle = "Tədbirlərdə iştirak et, Qoşul Coin qazan və endirim kuponu al.",
+                        action = {
+                            androidx.compose.material3.Button(onClick = { nav.push(Route.Coupons) }) {
+                                androidx.compose.material3.Text("Kupon mağazası")
+                            }
+                        },
                     )
                 }
             } else {

@@ -1,6 +1,10 @@
 package az.qoshul.app.core.ui
 
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -570,8 +574,19 @@ fun AiBox(content: @Composable () -> Unit) {
 
 // ═══════════════════ .empty-state ═══════════════════
 
+/**
+ * Boş vəziyyət (M3 praktikası): ikon + başlıq + ixtiyari SUBTITLE + CTA.
+ * `subtitle` kontekst verir (nə üçün boşdur), `action` istifadəçini irəli
+ * aparır — passiv boş ekran YOX (dizayn-audit 2026-12-13: hər boş state
+ * bir addım təklif etməlidir).
+ */
 @Composable
-fun EmptyState(icon: ImageVector, text: String, action: (@Composable () -> Unit)? = null) {
+fun EmptyState(
+    icon: ImageVector,
+    text: String,
+    subtitle: String? = null,
+    action: (@Composable () -> Unit)? = null,
+) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
@@ -584,9 +599,54 @@ fun EmptyState(icon: ImageVector, text: String, action: (@Composable () -> Unit)
             text, textAlign = TextAlign.Center,
             style = T.subtitle,
         )
+        if (subtitle != null) {
+            Spacer(Modifier.height(6.dp))
+            Text(
+                subtitle,
+                textAlign = TextAlign.Center,
+                style = T.metaSm.copy(color = Q.mutedFg),
+            )
+        }
         if (action != null) {
             Spacer(Modifier.height(18.dp))
             action()
+        }
+    }
+}
+
+// ═══════════════════ .skeleton ═══════════════════
+
+/**
+ * Skeleton yükləmə (M3 „loading ladder“: 1-10 saniyə üçün pulsasiya
+ * placeholder — spinner YOX). Yüngül infinite alpha pulse; kart
+ * formalıdırsa [Q.rCard] radiusu ilə yumşaldılır (çağıran tərəf).
+ */
+@Composable
+fun SkeletonBlock(height: androidx.compose.ui.unit.Dp, modifier: Modifier = Modifier) {
+    val transition = androidx.compose.animation.core.rememberInfiniteTransition(label = "skeleton")
+    val alpha by transition.animateFloat(
+        initialValue = 0.08f,
+        targetValue = 0.2f,
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+            animation = androidx.compose.animation.core.tween(650),
+            repeatMode = androidx.compose.animation.core.RepeatMode.Reverse,
+        ),
+        label = "alpha",
+    )
+    Box(
+        modifier
+            .height(height)
+            .background(Q.muted.copy(alpha = alpha), RoundedCornerShape(12.dp)),
+    )
+}
+
+/** Kart sırası üçün hazır skeleton siyahısı (feed yüklənərkən). */
+@Composable
+fun SkeletonList(rows: Int = 3, rowHeight: androidx.compose.ui.unit.Dp = 96.dp) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
+        repeat(rows) {
+            SkeletonBlock(rowHeight, Modifier.fillMaxWidth())
+            Spacer(Modifier.height(12.dp))
         }
     }
 }
