@@ -530,16 +530,6 @@ INSERT INTO public.taxonomy_list (list_key, value, sort) VALUES ('language_level
 INSERT INTO public.taxonomy_list (list_key, value, sort) VALUES ('language_levels', 'Orta', 2) ON CONFLICT (list_key, value) DO UPDATE SET sort = EXCLUDED.sort;
 INSERT INTO public.taxonomy_list (list_key, value, sort) VALUES ('language_levels', 'Yaxşı', 3) ON CONFLICT (list_key, value) DO UPDATE SET sort = EXCLUDED.sort;
 INSERT INTO public.taxonomy_list (list_key, value, sort) VALUES ('language_levels', 'Ana dili', 4) ON CONFLICT (list_key, value) DO UPDATE SET sort = EXCLUDED.sort;
-INSERT INTO public.taxonomy_list (list_key, value, sort) VALUES ('language_levels', 'Yeni dostlar tapmaq', 5) ON CONFLICT (list_key, value) DO UPDATE SET sort = EXCLUDED.sort;
-INSERT INTO public.taxonomy_list (list_key, value, sort) VALUES ('language_levels', 'İdman yoldaşı', 6) ON CONFLICT (list_key, value) DO UPDATE SET sort = EXCLUDED.sort;
-INSERT INTO public.taxonomy_list (list_key, value, sort) VALUES ('language_levels', 'Networking və karyera', 7) ON CONFLICT (list_key, value) DO UPDATE SET sort = EXCLUDED.sort;
-INSERT INTO public.taxonomy_list (list_key, value, sort) VALUES ('language_levels', 'Dil mübadiləsi', 8) ON CONFLICT (list_key, value) DO UPDATE SET sort = EXCLUDED.sort;
-INSERT INTO public.taxonomy_list (list_key, value, sort) VALUES ('language_levels', 'Hobbi qrupu', 9) ON CONFLICT (list_key, value) DO UPDATE SET sort = EXCLUDED.sort;
-INSERT INTO public.taxonomy_list (list_key, value, sort) VALUES ('language_levels', 'Birlikdə öyrənmək', 10) ON CONFLICT (list_key, value) DO UPDATE SET sort = EXCLUDED.sort;
-INSERT INTO public.taxonomy_list (list_key, value, sort) VALUES ('language_levels', 'Səyahət yoldaşı', 11) ON CONFLICT (list_key, value) DO UPDATE SET sort = EXCLUDED.sort;
-INSERT INTO public.taxonomy_list (list_key, value, sort) VALUES ('language_levels', 'Könüllülük', 12) ON CONFLICT (list_key, value) DO UPDATE SET sort = EXCLUDED.sort;
-INSERT INTO public.taxonomy_list (list_key, value, sort) VALUES ('language_levels', 'Şəhəri kəşf etmək', 13) ON CONFLICT (list_key, value) DO UPDATE SET sort = EXCLUDED.sort;
-INSERT INTO public.taxonomy_list (list_key, value, sort) VALUES ('language_levels', 'Startap komandası', 14) ON CONFLICT (list_key, value) DO UPDATE SET sort = EXCLUDED.sort;
 
 -- goals
 INSERT INTO public.taxonomy_list (list_key, value, sort) VALUES ('goals', 'Yeni dostlar tapmaq', 1) ON CONFLICT (list_key, value) DO UPDATE SET sort = EXCLUDED.sort;
