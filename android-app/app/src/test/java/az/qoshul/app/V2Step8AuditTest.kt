@@ -194,7 +194,7 @@ class V2Step8AuditTest {
         assertTrue("dostluqlar + match + bildirişlər", sql.contains("insert into public.friendships"))
         assertTrue("demo söhbətlər (yeni çat sistemi)", sql.contains("insert into public.chat_messages"))
         // idempotentlik — hər insert NOT EXISTS / ON CONFLICT qorunmalıdır
-        val inserts = Regex("insert into public\.[a-z_]+").findAll(sql).count()
+        val inserts = Regex("insert into public\\.[a-z_]+").findAll(sql).count()
         val guards = sql.split("where not exists").size - 1 + sql.split("on conflict").size - 1
         assertTrue("hər insert qorunandır ($inserts insert / $guards guard)", guards >= inserts)
     }
@@ -269,7 +269,7 @@ class V2Step8AuditTest {
         val engine = read("$main/core/engine/AppEngine.kt")
         val eco = read("$main/core/backend/EcosystemBackend.kt")
         assertTrue("profiles.last_seen_at sütunu",
-            Regex("last_seen_at\s+timestamptz", RegexOption.IGNORE_CASE).containsMatchIn(schema))
+            Regex("last_seen_at\\s+timestamptz", RegexOption.IGNORE_CASE).containsMatchIn(schema))
         assertTrue(
             "touch_presence RPC (prefikssiz — D-200)",
             fns.contains("function public.touch_presence()") && "fn_touch_presence" !in fns,

@@ -36,12 +36,11 @@ pub async fn run_media_job(supabase_url: &str, service_key: &str) -> MediaJobRep
     let http = reqwest::Client::new();
     let rest = format!("{}/rest/v1", supabase_url.trim_end_matches('/'));
     let storage = format!("{}/storage/v1", supabase_url.trim_end_matches('/'));
-    let auth_header = ("Authorization", format!("Bearer {service_key}"));
 
     let moves: Vec<MediaMove> = match http
         .get(format!("{rest}/media_moves?status=eq.PENDING&order=id&limit={MAX_MOVES_PER_PASS}"))
         .header("apikey", service_key)
-        .header(&auth_header.0, &auth_header.1)
+        .header("Authorization", format!("Bearer {service_key}"))
         .send()
         .await
     {
@@ -54,7 +53,7 @@ pub async fn run_media_job(supabase_url: &str, service_key: &str) -> MediaJobRep
         let _ = http
             .patch(format!("{rest}/media_moves?id=eq.{}", m.id))
             .header("apikey", service_key)
-            .header(&auth_header.0, &auth_header.1)
+            .header("Authorization", format!("Bearer {service_key}"))
             .header("Prefer", "return=minimal")
             .json(&json!({"status": "RUNNING", "attempts": 1}))
             .send()
@@ -82,7 +81,7 @@ pub async fn run_media_job(supabase_url: &str, service_key: &str) -> MediaJobRep
                     let _ = http
                         .post(format!("{rest}/rpc/media_rewrite_refs"))
                         .header("apikey", service_key)
-                        .header(&auth_header.0, &auth_header.1)
+                        .header("Authorization", format!("Bearer {service_key}"))
                         .json(&json!({"p_old": m.old_path, "p_new": m.new_path}))
                         .send()
                         .await;
@@ -94,7 +93,7 @@ pub async fn run_media_job(supabase_url: &str, service_key: &str) -> MediaJobRep
                 let _ = http
                     .patch(format!("{rest}/media_moves?id=eq.{}", m.id))
                     .header("apikey", service_key)
-                    .header(&auth_header.0, &auth_header.1)
+                    .header("Authorization", format!("Bearer {service_key}"))
                     .json(&json!({"status": "FAILED", "last_error": e}))
                     .send()
                     .await;
@@ -105,7 +104,7 @@ pub async fn run_media_job(supabase_url: &str, service_key: &str) -> MediaJobRep
         let _ = http
             .patch(format!("{rest}/media_moves?id=eq.{}", m.id))
             .header("apikey", service_key)
-            .header(&auth_header.0, &auth_header.1)
+            .header("Authorization", format!("Bearer {service_key}"))
             .json(&json!({"status": status, "processed_at": "now()"}))
             .send()
             .await;
@@ -163,7 +162,8 @@ async fn list_prefix(
         .map_err(|e| e.to_string())?;
     Ok(rows
         .into_iter()
-        .filter_map(|o| o.get("name").and_then(|n| n.as_str()).map(str::to_owned)))
+        .filter_map(|o| o.get("name").and_then(|n| n.as_str()).map(str::to_owned))
+        .collect())
 }
 
 async fn move_prefix(

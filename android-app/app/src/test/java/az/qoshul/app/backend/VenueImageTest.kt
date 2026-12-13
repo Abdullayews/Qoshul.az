@@ -118,9 +118,9 @@ class VenueImageTest {
         // D-180 (4): yuvarlaqlaşdırılmış koordinat — GENERATED sütunlar (0101)
         // privacy: OFF → null; dəqiq koordinat API-yə çıxmır (D-225)
         assertTrue("st_y yuvarlaqlaşdırması",
-            Regex("round\s*\(\s*extensions\.st_y", RegexOption.IGNORE_CASE).containsMatchIn(schema))
+            Regex("round\\s*\\(\\s*extensions\\.st_y", RegexOption.IGNORE_CASE).containsMatchIn(schema))
         assertTrue("st_x yuvarlaqlaşdırması",
-            Regex("round\s*\(\s*extensions\.st_x", RegexOption.IGNORE_CASE).containsMatchIn(schema))
+            Regex("round\\s*\\(\\s*extensions\\.st_x", RegexOption.IGNORE_CASE).containsMatchIn(schema))
         assertTrue("OFF → null (privacy)",
             schema.contains("case when map_visibility = 'OFF' then null"))
     }

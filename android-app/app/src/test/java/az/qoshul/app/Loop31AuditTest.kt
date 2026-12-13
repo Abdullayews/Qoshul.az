@@ -47,12 +47,12 @@ class Loop31AuditTest {
         assertTrue(sql.contains("create table public.conversation_participants"))
         assertTrue(sql.contains("create table public.chat_messages"))
         // kursor səhifələmə (bigint identity) + oxunmamış (last_read_at)
-        assertTrue(Regex("generated\s+always\s+as\s+identity",
+        assertTrue(Regex("generated\\s+always\\s+as\\s+identity",
             RegexOption.IGNORE_CASE).containsMatchIn(sql))
         assertTrue(sql.contains("last_read_at"))
         // v1 kompatibilik view-u: DM → PERSONAL xəritələnməsi (0103)
         assertTrue(sql.contains("'PERSONAL'"))
-        assertTrue(Regex("enable\s+row\s+level\s+security",
+        assertTrue(Regex("enable\\s+row\\s+level\\s+security",
             RegexOption.IGNORE_CASE).containsMatchIn(sql))
         assertTrue(sql.contains("chat_send"))
         assertTrue(sql.contains("chat_conversations"))
@@ -181,9 +181,9 @@ class Loop31AuditTest {
     @Test
     fun `referal link sistemi ve eyni insana ikinci link qorunmasi`() {
         val sql = migration
-        assertTrue(Regex("create\s+table\s+public\.referral_links",
+        assertTrue(Regex("create\\s+table\\s+public\\.referral_links",
             RegexOption.IGNORE_CASE).containsMatchIn(sql))
-        assertTrue(Regex("create\s+table\s+public\.referral_claims",
+        assertTrue(Regex("create\\s+table\\s+public\\.referral_claims",
             RegexOption.IGNORE_CASE).containsMatchIn(sql))
         // EYNİ İNSANA İKİNCİ LİNK FAYDASIZ — unikal məhdudiyyət (invitee başına 1 claim)
         assertTrue("unique (invitee_id)" in sql)
@@ -208,7 +208,7 @@ class Loop31AuditTest {
     @Test
     fun `butun funksiyalar ucun tarixce sistemi`() {
         val sql = migration
-        assertTrue(Regex("create\s+table\s+public\.activity_log",
+        assertTrue(Regex("create\\s+table\\s+public\\.activity_log",
             RegexOption.IGNORE_CASE).containsMatchIn(sql))
         assertTrue(sql.contains("record_activities"))
         assertTrue(sql.contains("list_activity"))
@@ -225,7 +225,7 @@ class Loop31AuditTest {
     @Test
     fun `analitika sistemi izlenme ve dashboard`() {
         val sql = migration
-        assertTrue(Regex("create\s+table\s+public\.analytics_events",
+        assertTrue(Regex("create\\s+table\\s+public\\.analytics_events",
             RegexOption.IGNORE_CASE).containsMatchIn(sql))
         assertTrue(sql.contains("track_events"))
         assertTrue(sql.contains("analytics_dashboard"))

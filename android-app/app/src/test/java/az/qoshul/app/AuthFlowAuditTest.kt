@@ -118,11 +118,11 @@ class AuthFlowAuditTest {
         )
         assertFalse(
             "api sxemində funksiya qalmayıb",
-            Regex("function\s+api\.", RegexOption.IGNORE_CASE).containsMatchIn(m),
+            Regex("function\\s+api\\.", RegexOption.IGNORE_CASE).containsMatchIn(m),
         )
         assertTrue(
             "save_profile üçün adlı overload YOXDUR",
-            !Regex("function\s+public\.save_profile\s*\(p_").containsMatchIn(m),
+            !Regex("function\\s+public\\.save_profile\\s*\\(p_").containsMatchIn(m),
         )
     }
 

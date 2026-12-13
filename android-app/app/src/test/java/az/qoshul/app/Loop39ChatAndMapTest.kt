@@ -217,7 +217,7 @@ class Loop39ChatAndMapTest {
         assertTrue(sql.contains("raise exception 'BAD_INPUT'"))
         // idempotentlik: cədvəllər + unikal event/group indeksləri (0101)
         val schema = File(dir, "supabase/migrations/0101_schema.sql").readText()
-        assertTrue(Regex("create\s+table\s+public\.conversations",
+        assertTrue(Regex("create\\s+table\\s+public\\.conversations",
             RegexOption.IGNORE_CASE).containsMatchIn(schema))
         assertTrue(sql.contains("create or replace function public.chat_send"))
         assertTrue(sql.contains("create or replace function public.recontact_person") ||

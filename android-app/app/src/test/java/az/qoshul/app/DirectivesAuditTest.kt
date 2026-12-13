@@ -846,7 +846,7 @@ class DirectivesAuditTest {
         val schema = File(repoRoot, "supabase/migrations/0101_schema.sql").readText()
         assertTrue("ai_api_keys cədvəli yaradılmalıdır (v0.107)", "ai_api_keys" in schema)
         assertTrue("ai_api_keys cədvəli RLS ilə qorunmalıdır",
-            Regex("alter\s+table\s+public\.ai_api_keys\s+enable\s+row\s+level\s+security",
+            Regex("alter\\s+table\\s+public\\.ai_api_keys\\s+enable\\s+row\\s+level\\s+security",
                 RegexOption.IGNORE_CASE).containsMatchIn(schema))
         val gemini = read("app/src/main/java/az/qoshul/app/core/backend/GeminiClient.kt")
         assertTrue("GeminiClient M4 /ai/chat istifadə edir", "/ai/chat" in gemini)
@@ -1187,7 +1187,7 @@ class DirectivesAuditTest {
         val schema = File(repoRoot, "supabase/migrations/0101_schema.sql").readText()
         val fns = File(repoRoot, "supabase/migrations/0106_functions_people.sql").readText()
         val views = File(repoRoot, "supabase/migrations/0103_views.sql").readText()
-        assertTrue("groups cədvəli", Regex("create\s+table\s+public\.groups",
+        assertTrue("groups cədvəli", Regex("create\\s+table\\s+public\\.groups",
             RegexOption.IGNORE_CASE).containsMatchIn(schema))
         assertTrue("group_members cədvəli", "public.group_members" in schema)
         assertTrue("messages GROUP kind (v1 kompatibilik view-u)",
@@ -1197,7 +1197,7 @@ class DirectivesAuditTest {
         assertTrue("join_group", fns.contains("function public.join_group("))
         assertTrue("leave_group", fns.contains("function public.leave_group("))
         assertTrue("RLS aktivdir (groups)",
-            Regex("alter\s+table\s+public\.groups\s+enable\s+row\s+level\s+security",
+            Regex("alter\\s+table\\s+public\\.groups\\s+enable\\s+row\\s+level\\s+security",
                 RegexOption.IGNORE_CASE).containsMatchIn(schema))
     }
 
@@ -1293,7 +1293,7 @@ class DirectivesAuditTest {
         val m106 = File(repoRoot, "supabase/migrations/0106_functions_people.sql").readText()
         val combined = m104 + m105 + m106
         // p_* parametrində default axtar (regex, hər iki qrammatika)
-        val bad = Regex("p_\w+\s+[\w\s\[\]]+?\sdefault\s", RegexOption.IGNORE_CASE)
+        val bad = Regex("p_\w+\\s+[\w\\s\[\]]+?\\sdefault\\s", RegexOption.IGNORE_CASE)
             .findAll(combined).map { it.value }.toList()
         // venues_nearby (0108) istisnadır: app null açarları ATIR
         val allowed = bad.filter { "p_lat" !in it && "p_lng" !in it && "p_category" !in it && "p_ttl_s" !in it }
@@ -1447,14 +1447,14 @@ class DirectivesAuditTest {
                "groups", "group_members", "reservations", "coupons_offers", "media_moves")
             .forEach { tbl ->
                 assertTrue("RLS: public.$tbl",
-                    Regex("alter\s+table\s+public\.$tbl\s+enable\s+row\s+level\s+security",
+                    Regex("alter\\s+table\\s+public\\.$tbl\\s+enable\\s+row\\s+level\\s+security",
                         RegexOption.IGNORE_CASE).containsMatchIn(m1))
             }
         val m2 = File(repoRoot, "supabase/migrations/0102_rls.sql").readText()
         listOf("xp_events", "venue_xp_accounts", "venue_xp_ledger",
                "xp_card_nonces", "rate_limit_buckets").forEach { tbl ->
             assertTrue("XP DML revoke: public.$tbl",
-                Regex("revoke\s+insert,\s*update,\s*delete\s+on\s+public\.$tbl\s+from\s+authenticated",
+                Regex("revoke\\s+insert,\\s*update,\\s*delete\\s+on\\s+public\\.$tbl\\s+from\\s+authenticated",
                     RegexOption.IGNORE_CASE).containsMatchIn(m2))
             }
     }
@@ -1469,7 +1469,7 @@ class DirectivesAuditTest {
         assertTrue("anon + authenticated-dan tam revoke",
             m.contains("revoke execute on all functions in schema public from anon, authenticated"))
         assertTrue("award_xp authenticated üçün AÇIQ DEYİL",
-            !m.contains("award_xp") || !Regex("grant\s+execute[^;]*award_xp[^;]*to\s+authenticated",
+            !m.contains("award_xp") || !Regex("grant\\s+execute[^;]*award_xp[^;]*to\\s+authenticated",
                 RegexOption.IGNORE_CASE).containsMatchIn(m))
         assertTrue("load_home authenticated üçün açıqdır",
             m.contains("grant execute on function public.load_home() to authenticated"))
@@ -1523,7 +1523,7 @@ class DirectivesAuditTest {
             ?.filter { it.name.endsWith(".sql") } ?: emptyList()
         val all = files.joinToString("\n") { it.readText() }
         assertTrue("fn_ prefiksli funksiya TƏRİFİ YOXDUR",
-            !Regex("create\s+or\s+replace\s+function\s+public\.fn_",
+            !Regex("create\\s+or\\s+replace\\s+function\\s+public\\.fn_",
                 RegexOption.IGNORE_CASE).containsMatchIn(all))
         assertTrue("app_role sütunu (0009 rename-inin nəticəsi)",
             File(repoRoot, "supabase/migrations/0101_schema.sql").readText().contains("app_role"))
@@ -1700,7 +1700,7 @@ class DirectivesAuditTest {
     @Test
     fun `D205 məkan qalereyası — DB + parse + ekran`() {
         val mig = read("../supabase/migrations/0101_schema.sql")
-        assertTrue("venues.photo_urls sxemada", Regex("photo_urls\s+jsonb",
+        assertTrue("venues.photo_urls sxemada", Regex("photo_urls\\s+jsonb",
             RegexOption.IGNORE_CASE).containsMatchIn(mig))
         val rd = read("$main/core/backend/SupabaseReader.kt")
         assertTrue("photo_urls select", rd.contains("photo_urls"))

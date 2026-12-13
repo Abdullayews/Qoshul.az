@@ -39,21 +39,21 @@ class V2Step2AuditTest {
         val sql = read("supabase/migrations/0101_schema.sql") +
             read("supabase/migrations/0103_views.sql")
         assertTrue("user_notes cədvəli olmalıdır",
-            Regex("create\s+table\s+public\.user_notes", RegexOption.IGNORE_CASE).containsMatchIn(sql))
+            Regex("create\\s+table\\s+public\\.user_notes", RegexOption.IGNORE_CASE).containsMatchIn(sql))
         assertTrue("ship_shak_snaps cədvəli olmalıdır",
-            Regex("create\s+table\s+public\.ship_shak_snaps", RegexOption.IGNORE_CASE).containsMatchIn(sql))
+            Regex("create\\s+table\\s+public\\.ship_shak_snaps", RegexOption.IGNORE_CASE).containsMatchIn(sql))
         assertTrue("community_posts olmalıdır",
-            Regex("create\s+table\s+public\.community_posts", RegexOption.IGNORE_CASE).containsMatchIn(sql))
+            Regex("create\\s+table\\s+public\\.community_posts", RegexOption.IGNORE_CASE).containsMatchIn(sql))
         assertTrue("community_post_replies olmalıdır",
-            Regex("create\s+table\s+public\.community_post_replies", RegexOption.IGNORE_CASE).containsMatchIn(sql))
+            Regex("create\\s+table\\s+public\\.community_post_replies", RegexOption.IGNORE_CASE).containsMatchIn(sql))
         assertTrue("community_post_bookmarks olmalıdır",
-            Regex("create\s+table\s+public\.community_post_bookmarks", RegexOption.IGNORE_CASE).containsMatchIn(sql))
+            Regex("create\\s+table\\s+public\\.community_post_bookmarks", RegexOption.IGNORE_CASE).containsMatchIn(sql))
         assertTrue("tours cədvəli olmalıdır",
-            Regex("create\s+table\s+public\.tours", RegexOption.IGNORE_CASE).containsMatchIn(sql))
+            Regex("create\\s+table\\s+public\\.tours", RegexOption.IGNORE_CASE).containsMatchIn(sql))
         assertTrue("tour_participants olmalıdır",
-            Regex("create\s+table\s+public\.tour_participants", RegexOption.IGNORE_CASE).containsMatchIn(sql))
+            Regex("create\\s+table\\s+public\\.tour_participants", RegexOption.IGNORE_CASE).containsMatchIn(sql))
         assertTrue("coin_transactions görünüşü olmalıdır",
-            Regex("create\s+view\s+public\.coin_transactions", RegexOption.IGNORE_CASE).containsMatchIn(sql))
+            Regex("create\\s+view\\s+public\\.coin_transactions", RegexOption.IGNORE_CASE).containsMatchIn(sql))
         assertTrue("tours.chat_room_id (auto qrup çatı) olmalıdır", sql.contains("chat_room_id uuid"))
         // Green Campus §8.2 mükafat xəritələnməsi (v0.107 aktualləşdirilmiş)
         listOf("daily_login", "onboarding_complete", "mbti_test", "first_ship_shak",

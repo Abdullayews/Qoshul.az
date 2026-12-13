@@ -76,7 +76,7 @@ class Loop37AuditTest {
             assertTrue("bucket loop-da: $b", sql.contains("'$b'"))
         }
         assertTrue("idempotent DROP POLICY IF EXISTS",
-            Regex("drop\s+policy\s+if\s+exists", RegexOption.IGNORE_CASE).containsMatchIn(sql))
+            Regex("drop\\s+policy\\s+if\\s+exists", RegexOption.IGNORE_CASE).containsMatchIn(sql))
         assertTrue("(storage.foldername(name))[1]",
             sql.contains("(storage.foldername(name))[1]"))
         assertTrue("auth.uid()::text", sql.contains("auth.uid()::text"))
