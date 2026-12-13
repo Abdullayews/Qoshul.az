@@ -246,15 +246,12 @@ fun ProfileScreen(
                                 modifier = Modifier.matchParentSize(),
                             )
                         } else {
-                            // v0.110 iOS: aurora ləğv — yumşaq brend keçidi
+                            // v0.110 iOS: aurora/qradient ləğv — FLAT brend
+                            // səthi (bərabər ton, „halo“ qalığı YOX)
                             Box(
                                 Modifier
                                     .matchParentSize()
-                                    .background(
-                                        Brush.verticalGradient(
-                                            listOf(PD.green.copy(alpha = 0.22f), PD.bgTop),
-                                        ),
-                                    ),
+                                    .background(PD.green.copy(alpha = 0.10f)),
                             )
                         }
                         // pastel fona yumşaq keçid — YALNIZ foto cover halında

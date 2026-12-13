@@ -849,13 +849,18 @@ private fun PartnerOfferCard(
             onClick = onClick,
             flat = true,
         )
-        if (offers.isNotEmpty()) {
+        // v0.110.1: VenueMiniCard-in sarı endirim nişanı ilə EYNİ faizli
+        // təklif çipi TƏKRAR olardı — filtrlənir (kartda iki dəfə „−20%“ yox).
+        val uniqueOffers = offers.filterNot { o ->
+            o.percent > 0 && o.percent == venue.discountPercent
+        }
+        if (uniqueOffers.isNotEmpty()) {
             Spacer(Modifier.height(6.dp))
             androidx.compose.foundation.layout.FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                offers.take(2).forEach { o ->
+                uniqueOffers.take(2).forEach { o ->
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
@@ -877,9 +882,9 @@ private fun PartnerOfferCard(
                         )
                     }
                 }
-                if (offers.size > 2) {
+                if (uniqueOffers.size > 2) {
                     Text(
-                        "+${offers.size - 2}",
+                        "+${uniqueOffers.size - 2}",
                         style = T.chipXs.copy(
                             color = Q.mutedFg,
                             fontWeight = androidx.compose.ui.text.font.FontWeight.W700,
