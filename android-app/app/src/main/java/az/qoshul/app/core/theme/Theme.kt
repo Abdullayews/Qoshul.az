@@ -10,6 +10,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
+import androidx.core.graphics.drawable.toDrawable
 import androidx.core.view.WindowCompat
 
 /**
@@ -84,7 +85,7 @@ fun QoshulTheme(content: @Composable () -> Unit) {
                 // qatlarının yarı-şəffaf anlarında (D-134) və proses bərpasında
                 // ağ flaş görünürdü — qara/AMOLED modlarda çox narahat idi.
                 w.setBackgroundDrawable(
-                    android.graphics.drawable.ColorDrawable(Q.background.toArgb())
+                    Q.background.toArgb().toDrawable()
                 )
                 WindowCompat.getInsetsController(w, view).apply {
                     isAppearanceLightStatusBars = lightBars

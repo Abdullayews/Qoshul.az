@@ -5,29 +5,29 @@
 #   Compose BOM: dl.google.com/dl/android/maven2/androidx/compose/compose-bom/maven-metadata.xml
 [versions]
 multiplatformSettings = "1.3.0"
-agp = "9.5.0"              # son stable; Compose 1.12 (BOM 2026.09.00) AGP 9.1+ tələb edir
-kotlin = "2.4.21"         # son stable
-composeBom = "2026.09.00" # son stable BOM
+agp = "9.5.3"              # son stable; Compose 1.12 (BOM 2026.09.00) AGP 9.1+ tələb edir
+kotlin = "2.5.0"         # son stable
+composeBom = "2026.12.00" # son stable BOM
 activityCompose = "1.13.0"
-lifecycle = "2.11.0"
+lifecycle = "2.11.1"
 coreKtx = "1.19.1"
 junit = "4.13.2"
-coroutinesTest = "1.10.2"
+coroutinesTest = "1.11.0"
 desugar = "2.1.5"
 profileinstaller = "1.4.1"
-robolectric = "4.17"
-maplibreCompose = "0.20.0" # MapLibre Compose — vektor xəritə (D-048); FFI nüvə 0.202610.0
+robolectric = "4.18.1"
+maplibreCompose = "0.21.0" # MapLibre Compose — vektor xəritə (D-048); FFI nüvə 0.202610.0
 # — D-107: əsl liquid glass (backdrop) — Echo-Music recipesi; POM sübutu:
 # repo1.maven.org/io/github/kyant0/backdrop/2.0.1 (.module: androidJvm AAR +
 # compose 1.12 / kotlin 2.4.20 — bizim BOM 2026.09.00 ilə eyni nəsil)
-kyant0Backdrop = "2.0.1"
+kyant0Backdrop = "2.0.2"
 # — D-108: Google Maps SDK hazırlığı — maps-compose 9.0.1 (.module:
 # androidx.compose:compose-bom:2026.09.00 — BİZİMKİ İLƏ BAĞDAŞIR).
 # QEYD: play-services-maps android-maps-utils-core-un RUNTIME asılılığıdır
 # (compile classpath-ə düşmür) — açıq deklarasiya məcburidir
 # (deptree sübutu: debugRuntimeClasspath-da VAR, compile-da YOX)
 mapsCompose = "9.0.1"
-playServicesMaps = "20.0.0"
+playServicesMaps = "20.1.0"
 # — M1 (D-068 → D-166): Supabase + Ktor + serialization —
 # qrup: io.github.jan-tennert.supabase. D-166: köhnə gotrue-kt 2.6.1
 # (namespace io.github.jan.supabase.gotrue) tam SİLİNDİ — v3 auth-kt
@@ -37,8 +37,8 @@ playServicesMaps = "20.0.0"
 # mənbəyi idi. auth-kt-android 3.9.0 POM: core + multiplatform-settings
 # daxildir (gotrue YOX, öz təsdiqi).
 supabaseKt = "3.9.0"        # umbrella (auth/postgrest/realtime/storage/functions 3.9.0 daxil)
-ktorCio = "3.6.1"           # CIO engine — əlavə native asılılıq YOX (M1)
-serializationJson = "1.12.0"
+ktorCio = "3.6.2"           # CIO engine — əlavə native asılılıq YOX (M1)
+serializationJson = "1.13.0"
 # — D-150: Google native sign-in (Credential Manager, 2026-11-24) —
 # credentials 1.6.0 / googleid 1.2.1 son stable (dl.google.com metadata
 # ilə təsdiq; googleid Maven Central deyil, Google Maven-da — google()
@@ -46,10 +46,12 @@ serializationJson = "1.12.0"
 androidxCredentials = "1.6.0"
 # — V2 (Addım 4): Şip-Şak canlı kamerası — CameraX 1.4.2
 # (dl.google.com metadata: core/camera2/lifecycle/view eyni xətt)
-cameraX = "1.4.2"
+cameraX = "1.7.0"
 # — V2 (Addım 5): inline qısa video player — media3 1.8.0
-media3 = "1.8.0"
+media3 = "1.11.1"
 googleIdentityGoogleid = "1.2.1"
+# Loop 33 (direktiv 4.2): QR skan (UseTomlInstead — versiya kataloqa köçürüldü)
+zxing = "4.3.0"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -97,14 +99,16 @@ androidx-credentials = { group = "androidx.credentials", name = "credentials", v
 androidx-credentials-play-services-auth = { group = "androidx.credentials", name = "credentials-play-services-auth", version.ref = "androidxCredentials" }
 google-identity-googleid = { group = "com.google.android.libraries.identity.googleid", name = "googleid", version.ref = "googleIdentityGoogleid" }
 
-# — V2 (Addım 4): Şip-Şak canlı kamerası (CameraX 1.4.2)
+# — V2 (Addım 4): Şip-Şak canlı kamerası (CameraX 1.7.0 — Loop 55)
 androidx-camera-core = { group = "androidx.camera", name = "camera-core", version.ref = "cameraX" }
 androidx-camera-camera2 = { group = "androidx.camera", name = "camera-camera2", version.ref = "cameraX" }
 androidx-camera-lifecycle = { group = "androidx.camera", name = "camera-lifecycle", version.ref = "cameraX" }
 androidx-camera-view = { group = "androidx.camera", name = "camera-view", version.ref = "cameraX" }
-# — V2 (Addım 5): inline qısa video (media3 1.8.0)
+# — V2 (Addım 5): inline qısa video (media3 1.11.1 — Loop 55)
 androidx-media3-exoplayer = { group = "androidx.media3", name = "media3-exoplayer", version.ref = "media3" }
 androidx-media3-ui = { group = "androidx.media3", name = "media3-ui", version.ref = "media3" }
+# Loop 33: QR kamera skaneri (Apache-2.0)
+journeyapps-zxing = { group = "com.journeyapps", name = "zxing-android-embedded", version.ref = "zxing" }
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
 # Loop 34 (KMP mərhələ 1): shared modul — Android + iOS hədəfləri

@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Matrix
 import android.graphics.Paint
+import androidx.core.graphics.createBitmap
 import androidx.compose.ui.geometry.Offset
 
 /**
@@ -47,7 +48,7 @@ internal fun cropTransformed(
     m.postScale(k, k)
     val outW = targetW
     val outH = (fh * k).toInt().coerceAtLeast(1)
-    val out = Bitmap.createBitmap(outW, outH, Bitmap.Config.ARGB_8888)
+    val out = createBitmap(outW, outH, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(out)
     // şəffaf PNG qalıqları üçün zemin
     canvas.drawColor(android.graphics.Color.WHITE)

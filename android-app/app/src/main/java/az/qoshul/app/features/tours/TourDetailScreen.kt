@@ -1,7 +1,6 @@
 package az.qoshul.app.features.tours
 
 import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
@@ -50,6 +49,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import az.qoshul.app.core.engine.AppEngine
 import az.qoshul.app.core.model.Tour
@@ -327,7 +327,7 @@ fun TourDetailScreen(engine: AppEngine, nav: NavState, tourId: String) {
                 ) {
                     ContactRow(Icons.Filled.Call, "Zəng et — ${tour.phone}") {
                         runCatching {
-                            ctx.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:${tour.phone}")))
+                            ctx.startActivity(Intent(Intent.ACTION_DIAL, "tel:${tour.phone}".toUri()))
                         }
                     }
                     Spacer(Modifier.height(6.dp))
@@ -335,7 +335,7 @@ fun TourDetailScreen(engine: AppEngine, nav: NavState, tourId: String) {
                         val digits = tour.whatsapp.filter(Char::isDigit)
                         runCatching {
                             ctx.startActivity(
-                                Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/${digits}")),
+                                Intent(Intent.ACTION_VIEW, "https://wa.me/${digits}".toUri()),
                             )
                         }
                     }

@@ -88,6 +88,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -183,7 +185,7 @@ private fun ConversationList(engine: AppEngine) {
     // Ayrılması“): Hamısı / Şəxsi / Qruplar keçidləri; hər tabda oxunmamış
     // mesaj sayı badge-i. Şəxsi = təkbətək DM; Qruplar = tədbir + tur +
     // maraq qruplarının yazışmaları. ═══
-    var chatTab by rememberSaveable { mutableStateOf(0) }
+    var chatTab by rememberSaveable { mutableIntStateOf(0) }
 
     // ═══ Axtarış (istifadəçi + qrup) — 350ms debounce, paralel RPC ═══
     var searchQuery by rememberSaveable { mutableStateOf("") }
@@ -659,7 +661,7 @@ private fun ChatRoom(
     var menuOpen by remember { mutableStateOf(false) }
     var clearDialog by remember { mutableStateOf(false) }
     var reportOpen by remember { mutableStateOf(false) }
-    var lastQuickAt by remember { mutableStateOf(0L) }
+    var lastQuickAt by remember { mutableLongStateOf(0L) }
 
     // Yeni mesaj gələndə: aşağıdadırsa sona dart (yuxarıda oxuyursa YOX).
     LaunchedEffect(messages.size) {

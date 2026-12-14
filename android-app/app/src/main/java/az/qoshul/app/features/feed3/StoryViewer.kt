@@ -24,7 +24,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -67,8 +67,8 @@ fun StoryViewer(
     onViewed: (String) -> Unit,
 ) {
     if (stories.isEmpty()) return
-    var storyIdx by remember { mutableStateOf(startIndex.coerceIn(0, stories.size - 1)) }
-    var itemIdx by remember { mutableStateOf(0) }
+    var storyIdx by remember { mutableIntStateOf(startIndex.coerceIn(0, stories.size - 1)) }
+    var itemIdx by remember { mutableIntStateOf(0) }
     val story = stories[storyIdx]
     val snap: SnapItem? = story.items.getOrNull(itemIdx)
 

@@ -2,6 +2,7 @@ package az.qoshul.app.core.backend
 
 import android.content.ContentResolver
 import android.net.Uri
+import androidx.core.graphics.scale
 
 /**
  * V2 (Addım 1): ümumi media yükləmə köməkçisi — „Birlikdə yeni plan quraq“
@@ -38,8 +39,7 @@ object MediaUpload {
             val scale = if (maxOf(bmp.width, bmp.height) > maxSide)
                 maxSide.toFloat() / maxOf(bmp.width, bmp.height) else 1f
             val scaled = if (scale < 1f)
-                android.graphics.Bitmap.createScaledBitmap(
-                    bmp, (bmp.width * scale).toInt(), (bmp.height * scale).toInt(), true)
+                bmp.scale((bmp.width * scale).toInt(), (bmp.height * scale).toInt(), true)
             else bmp
             try {
                 val out = java.io.ByteArrayOutputStream()

@@ -146,9 +146,9 @@ fun NotificationsScreen(engine: AppEngine, nav: NavState) {
 }
 
 @Composable
-private fun PrefsView(engine: AppEngine, mod: Modifier) {
+private fun PrefsView(engine: AppEngine, modifier: Modifier = Modifier) {
     LazyColumn(
-        modifier = mod.fillMaxSize(),
+        modifier = modifier.fillMaxSize(),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(
             start = 20.dp, end = 20.dp, top = 21.dp, bottom = 24.dp
         ),

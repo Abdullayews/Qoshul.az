@@ -1,5 +1,6 @@
 package az.qoshul.app.features.profile
 
+import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
@@ -412,7 +413,7 @@ fun ProfileScreen(
                                 ctx.startActivity(
                                     android.content.Intent(
                                         android.content.Intent.ACTION_VIEW,
-                                        android.net.Uri.parse(url),
+                                        url.toUri(),
                                     ),
                                 )
                             }

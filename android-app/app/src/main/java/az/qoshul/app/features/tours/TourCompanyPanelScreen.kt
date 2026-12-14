@@ -1,7 +1,6 @@
 package az.qoshul.app.features.tours
 
 import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -43,6 +42,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -58,6 +58,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import az.qoshul.app.core.engine.AppEngine
@@ -134,8 +135,8 @@ private fun OperatorApplyForm(engine: AppEngine, onSent: () -> Unit) {
     var category by rememberSaveable { mutableStateOf("") }
     var subcategory by rememberSaveable { mutableStateOf("") }
     var address by rememberSaveable { mutableStateOf("") }
-    var lat by rememberSaveable { mutableStateOf(40.4093) }
-    var lng by rememberSaveable { mutableStateOf(49.8671) }
+    var lat by rememberSaveable { mutableDoubleStateOf(40.4093) }
+    var lng by rememberSaveable { mutableDoubleStateOf(49.8671) }
     var mapTouched by rememberSaveable { mutableStateOf(false) }
     var fleetSize by rememberSaveable { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
@@ -251,7 +252,7 @@ private fun OperatorApplyForm(engine: AppEngine, onSent: () -> Unit) {
                             "Konum: ${"%.5f".format(lat)}, ${"%.5f".format(lng)}\n" +
                             "Həcm: ${fleetSize.trim()}"
                         ctx.startActivity(
-                            Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:turs@qoshul.az")).apply {
+                            Intent(Intent.ACTION_SENDTO, "mailto:turs@qoshul.az".toUri()).apply {
                                 putExtra(Intent.EXTRA_SUBJECT, "Tur şirkəti müraciəti — ${company.trim()}")
                                 putExtra(Intent.EXTRA_TEXT, body)
                             },
@@ -649,8 +650,8 @@ private fun CreateTourTab(engine: AppEngine) {
     var daysFromNow by rememberSaveable { mutableStateOf("7") }
     var time by rememberSaveable { mutableStateOf("09:00") }
     var startPoint by rememberSaveable { mutableStateOf("") }
-    var lat by rememberSaveable { mutableStateOf(40.4093) }
-    var lng by rememberSaveable { mutableStateOf(49.8671) }
+    var lat by rememberSaveable { mutableDoubleStateOf(40.4093) }
+    var lng by rememberSaveable { mutableDoubleStateOf(49.8671) }
     var phone by rememberSaveable { mutableStateOf("") }
     var whatsapp by rememberSaveable { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
@@ -1252,8 +1253,8 @@ private fun StageDialog(engine: AppEngine, tour: Tour, onDismiss: () -> Unit) {
     var location by remember(tour.id) { mutableStateOf("") }
     var duration by remember(tour.id) { mutableStateOf("60") }
     var stageCap by remember(tour.id) { mutableStateOf("") }
-    var lat by remember(tour.id) { mutableStateOf(tour.lat) }
-    var lng by remember(tour.id) { mutableStateOf(tour.lng) }
+    var lat by remember(tour.id) { mutableDoubleStateOf(tour.lat) }
+    var lng by remember(tour.id) { mutableDoubleStateOf(tour.lng) }
     var error by remember { mutableStateOf<String?>(null) }
 
     AlertDialog(

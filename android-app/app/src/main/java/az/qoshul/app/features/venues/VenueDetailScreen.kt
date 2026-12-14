@@ -495,7 +495,7 @@ private fun AddVenueReviewDialog(
     onDismiss: () -> Unit,
     onSubmit: (stars: Int, body: String) -> Unit,
 ) {
-    var stars by remember { mutableStateOf(5) }
+    var stars by remember { mutableIntStateOf(5) }
     var body by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,

@@ -3043,3 +3043,93 @@ V0.99-in „axtarış V3-ə çevriləcək“ vədi tamamlandı: tab 0-da yazanda
 
 ### Loop 52 — V0.104 (2026-12-11) — V3 Faza 6-a: köhnə ev silindi
 Ölü kod təmizliyi: Faza 5-dən sonra Route.Discover heç yerdən push edilmirdi → features/feed/ (1398 sətir), Route.Discover, handler, ölü import silindi. SearchBarField (core/ui) qalır — Axın istifadə edir. 6 tarixi test faylı yeni kontrakta yeniləndi. AppEngine-şrink başladı. 570 test, 0 real.
+### Loop 55 — P4 optimizasiya: lint 95→26 (2026-12-14)
+Ağac: v0.107.0/118 (Line A — sahibin 0046 server xətti; HEAD 58c9fa1). MÜHİT
+QEYDİ: Loop 53 (12-12) və Loop 54 (12-13) pushları (18681d6, 326f2ce) sahibin
+paralel pushları ilə main tarixçəsindən düşdü — həmin loopların hesabatları
+loop artifact-lərində (patch + hesabat) saxlanır; onların lint-fixləri bu
+ağacda YOX idi → eyni optimizasiya burada yenidən tətbiq olundu. LOOP_LOG-da
+köhnə qeydlər saxlanıldı (append).
+
+P0 yoxlama: 4/4 (QoshulLocation.kt:158 MAX_ACCURACY_M=20f; mock rəddi
+isMock API31+/isFromMockProvider fallback :115; Credential Manager
+SupabaseBackend.kt:211; AUTH_TIMEOUT_MS=15_000L AuthScreen.kt:74, withTimeout
+:224) — optimizasiya icazəli.
+
+Optimizasiya İCRASI (27 fayl, +103/−73):
+1. AutoboxingStateCreation 26→0: mutableIntStateOf ×13, mutableLongStateOf ×1,
+   mutableFloatStateOf ×4, mutableDoubleStateOf ×8 — DOUBLE QALDI (runtime
+   1.13.0-da SnapshotDoubleStateKt VAR — Loop 54-in „yoxdur“ qərarı
+   yanlışdı, cls sübutu: runtime.aar).
+2. UseKtx 14→0: toUri ×10 (android.net.Uri.parse→String.toUri, 4 faylda
+   ölü Uri importu silindi), Bitmap.scale ×2 (createScaledBitmap→ktx),
+   createBitmap ×1, Int.toDrawable ×1 (Theme.kt D-134 pəncərə fonu —
+   ColorDrawable→toArgb().toDrawable(), semantik eyni).
+3. ModifierParameter 7→3: Ui.kt ×3 tam-kvalifikasiya default→
+   „Modifier = Modifier“ (qısa forma), PrefsView mod→modifier +
+   standart slot. FloatingTabBar ×2 + OverlayPick ×1 semantik
+   parametrlər saxlanıldı (Loop 54 qərarı — imza riski).
+4. Versiya yüksəltmələri 14 ×  (GradleDependency 11 + NewerVersionAvailable
+   10 + AndroidGradlePluginVersion 3 = 24 tapıntı → 0): Gradle wrapper
+   9.8.2→9.9.4, AGP 9.5.0→9.5.3, Kotlin 2.4.21→2.5.0, Compose BOM
+   2026.09.00→2026.12.00 (material3 1.4→1.5.0!), lifecycle 2.11.0→2.11.1,
+   coroutines 1.10.2→1.11.0, serialization 1.12.0→1.13.0, ktor 3.6.1→3.6.2,
+   cameraX 1.4.2→1.7.0, media3 1.8.0→1.11.1, play-services-maps 20.0.0→20.1.0,
+   maplibre-compose 0.20.0→0.21.0, backdrop 2.0.1→2.0.2, robolectric
+   4.17→4.18.1. HAMISI rəsmi repo metadata ilə əvvəlcədən təsdiqlənib.
+5. material3 1.5.0 API miqrasiyası: MenuAnchorType→
+   ExposedDropdownMenuAnchorType (javap sübutu), ExposedDropdownMenu
+   scope-member→extension (import tələbi) — Ui.kt.
+6. compileSdk 37→37.2 (app; compileSdkMinor=2 — AGP 9.5 DSL; android-37.2
+   platforması quraşdırıldı; BOM 2026.12/maplibre 0.21/backdrop 2.0.2
+   AAR metadata tələbi). KMP androidLibrary DSL minor açmır → shared
+   37.0-da qaldı (yüksəlmiş asılılıqlara toxunmur — sübut: shared deps).
+7. UseTomlInstead 1→0: zxing-android-embedded versiya kataloqa (test
+   Loop33AuditTest accessor+TOML yoxlaması ilə yeniləndi;
+   V2Step4AuditTest cameraX sərt versiya pin-i versiya-aqnostik regex-ə).
+
+Doğrulama zənciri: compileDebugKotlin ✓ (3m50s) → testDebugUnitTest ✓
+(4m09s) → lintDebug ✓ (11m33s) → assembleDebug ✓ (11m56s) — ardıcıl icra
+(yekun zəncirdə test+lint paralelliyi OOM: 2× „daemon disappeared“ —
+4GB sandbox, ardıcıl bölgü həlli). Regressiya YOX: APP 641/0 alınmayan/
+13 ötürülən (61 XML), SHARED 29/29 — bazası ilə birebir.
+
+Metrikalar (bazası bu gün EYNI ağacdə ölçüldü — uydurma YOX):
+| Metrika | Baza (fixsiz) | Loop 55 | ± |
+|---|---|---|---|
+| Android lint | 95 = 69W+26H+0E | 26 = 26W+0H+0E | −69 (−73%) |
+| APP testlər | 641/0/13 (61 XML) | 641/0/13 (61 XML) | ±0 |
+| SHARED testlər | 29/29 | 29/29 | ±0 |
+| Debug APK (lokal) | ölçülmədi (baza zənciri OOM — testlərdə) | 61,562,892 B | — |
+| Release APK (CI qurması) | v0.106.0 = 18,920,152 B | (eyni release; yüksəltmələr növbəti CI/tag-da) | ±0 |
+| SQL lint | OK 38 fayl/59 cədvəl/281 funksiya | (eyni) | ±0 |
+| CI (main 58c9fa1) | success | success | yaşıl |
+| Soyuq başlanğıc / login | ölçülmədi (real cihaz tələb olunur) | ölçülmədi | — |
+
+Sənədləşdirilmiş skip-lər (səbəb ilə): ConfigurationScreenWidthHeight ×6 +
+IconLauncherShape ×5 + MonochromeLauncherIcon ×2 + IconDuplicates ×1 —
+launcher/dizayn aktivləri (dizayn qərarı); ModifierParameter ×3 —
+semantik daxili parametrlər (FloatingTabBar tabBarContentModifier ×2,
+OverlayPick panelModifier — imza riski); OldTargetApi ×1, UnusedAttribute,
+SelectedPhotoAccess, ChromeOsAbiSupport, UnsafeDynamicallyLoadedCode,
+DataExtractionRules, UseOfNonLambdaOffsetOverload, WrongCommentType,
+DefaultLocale — taktiki/resurs səviyyəli, hər biri ayrıca qərar tələb edir.
+
+İrəliləyiş qiyməti: REAL (lint 95→26, −73%; 24 versiya-yüksəltmə tapıntısı +
+40 kod tapıntısı sıfırlandı; test regresyonsuz). Ardıcıl 2 irəliləyişsiz
+loop şərti YOXDUR → loop davam edir.
+
+Növbəti loop P1 namizədləri: (1) qalan 26 W-yerdə launcher ikon xəttinin
+ayrıca dizayn qərarı; (2) 0038/0045 server tətbiq təsdiqi (sahibin SSH
+açarı ilə); (3) v0.107.0 tag + CI release qurması — yüksəlmiş zəncirin
+release APK ölçüsü; (4) ModifierParameter FloatingTabBar/OverlayPick
+imza planı.
+
+### Metrik qeydi — 2026-12-14 08:44 (avtomatik)
+
+- Release: v0.106.0 · APK 18920152 bayt (18.0 MB) · əvvəlki v0.105.0 (18.1 MB) → ± -63 KB
+- CI (main, 58c9fa1): success
+- Testlər (CI artifact, real run): 628 keçən / 0 alınmayan / 13 ötürülməz — 641 ümumi (61 JUnit fayl; @Test grep sayı: 641)
+- Android lint: 26 issue — 26 Warning + 0 Hint + 0 Error (lokal lintDebug report: android-app/app/build/reports/lint-results-debug.xml) · SQL lint: OK — 0 xəbərdarlıq (38 fayl, 59 cədvəl, 281 funksiya) · Rust clippy: 0 xəbərdarlıq (CI-də -D warnings — 58c9fa1 yaşılırsa təsdiq)
+- Soyuq başlanğıc / login vaxtı: ölçülmədi — real cihaz tələb olunur
+

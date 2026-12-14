@@ -20,6 +20,8 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.shadow
@@ -162,7 +164,7 @@ fun AppShell(
     onOpenChat: (QoshulEvent) -> Unit = {},
 ) {
     // U2.2 (UI-02): aktiv tab + nav gizlilik proses ölümündən bərpa olunur
-    var index by rememberSaveable { mutableStateOf(0) }
+    var index by rememberSaveable { mutableIntStateOf(0) }
     var navHidden by rememberSaveable { mutableStateOf(false) }
     var wasChats by rememberSaveable { mutableStateOf(false) }
     // §5.1 (Green Campus spec): GERİ həmişə Home-a YOX — gələn tab-a

@@ -132,7 +132,12 @@ class Loop33AuditTest {
         assertTrue(engine.contains("\"qr_verify\""))
         assertTrue(nav.contains("data class QrScanner"))
         assertTrue(mainAct.contains("QrScannerScreen"))
-        assertTrue(gradle.contains("zxing-android-embedded"))
+        // Loop 55: versiya kataloqa köçürüldü (UseTomlInstead) — build
+        // faylı accessor, TOML isə artefakt adını saxlayır
+        assertTrue(
+            gradle.contains("libs.journeyapps.zxing") &&
+                src("android-app/gradle/libs.versions.toml").contains("zxing-android-embedded"),
+        )
         assertTrue(manifest.contains("android.permission.CAMERA"))
         val coupons = src("$main/features/coupons/MyCouponsScreen.kt")
         assertTrue(coupons.contains("qrIssueCoupon"))

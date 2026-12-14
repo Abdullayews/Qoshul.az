@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -225,7 +226,7 @@ internal fun MaplibreCanvas(
 ) {
     // D-061: key(mapRetry) — „Yenidən dənə“ bütün xəritə alt-ağacını
     // (rememberMapState daxil) söküb yenidən qurur: təzə stil yükləmə cəhdi.
-    var mapRetry by remember { mutableStateOf(0) }
+    var mapRetry by remember { mutableIntStateOf(0) }
     // D-197: no-label stil — keşdədirsə birbaşa Json (yükləməsiz); deyilsə
     // URI ilə başlayır, fetch bitəndə təmiz stilə keçir (ilk açılış).
     //

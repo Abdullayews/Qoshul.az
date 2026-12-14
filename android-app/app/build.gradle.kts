@@ -29,6 +29,7 @@ val releaseKeyProps: Properties? = run {
 android {
     namespace = "az.qoshul.app"
     compileSdk = 37
+        compileSdkMinor = 2  // Loop 55: BOM 2026.12/maplibre 0.21/backdrop 2.0.2 tələbi
 
     defaultConfig {
         applicationId = "az.qoshul.app"
@@ -293,7 +294,7 @@ dependencies {
 
     // Loop 33 (direktiv 4.2): QR kamera skaneri — zxing (Apache-2.0);
     // minSdk 24 uyğundur, öz CaptureActivity-si CAMERA icazəsini idarə edir.
-    implementation("com.journeyapps:zxing-android-embedded:4.3.0")
+    implementation(libs.journeyapps.zxing)
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)

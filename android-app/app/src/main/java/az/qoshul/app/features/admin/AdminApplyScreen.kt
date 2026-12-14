@@ -1,8 +1,8 @@
 package az.qoshul.app.features.admin
 
 import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -38,6 +38,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.core.net.toUri
 import az.qoshul.app.core.motion.pressable
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -153,8 +154,8 @@ private fun ApplyForm(engine: AppEngine, onSent: () -> Unit, onOpenWorker: () ->
     var priceTier by rememberSaveable { mutableStateOf("₼₼") }
     // — 1.2c: xəritə pin + ünvan təsdiqi —
     var address by rememberSaveable { mutableStateOf("") }
-    var lat by rememberSaveable { mutableStateOf(40.4093) }
-    var lng by rememberSaveable { mutableStateOf(49.8671) }
+    var lat by rememberSaveable { mutableDoubleStateOf(40.4093) }
+    var lng by rememberSaveable { mutableDoubleStateOf(49.8671) }
     var mapTouched by rememberSaveable { mutableStateOf(false) }
     // — 1.2d: tutum / sahə / saatlar / xüsusiyyətlər / şəkillər —
     var capacity by rememberSaveable { mutableStateOf("") }
@@ -419,7 +420,7 @@ private fun ApplyForm(engine: AppEngine, onSent: () -> Unit, onOpenWorker: () ->
                             "Xüsusiyyətlər: ${application.features.joinToString(", ")}\n" +
                             "Şəkillər: ${application.photos.size} ədəd"
                         ctx.startActivity(
-                            Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:partners@qoshul.az")).apply {
+                            Intent(Intent.ACTION_SENDTO, "mailto:partners@qoshul.az".toUri()).apply {
                                 putExtra(Intent.EXTRA_SUBJECT, "Məkan müraciəti — ${application.venueName}")
                                 putExtra(Intent.EXTRA_TEXT, body)
                             },

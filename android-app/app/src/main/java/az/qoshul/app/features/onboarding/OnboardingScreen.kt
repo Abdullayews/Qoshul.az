@@ -65,6 +65,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -129,7 +130,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun OnboardingScreen(engine: AppEngine, nav: az.qoshul.app.core.ui.NavState) {
     // U2.2 (UI-02): addım proses ölümündən bərpa olunur
-    var step by rememberSaveable { mutableStateOf(0) }
+    var step by rememberSaveable { mutableIntStateOf(0) }
 
     // U1.2 (UI-36): GERİ bir addım geri qayıdır (0-cı addımda İŞLƏMİR —
     // default back davranışı qalır; əvvəl: back addımları udurdu).
@@ -1289,7 +1290,7 @@ internal fun PersonalityStep(engine: AppEngine, onNext: () -> Unit) {
     // 60 sual (5 ölçü × 12), filterIndexed yoxdur.
     val questions = remember { engine.dataSource.personalityQuestions }
     val traitLabels = engine.dataSource.traitLabels
-    var q by rememberSaveable { mutableStateOf(-1) }
+    var q by rememberSaveable { mutableIntStateOf(-1) }
     // Loop 18: SnapshotStateList Bundle-ə yazıla BİLMİR (Parcelable/
     // Serializable deyil) — fırlanma/proses-ölümü save zamanı crash.
     // listSaver: Bundle-yazıla bilən sadə siyahı ⇄ state list.

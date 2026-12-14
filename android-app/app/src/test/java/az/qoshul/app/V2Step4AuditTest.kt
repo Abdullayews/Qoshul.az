@@ -90,7 +90,7 @@ class V2Step4AuditTest {
         val gradle = read("android-app/app/build.gradle.kts")
         assertTrue(
             "CameraX kataloqda olmalıdır",
-            toml.contains("cameraX = \"1.4.2\"") &&
+            Regex("cameraX\\s*=\\s*\"[0-9.]+\"").containsMatchIn(toml) &&
                 gradle.contains("libs.androidx.camera.core"),
         )
     }

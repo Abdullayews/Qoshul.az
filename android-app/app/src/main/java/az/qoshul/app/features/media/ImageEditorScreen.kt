@@ -52,6 +52,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -68,6 +69,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import az.qoshul.app.core.backend.SupabaseBackend
 import az.qoshul.app.core.engine.AppEngine
 import az.qoshul.app.core.ui.NavState
@@ -100,9 +102,9 @@ fun ImageEditorScreen(
 
     var bmp by remember { mutableStateOf<Bitmap?>(null) }
     var decodeErr by remember { mutableStateOf("") }
-    var zoom by remember { mutableStateOf(1f) }
+    var zoom by remember { mutableFloatStateOf(1f) }
     var pan by remember { mutableStateOf(Offset.Zero) }
-    var rot by remember { mutableStateOf(0f) }
+    var rot by remember { mutableFloatStateOf(0f) }
     var preview by remember { mutableStateOf<Bitmap?>(null) }   // təsdiqlənmiş kəsim
     var saving by remember { mutableStateOf(false) }
     var saveErr by remember { mutableStateOf("") }
@@ -113,7 +115,7 @@ fun ImageEditorScreen(
         decodeErr = ""
         bmp = withContext(Dispatchers.IO) {
             runCatching {
-                ctx.contentResolver.openInputStream(android.net.Uri.parse(uri))
+                ctx.contentResolver.openInputStream(uri.toUri())
                     ?.use { BitmapFactory.decodeStream(it) }
             }.getOrNull()
         }

@@ -1,6 +1,7 @@
 package az.qoshul.app.features.xp
 
 import androidx.compose.foundation.background
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.border
@@ -231,7 +232,7 @@ private fun DynamicQrSection(account: VenueXpAccount, engine: AppEngine) {
     // AND-011: state canlı abunə ilə oxunur — `state.value` composition
     // daxilində qadağandır (dəyişən kart bölməni recompose ETMİR).
     val st by engine.state.collectAsStateWithLifecycle()
-    var tick by remember { mutableStateOf(0) }
+    var tick by remember { mutableIntStateOf(0) }
     androidx.compose.runtime.LaunchedEffect(account.venueId) {
         while (true) {
             kotlinx.coroutines.delay(1000)

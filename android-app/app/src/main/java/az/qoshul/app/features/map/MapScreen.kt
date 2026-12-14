@@ -1,6 +1,7 @@
 package az.qoshul.app.features.map
 
 import android.os.Build
+import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
@@ -158,7 +159,7 @@ fun MapScreen(engine: AppEngine, nav: NavState, focus: MapFocusState) {
     // launcher callback-i (əvvəl boş idi) permission GRANTED halında
     // locateRequest sayğacını artırır → aşağıdakı LaunchedEffect yenidən
     // işə düşür və fix dərhal alınır (əvvəl "Allow" basanda heç nə olmurdı).
-    var locateRequest by remember { mutableStateOf(0) }
+    var locateRequest by remember { mutableIntStateOf(0) }
     // D-193: icazə VERİLDİKDƏN dərhal sonra GPS söndürüülübsə ANDROID sistem
     // paneli (Settings.Panel.ACTION_LOCATION) açılır — „sözlə yox, androiddən“
     // (sahib direktivi). Sessiya başına bir dəfə.
@@ -306,7 +307,7 @@ fun MapScreen(engine: AppEngine, nav: NavState, focus: MapFocusState) {
                 try {
                     val intent = android.content.Intent(
                         android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                        android.net.Uri.parse("package:" + locCtx.packageName))
+                        ("package:" + locCtx.packageName).toUri())
                     locCtx.startActivity(intent)
                 } catch (_: Exception) {
                     locLauncher.launch(android.Manifest.permission.ACCESS_FINE_LOCATION)

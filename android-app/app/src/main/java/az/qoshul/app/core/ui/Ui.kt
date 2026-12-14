@@ -55,7 +55,8 @@ import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material.icons.outlined.MilitaryTech
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.MenuAnchorType
+import androidx.compose.material3.ExposedDropdownMenu
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
@@ -178,7 +179,7 @@ fun imagePaint(key: String): Painter = when (key) {
 fun AvatarImage(
     avatarKey: String,
     contentDescription: String?,
-    modifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifier,
+    modifier: Modifier = Modifier,
 ) {
     val url = avatarKey.takeIf { it.startsWith("http") }
     val bmp by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(
@@ -222,7 +223,7 @@ fun VenueImage(
     assetKey: String,
     category: String,
     contentDescription: String?,
-    modifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifier,
+    modifier: Modifier = Modifier,
 ) {
     val url = imageUrl?.takeIf { it.isNotBlank() && it.startsWith("http") }
     // Asinxron yükləmə — RemoteImages keşi (IO dispatcher, main bloklanmır)
@@ -935,7 +936,7 @@ fun VenueMiniCard(
 fun CoverImage(
     coverKey: String,
     contentDescription: String?,
-    modifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifier,
+    modifier: Modifier = Modifier,
 ) {
     if (coverKey.startsWith("http")) {
         val url = coverKey
@@ -1178,7 +1179,7 @@ fun QRDropDown(
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .menuAnchor(MenuAnchorType.PrimaryNotEditable)
+                    .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
                     .height(56.dp),
             )
             ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {

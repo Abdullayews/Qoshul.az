@@ -1,6 +1,8 @@
 package az.qoshul.app.features.events
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -173,7 +175,7 @@ fun CreateEventSheet(
     var timeOpen by remember { mutableStateOf(false) }
     var aiBusy by remember { mutableStateOf(false) }
     // V2 (Addım 5): müddət (dəqiqə) — default „2 saat“
-    var durationMin by rememberSaveable { mutableStateOf(120) }
+    var durationMin by rememberSaveable { mutableIntStateOf(120) }
     // V2 (Addım 6): „Öz Ekskursiyanı Qur“ — icma turu forması
     var communityTourOpen by remember { mutableStateOf(false) }
     var aiLocation by remember { mutableStateOf<String?>(null) }
@@ -187,7 +189,7 @@ fun CreateEventSheet(
     }
     // §3.1: göstəricilər fırlanmada/proses-death-də QORUNUR (əvvəl itirdi —
     // „upload zonası yox olur“ bug-unun kök səbəblərindən biri).
-    var mediaBusy by rememberSaveable { mutableStateOf(0) }
+    var mediaBusy by rememberSaveable { mutableIntStateOf(0) }
     var mediaError by rememberSaveable { mutableStateOf("") }
     var failedUris by rememberSaveable { mutableStateOf(listOf<String>()) }
     var videoUrl by rememberSaveable { mutableStateOf("") }
@@ -233,7 +235,7 @@ fun CreateEventSheet(
     // §3.1: uğursuz yükləmələri TƏK toxunuşla təkrar cəhd et.
     fun retryFailedPhotos() {
         if (failedUris.isEmpty()) return
-        val retry = failedUris.map { android.net.Uri.parse(it) }
+        val retry = failedUris.map { it.toUri() }
         failedUris = listOf()
         mediaError = ""
         uploadPhotos(retry)
@@ -1136,7 +1138,7 @@ fun FinishActivitySheet(
     event: QoshulEvent,
     onDismiss: () -> Unit,
 ) {
-    var step by rememberSaveable { mutableStateOf(0) }
+    var step by rememberSaveable { mutableIntStateOf(0) }
     val tagged = rememberSaveable { mutableStateOf(setOf<String>()) }
     val sharedPhotos = rememberSaveable { mutableStateOf(setOf<Int>()) }
     var result by remember { mutableStateOf<ActivityXpResult?>(null) }

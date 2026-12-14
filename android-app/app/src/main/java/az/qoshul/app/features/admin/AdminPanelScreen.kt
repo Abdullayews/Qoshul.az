@@ -1,7 +1,6 @@
 package az.qoshul.app.features.admin
 
 import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -62,6 +61,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.draw.clip
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.core.net.toUri
 import kotlinx.coroutines.launch
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -1578,7 +1578,7 @@ private fun SettingsTab(engine: AppEngine, nav: NavState) {
                     onClick = {
                         runCatching {
                             ctx.startActivity(
-                                Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:support@qoshul.az")).apply {
+                                Intent(Intent.ACTION_SENDTO, "mailto:support@qoshul.az".toUri()).apply {
                                     putExtra(Intent.EXTRA_SUBJECT, "Admin panel dəstəyi — ${st.adminApplication?.venueName ?: ""}")
                                 },
                             )
