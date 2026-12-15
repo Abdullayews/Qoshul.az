@@ -15,6 +15,11 @@ package az.qoshul.app.core.rust
  *
  * Səth qəsdən NUMERİKDIR (A1 xətaları index ilə) — string JNI yoxdur.
  */
+// UnsafeDynamicallyLoadedCode: System.load BURA yalnız test hook-u üçün
+// (qoshul.jni.path property — yalnız JVM testləri lokal .so göstərir).
+// Prod yolu System.loadLibrary("qoshul_jni")-dir — loadLibrary ilə əvəz
+// mümkün deyil, çünki yol xaricdən gəlir. Suppress səbəblidir.
+@Suppress("UnsafeDynamicallyLoadedCode")
 object QoshulNative {
 
     @Volatile

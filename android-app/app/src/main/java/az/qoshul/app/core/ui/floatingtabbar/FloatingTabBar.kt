@@ -94,6 +94,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -805,7 +806,7 @@ private fun SharedTransitionScope.ExpandedTabs(
   ) {
     if (targetWidth > 0.dp) {
       Box(
-        Modifier.offset(x = animatedOffset)
+        Modifier.offset { IntOffset(x = animatedOffset.roundToPx(), 0) }
           .width(animatedWidth)
           .height(animatedHeight)
           .clip(shapes.tabShape)

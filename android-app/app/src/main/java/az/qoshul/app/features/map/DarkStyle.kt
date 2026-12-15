@@ -1,6 +1,7 @@
 package az.qoshul.app.features.map
 
 import kotlinx.serialization.json.Json
+import java.util.Locale
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -106,9 +107,9 @@ internal object DarkStyle {
         val g = hex.substring(3, 5).toInt(16)
         val b = hex.substring(5, 7).toInt(16)
         return if (alpha == null || alpha >= 0.999f) {
-            String.format("#%02X%02X%02X", r, g, b)
+            String.format(Locale.US, "#%02X%02X%02X", r, g, b)
         } else {
-            String.format("rgba(%d,%d,%d,%.2f)", r, g, b, alpha)
+            String.format(Locale.US, "rgba(%d,%d,%d,%.2f)", r, g, b, alpha)
         }
     }
 

@@ -19,7 +19,7 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.put
 
-/*
+/**
  * ════════════════════════════════════════════════════════════════════
  * V2 (Addım 2) — EKOSİSTEM BACKENDİ: qeydlər, Şip-Şak, postlar, turlar
  *

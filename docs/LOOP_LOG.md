@@ -3133,3 +3133,90 @@ imza planı.
 - Android lint: 26 issue — 26 Warning + 0 Hint + 0 Error (lokal lintDebug report: android-app/app/build/reports/lint-results-debug.xml) · SQL lint: OK — 0 xəbərdarlıq (38 fayl, 59 cədvəl, 281 funksiya) · Rust clippy: 0 xəbərdarlıq (CI-də -D warnings — 58c9fa1 yaşılırsa təsdiq)
 - Soyuq başlanğıc / login vaxtı: ölçülmədi — real cihaz tələb olunur
 
+
+### Loop 56 — P4 optimizasiya: lint 26→21 (−5, −19%) + v0.107.0 release ölçmə (2026-12-15)
+Ağac: v0.108.0/119 (bazası Loop 55 pushu 182f57d — CI yaşıl). 12-15 trigger
+(cron 553775). Repo recycle sonrası remote-dan bərpa olundu (182f57d = Loop
+55 pushu, main başı — LOOP_LOG köhnə qeydləri saxlanıldı).
+
+P0 yoxlama: 4/4 (QoshulLocation.kt:115-117 mock rəddi isMock API31+/
+isFromMockProvider fallback + :126/:166 stale fix; MAX_ACCURACY_M
+QoshulLocation.kt, MapScreen.kt:548 istifadə; Credential Manager
+SupabaseBackend.kt:212; AUTH_TIMEOUT_MS=15_000L AuthScreen.kt:74, withTimeout
+:224) — optimizasiya icazəli.
+
+Optimizasiya İCRASI (6 fayl + 2 yeni XML; FRESH lint report 26W əsasında —
+hər fix lint mesajı ilə idarə olundu, loop56_fixes.py + loop56_fix2.py):
+1. WrongCommentType 1→0: EcosystemBackend.kt:22 başlıq şərhi /* → /** (KDoc).
+2. DefaultLocale 1→0: DarkStyle.kt String.format ×2 → Locale.US — REAL
+   BUGFIX: tr/az lokalisində "%.2f" vergül verir → rgba(…,0,50) etibarsız
+   CSS rəng sətri. Locale.US nöqtə qaytarır (rəng kodu lokaldan asılı deyil).
+3. UnsafeDynamicallyLoadedCode 1→0: QoshulNative.kt @Suppress + səbəb şərhi
+   (System.load yalnız test hook — qoshul.jni.path property; prod yolu
+   loadLibrary; loadLibrary ilə əvəz mümkün deyil).
+4. UseOfNonLambdaOffsetOverload 1→0: FloatingTabBar.kt:808
+   offset(x = animatedOffset) → offset { IntOffset(roundToPx) } —
+   animateDpAsState state-backed Dp oxuması kompozisiyadan lambda-ya keçdi
+   (semantik eyni render, az recomposition; IntOffset import +).
+5. UnusedAttribute 1→0: Manifest enableOnBackInvokedCallback (API 33+,
+   minSdk 24) → tools:targetApi="tiramisu" (metadata; davranış dəyişməz) +
+   xmlns:tools.
+6. DataExtractionRules 1→0 (İKİ HİSSƏ): (a) res/xml/data_extraction_rules.xml
+   (yeni) — cloud-backup + device-transfer tam exclude (root path="."),
+   manifest attr; (b) lint ikinci hissə: minSdk 24 üçün fullBackupContent
+   də tələb olunur → res/xml/full_backup_content.xml (yeni, BOŞ qayda dəsti =
+   pre-12-də heç nə backup olunmur — allowBackup=false ilə birebir
+   semantika).
+7. Versiya: v0.107.0/118 → v0.108.0/119.
+
+RELEASE ÖLÇMƏ — Loop 55-in gözləyən maddə 3 BAĞLANDI: v0.107.0 annotated tag
+182f57d-də push olundu → CI run 49468530295 SUCCESS (signed release,
+native.yml) → GitHub release asset: Qoshul.az-v0.107.0.apk = 17,630,024 B
+(16.81 MB). v0.106.0 = 18,920,152 B → Δ = −1,290,128 B (−6.8%). QEYD:
+iki release-in məzmunu fərqlidir (0046 server-truth xətti + 14 dep
+yüksəltməsi) — delta yalnız optimizasiyaya aid EDİLMİR, REAL CI artifact
+ölçüsüdür.
+
+Doğrulama zənciri (ardıcıl, -Xmx1g, chain2 — fixlərin YEKUN ağacı):
+compile ✓ (1m48s) → APP test ✓ (4m54s) → SHARED allTests ✓ (0m31s) →
+lint ✓ (8m18s) → assembleDebug ✓ (3m07s). Regressiya YOX: APP 628 keçən / 0 alınmayan / 13 ötürülən — 641 ümumi (61 XML),
+SHARED 29/29 — bazası ilə birebir.
+
+Metrikalar (bazası Loop 55 / 182f57d):
+| Metrika | Loop 55 (baza) | Loop 56 | ± |
+|---|---|---|---|
+| Android lint | 26 = 26W+0E | 21 = 21W+0H+0E | −5 (−19%) |
+| APP testlər | 641/0/13 (61 XML) | 641/0/13 (61 XML) | ±0 |
+| SHARED testlər | 29/29 | 29/29 | ±0 |
+| Release APK (CI) | v0.106.0 = 18,920,152 B | v0.107.0 = 17,630,024 B | −1,290,128 B (−6.8%) |
+| Debug APK (lokal) | 61,562,892 B | 61792273 B | +229381 B |
+| SQL lint | OK 38 fayl/59 cədvəl/281 funksiya | OK (eyni, loop56-də yoxlanıldı) | ±0 |
+| CI (main 182f57d + tag v0.107.0) | success | success + success (49468530295) | yaşıl |
+| Soyuq başlanğıc / login | ölçülmədi | ölçülmədi (real cihaz tələb olunur) | — |
+
+DEFER (səbəb ilə — uydurma YOX): OldTargetApi (targetSdk 36→37 runtime
+davranış dəyişikliyi — real cihazda yoxlanmalı), SelectedPhotoAccess
+(Android 14+ foto UX məhsul qərarı), ChromeOsAbiSupport (x86_64 = CI rust
+target + release məzmun qərarı), NewerVersionAvailable (maps-compose 9→10
+MAJOR — breaking-change review + real cihaz testi tələb; check bu dəfə
+network həllində görünüb), ConfigurationScreenWidthHeight ×6 (WindowMetrics
+refactor — vizual yoxlama mümkün deyil), launcher ×8 (dizayn aktivləri —
+sahib qərarı), ModifierParameter ×3 (imza riski — Loop 54/55 qərarı).
+
+İrəliləyiş qiyməti: REAL (lint −5; release ölçüsü REAL CI artifact-dan
+−1.29 MB; 0 test regresyonu; versiya yüksəltməsi). Ardıcıl 2 irəliləyişsiz
+loop şərti YOXDUR → loop davam edir.
+
+Növbəti loop P1 namizədləri: (1) ConfigurationScreenWidthHeight ×6 —
+WindowMetrics refactor planı (sahib təsdiqi ilə); (2) ModifierParameter ×3
+imza planı (FloatingTabBar/OverlayPick); (3) maps-compose 9→10 breaking-change
+review; (4) launcher ikon dizayn aktivləri (sahib); (5) targetSdk 37
+real-cihaz test qərarı.
+### Metrik qeydi — 2026-12-15 06:20 (avtomatik)
+
+- Release: v0.107.0 · APK 17630024 bayt (16.8 MB) · əvvəlki v0.106.0 (18.0 MB) → ± -1260 KB
+- CI (main, 182f57d): success
+- Testlər (CI artifact, real run): 628 keçən / 0 alınmayan / 13 ötürülməz — 641 ümumi (61 JUnit fayl; @Test grep sayı: 641)
+- Android lint: 21 issue — 21 Warning + 0 Hint + 0 Error (lokal lintDebug report: android-app/app/build/reports/lint-results-debug.xml) · SQL lint: OK — 0 xəbərdarlıq (38 fayl, 59 cədvəl, 281 funksiya) · Rust clippy: 0 xəbərdarlıq (CI-də -D warnings — 182f57d yaşılırsa təsdiq)
+- Soyuq başlanğıc / login vaxtı: ölçülmədi — real cihaz tələb olunur
+

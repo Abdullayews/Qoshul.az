@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Loop 56 (DataExtractionRules lint): allowBackup=false semantikasının
+     API 31+ qarşılığı — bulud backup və cihaz-transferi TAM söndürülmüş.
+     Yalnız dataExtractionRules `<root path="."/>` exclude-i bütün domenləri
+     əhatə edir (Now in Android standart resepti). API <31 üçün
+     android:allowBackup="false" manifestdə qalır. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" path="." />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="root" path="." />
+    </device-transfer>
+</data-extraction-rules>

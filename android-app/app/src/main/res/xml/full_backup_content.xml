@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Loop 56 (DataExtractionRules lint, 2-ci hissə): pre-Android-12
+     (API 24-30) backup qaydası. BOŞ qayda dəsti = HEÇ NƏ backup
+     olunmur — android:allowBackup="false" semantikası ilə birebir.
+     API 31+ üçün qaydalara bax: data_extraction_rules.xml -->
+<full-backup-content />
