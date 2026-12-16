@@ -21,12 +21,14 @@ maplibreCompose = "0.21.0" # MapLibre Compose — vektor xəritə (D-048); FFI n
 # repo1.maven.org/io/github/kyant0/backdrop/2.0.1 (.module: androidJvm AAR +
 # compose 1.12 / kotlin 2.4.20 — bizim BOM 2026.09.00 ilə eyni nəsil)
 kyant0Backdrop = "2.0.2"
-# — D-108: Google Maps SDK hazırlığı — maps-compose 9.0.1 (.module:
-# androidx.compose:compose-bom:2026.09.00 — BİZİMKİ İLƏ BAĞDAŞIR).
+# — D-108: Google Maps SDK hazırlığı — maps-compose 10.0.0 (Loop 57;
+# yeganə breaking: minSdk 24 — bizim minSdk 24 ✓; .module compose-bom
+# 2026.11.01 çəkir — bizim 2026.12.00 daha yeni, qalib gəlir).
+# 9.0.1→10.0.0: istifadə etdiyimiz API-lər dəyişməyib (CHANGELOG sübutu).
 # QEYD: play-services-maps android-maps-utils-core-un RUNTIME asılılığıdır
 # (compile classpath-ə düşmür) — açıq deklarasiya məcburidir
 # (deptree sübutu: debugRuntimeClasspath-da VAR, compile-da YOX)
-mapsCompose = "9.0.1"
+mapsCompose = "10.0.0"
 playServicesMaps = "20.1.0"
 # — M1 (D-068 → D-166): Supabase + Ktor + serialization —
 # qrup: io.github.jan-tennert.supabase. D-166: köhnə gotrue-kt 2.6.1

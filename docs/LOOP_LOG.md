@@ -3220,3 +3220,80 @@ real-cihaz test qərarı.
 - Android lint: 21 issue — 21 Warning + 0 Hint + 0 Error (lokal lintDebug report: android-app/app/build/reports/lint-results-debug.xml) · SQL lint: OK — 0 xəbərdarlıq (38 fayl, 59 cədvəl, 281 funksiya) · Rust clippy: 0 xəbərdarlıq (CI-də -D warnings — 182f57d yaşılırsa təsdiq)
 - Soyuq başlanğıc / login vaxtı: ölçülmədi — real cihaz tələb olunur
 
+
+### Loop 57 — P4 optimizasiya: maps-compose 9→10 review + yüksəltmə (lint 21→20), 2026-12-16
+Ağac: v0.109.0/120 (bazası Loop 56 pushu d729ef7 — CI yaşıl). 12-16 trigger
+(cron 553775). Repo recycle sonrası remote-dan bərpa: remote main d729ef7 —
+sahib paralel pushu YOXDUR, Loop 56 pushu yerindədir.
+
+P0 yoxlama: 4/4 (MAX_ACCURACY_M=20f QoshulLocation.kt:158; mock rəddi :115
+isMock API31+/isFromMockProvider fallback + :126/:128 stale ageNs; Credential
+Manager SupabaseBackend.kt:238; AUTH_TIMEOUT_MS=15_000L AuthScreen.kt:74) —
+optimizasiya icazəli.
+
+Optimizasiya İCRASI — maps-compose 9.0.1→10.0.0 (NewerVersionAvailable ×1,
+Loop 56-də defer edilmişdi — İNDİ review edildi):
+1. RƏSMİ CHANGELOG review (github.com/googlemaps/android-maps-compose,
+   10.0.0 = 2026-12-10, WebFetch): yeganə ⚠ BREAKING = „minimum supported
+   Android API level is now 24" — bizim minSdk = 24 (app build.gradle.kts:36)
+   BİREBİR UYĞUN.
+2. İstifadə səthi: maps-compose TƏK faylda (GoogleMapCanvas.kt, 346 sətir):
+   GoogleMap, Circle, MapProperties, MapType, MapUiSettings, MarkerComposable,
+   rememberCameraPositionState, rememberMarkerState — 9.0.1→10.0.0 arasında
+   heç biri dəyişməyib (changelog-da adları breaking/deprecation siyahısında
+   YOXDUR).
+3. Bağdaşdırma: maps-compose 10 Compose BOM 2026.11.01 tələb edir — bizim
+   BOM 2026.12.00 DAHA YENİ (gradle ən yüksəyi seçir); Maps SDK v20 tələbi —
+   bizim play-services-maps 20.1.0 ✓; clustering/widgets xüsusiyyətləri
+   istifadə EDİLMİR (istifadə grepi sübutu).
+4. Fayda: 10.0.0 AAR Baseline Profiles gətirir (startup) + „apply initial
+   camera during map creation" düzəlişi (bizim istifadə modelinə uyğundur),
+   onTrimMemory/lifecycle dispose hardlaşmaları.
+5. Versiya: v0.108.0/119 → v0.109.0/120.
+
+Release ölçmə: v0.109.0 annotated tag bu commit-də push olunur → CI signed
+release → asset ölçüsü CI bitdikdən sonra ayrıca docs commit-i ilə BURAYA
+əlavə olunacaq (uydurma YOX). Əvvəlki: v0.107.0 = 17,630,024 B (16.81 MB).
+
+Doğrulama zənciri (ardıcıl, -Xmx1g): compile ✓ (6m22s, yeni dep yükləməsi)
+→ APP test ✓ (6m00s) → SHARED allTests ✓ (1m14s) → lint ✓ (7m20s) →
+assembleDebug ✓ (4m20s) — hamısı rc=0. Regressiya YOX: APP 628 keçən / 0 alınmayan / 13 ötürülən — 641 ümumi (61 XML),
+SHARED 29/29 — bazası ilə birebir.
+
+Metrikalar (bazası Loop 56 / d729ef7):
+| Metrika | Loop 56 (baza) | Loop 57 | ± |
+|---|---|---|---|
+| Android lint | 21 = 21W+0E | 20 = 20W+0H+0E | −1 |
+| APP testlər | 641/0/13 (61 XML) | 641/0/13 (61 XML) | ±0 |
+| SHARED testlər | 29/29 | 29/29 | ±0 |
+| Debug APK (lokal) | 61,792,273 B | 61589672 B | -202601 B |
+| Release APK (CI) | v0.107.0 = 17,630,024 B | v0.109.0 = (ölçülür — docs commit-i ilə) | — |
+| SQL lint | OK 38/59/281 | OK (loop57-də yenidən yoxlanıldı) | ±0 |
+| CI (main) | success (d729ef7) | bu push sonrası poll edilir | — |
+| Soyuq başlanğıc / login | ölçülmədi | ölçülmədi (real cihaz tələb olunur) | — |
+
+DEFER (səbəb ilə — dəyişməz): OldTargetApi (targetSdk 36→37 runtime — real
+cihaz), SelectedPhotoAccess (Android 14+ foto UX məhsul qərarı),
+ChromeOsAbiSupport (x86_64 CI rust target qərarı),
+ConfigurationScreenWidthHeight ×6 (WindowMetrics refactor — vizual yoxlama
+mümkün deyil), launcher ×8 (dizayn aktivləri — sahib), ModifierParameter ×3
+(imza riski — Loop 54/55 qərarı). Release konfiqurasiyası artıq
+minify+shrinkResources=true — APK ölçüsü üçün əlavı konfiq imkanı YOXDUR
+(yoxlandı, Loop 57).
+
+İrəliləyiş qiyməti: REAL (lint −1; maps-compose major yüksəltməsi
+rəsmi changelog + minSdk + istifadə-grepi sübutu ilə təhlükəsiz icra olundu;
+0 test regresyonu). Ardıcıl 2 irəliləyişsiz loop şərti YOXDUR.
+
+Növbəti loop P1 namizədləri: (1) ConfigurationScreenWidthHeight ×6 —
+WindowMetrics refactor (sahib təsdiqi); (2) ModifierParameter ×3 imza planı;
+(3) launcher ikon dizayn aktivləri (sahib); (4) targetSdk 37 real-cihaz test
+qərarı; (5) v0.109.0 release ölçüsünün təsdiqi (bu loop docs commit-i).
+### Metrik qeydi — 2026-12-16 05:32 (avtomatik)
+
+- Release: v0.107.0 · APK 17630024 bayt (16.8 MB) · əvvəlki v0.106.0 (18.0 MB) → ± -1260 KB
+- CI (main, d729ef7): success
+- Testlər (CI artifact, real run): 628 keçən / 0 alınmayan / 13 ötürülməz — 641 ümumi (61 JUnit fayl; @Test grep sayı: 641)
+- Android lint: 20 issue — 20 Warning + 0 Hint + 0 Error (lokal lintDebug report: android-app/app/build/reports/lint-results-debug.xml) · SQL lint: OK — 0 xəbərdarlıq (38 fayl, 59 cədvəl, 281 funksiya) · Rust clippy: 0 xəbərdarlıq (CI-də -D warnings — d729ef7 yaşılırsa təsdiq)
+- Soyuq başlanğıc / login vaxtı: ölçülmədi — real cihaz tələb olunur
+
