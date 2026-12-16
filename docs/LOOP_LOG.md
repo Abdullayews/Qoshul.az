@@ -3251,9 +3251,11 @@ Loop 56-də defer edilmişdi — İNDİ review edildi):
    onTrimMemory/lifecycle dispose hardlaşmaları.
 5. Versiya: v0.108.0/119 → v0.109.0/120.
 
-Release ölçmə: v0.109.0 annotated tag bu commit-də push olunur → CI signed
-release → asset ölçüsü CI bitdikdən sonra ayrıca docs commit-i ilə BURAYA
-əlavə olunacaq (uydurma YOX). Əvvəlki: v0.107.0 = 17,630,024 B (16.81 MB).
+Release ölçmə: v0.109.0 annotated tag bu commit-də push olundu → CI run
+49727370593 SUCCESS → GitHub release asset: Qoshul.az-v0.109.0.apk =
+17,631,696 B (16.81 MB). v0.107.0 = 17,630,024 B → Δ = +1,672 B (+0.01% —
+ölçü sabit: maps-compose 10 Baseline Profiles R8/shrink ilə kompensasiya;
+main CI 49727366566 də success — Loop 57 pushu yaşıl).
 
 Doğrulama zənciri (ardıcıl, -Xmx1g): compile ✓ (6m22s, yeni dep yükləməsi)
 → APP test ✓ (6m00s) → SHARED allTests ✓ (1m14s) → lint ✓ (7m20s) →
@@ -3267,9 +3269,9 @@ Metrikalar (bazası Loop 56 / d729ef7):
 | APP testlər | 641/0/13 (61 XML) | 641/0/13 (61 XML) | ±0 |
 | SHARED testlər | 29/29 | 29/29 | ±0 |
 | Debug APK (lokal) | 61,792,273 B | 61589672 B | -202601 B |
-| Release APK (CI) | v0.107.0 = 17,630,024 B | v0.109.0 = (ölçülür — docs commit-i ilə) | — |
+| Release APK (CI) | v0.107.0 = 17,630,024 B | v0.109.0 = 17,631,696 B | +1,672 B (+0.01%) |
 | SQL lint | OK 38/59/281 | OK (loop57-də yenidən yoxlanıldı) | ±0 |
-| CI (main) | success (d729ef7) | bu push sonrası poll edilir | — |
+| CI (main 0385fe4) | success (d729ef7) | success (49727366566) | yaşıl |
 | Soyuq başlanğıc / login | ölçülmədi | ölçülmədi (real cihaz tələb olunur) | — |
 
 DEFER (səbəb ilə — dəyişməz): OldTargetApi (targetSdk 36→37 runtime — real
