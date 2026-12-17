@@ -3359,9 +3359,12 @@ Lint yekunu: 21 = 21W+0H+0E (baza 20; +1 mühit — maplibre 0.22.0
 ChromeOsAbiSupport — real cihaz / məhsul qərarı / CI rust target;
 NewerVersionAvailable ×1 — maplibre 0.22.0, yuxarıda).
 
-Release ölçmə: v0.110.0 annotated tag bu commit-də push olunur → CI signed
-release → asset ölçüsü CI bitdikdən sonra docs commit-i ilə BURAYA
-əlavə olunacaq (uydurma YOX). Əvvəlki: v0.109.0 = 17,631,696 B (16.81 MB).
+Release ölçmə (docs commit — CI bitdi): v0.110.0 = 17,633,780 B
+(16.82 MB) — v0.109.0 = 17,631,696 B bazasına görə +2,084 B
+(+0.01%). CI (main 11cef92) SUCCESS — runs 49996082754 /
+49996088932. CROSS-CHECK TƏSDİQİ: release fərqi mikroskopikdir ⇒
+yuxarıdakı +6MB lokal debug fərqi CI təmiz runner-də təsdiq
+edilmədi — lokal build-cache fenomeni (araşdırma yuxarıda).
 
 Doğrulama zənciri (ardıcıl, -Xmx1g, chain3 — core-ktx 1.20.0 re-resolve
 ilə): compile ✓ (3m22s) → APP test ✓ (7m21s) → SHARED allTests ✓ (1m32s)
@@ -3393,7 +3396,7 @@ Metrikalar (bazası Loop 57 / ee5f531):
 | APP testlər | 641/0/13 (61 XML) | 650/0/13 (62 XML) | +9 behavior test |
 | SHARED testlər | 29/29 | 29/29 | ±0 |
 | Debug APK (lokal) | 61,589,672 B (Loop 57 qeydi) | 67609626 B | +6,019,954 B — ARAŞDIRILDI: core-ktx təsiri yalnız +615 B; fərq köhnə era dex vəziyyətidir (aşağıda) |
-| Release APK (CI) | v0.109.0 = 17,631,696 B | v0.110.0 = (ölçülür — docs commit-i ilə) | — |
+| Release APK (CI) | v0.109.0 = 17,631,696 B | v0.110.0 = 17,633,780 B | +2,084 B (+0.01%) — R8 sonrası real təsir mikroskopik; +6MB lokal debug fərqi CI-də TƏSDİQ EDİLMƏDİ (lokal cache-era fenomeni) |
 | SQL lint | OK 38/59/281 | OK (loop58-də yenidən yoxlanıldı) | ±0 |
 | CI (main) | success (0385fe4) | bu push sonrası poll edilir | — |
 | Soyuq başlanğıc / login | ölçülmədi | ölçülmədi (real cihaz tələb olunur) | — |
