@@ -45,7 +45,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import az.qoshul.app.core.engine.AppEngine
 import az.qoshul.app.core.model.SnapTrayItem
@@ -57,8 +56,13 @@ import kotlinx.coroutines.launch
 
 /*
  * ════════════════════════════════════════════════════════════════════
- * V2 (Addım 4): 1x VIEW-ONCE GÖRÜNTÜLƏYİCİ.
+ * V2 (Addım 4) → LOOP 60 YENİDƏNQURMA: 1x VIEW-ONCE GÖRÜNTÜLƏYİCİ.
  *
+ * LOOP 60 DİZAYNI (Evenro viewer dili): tam-ekran media, yuxarıda
+ * zərif progress xətti + göndərən başlığı (halqa avatar + ad + stiker),
+ * altda dairə içində 6 sürətli emoji reaksiyası + pill cavab barı.
+ *
+ * MƏNTİQ EYNİ (spec qaydaları, qorunur):
  *  • 6 saniyəlik yuxarı irəliləyiş xətti;
  *  • AÇILDIQDA viewed_by serverdə yazılır (snaps_view) — media BİR DƏFƏ
  *    qayıdır, sonra həmişə kilidli (halqa boz);
@@ -187,23 +191,23 @@ fun SnapViewerOverlay(
                     contentDescription = "Şip-Şak — 1 dəfə baxılır",
                     modifier = Modifier.fillMaxSize(),
                 )
-                // 6 saniyəlik yuxarı progress xətti
+                // 6 saniyəlik yuxarı progress xətti (zərif, incə)
                 Box(
                     Modifier
                         .statusBarsPadding()
                         .fillMaxWidth()
                         .padding(horizontal = 14.dp, vertical = 8.dp)
-                        .height(3.dp)
+                        .height(2.5.dp)
                         .background(Q.photoFg.copy(alpha = 0.25f), RoundedCornerShape(2.dp)),
                 ) {
                     Box(
                         Modifier
                             .fillMaxWidth(progress.value)
-                            .height(3.dp)
+                            .height(2.5.dp)
                             .background(V2Brand.emerald, RoundedCornerShape(2.dp)),
                     )
                 }
-                // göndərən başlığı
+                // göndərən başlığı — halqa avatar + ad + stiker
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
@@ -212,7 +216,7 @@ fun SnapViewerOverlay(
                 ) {
                     Box(
                         Modifier
-                            .size(34.dp)
+                            .size(36.dp)
                             .background(Q.card, CircleShape)
                             .border(2.dp, V2Brand.amber, CircleShape),
                     ) {
@@ -235,7 +239,7 @@ fun SnapViewerOverlay(
                         )
                     }
                 }
-                // bağlanma xətti (media üzərindən keçir — 6s sonra avtomatik)
+                // bağlanma düyməsi (media üzərindən — 6s sonra avtomatik)
                 Box(
                     Modifier
                         .align(Alignment.TopEnd)
@@ -273,31 +277,37 @@ fun SnapViewerOverlay(
                     val reactionEmojis = listOf(0x1F602, 0x1F525, 0x2764, 0x1F60D, 0x1F44F, 0x1F62E)
                         .map { cp -> buildString { appendCodePoint(cp) } }
                     reactionEmojis.forEach { emoji ->
-                        Text(
-                            emoji,
-                            style = T.h3,
-                            modifier = Modifier
+                        // Loop 60: emoji dairə halında (Evenro reaksiya dili)
+                        Box(
+                            Modifier
+                                .size(42.dp)
+                                .background(Q.photoFg.copy(alpha = 0.14f), CircleShape)
                                 .clickable(
                                     interactionSource = remember { MutableInteractionSource() },
                                     indication = null,
-                                ) { sendReaction(emoji) }
-                                .padding(6.dp),
-                        )
+                                ) { sendReaction(emoji) },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(emoji, style = T.h3)
+                        }
                     }
                 }
                 if (sentNotice.isNotBlank()) {
+                    Spacer(Modifier.height(8.dp))
                     Text(
                         sentNotice,
                         style = T.chipXs.copy(color = Color(0xFFB9D6C8)),
                         modifier = Modifier.padding(bottom = 6.dp),
                     )
                 }
+                Spacer(Modifier.height(10.dp))
+                // — cavab barı: pill (Evenro composer dili) —
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(Q.photoFg.copy(alpha = 0.12f), RoundedCornerShape(Q.rPill))
-                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                        .padding(horizontal = 14.dp, vertical = 6.dp),
                 ) {
                     BasicTextField(
                         value = reply,
@@ -307,18 +317,16 @@ fun SnapViewerOverlay(
                         modifier = Modifier.weight(1f),
                         decorationBox = { inner ->
                             if (reply.isEmpty()) {
-                                Text("Cavab yaz...", style = T.body.copy(color = Color(0xFF8FAF9F))
-                                )
+                                Text("Cavab yaz...", style = T.body.copy(color = Color(0xFF8FAF9F)))
                             }
                             inner()
                         },
                     )
                     Spacer(Modifier.width(8.dp))
-                    Icon(
-                        Icons.AutoMirrored.Filled.Send, "Göndər",
-                        tint = V2Brand.emerald,
-                        modifier = Modifier
-                            .size(20.dp)
+                    Box(
+                        Modifier
+                            .size(34.dp)
+                            .background(V2Brand.emerald, CircleShape)
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = null,
@@ -326,7 +334,13 @@ fun SnapViewerOverlay(
                                 sendReaction(reply)
                                 reply = ""
                             },
-                    )
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.Send, "Göndər",
+                            tint = Q.photoFg, modifier = Modifier.size(16.dp),
+                        )
+                    }
                 }
             }
         }

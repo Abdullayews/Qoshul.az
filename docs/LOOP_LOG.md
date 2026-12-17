@@ -3503,3 +3503,64 @@ dalğa-2 ekranları, AND-004/005/006, SEC-001 sahib asılı).
 - Android lint: 22 issue — 22 Warning + 0 Hint + 0 Error (lokal lintDebug report: android-app/app/build/reports/lint-results-debug.xml) · SQL lint: OK — 0 xəbərdarlıq (38 fayl, 59 cədvəl, 281 funksiya) · Rust clippy: 0 xəbərdarlıq (CI-də -D warnings — e9558e9 yaşılırsa təsdiq)
 - Soyuq başlanğıc / login vaxtı: ölçülmədi — real cihaz tələb olunur
 
+
+### Loop 60 — DİZAYN YENİDƏNQURMASI: auth (Figma stili + reset password) + Sənə uyğun insanlar/ŞipŞak/Mesajlar sıfırdan + klassik alt naviqasiya (2026-12-17)
+
+**Sifariş (sahib direktivi, 5 şəkil + Figma linki ilə):**
+1. „Sənə uyğun insanlar, ŞipŞak, mesajlar sistemindəki hərşeyi sıfırdan yaz,
+   var olanı tam sil sonra yenidən yarat“;
+2. „alt naviqasiya barı stilini və digər yalnız komponentlərin stilini
+   tamamilə burdakı kimi et“ — əsas rənglər Qoşulun;
+3. Figma community faylı 1358076679903181574 (Log In/Registration/Onboarding/
+   Sign In/Sign Up/Forgot Password): „login stilinin tamamilə eynisini yarat“
+   — fərqlər: Qoşul rəngləri, Azərbaycan dili, format yalnız mail VƏ Google;
+4. „reset password məntiqini də əlavə et“ (Figma faylından — 5 ekranlı reset
+   axını göndərilən kətan şəklində təsbit edildi: e-poçt → göndər → zərf
+   kartı → OTP → yeni şifrə);
+5. 3 şəkil Evenro event-app UI kitindən — çat + zəif hesab edilən digər
+   hissələrin stili bənzədilə (məntiq + rənglər bizim qalır).
+
+**ŞipŞak identifikasiyası:** ChatsScreen şərhlərindəki „V2 (Addım 4):
+ŞİP-ŞAK & QEYDLƏR ZOLAĞI“ — snaps sistemi (SnapsUi + SnapCameraSheet +
+SnapViewer, 1.157 sətir) olduğu təsbit edildi.
+
+**Yenidənqurulan fayllar (TAM SİL → SIFIRDAN, 10 fayl, ~4.900 sətir):**
+| Fayl | Yeni dizayn | Məntiq |
+|---|---|---|
+| auth/AuthScreen.kt | Figma „Log into account“/„Create new account“: underline sahələr (label üst, alt-xətt 1.5dp; fokus→primary, default→border), parol checklisti (8/rəqəm/xüsusi — canlı yaşıl ✓/boz), radius-12 düymə vəziyyətləri (disabled muted → enabled primary → error destructive → loading spinner), „və ya“ ayırıcı, Google outlined (yalnız format: mail/Google), „Şifrəni unutmusan?“ mərkəz link | D-151/D-165/D-188/D-191/P0.3 hamısı qorunur (15s/60s timeout, AuthManager vahid axın, aydın xəta mesajları); QoshulTextField PUBLIC bərpa (9 ekran asılı) |
+| auth/PasswordResetScreen.kt | Figma reset axını: EMAIL → SENT (zərf kartı: Q.secondary kvadrat + Mail ikonu + izah mətni) → CODE (6 OTP qutusu, radius 10, dolu qutu brend konturlu) → NEW_PASS (checklist) | ResetStep +SENT mərhələsi; resetPassword/verifyOtpForRecovery/updatePassword zənciri dəyişməz |
+| auth/EmailVerifyScreen.kt | Eyni ailə: zərf kartı + OTP + yenidən-göndər sayğacı | verifyOtp(EMAIL) + resend dəyişməz |
+| people/PeopleScreen.kt | Evenro/Tinder kart dili: 20dp radius + nazik kontur, kapsul uyğunluq çipi, FlowRow maraqlar, KEÇ (56dp ağ dairə+qırmızı ✕) / MARAQLIYAM (64dp brend + ağ ürək) | D-202/D-203 hostile-parse, D-176 server avtoriteti, D-187 maraq=çat, Loop 18/21/25/39 tam qorunur |
+| snaps/SnapsUi.kt | Evenro stories: 66dp halqalar (unviewed zümrüd-narıncı sweep, viewed boz), blur önizləmə, „1x“ nişanı, kamera nişanı sağ-alta | V2 Addım 4.1 spec dili; setNote/1x/kamera qaydaları qorunur |
+| snaps/SnapCameraSheet.kt | Təmiz kamera (mərkəz çəkiliş halqası + çevirici + flaş), paylaşma: radius-20 şəkil kartı, radius-12 brend düymə | Yalnız canlı çəkiliş (qalereya YOX), snaps bucket, auditoriya seçimi |
+| snaps/SnapViewer.kt | Zərif 2.5dp progress, halqa avatar başlıq, dairə içində 6 emoji, pill cavab barı | 6s progress, viewed_by 1x, FLAG_SECURE + ON_STOP anti-screenshot |
+| chats/ChatsScreen.kt | Evenro „Chat and Message“: „Mesajlar“ başlıq + pill axtarış (boz dolğu), pill tab çipləri, 56dp avatarlı sıralar + nazik ayırıcı (68dp başlanğıc), brend balonlar (göndərilən primary/ağ, gələn muted/tünd; 16dp radius + 6dp „quyruq“ künc), pill „Mesaj yaz...“ composer + göndər dairəsi | Loop 31/33/37/38 mexanikləri + chatFocus/typing/kursor/axtarış/qrup/İstəklər tam qorunur |
+| match/MatchScreen.kt | PeopleScreen ilə eyni kart dili + kart-içi KEÇ/MARAQLIYAM pill düymələri | D-187 lastLiked, server avtoriteti, swipe fizikası |
+| shell/AppShell.kt | KLASSİK ALT BAR (iOS-26 FloatingTabBar ləğv): tam-en Q.card + üst 1dp haşiyə, 5 bərabər slot (Ana səhifə/Tədbirlər/Xəritə/Söhbətlər/Profil), aktiv=filled ikon+primaryText+W700, qeyri-aktiv=outlined+mutedFg+W500, unread nöqtə; rail eyni dildə; AiFab brend qradiyenti | D-098 söhbət immersiv, Loop 28 scroll-hide, §5.1 GERİ tarixçəsi, 45s canlı yeniləmə hamısı qalır |
+
+**Audit testləri yeni dilə uyğun yeniləndi (5, hamısı dizayn-pattern, məntiq yox):**
+D-204 çat ritmi (12dp + 68dp ayırıcı), D-130 AiFab brend qradiyenti,
+Loop 33 baş-bar navHidden keçidi, TokenAudit glass sayı 7→4 (rail +
+MatchScreen şüşələri təmizləndi), V2 Addım 8 slot dili (NavSlot parametr).
+
+**Versiya:** v0.112.0/124 → **v0.113.0/125**.
+
+Doğrulama zənciri (ardıcıl, -Xmx1g, loop60-chain.log — 2-ci run):
+compile ✓ → APP test ✓ (662/0/13, 64 XML) → SHARED ✓ (29/29) →
+lint ✓ (0 errors, 22 warnings, 1 hint) → assembleDebug ✓.
+
+Metrikalar (bazası Loop 59 / ad038d2):
+| Metrika | Loop 59 (baza) | Loop 60 | ± |
+|---|---|---|---|
+| APP testlər | 662/0/13 (64 XML) | 662/0/13 (64 XML) | ±0 (5 audit yeni dili əks etdirir; davranış kontraktları pozulmadı) |
+| SHARED testlər | 29/29 | 29/29 | ±0 |
+| Android lint | 22W+0E | 22W+1 hint+0E | +1 hint (AppShell cleanup qalığı — warning tənzimlənmədi) |
+| Debug APK (lokal) | 61,621,056 B | 61,647,292 B | +26,236 B (yeni dizayn kodu) |
+| SQL lint | OK 38/59/281 | OK 38/59/281 | ±0 |
+| CI (main) | success | bu loopdan sonra | — |
+| Soyuq başlanğıc / login | ölçülmədi | ölçülmədi (real cihaz tələb olunur) | — |
+
+**Task BITMƏYİB** — missiya davam edir: V3 Faza 6b/7, B3 dalğa-2 ekran
+örtükləri, AND-004/005/006, SEC-001 sahib qərarı; yeni dizaynın real
+cihazda vizual təsdiqi (Robolectric render testləri yaşıl, amma göz ilə
+baxış əvəz olunmur).

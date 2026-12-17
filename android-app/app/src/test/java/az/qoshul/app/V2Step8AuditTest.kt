@@ -136,22 +136,27 @@ class V2Step8AuditTest {
         val shell = read("$main/features/shell/AppShell.kt")
         val eventsScreen = read("$main/features/events/EventsScreen.kt")
         // 5 slot: Ana səhifə / Tədbirlər / Xəritə / Söhbətlər / Profil
+        // Loop 60: pill (FloatingTabBar/NavLabel) əvəzinə klassik alt bar —
+        // NavSlot(label = "…") parametr dili.
         assertTrue(
             "Ana səhifə slotu",
-            shell.contains("NavLabel(\"Ana səhifę\"".replace('ę', 'ə')) ||
-                shell.contains("Ana səhifə"),
+            shell.contains("label = \"Ana səhifə\""),
         )
         assertTrue(
-            "Tədbirlər slotu (key=4)",
-            shell.contains("key = 4") && shell.contains("NavLabel(\"Tədbirlər\""),
+            "Tədbirlər slotu (onChanged(4))",
+            shell.contains("label = \"Tədbirlər\"") && shell.contains("onChanged(4)"),
+        )
+        assertTrue(
+            "Xəritə MƏRKƏZ slot (3-cü) — V2 (Addım 8) sırası qorunur",
+            shell.contains("label = \"Xəritə\""),
         )
         assertTrue(
             "Söhbətlər slotu qalır",
-            shell.contains("NavLabel(\"Söhbətlər\""),
+            shell.contains("label = \"Söhbətlər\""),
         )
         assertTrue(
             "Profil slotu qalır",
-            shell.contains("NavLabel(\"Profil\""),
+            shell.contains("label = \"Profil\""),
         )
         // Yarat mərkəz slotu DEYİL — başlıqdadır
         assertTrue(
@@ -165,7 +170,7 @@ class V2Step8AuditTest {
         // 0.96: Tədbirlər daxili tabı ləğv — ana menyu 2 tab (Sənin üçün |
         // Paylaşımlar); „Hamısı“ CTA-ları shell-in Tədbirlər slotuna açılır
         // V0.104: köhnə FeedScreen silindi — Tədbirlər yalnız shell-in
-        // müstəqil slotundadır (key=4); köhnə ev qalıq deyil
+        // müstəqil slotundadır (onChanged(4)); köhnə ev qalıq deyil
         assertTrue(
             "köhnə ev (FeedScreen) silindi",
             !java.io.File("$main/features/feed/FeedScreen.kt").exists(),

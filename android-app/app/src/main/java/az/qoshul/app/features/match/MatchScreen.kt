@@ -3,10 +3,8 @@ package az.qoshul.app.features.match
 import androidx.compose.foundation.Image
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
@@ -26,16 +25,13 @@ import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.HealthAndSafety
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.outlined.HealthAndSafety
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.animation.core.tween
@@ -50,43 +46,45 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import az.qoshul.app.core.engine.AppEngine
 import az.qoshul.app.core.motion.Motion
+import az.qoshul.app.core.motion.PopIn
 import az.qoshul.app.core.motion.pressable
-import az.qoshul.app.core.glass.GlassPill
 import az.qoshul.app.core.model.Person
 import az.qoshul.app.core.theme.Q
-import kotlinx.coroutines.launch
-import az.qoshul.app.core.model.reportReasons
-import az.qoshul.app.core.model.safetyTips
-import az.qoshul.app.core.theme.OpenSans
 import az.qoshul.app.core.theme.T
 import az.qoshul.app.core.ui.EmptyState
 import az.qoshul.app.core.ui.NavState
 import az.qoshul.app.core.ui.PushScreenScaffold
 import az.qoshul.app.core.ui.SafetyNote
 import az.qoshul.app.core.ui.imagePaint
-import androidx.compose.ui.platform.LocalDensity
+import kotlinx.coroutines.launch
 import kotlin.math.abs
 
-/**
- * "Tanış ol" — Flutter match_screen.dart portu (ROL D): kart dəsti.
- * Dartılma (drag) kartı çevirir; ~110dp hədd — uçur (swipe) və ya yay geri.
- * D-054: hədd xam piksel (300f) deyil, sıxlıq-uyğunlaşan dp —
- * yüksək DPI ekranda 300px fiziki olaraq çox kiçik idi (fixed-px qadağası).
- * D-055: [onOpenChat] — "Söhbətə keç" əvvəl yalnız nav.pop() edirdi;
- *        artıq konkret şəxsi söhbəti açır (ChatFocusState).
+/*
+ * ════════════════════════════════════════════════════════════════════
+ * „TANIŞ OL“ — LOOP 60 YENİDƏNQURMA (PeopleScreen ilə eyni kart dili):
+ * dartılabilir dəst + dairəvi hərəkət düymələri (KEÇ ağ kontur + qırmızı
+ * ✕ / MARAQLIYAM brend dairə + ağ ürək), 24dp radius kart, kapsul
+ * uyğunluq çipi, maraq çipləri.
+ *
+ * MƏNTİQ EYNİ (qorunur): swipe server avtoriteti (engine.swipe),
+ * D-187 maraq = söhbət başlanığıcı (match-siz də), match → dialoq →
+ * söhbət, report/blokla menyu, təhlükəsizlik məsləhətləri.
+ * D-054: hədd dp əsaslı (DPI-uyğun). D-055: [onOpenChat] konkret
+ * şəxsi söhbəti açır (ChatFocusState).
+ * ════════════════════════════════════════════════════════════════════
  */
 @Composable
 fun MatchScreen(engine: AppEngine, nav: NavState, onOpenChat: (Person) -> Unit = {}) {
@@ -102,8 +100,7 @@ fun MatchScreen(engine: AppEngine, nav: NavState, onOpenChat: (Person) -> Unit =
 
     // D-187: LIKE (match-siz) → kart uçub getdikdən ~200ms sonra söhbətə keç.
     // Gecikmə: kartın uçuş animasiyası (D2=250ms tween) bitməsinə IMKAN —
-    // dərhal keçid animasiyanı kəsib lag hissi verirdi. („lag ola biləcək
-    // yerləri diqqətli olaraq yaz“ — sahib direktivi.)
+    // dərhal keçid animasiyanı kəsib lag hissi verirdi.
     LaunchedEffect(lastLiked) {
         val p = lastLiked ?: return@LaunchedEffect
         kotlinx.coroutines.delay(260)
@@ -133,7 +130,7 @@ fun MatchScreen(engine: AppEngine, nav: NavState, onOpenChat: (Person) -> Unit =
             }
         } else {
             Column(mod.fillMaxSize().padding(horizontal = 20.dp)) {
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(14.dp))
                 Box(Modifier.weight(1f)) {
                     val deck = candidates.take(3)
                     // arxa kartlar — dərinlik
@@ -143,7 +140,7 @@ fun MatchScreen(engine: AppEngine, nav: NavState, onOpenChat: (Person) -> Unit =
                             Modifier
                                 .fillMaxSize()
                                 .graphicsLayer {
-                                    // D-054: dp əsaslı dərinlik ofseti (əvvəl xam 12f px)
+                                    // D-054: dp əsaslı dərinlik ofseti
                                     translationY = -12.dp.toPx() * depth
                                     scaleX = 1f - 0.05f * depth
                                     scaleY = 1f - 0.05f * depth
@@ -158,7 +155,7 @@ fun MatchScreen(engine: AppEngine, nav: NavState, onOpenChat: (Person) -> Unit =
                     }
                     // üst kart — dartılabilir
                     // D-061: first() əvəzinə firstOrNull — dəstə boşalsa
-                    // (nə olar əgər) üst kart sadəcə çizilmir, çökmür.
+                    // üst kart sadəcə çizilmir, çökmür.
                     val top = deck.firstOrNull() ?: return@Box
                     SwipeCard(
                         person = top,
@@ -171,13 +168,7 @@ fun MatchScreen(engine: AppEngine, nav: NavState, onOpenChat: (Person) -> Unit =
                                 if (matched) {
                                     matchDialog = top
                                 } else if (interested && !engine.lastSwipeFailed) {
-                                    // Loop 25: ERROR halında keçid YOX (maraq çatmayıb)
-                                    // D-187 (sahib direktivi: „maraqlanıram
-                                    // dedikdə onunla chat açılmalıdır“): match
-                                    // OLMASA DA maraq = söhbət başlanğıcı —
-                                    // kart uçuş animasiyası bitəndə birbaşa
-                                    // şəxsi söhbətə keç. (Kart siyahıdan
-                                    // serverdə qalıcı LIKE ilə silinir.)
+                                    // D-187: maraq = söhbət başlanğıcı (match-siz də)
                                     lastLiked = top
                                 }
                             }
@@ -209,9 +200,9 @@ fun MatchScreen(engine: AppEngine, nav: NavState, onOpenChat: (Person) -> Unit =
                     horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    az.qoshul.app.core.motion.PopIn {
+                    PopIn {
                         Box(
-                            Modifier.size(68.dp).background(Q.secondary, androidx.compose.foundation.shape.CircleShape),
+                            Modifier.size(68.dp).background(Q.secondary, CircleShape),
                             contentAlignment = Alignment.Center,
                         ) { Icon(Icons.Filled.Favorite, null, tint = Q.primaryText, modifier = Modifier.size(32.dp)) }
                     }
@@ -227,7 +218,7 @@ fun MatchScreen(engine: AppEngine, nav: NavState, onOpenChat: (Person) -> Unit =
                 }
             },
             confirmButton = {
-                // D-055: yalnız nav.pop() deyil — konkret söhbətə keçir
+                // D-055: konkret söhbətə keçir
                 TextButton(onClick = { matchDialog = null; nav.pop(); onOpenChat(p) }) { Text("Söhbətə keç") }
             },
             dismissButton = {
@@ -243,7 +234,7 @@ fun MatchScreen(engine: AppEngine, nav: NavState, onOpenChat: (Person) -> Unit =
             title = { Text("İlk görüş məsləhətləri") },
             text = {
                 Column {
-                    safetyTips.forEach { (title, text) ->
+                    az.qoshul.app.core.model.safetyTips.forEach { (title, text) ->
                         Column(Modifier.padding(bottom = 10.dp)) {
                             Text(title, style = T.metaBold)
                             Spacer(Modifier.height(3.dp))
@@ -260,7 +251,7 @@ fun MatchScreen(engine: AppEngine, nav: NavState, onOpenChat: (Person) -> Unit =
 
     // — report sheet —
     reportFor?.let { p ->
-        var reason by remember { mutableStateOf(reportReasons.first()) }
+        var reason by remember { mutableStateOf(az.qoshul.app.core.model.reportReasons.first()) }
         AlertDialog(
             onDismissRequest = { reportFor = null },
             title = { Text("Report et") },
@@ -268,7 +259,7 @@ fun MatchScreen(engine: AppEngine, nav: NavState, onOpenChat: (Person) -> Unit =
                 Column {
                     Text("${p.fullName} haqqında bildiriş. Səbəb seç:", style = T.subtitle)
                     Spacer(Modifier.height(8.dp))
-                    reportReasons.forEach { r ->
+                    az.qoshul.app.core.model.reportReasons.forEach { r ->
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.fillMaxWidth(),
@@ -293,10 +284,7 @@ fun MatchScreen(engine: AppEngine, nav: NavState, onOpenChat: (Person) -> Unit =
     }
 }
 
-/** Dartılabilir üst kart — swipe fizikası (D-025).
- *  U2.5 (UI-15):Animatable fizikası — hədd keçəndə kart UÇUR (tween D2/ease,
- *  ekran eni ×1.4), keçməyəndə Motion.springSpec ilə yay-qayıdış
- *  (əvvəl: animasiyasız SNAP qayıdırdı — audit UI-15). */
+/** Dartılabilir üst kart — swipe fizikası (D-025, Loop 25 ortaq yolu). */
 @Composable
 private fun SwipeCard(
     person: Person,
@@ -304,13 +292,11 @@ private fun SwipeCard(
     onSwiped: (Boolean) -> Unit,
     onReport: () -> Unit,
 ) {
-    // Loop 25: kart açarlı (benchmark review B) — köhnə dragX yeni karta
-    // ofset/fırlanma kimi keçirdi; barmaq dartması əsnasında kart dəyişəndə
-    // onDragCancel çağırılmır, ofset donmuş qalırdı
+    // Loop 25: kart açarlı — köhnə dragX yeni karta ofset kimi keçirdi
     val dragX = remember(person.id) { androidx.compose.animation.core.Animatable(0f) }
     val dragY = remember(person.id) { androidx.compose.animation.core.Animatable(0f) }
     val scope = rememberCoroutineScope()
-    // D-054: DPI-uyğun hədd — 110dp hər ekranda eyni fiziki məsafə.
+    // D-054: DPI-uyğun hədd — 110dp hər ekranda eyni fiziki məsafə
     val threshold = with(LocalDensity.current) { 110.dp.toPx() }
     val flyWidthPx = with(LocalDensity.current) {
         androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp.toPx()
@@ -339,10 +325,8 @@ private fun SwipeCard(
                 detectDragGestures(
                     onDragEnd = {
                         if (abs(dragX.value) > threshold) {
-                            // UÇUŞ: kənara, sonra növbəti kart (Loop 25: ortaq flyOut)
                             scope.launch { flyOut(dragX.value > 0) }
                         } else {
-                            // YAY ilə geri qayıdış (springSpec — bounce)
                             scope.launch {
                                 dragX.animateTo(0f, animationSpec = Motion.springSpec)
                                 dragY.animateTo(0f, animationSpec = Motion.springSpec)
@@ -370,14 +354,12 @@ private fun SwipeCard(
                 .graphicsLayer {
                     translationX = dragX.value
                     translationY = dragY.value
-                    // D-054: fırlanma da DPI-uyğun — 12° ~ hər 88dp dartma (əvvəl xam px bölüsü).
                     rotationZ = (dragX.value * 12f / 88.dp.toPx()).coerceIn(-12f, 12f)
                 }
         ) {
             CardFace(
                 person = person, engine = engine, showActions = true,
                 onReport = onReport,
-                // Loop 25: düymələr birbaşa onSwiped YOX — eyni uçuş animasiyası
                 onPass = { buttonSwipe = person.id to false },
                 onInterested = { buttonSwipe = person.id to true },
                 dragX = dragX.value, threshold = threshold,
@@ -386,7 +368,10 @@ private fun SwipeCard(
     }
 }
 
-/** Kart üzü — şəkil + məlumat + şüşə fəaliyyət həbləri (D-025 səth #5). */
+/**
+ * Kart üzü — Loop 60 dili: 24dp radius + nazik kontur + yumşaq kölgə,
+ * tam-ölçü foto + qradiyent, kapsul çiplər; KEÇ/MARAQLIYAM kart daxilində.
+ */
 @Composable
 private fun CardFace(
     person: Person,
@@ -405,24 +390,30 @@ private fun CardFace(
     Box(
         Modifier
             .fillMaxSize()
-            .androidxMatchBg()
+            .shadow(10.dp, RoundedCornerShape(Q.rXl.dp),
+                ambientColor = Q.overlayDark.copy(alpha = 0.10f),
+                spotColor = Q.overlayDark.copy(alpha = 0.14f))
+            .background(Q.card, RoundedCornerShape(Q.rXl.dp))
+            .border(1.dp, Q.border, RoundedCornerShape(Q.rXl.dp))
     ) {
         Image(
             painter = imagePaint(person.image), contentDescription = person.fullName,
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize(),
         )
-        // kölgə
+        // aşağı qradiyent — mətn oxunaqlığı
         Box(
             Modifier
                 .fillMaxSize()
-                .androidxMatchShade(),
+                .background(
+                    Brush.verticalGradient(
+                        0f to Color.Transparent,
+                        0.38f to Color.Transparent,
+                        1.0f to Q.photoShade.copy(alpha = 0.92f),
+                    )
+                ),
         )
-        // uyğunluq çipi
-        // U3.1 (UI-06): uyğunluq çipi şüşə deyil (D-096, design-spec §2/4)
-        // — opaq photoShade dili; mətn T.badge (10.5sp — UI-25: 9sp qadağan)
-        // 0046: saxta „50%“ SİLİNDİ — çip YALNIZ real skor varsa (1..99)
-        // göstərilir; skorsuz kartlarda yalançı faiz göstərilmir.
+        // uyğunluq çipi — yalnız real skor varsa (0046: saxta faiz YOX)
         if (person.match in 1..99) {
             Box(
                 modifier = Modifier
@@ -460,7 +451,7 @@ private fun CardFace(
                     .align(Alignment.TopStart)
                     .padding(start = 18.dp, top = 34.dp)
                     .graphicsLayer { rotationZ = -10f }
-                    .androidxStampBorder(Q.primaryText)
+                    .border(2.5.dp, Q.primaryText, RoundedCornerShape(Q.rPill))
                     .padding(horizontal = 10.dp, vertical = 5.dp),
             )
         } else if (dragX < -12f) {
@@ -471,7 +462,7 @@ private fun CardFace(
                     .align(Alignment.TopEnd)
                     .padding(end = 18.dp, top = 34.dp)
                     .graphicsLayer { rotationZ = 10f }
-                    .androidxStampBorder(Q.destructive)
+                    .border(2.5.dp, Q.destructive, RoundedCornerShape(Q.rPill))
                     .padding(horizontal = 10.dp, vertical = 5.dp),
             )
         }
@@ -480,7 +471,6 @@ private fun CardFace(
             Modifier
                 .align(Alignment.BottomStart)
                 .fillMaxWidth()
-                // D-063: alt padding 14→16dp (vizual audit: "cramped text stacking")
                 .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
         ) {
             Text("${person.firstName}, ${person.age}",
@@ -508,13 +498,20 @@ private fun CardFace(
                                 color = Q.photoFg),
                             modifier = Modifier
                                 .padding(end = 6.dp)
-                                .androidxInterestChip(isShared)
+                                .background(
+                                    if (isShared) Q.primary.copy(alpha = 0.32f) else Q.photoFg.copy(alpha = 0.14f),
+                                    RoundedCornerShape(Q.rPill),
+                                )
+                                .border(
+                                    1.dp,
+                                    if (isShared) Q.primary.copy(alpha = 0.65f) else Q.glassBorder,
+                                    RoundedCornerShape(Q.rPill),
+                                )
                                 .padding(horizontal = 9.dp, vertical = 5.dp),
                         )
                     }
                 }
             }
-            // D-063: çiplər → səbəb 6→8dp
             Spacer(Modifier.height(8.dp))
             Row {
                 Icon(Icons.Filled.AutoAwesome, null,
@@ -526,29 +523,36 @@ private fun CardFace(
             if (showActions) {
                 Spacer(Modifier.height(14.dp))
                 Row {
-                    // D-063: həb padding 11→14dp vertikal, mətn 12→13sp —
-                    // əsas fəaliyyət düymələri ~50dp toxunma hədəfi (vizual audit: "undersized")
-                    GlassPill(modifier = Modifier.weight(1f), horizontal = 12.dp, vertical = 14.dp) {
-                        Row(
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.fillMaxWidth().androidxPassTap(onPass),
-                        ) {
-                            Icon(Icons.Filled.Close, null, tint = Q.foreground, modifier = Modifier.size(17.dp))
+                    // KEÇ — kontur pill (kartın öz daxilində)
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .pressable(onClick = onPass)
+                            .background(Q.photoFg.copy(alpha = 0.18f), RoundedCornerShape(12.dp))
+                            .border(1.dp, Q.glassBorder, RoundedCornerShape(12.dp)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Filled.Close, null, tint = Q.photoFg, modifier = Modifier.size(17.dp))
                             Spacer(Modifier.width(6.dp))
                             Text("Keç", style = T.glassText(size = 13))
                         }
                     }
                     Spacer(Modifier.width(10.dp))
-                    GlassPill(modifier = Modifier.weight(2f), horizontal = 12.dp, vertical = 14.dp) {
-                        Row(
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.fillMaxWidth().androidxPassTap(onInterested),
-                        ) {
-                            Icon(Icons.Filled.Favorite, null, tint = Q.primaryText, modifier = Modifier.size(17.dp))
+                    // MARAQLIYAM — brend pill
+                    Box(
+                        Modifier
+                            .weight(2f)
+                            .height(48.dp)
+                            .pressable(onClick = onInterested)
+                            .background(Q.primary, RoundedCornerShape(12.dp)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Filled.Favorite, null, tint = Q.primaryFg, modifier = Modifier.size(17.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Maraqlıyam", style = T.glassText(size = 13))
+                            Text("Maraqlıyam", style = T.glassText(size = 13).copy(color = Q.primaryFg))
                         }
                     }
                 }
@@ -557,50 +561,3 @@ private fun CardFace(
     }
 }
 
-private fun Modifier.androidxMatchBg(): Modifier = this.then(
-    Modifier
-        .background(Q.card, RoundedCornerShape(Q.rXl.dp))
-        .androidxMatchBorder()
-)
-
-private fun Modifier.androidxMatchBorder(): Modifier = this.then(
-    Modifier.border(1.dp, Q.border, RoundedCornerShape(Q.rXl.dp))
-)
-
-private fun Modifier.androidxMatchShade(): Modifier = this.then(
-    Modifier.background(
-        Brush.verticalGradient(
-            0f to Color.Transparent,
-            0.38f to Color.Transparent,
-            1.0f to Q.photoShade.copy(alpha = 0.92f),
-        )
-    )
-)
-
-private fun Modifier.androidxStampBorder(color: Color): Modifier = this.then(
-    Modifier.androidxStampBorderReal(color)
-)
-
-private fun Modifier.androidxStampBorderReal(color: Color): Modifier = this.then(
-    Modifier.border(2.5.dp, color, RoundedCornerShape(6.dp))
-)
-
-private fun Modifier.androidxInterestChip(shared: Boolean): Modifier = this.then(
-    Modifier
-        .background(
-            if (shared) Q.primary.copy(alpha = 0.32f) else Q.photoFg.copy(alpha = 0.14f),
-            RoundedCornerShape(5.dp),
-        )
-        .androidxInterestBorder(shared)
-)
-
-private fun Modifier.androidxInterestBorder(shared: Boolean): Modifier = this.then(
-    Modifier.border(
-        1.dp,
-        if (shared) Q.primary.copy(alpha = 0.65f) else Q.glassBorder,
-        RoundedCornerShape(5.dp),
-    )
-)
-
-private fun Modifier.androidxPassTap(onClick: () -> Unit): Modifier =
-    this.then(Modifier.pressable(onClick = onClick))

@@ -75,20 +75,16 @@ class TokenAuditTest {
         val uses = ktLines(features)
             .filter { (_, ln) -> Regex("(GlassPill|GlassSurface|LiquidGlassSurface)\\(").containsMatchIn(ln) }
             .map { it.first to it.second.trim().take(50) }
-        // gözlənti (D-105): LiquidRail (1 — alt panel artıq FloatingTabBar-dır,
-        // şüşə deyil) + MapScreen filtr paneli (1) + MapScreen alt kart (1) +
-        // MapScreen sayğac (1) + MapScreen GPS status çipi (1 — D-182/P0.1:
-        // „Dəqiq mövqe axtarılır/Lokasiya söndürülüb“ göstəricisi) +
-        // MatchScreen Keç/Maraqlıyam (2) = 7 çağırış.
-        // Loop 21: PeopleScreen tinder desti Keç/Maraqlıyam (2 GlassPill) əlavə
-        // olunmuşdu → 9. Loop 24 (sahib direktivi: „iOS orijinal proqramlarının
-        // stilində olmalıdır“): PeopleScreen iOS dairəvi hərəkət düymələrinə
-        // keçdi — GlassPill ləğv, şüşə deyil (IosCircleButton, Q token dili) → 7.
-        // Səth TİPİ sayı dəyişməz (rail = naviqasiya səthinin şaquli forması,
-        // D-096 "5 icazəli səth" dili pozulmur — status çipi keçici overlaydir).
+        // gözlənti tarixçəsi: D-105 → Loop 21 (9) → Loop 24 (7) → Loop 60 (4).
+        // Loop 60 (sahib direktivi: „alt naviqasiya barı stilini tamamilə
+        // burdakı kimi et“ + Evenro kart dili): LiquidRail klassik ağ panelə
+        // keçdi (şüşə deyil — LiquidGlassSurface ləğv), MatchScreen
+        // Keç/Maraqlıyam GlassPill-ləri kontur/brend pill-lərə keçdi →
+        // qalan 4 çağırış hamısı MapScreen-dədir: filtr paneli (1) +
+        // alt kart (1) + sayğac (1) + GPS status çipi (1).
         assertEquals(
             "glass səthləri: ${uses.joinToString("; ")}",
-            7,
+            4,
             uses.size,
         )
     }

@@ -2,13 +2,14 @@ package az.qoshul.app.features.auth
 
 /*
  * ════════════════════════════════════════════════════════════════════
- * E-POÇT TƏSDİQİ — OTP KOD EKRANI (Loop 31, sahib direktivi 2026-12-04:
- * „email və şifrə sıfırlama yerlərində otp kod sisteminə keçirt və hər
- * ikisinə ayrıca uyğun ui yarat, birlikdə yox“).
+ * E-POÇT TƏSDİQİ — OTP KOD EKRANI (Loop 31 → Loop 60 Figma stili).
  *
  * BU EKRAN yalnız E-POÇT TƏSDİQİ üçündür (şifrə sıfırlama ayrı ekrandır
- * — PasswordResetScreen). Öz dizayn dili: yaşıl qalxan başlığı, 6 qutulu
- * kod sahəsi, 60 saniyəlik yenidən-göndər sayğacı.
+ * — PasswordResetScreen). Loop 60 dizaynı — Figma „Verify your email“
+ * dili, Qoşul rəngləri ilə: mərkəzləşdirilmiş zərf kartı (Q.secondary
+ * kvadrat + Mail ikonu), 6 OTP qutusu (radius 10, dolu qutu brend
+ * konturlu), radius-12 „Təsdiqlə“ düyməsi, 60 saniyəlik yenidən-göndər
+ * sayğacı.
  *
  * Axın: qeydiyyat (autoconfirm OFF) → bu ekran → 6 rəqəmli kod e-poçta
  * göndərilir → verifyOtp(EMAIL) → hesab təsdiqlənir → daxil ol.
@@ -16,9 +17,8 @@ package az.qoshul.app.features.auth
  */
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,19 +33,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Mail
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Verified
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -57,12 +56,16 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import az.qoshul.app.core.auth.AuthManager
 import az.qoshul.app.core.backend.SupabaseBackend
 import az.qoshul.app.core.engine.AppEngine
@@ -80,7 +83,7 @@ import kotlinx.coroutines.withTimeout
 @Composable
 fun EmailVerifyScreen(
     email: String,
-    engine: AppEngine?,
+    engine: AppEngine? = null,
     onBack: () -> Unit,
     onVerified: () -> Unit,
 ) {
@@ -101,7 +104,7 @@ fun EmailVerifyScreen(
 
     fun verify() {
         if (busy) return
-        if (code.length != 6) {
+        if (code.length != 6 || code.toIntOrNull() == null) {
             error = "Kod 6 rəqəmdən ibarət olmalıdır."
             return
         }
@@ -112,7 +115,6 @@ fun EmailVerifyScreen(
                 kotlinx.coroutines.withTimeout(15_000) {
                     SupabaseBackend.verifyOtp(email, code)
                 }
-                msg = ""
                 AuthManager.onEmailSignedIn()
                 engine?.signIn()
                 onVerified()
@@ -123,10 +125,7 @@ fun EmailVerifyScreen(
                     (t.message ?: "").contains("invalid", true) ||
                         (t.message ?: "").contains("expired", true) ->
                         "Kod yanlışdır və ya vaxtı bitib. Yenidən göndər."
-                    (t.message ?: "").contains("rate limit", true) ||
-                        (t.message ?: "").contains("Too many", true) ->
-                        "Çoxlu cəhd — bir az gözlə və yenidən yoxla."
-                    else -> "Təsdiq alınmadı. Kodu yoxlayıb yenidən cəhd et."
+                    else -> "Kod təsdiqlənmədi. Yenidən yoxla."
                 }
             } finally {
                 busy = false
@@ -141,12 +140,16 @@ fun EmailVerifyScreen(
             error = ""
             try {
                 kotlinx.coroutines.withTimeout(15_000) {
-                    SupabaseBackend.sendEmailOtp(email)
+                    SupabaseBackend.resendEmailVerification(email)
                 }
                 cooldown = 60
                 msg = "Yeni kod $email ünvanına göndərildi."
             } catch (t: Throwable) {
-                error = "Kod göndərilə bilmədi — bir azdan yenidən cəhd et."
+                error = if (t is kotlinx.coroutines.TimeoutCancellationException) {
+                    "Şəbəkə yavaşdır — vaxtaşımı. Yenidən cəhd et."
+                } else {
+                    "Kod yenidən göndərilə bilmədi. Bir az sonra yoxla."
+                }
             } finally {
                 busy = false
             }
@@ -160,109 +163,98 @@ fun EmailVerifyScreen(
             .statusBarsPadding()
             .navigationBarsPadding()
             .imePadding()
-            .padding(horizontal = 28.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 24.dp),
     ) {
-        // — geri düyməsi (sol) —
         Row(Modifier.fillMaxWidth()) {
             IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, "Geri", tint = Q.primaryText)
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, "Geri", tint = Q.foreground)
             }
         }
-        Spacer(Modifier.height(8.dp))
-        // — brend başlıq: qalxan nişanı —
-        Box(
-            Modifier
-                .size(72.dp)
-                .clip(CircleShape)
-                .background(Q.primary),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(Icons.Filled.Verified, null, tint = Q.primaryFg, modifier = Modifier.size(36.dp))
+        Spacer(Modifier.height(12.dp))
+        // — Figma „Verify your email“ dili: zərf kartı mərkəzdə —
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Box(
+                Modifier
+                    .size(84.dp)
+                    .background(Q.secondary, RoundedCornerShape(24.dp)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.Filled.Mail, null, tint = Q.primaryText, modifier = Modifier.size(36.dp))
+            }
         }
-        Spacer(Modifier.height(18.dp))
-        Text("E-poçtunu təsdiqlə", style = T.h1, textAlign = TextAlign.Center)
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(20.dp))
+        Text(
+            "E-poçtunu təsdiqlə",
+            style = T.h2, textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(Modifier.height(8.dp))
         Text(
             "$email ünvanına 6 rəqəmli təsdiq kodu göndərdik. Kodu aşağıya yaz.",
-            style = T.subtitle, textAlign = TextAlign.Center,
+            style = T.bodySm.copy(color = Q.mutedFg),
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
         )
         Spacer(Modifier.height(26.dp))
-
-        // — 6 qutulu kod sahəsi (bu ekrana xas dizayn) —
         OtpBoxes(
             code = code,
             onCodeChange = { if (it.length <= 6 && it.all { c -> c.isDigit() }) code = it },
             onDone = { verify() },
         )
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(16.dp))
+        Text(
+            if (cooldown > 0) "Yenidən göndər (gözlə ${cooldown}s)" else "Kod gəlmədi? Yenidən göndər",
+            style = T.button.copy(
+                color = if (cooldown > 0) Q.mutedFg else Q.primaryText,
+                fontSize = 13.sp,
+            ),
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(enabled = !busy && cooldown <= 0) { resend() }
+                .padding(vertical = 6.dp),
+        )
         if (error.isNotBlank()) {
-            Text(
-                error, style = T.bodySm.copy(color = Q.destructive),
-                textAlign = TextAlign.Center,
-            )
+            Spacer(Modifier.height(8.dp))
+            Text(error, style = T.bodySm.copy(color = Q.destructive), textAlign = TextAlign.Center)
         }
         if (msg.isNotBlank()) {
-            Text(
-                msg, style = T.bodySm.copy(color = Q.primaryText),
-                textAlign = TextAlign.Center,
-            )
+            Spacer(Modifier.height(8.dp))
+            Text(msg, style = T.bodySm.copy(color = Q.primaryText), textAlign = TextAlign.Center)
         }
-        Spacer(Modifier.height(22.dp))
-
-        // — təsdiqlə düyməsi —
+        Spacer(Modifier.height(20.dp))
+        // — radius-12 düymə (AuthScreen/Reset ailəsi) —
         Box(
             Modifier
                 .fillMaxWidth()
                 .height(52.dp)
-                .clip(RoundedCornerShape(Q.rPill))
-                .background(if (busy || code.length < 6) Q.muted else Q.primary),
+                .clickable(enabled = !busy && code.length == 6) { verify() }
+                .background(
+                    if (!busy && code.length == 6) Q.primary else Q.muted,
+                    RoundedCornerShape(12.dp),
+                ),
             contentAlignment = Alignment.Center,
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    Icons.Filled.Mail, null,
-                    tint = if (busy || code.length < 6) Q.mutedFg else Q.primaryFg,
+            if (busy) {
+                CircularProgressIndicator(
+                    strokeWidth = 2.dp, color = Q.primaryFg,
                     modifier = Modifier.size(18.dp),
                 )
-                Spacer(Modifier.width(8.dp))
+            } else {
                 Text(
-                    if (busy) "Yoxlanılır..." else "Təsdiqlə",
-                    style = T.titleLg.copy(
-                        color = if (busy || code.length < 6) Q.mutedFg else Q.primaryFg,
-                        fontWeight = FontWeight.W700,
+                    "Təsdiqlə",
+                    style = T.button.copy(
+                        color = if (code.length == 6) Q.primaryFg else Q.mutedFg,
                     ),
                 )
             }
         }
-        Spacer(Modifier.height(16.dp))
-        // — yenidən göndər (sayğaclı) —
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                Icons.Filled.Refresh, null,
-                tint = if (cooldown > 0) Q.mutedFg else Q.primaryText,
-                modifier = Modifier.size(15.dp),
-            )
-            Spacer(Modifier.width(6.dp))
-            androidx.compose.material3.TextButton(
-                onClick = { resend() },
-                enabled = !busy && cooldown <= 0,
-            ) {
-                Text(
-                    if (cooldown > 0) "Yenidən göndər (gözlə ${cooldown}s)"
-                    else "Kod gəlmədi? Yenidən göndər",
-                    style = T.label,
-                )
-            }
-        }
+        Spacer(Modifier.height(24.dp))
     }
 }
 
-/**
- * Bu ekrana xas 6-qutulu OTP sahəsi: böyük rəqəmlər, aktiv qutu brend
- * konturu, dolduqca irəliləyən fokus. Gizli input sahəsi klaviaturanı
- * idarə edir (FocusRequester), qutulara klik klaviaturanı açır.
- */
+/** 6 qutulu kod sahəsi — Figma OTP stili (PasswordReset ilə eyni dil). */
 @Composable
 private fun OtpBoxes(
     code: String,
@@ -271,11 +263,12 @@ private fun OtpBoxes(
 ) {
     val focus = remember { androidx.compose.ui.focus.FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
-    // gizli sahə — görünmür, amma klaviatura/fokus oradadır
-    OutlinedTextField(
+    BasicTextField(
         value = code,
         onValueChange = onCodeChange,
         singleLine = true,
+        textStyle = androidx.compose.ui.text.TextStyle.Default,
+        cursorBrush = SolidColor(Q.primary),
         keyboardOptions = KeyboardOptions(
             keyboardType = KeyboardType.NumberPassword,
             imeAction = ImeAction.Done,
@@ -285,42 +278,33 @@ private fun OtpBoxes(
             .size(2.dp)
             .alpha(0f)
             .focusRequester(focus),
-        colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
-            unfocusedBorderColor = androidx.compose.ui.graphics.Color.Transparent,
-            focusedBorderColor = androidx.compose.ui.graphics.Color.Transparent,
-        ),
     )
     Row(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.clickable { runCatching { focus.requestFocus() } },
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { runCatching { focus.requestFocus() } },
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         repeat(6) { i ->
             val filled = i < code.length
             val active = i == code.length
             Box(
                 Modifier
-                    .size(46.dp)
-                    .clip(RoundedCornerShape(Q.rMd.dp))
-                    .background(
-                        when {
-                            active -> Q.secondary
-                            filled -> Q.muted
-                            else -> Q.card
-                        },
+                    .weight(1f)
+                    .height(52.dp)
+                    .background(Q.muted, RoundedCornerShape(10.dp))
+                    .border(
+                        width = if (filled || active) 1.5.dp else 0.dp,
+                        color = if (filled) Q.primary else if (active) Q.border else Color.Transparent,
+                        shape = RoundedCornerShape(10.dp),
                     ),
                 contentAlignment = Alignment.Center,
             ) {
                 if (filled) {
                     Text(
                         code[i].toString(),
-                        style = T.titleLg.copy(fontWeight = FontWeight.W800),
-                    )
-                } else {
-                    Box(
-                        Modifier
-                            .size(6.dp)
-                            .clip(CircleShape)
-                            .background(Q.border),
+                        style = T.titleLg.copy(fontWeight = FontWeight.W800, color = Q.foreground),
                     )
                 }
             }

@@ -81,8 +81,11 @@ android {
         // Loop 59: versionCode 124 (122/123 sahibin v0.110.1/v0.111.0
         // paralel xəttində istifadə olunub — eyni applicationId üçün
         // yüksəltmə yolu üçün 124-ə keçilir; versiya adı 0.112.0).
-        versionCode = 124
-        versionName = "0.112.0"
+        // Loop 60 (2026-12-17, sahib direktivi: auth Figma stili + reset
+        // password + Sənə uyğun insanlar/ŞipŞak/Mesajlar sıfırdan yeni
+        // dizayn + klassik alt naviqasiya barı): versionCode 125, 0.113.0.
+        versionCode = 125
+        versionName = "0.113.0"
         // D-201 (APK ölçüsü): yalnız EN/AZ kitabxana lokalizasiyaları —
         // resources.arsc-dan onlarla artıq dil kəsilir (app stringləri
         // values/-da sabit Azərbaycan dilidir, toxunulmur).

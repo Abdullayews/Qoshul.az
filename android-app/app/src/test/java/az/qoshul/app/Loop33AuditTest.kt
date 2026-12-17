@@ -101,7 +101,10 @@ class Loop33AuditTest {
     @Test
     fun `profil bash barini yalniz ana menyu gosterir`() {
         val shell = src("$main/features/shell/AppShell.kt")
-        assertTrue(shell.contains("visible = index == 0 && !navScroll.isInline"))
+        // Loop 60: pill-collapse (navScroll.isInline) əvəzinə klassik
+        // scroll-hide keçidi — navHidden (Loop 28 dili: aşağı scroll →
+        // nav + başlıq gizlənir, yuxarı → qayıdır).
+        assertTrue(shell.contains("visible = index == 0 && !navHidden"))
     }
 
     // Green Campus spec (2026-12-12): köhnə direktiv ləğv edildi — bu audit testi yeni davranışa uyğun yenidən yazılacaq.

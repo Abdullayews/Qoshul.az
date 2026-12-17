@@ -2,25 +2,33 @@ package az.qoshul.app.features.chats
 
 /*
  * ════════════════════════════════════════════════════════════════════
- * SÖHBƏTLƏR — Loop 31 TAM YENİDƏNQURULMA (sahib direktivi 2026-12-04:
- * „chat sistemi həm proqramda həm də databasedə sıfırdan yaz … chat ui
- * tam yenidən yaradılmalıdır“).
+ * SÖHBƏTLƏR / MESAJLAR — LOOP 60 TAM YENİDƏNQURMA (sahib direktivi
+ * 2026-12-17: „mesajlar sistemindəki hərşeyi sıfırdan yaz, var olanı
+ * tam sil sonra yenidən yarat … 3 şəkildən chat və digər yaxşı olmayan
+ * hissələrin stilini bənzət“).
  *
- * ARXİTEKTURA (yeni):
+ * LOOP 60 DİZAYNI (Evenro „Chat and Message“ dili, Qoşul rəngləri):
+ *  • SİYAHI: böyük başlıq solda + qrup-yarat ikonu; pill axtarış
+ *    (boz dolğu, lup, təmizlə); Şip-Şak zolağı; pill kateqoriya
+ *    keçidləri (aktiv brend dolğu + ağ mətn, badge hər tabda);
+ *  • SIRA: 56dp dairə avatar + ad W700 + son mesaj boz + vaxt sağ
+ *    üst + oxunmamış brend badge; sıralar arasında nazik ayırıcı;
+ *  • OTAQ: ağ başlıq (gerı + avatar + ad + status/„yazır…“ + ⋮);
+ *    balonlar — göndərilən BREND yaşıl/ağ mətn, gələn açıq boz/tünd
+ *    mətn, 16dp radius + göndərən tərəfində kiçik „quyruq“ küncü;
+ *    gün ayırıcı kapsulları; pill „Mesaj yaz...“ composer + göndər
+ *    dairəsi; tez-cavab çipləri (DM-də).
+ *
+ * ARXİTEKTURA (Loop 31-dən qorunur):
  *  • Söhbət siyahısı YALNIZ serverdən: conversations cədvəli (DM +
  *    EVENT + GROUP birlikdə) — son mesaj, vaxt, oxunmamış sayı və
  *    başlıq serverdə hesablanır (chat_conversations RPC).
  *  • Otaq ayrı kompozisiyadır (ChatRoom): gün ayırıcıları, oxundu
- *    nişanları (✓ göndərildi / göndərilmədi), kursor səhifələmə ilə
- *    köhnə mesajların yüklənməsi (yuxarı scroll), typing real-vaxt,
- *    söhbətə xas qaralamalar, tez cavablar.
- *  • Saxlanma formatı: normallaşdırılmış relational (0015) — siyahı bir
- *    sorğu, mesajlar kursorla; JSONB blob YOX.
- *
- * QORUNAN mexanikalar (məntiq eyni): chatFocus (Event/Friend/Group
- * hədəfləri), TypingIndicator broadcast (sabit kanal açarı), pull-to-
- * refresh, axtarış (istifadəçi + qrup), qrup yarat/qoşul, report /
- * uyğunluğu ləğv et / blokla / söhbəti sil.
+ *    nişanları, kursor səhifələmə, typing real-vaxt, qaralamalar,
+ *    tez cavablar.
+ *  • QORUNAN mexanikalar: chatFocus, TypingIndicator broadcast,
+ *    pull-to-refresh, axtarış (istifadəçi + qrup), qrup yarat/qoşul,
+ *    report / uyğunluğu ləğv et / blokla / söhbəti sil.
  * ════════════════════════════════════════════════════════════════════
  */
 
@@ -45,26 +53,21 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.ChatBubbleOutline
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DoneAll
-import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.MoreHoriz
@@ -77,8 +80,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
@@ -98,6 +99,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -257,13 +259,14 @@ private fun ConversationList(engine: AppEngine) {
     }) {
         LazyColumn(
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp),
+            modifier = Modifier.fillMaxSize(),
         ) {
-            // — başlıq —
+            // — başlıq: „Mesajlar“ solda + qrup-yarat sağda —
             item(key = "title") {
                 Column(Modifier.padding(top = 14.dp, bottom = 12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text("Söhbətlər", style = T.h1)
+                            Text("Mesajlar", style = T.h1)
                             Spacer(Modifier.height(2.dp))
                             Text(
                                 if (conversations.isEmpty()) "Görüşdən əvvəl tanış olaq."
@@ -302,8 +305,8 @@ private fun ConversationList(engine: AppEngine) {
                 )
             }
             // — Loop 37 (texniki tələb 2): KATEQORİYA KEÇİDLƏRİ axtarış
-            // panelinin ALTINDA — Hamısı · Şəxsi · Qruplar + oxunmamış badge.
-            // Axtarış aktiv olanda gizlidir (nəticələr prioritetdir).
+            // panelinin ALTINDA — Hamısı · Şəxsi · Qruplar · İstəklər +
+            // oxunmamış badge. Axtarış aktiv olanda gizlidir.
             if (searchQuery.trim().length < 2) {
                 item(key = "chatTabs") {
                     val dmUnread = conversations
@@ -386,9 +389,8 @@ private fun ConversationList(engine: AppEngine) {
                 }
                 return@LazyColumn
             }
-            // — boş vəziyyət —
-            // Loop 37 (texniki tələb 2): tab filtri — Hamısı/Şəxsi/Qruplar.
-            // V2 (Addım 8): „Qoshul Bələdçi“ söhbəti HƏMİŞƏ birinci pinlənir
+            // — tab filtri — V2 (Addım 8): „Qoshul Bələdçi“ söhbəti
+            // HƏMİŞƏ birinci pinlənir.
             val pinnedConvs = conversations.sortedByDescending {
                 it.title == "Qoshul Bələdçi"
             }
@@ -416,47 +418,9 @@ private fun ConversationList(engine: AppEngine) {
                     items(requests, key = { "req-$it" }) { personId ->
                         val p = engine.personById(personId)
                         val name = p?.fullName ?: "İstifadəçi"
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(bottom = 10.dp)
-                                .background(Q.card, RoundedCornerShape(Q.rLg.dp))
-                                .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
-                                .padding(horizontal = 12.dp, vertical = 10.dp),
-                        ) {
-                            az.qoshul.app.core.ui.AvatarImage(
-                                p?.image ?: name.take(1), name,
-                                Modifier.size(44.dp).clip(CircleShape),
-                            )
-                            Spacer(Modifier.width(10.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(name, style = T.bodySemi, maxLines = 1)
-                                Text(
-                                    "Sənə dostluq istəyi göndərib",
-                                    style = T.metaSm.copy(color = Q.mutedFg), maxLines = 1,
-                                )
-                            }
-                            // QƏBUL ET — zümrüd
-                            Button(
-                                onClick = { engine.acceptFriend(personId, true) },
-                                shape = RoundedCornerShape(Q.rPill),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = az.qoshul.app.core.ui.V2Brand.emerald,
-                                    contentColor = Q.photoFg),
-                                modifier = Modifier.height(36.dp),
-                            ) { Text("Qəbul", style = T.button) }
-                            Spacer(Modifier.width(6.dp))
-                            // RƏDD ET — konturlu
-                            androidx.compose.material3.OutlinedButton(
-                                onClick = { engine.acceptFriend(personId, false) },
-                                shape = RoundedCornerShape(Q.rPill),
-                                colors = ButtonDefaults.outlinedButtonColors(
-                                    containerColor = Q.card, contentColor = Q.mutedFg),
-                                border = androidx.compose.foundation.BorderStroke(1.dp, Q.border),
-                                modifier = Modifier.height(36.dp),
-                            ) { Text("Rədd", style = T.button) }
-                        }
+                        RequestCard(name = name, photo = p?.image ?: "", personId = personId,
+                            onAccept = { engine.acceptFriend(personId, true) },
+                            onDecline = { engine.acceptFriend(personId, false) })
                     }
                 }
             } else if (shownConvs.isEmpty()) {
@@ -515,34 +479,49 @@ private fun ConversationList(engine: AppEngine) {
         )
     }
 }
-/** Axtarış zolağı — Loop 33 (direktiv 6.1: „yalnız bir ədəd, müasir dizaynlı
- *  axtarış paneli saxla“): doldurulmuş kapsul, ikon + təmizlə düyməsi. */
+
+/**
+ * Axtarış zolağı — Loop 33 (direktiv 6.1): doldurulmuş pill, ikon +
+ * təmizlə düyməsi. Loop 60: boz dolğu (#F5F5F7 dili → Q.muted).
+ */
 @Composable
 private fun SearchField(value: String, onValueChange: (String) -> Unit) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
-        singleLine = true,
-        placeholder = {
-            Text("İstifadəçi (@ad.soyad) və ya qrup axtar", style = T.bodySm)
-        },
-        leadingIcon = { Icon(Icons.Filled.Search, null, tint = Q.mutedFg) },
-        trailingIcon = {
-            if (value.isNotEmpty()) {
-                IconButton(onClick = { onValueChange("") }) {
-                    Icon(Icons.Filled.Close, "Axtarışı təmizlə", tint = Q.mutedFg, modifier = Modifier.size(16.dp))
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 4.dp)
+            .background(Q.muted, RoundedCornerShape(Q.rPill.dp))
+            .padding(horizontal = 14.dp, vertical = 11.dp),
+    ) {
+        Icon(Icons.Filled.Search, null, tint = Q.mutedFg, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(8.dp))
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            singleLine = true,
+            textStyle = T.bodySm.copy(color = Q.foreground),
+            cursorBrush = SolidColor(Q.primary),
+            modifier = Modifier.weight(1f),
+            decorationBox = { inner ->
+                Box {
+                    if (value.isEmpty()) {
+                        Text("İstifadəçi (@ad.soyad) və ya qrup axtar", style = T.bodySm.copy(color = Q.mutedFg))
+                    }
+                    inner()
                 }
-            }
-        },
-        shape = RoundedCornerShape(Q.rPill),
-        colors = OutlinedTextFieldDefaults.colors(
-            unfocusedContainerColor = Q.card,
-            focusedContainerColor = Q.card,
-            unfocusedBorderColor = Q.border,
-            focusedBorderColor = Q.primary,
-        ),
-        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-    )
+            },
+        )
+        if (value.isNotEmpty()) {
+            Spacer(Modifier.width(8.dp))
+            Icon(
+                Icons.Filled.Close, "Axtarışı təmizlə",
+                tint = Q.mutedFg, modifier = Modifier
+                    .size(16.dp)
+                    .pressable(onClick = { onValueChange("") }),
+            )
+        }
+    }
 }
 
 /** Bölmə etiketi — kiçik ikon + başlıq (axtarış nəticələri). */
@@ -559,8 +538,8 @@ private fun SectionLabel(icon: androidx.compose.ui.graphics.vector.ImageVector, 
 }
 
 /**
- * Söhbət sətri — avatar (URL / baş hərf / ikon), ad, son mesaj, vaxt,
- * oxunmamış nişanı. Tam en, 14dp fasiləsiz kart dili.
+ * Söhbət sətri — Evenro dili: 56dp avatar, ad W700, son mesaj boz,
+ * vaxt sağ üst, oxunmamış brend badge, sıra altında nazik ayırıcı.
  */
 @Composable
 private fun ConversationRow(
@@ -572,71 +551,135 @@ private fun ConversationRow(
     time: String,
     onClick: () -> Unit,
 ) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
+    Column(
+        Modifier
             .fillMaxWidth()
-            .pressable(onClick = onClick)
-            .padding(horizontal = 4.dp, vertical = 10.dp),
+            .pressable(onClick = onClick),
     ) {
-        // avatar: server foto → baş hərf dairəsi (brend)
-        if (avatarUrl.isNotBlank()) {
-            AvatarImage(avatarUrl, title, Modifier.size(50.dp).clip(CircleShape))
-        } else {
-            Box(
-                Modifier
-                    .size(50.dp)
-                    .clip(CircleShape)
-                    .background(Q.primary),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    title.trim().take(1).uppercase().ifEmpty { "?" },
-                    style = T.titleLg.copy(color = Q.primaryFg),
-                )
-            }
-        }
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    title, style = T.body.copy(fontWeight = FontWeight.W700),
-                    maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
-                Spacer(Modifier.width(8.dp))
-                if (time.isNotBlank()) {
-                    Text(time, style = T.metaSm.copy(color = Q.mutedFg))
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 12.dp, bottom = 12.dp),
+        ) {
+            // avatar: server foto → baş hərf dairəsi (brend)
+            if (avatarUrl.isNotBlank()) {
+                AvatarImage(avatarUrl, title, Modifier.size(56.dp).clip(CircleShape))
+            } else {
+                Box(
+                    Modifier
+                        .size(56.dp)
+                        .clip(CircleShape)
+                        .background(Q.secondary),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(icon, null, tint = Q.primaryText, modifier = Modifier.size(24.dp))
                 }
             }
-            Spacer(Modifier.height(2.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    subtitle,
-                    style = T.bodySm.copy(
-                        color = Q.mutedFg,
-                        fontWeight = if (unread > 0) FontWeight.W600 else FontWeight.W400,
-                    ),
-                    maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                if (unread > 0) {
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        title, style = T.body.copy(fontWeight = FontWeight.W700),
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
                     Spacer(Modifier.width(8.dp))
-                    Box(
-                        Modifier
-                            .size(if (unread > 9) 24.dp else 20.dp)
-                            .clip(CircleShape)
-                            .background(Q.primary),
-                        contentAlignment = Alignment.Center,
-                    ) {
+                    if (time.isNotBlank()) {
                         Text(
-                            unread.coerceAtMost(99).toString(),
-                            style = T.metaSm.copy(color = Q.primaryFg, fontWeight = FontWeight.W700),
+                            time.substringBefore(" · "), style = T.metaSm.copy(color = Q.mutedFg),
                         )
+                    }
+                }
+                Spacer(Modifier.height(2.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        subtitle,
+                        style = T.bodySm.copy(
+                            color = Q.mutedFg,
+                            fontWeight = if (unread > 0) FontWeight.W600 else FontWeight.W400,
+                        ),
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (unread > 0) {
+                        Spacer(Modifier.width(8.dp))
+                        Box(
+                            Modifier
+                                .size(if (unread > 9) 24.dp else 20.dp)
+                                .clip(CircleShape)
+                                .background(Q.primary),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                unread.coerceAtMost(99).toString(),
+                                style = T.metaSm.copy(color = Q.primaryFg, fontWeight = FontWeight.W700),
+                            )
+                        }
                     }
                 }
             }
         }
+        // — nazik ayırıcı (Evenro siyahı dili) —
+        Box(
+            Modifier
+                .padding(start = 68.dp)
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(Q.border)
+        )
+    }
+}
+
+/** V2 (Addım 8): dostluq istəyi kartı — qəbul (brend) / rədd (kontur). */
+@Composable
+private fun RequestCard(
+    name: String,
+    photo: String,
+    personId: String,
+    onAccept: () -> Unit,
+    onDecline: () -> Unit,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 10.dp)
+            .background(Q.card, RoundedCornerShape(16.dp))
+            .border(1.dp, Q.border, RoundedCornerShape(16.dp))
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+    ) {
+        if (photo.isNotBlank()) {
+            AvatarImage(photo, name, Modifier.size(44.dp).clip(CircleShape))
+        } else {
+            Box(
+                Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .background(Q.secondary),
+                contentAlignment = Alignment.Center,
+            ) { Text(name.take(1).uppercase().ifEmpty { "?" }, style = T.titleLg.copy(color = Q.primaryText)) }
+        }
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Text(name, style = T.bodySm.copy(fontWeight = FontWeight.W700), maxLines = 1)
+            Text("Sənə dostluq istəyi göndərib", style = T.metaSm.copy(color = Q.mutedFg), maxLines = 1)
+        }
+        // QƏBUL — brend pill
+        Box(
+            Modifier
+                .background(Q.primary, RoundedCornerShape(Q.rPill))
+                .pressable(onClick = onAccept)
+                .padding(horizontal = 14.dp, vertical = 8.dp),
+        ) { Text("Qəbul", style = T.button.copy(color = Q.primaryFg)) }
+        Spacer(Modifier.width(6.dp))
+        // RƏDD — kontur pill
+        Box(
+            Modifier
+                .border(1.dp, Q.border, RoundedCornerShape(Q.rPill))
+                .pressable(onClick = onDecline)
+                .padding(horizontal = 14.dp, vertical = 8.dp),
+        ) { Text("Rədd", style = T.button.copy(color = Q.mutedFg)) }
     }
 }
 
@@ -705,25 +748,25 @@ private fun ChatRoom(
             .background(Q.background)
             .statusBarsPadding(),
     ) {
-        // — otaq başlığı —
+        // — otaq başlığı: gerı + avatar + ad + status + menyu (ağ bar) —
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
                 .background(Q.card)
-                .padding(horizontal = 4.dp, vertical = 6.dp),
+                .padding(horizontal = 4.dp, vertical = 8.dp),
         ) {
             IconButton(onClick = onBack) {
                 Icon(
                     Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Geri",
-                    tint = Q.primaryText, modifier = Modifier.size(28.dp),
+                    tint = Q.foreground, modifier = Modifier.size(28.dp),
                 )
             }
             if (conv.avatarUrl.isNotBlank()) {
-                AvatarImage(conv.avatarUrl, conv.title, Modifier.size(36.dp).clip(CircleShape))
+                AvatarImage(conv.avatarUrl, conv.title, Modifier.size(38.dp).clip(CircleShape))
             } else {
                 Box(
-                    Modifier.size(36.dp).clip(CircleShape).background(Q.secondary),
+                    Modifier.size(38.dp).clip(CircleShape).background(Q.secondary),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
@@ -838,7 +881,7 @@ private fun ChatRoom(
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
                 ) {
                     itemsIndexed(messages, key = { _, m -> m.id }) { i, m ->
-                        // Gün ayırıcısı — tarix dəyişəndə (yeni çat formatı).
+                        // Gün ayırıcısı — tarix dəyişəndə.
                         val showDay = i == 0 || dayOf(messages[i - 1]) != dayOf(m)
                         if (showDay) {
                             DaySeparator(dayOf(m))
@@ -850,7 +893,7 @@ private fun ChatRoom(
                 }
             }
         }
-        // — yazma paneli —
+        // — yazma paneli: tez cavablar + pill composer —
         Column(
             Modifier
                 .fillMaxWidth()
@@ -889,34 +932,47 @@ private fun ChatRoom(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 14.dp),
+                    .padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 14.dp),
             ) {
-                OutlinedTextField(
+                // — pill composer (Evenro „Write a reply…“ dili) —
+                BasicTextField(
                     value = text,
                     onValueChange = {
                         text = it
                         TypingIndicator.broadcastTyping(typingKey, scope)
                     },
-                    placeholder = { Text("Mesaj yaz...", style = T.bodySm) },
-                    shape = RoundedCornerShape(Q.rXl.dp),
+                    textStyle = T.body.copy(color = Q.foreground),
+                    cursorBrush = SolidColor(Q.primary),
                     maxLines = 4,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                     keyboardActions = KeyboardActions(onSend = { sendAction(text) }),
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .background(Q.muted, RoundedCornerShape(Q.rPill.dp))
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    decorationBox = { inner ->
+                        Box {
+                            if (text.isEmpty()) {
+                                Text("Mesaj yaz...", style = T.bodySm.copy(color = Q.mutedFg))
+                            }
+                            inner()
+                        }
+                    },
                 )
                 Spacer(Modifier.width(10.dp))
-                IconButton(
-                    onClick = { sendAction(text) },
-                    enabled = text.isNotBlank(),
-                    modifier = Modifier
-                        .size(46.dp)
+                // — göndər dairəsi (brend) —
+                Box(
+                    Modifier
+                        .size(44.dp)
+                        .pressable(onClick = { sendAction(text) })
                         .clip(CircleShape)
                         .background(if (text.isNotBlank()) Q.primary else Q.muted),
+                    contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         Icons.AutoMirrored.Filled.Send, "Göndər",
                         tint = if (text.isNotBlank()) Q.primaryFg else Q.mutedFg,
-                        modifier = Modifier.size(20.dp),
+                        modifier = Modifier.size(19.dp),
                     )
                 }
             }
@@ -983,9 +1039,10 @@ private fun ChatRoom(
 }
 
 /**
- * Mesaj balonu — yeni dizayn: brend yaşıl gedən / açıq boz gələn;
- * sonuncu gedən mesajda status nişanı (✓ göndərildi / göndərilmədi /
- * göndərilir). Göndərilməmiş mesaj yenidən göndərilə bilər.
+ * Mesaj balonu — Loop 60 (Evenro dili): göndərilən BREND yaşıl + ağ
+ * mətn, gələn açıq boz + tünd mətn; 16dp radius, göndərən tərəfində
+ * kiçik „quyruq“ küncü (6dp); sonuncu gedən mesajda status nişanı
+ * (✓ göndərildi / göndərilmədi / göndərilir).
  */
 @Composable
 private fun MessageBubble(m: ChatMsg, isLastMine: Boolean) {
@@ -1010,9 +1067,10 @@ private fun MessageBubble(m: ChatMsg, isLastMine: Boolean) {
                 .background(
                     if (m.mine) Q.primary else Q.muted,
                     RoundedCornerShape(
-                        topStart = Q.rLg.dp, topEnd = Q.rLg.dp,
-                        bottomStart = Q.rLg.dp,
-                        bottomEnd = if (m.mine) Q.rSm.dp else Q.rLg.dp,
+                        topStart = 16.dp, topEnd = 16.dp,
+                        bottomStart = 16.dp,
+                        // „quyruq“ küncü — göndərən tərəfdə (Evenro dili)
+                        bottomEnd = if (m.mine) 6.dp else 16.dp,
                     ),
                 )
                 .padding(horizontal = 14.dp, vertical = 10.dp),
@@ -1053,7 +1111,7 @@ private fun MessageBubble(m: ChatMsg, isLastMine: Boolean) {
     }
 }
 
-/** Gün ayırıcı — mərkəzləşmiş kapsul etiket. */
+/** Gün ayırıcı — mərkəzləşdirilmiş kapsul etiket. */
 @Composable
 private fun DaySeparator(label: String) {
     Row(
@@ -1113,7 +1171,7 @@ internal fun parseIso(raw: String): LocalDateTime? = runCatching {
     if (raw.isBlank()) null else java.time.OffsetDateTime.parse(raw).toLocalDateTime()
 }.getOrNull()
 
-// ═════════════════════ Qrup yaratma dialoqu (D-195, qorunur) ═════════════════════
+// ═══════════════ Qrup yaratma dialoqu (D-195, qorunur) ═══════════════
 
 // §5.3 (Green Campus spec): A–Z, 0–9, alt xətt (_) və defis (-) — hər ikisi
 // işləməlidir; 3–32 simvol. Server (create_group RPC) EYNİ qaydanı yoxlayır
@@ -1221,7 +1279,8 @@ private fun GroupField(
 /**
  * Loop 37 (texniki tələb 2 — „səliqəli kateqoriya keçidləri (Tabs/Pills)…
  * hər bir tab-da oxunmamış mesaj sayı (badge) aydın şəkildə görünsün“):
- * kateqoriya həbi — aktiv brend rəngdə, oxunmamış sayı sağda dairə badge.
+ * kateqoriya həbi — aktiv brend dolğu + ağ mətn, oxunmamış sayı sağda
+ * badge dairəsi.
  */
 @Composable
 private fun ChatTabPill(
@@ -1243,7 +1302,7 @@ private fun ChatTabPill(
             )
             .border(
                 1.dp,
-                if (active) Q.primaryText else Q.border,
+                if (active) Q.primary else Q.border,
                 RoundedCornerShape(Q.rPill),
             ),
     ) {

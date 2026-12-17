@@ -131,9 +131,12 @@ class DirectivesAuditTest {
     @Test
     fun `D130 ai fab liquid glass ve tab qaydası`() {
         val shell = read("$main/features/shell/AppShell.kt")
+        // Loop 60 (sahib direktivi: klassik alt naviqasiya barı): AiFab
+        // brend qradiyenti ilə (D-088 CreateFab pariteti — pill dilinin
+        // ləğvü ilə glass recipesi app-da istifadəsiz qaldı).
         assertTrue(
-            "AiFab liquidGlassNavBar recipesi istifadə etməlidir",
-            shell.contains("liquidGlassNavBar(CircleShape)"),
+            "AiFab brend qradiyenti (primary→primaryDeep)",
+            shell.contains("Brush.linearGradient(listOf(Q.primary, Q.primaryDeep))"),
         )
         assertTrue(
             "Görünüş qaydası: yalnız xəritə (1) və söhbətlər (2) gizli",
@@ -1613,11 +1616,12 @@ class DirectivesAuditTest {
 
     @Test
     fun `D204 söhbət marginləri düzəldilib`() {
-        // Loop 31: çat UI TAM yenidən yazıldı — yeni ritm (sətir 10dp +
-        // 14dp kart boşluğu; 12dp qalığı hələ də yoxdur)
+        // Loop 31: çat UI TAM yenidən yazıldı. Loop 60 (Evenro dili):
+        // sətir 12dp üst/alt ritm + 68dp başlanğıclı nazik ayırıcı.
         val ch = read("$main/features/chats/ChatsScreen.kt")
-        assertTrue("yeni sətir ritmi", ch.contains(".padding(horizontal = 4.dp, vertical = 10.dp)"))
-        assertTrue("12dp qalığı yoxdur", ".padding(vertical = 12.dp)" !in ch)
+        assertTrue("yeni sətir ritmi", ch.contains(".padding(top = 12.dp, bottom = 12.dp)"))
+        assertTrue("nazik ayırıcı (avatar altından)", ch.contains(".padding(start = 68.dp)"))
+        assertTrue("12dp kart qalığı yoxdur", ".padding(vertical = 12.dp)" !in ch)
     }
 
     @Test

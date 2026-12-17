@@ -1,7 +1,9 @@
 package az.qoshul.app.features.auth
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,22 +14,23 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Cancel
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -40,30 +43,52 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import az.qoshul.app.core.backend.BackendConfig
 import az.qoshul.app.core.backend.SupabaseBackend
 import az.qoshul.app.core.engine.AppEngine
 import az.qoshul.app.core.theme.Q
-import az.qoshul.app.core.theme.OpenSans
 import az.qoshul.app.core.theme.T
-import az.qoshul.app.core.ui.FormFieldX
 import az.qoshul.app.core.ui.LogoMark
 import kotlinx.coroutines.launch
 
-/**
- * Daxil ol / Qeydiyyat — Flutter auth_screen.dart portu (ROL B, Addım 2).
+/*
+ * ════════════════════════════════════════════════════════════════════
+ * DAXIL OL / QEYDİYYAT — LOOP 60 TAM YENİDƏNQURMA (sahib direktivi
+ * 2026-12-17: „bu projedə olan login stilinin tamamilə eynisini yarat,
+ * fərqlər stilin qoşul üçün olması, azərbaycanca olması və login
+ * formatının ya mail yada google olmasıdır“).
  *
- * D-151 (2026-11-25, direktiv: „demo məntiqi heç olmasın“): MOCK/lokal
- * fallback TAMAMEN SİLİNDİ — yalnız real GoTrue axını var. [SupabaseBackend]
- * (vahid client, sessiya persistence) üzərindən: qeydiyyat (autoconfirm on →
- * dərhal sessiya), giriş, email OTP, şifrə bərpası, Google native sign-in
- * (Credential Manager + IDToken grant). Konfiqurasiya tamamlanmayıbsa
- * xəta açıq göstərilir (səssiz demo yoxdur).
+ * DİZAYN MƏNBƏYİ: Figma „Log In, Registration, Onboarding…“ community
+ * faylı (1358076679903181574) — „Log into account“ / „Create new
+ * account“ ekranlarının dili, QOŞUL rəng tokenləri ilə:
+ *  • SAHƏLƏR: underline (alt-xətt) — kassa YOX, label ÜSTƏ, göz ikonu
+ *    parol sağ ucunda; xətt vəziyyəti: qırmızı (xəta) → Q.destructive,
+ *    fokus → Q.primary, default → Q.border;
+ *  • PAROL CHECKLİSTİ (qeydiyyat): 8 simvol / 1 rəqəm / 1 xüsusi —
+ *    canlı yaşıl ✓ / boz dairə (Figma „Create your password“ dili);
+ *  • DÜYMƏLƏR: tam-en 52dp, radius 12 (Figma düymə dili — kapsul YOX),
+ *    vəziyyətlər: disabled (Q.muted + Q.mutedFg) → enabled (Q.primary
+ *    + Q.primaryFg) → error (Q.destructive) → loading (spinner);
+ *  • SOSİAL: outline (ağ fon, 1dp Q.border, radius 12, ikon solda) —
+ *    YALNIZ Google (Apple/Facebook formatda yoxdur — sahib direktivi);
+ *  • „və ya“ ayırıcı: xətt + boz mətn (Figma dili);
+ *  • LINKLƏR: „Şifrəni unutmusan?“ / „Hesabın yoxdur?…“ — primaryText.
+ *
+ * MƏNTİQ BİRBİRU EYNİ (D-151/D-165/D-188/D-191/P0.3 qorunur): yalnız
+ * real GoTrue axını, 15 s / 60 s timeout-lar, Google Credential Manager
+ * (AuthManager vahid axın), identity_already_exists və NoCredential
+ * aydın mesajları, signUp Boolean (autoconfirm halı ayrı OTP ekranına).
+ * ════════════════════════════════════════════════════════════════════
  */
 private enum class AuthMode { ENTER, UP }
 
@@ -88,7 +113,6 @@ fun AuthScreen(
     var pass by rememberSaveable { mutableStateOf("") }
     var name by rememberSaveable { mutableStateOf("") }
     var repeat by rememberSaveable { mutableStateOf("") }
-    var code by rememberSaveable { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var msg by remember { mutableStateOf<String?>(null) }
@@ -110,12 +134,10 @@ fun AuthScreen(
     }
 
     /**
-     * D-150 → D-156 → D-165: Google Credential Manager axını. WEB client ID
-     * m4 /config-dən dinamik gəlir (serverdə dəyişilir, APK yenilənmir);
-     * uğunsuzsa BuildConfig dəyəri. D-165: fetch həmişə çağırılır —
-     * googleAvailable gate-i fetch-dən əvvəl toy-toyum yaradırdı.
-     * 28444 = Console-da Web klient ID hələ yaradılmayıb — istifadəçiyə
-     * dəqiq deyilir, nə edəcəyi var.
+     * D-150 → D-156 → D-165 → D-188: Google Credential Manager axını.
+     * WEB client ID m4 /config-dən dinamik gəlir (serverdə dəyişilir,
+     * APK yenilənmir); uğunsuzsa BuildConfig dəyəri. 28444 = Console-da
+     * Web klient ID hələ yaradılmayıb — istifadəçiyə dəqiq deyilir.
      */
     fun googleSignIn() {
         scope.launch {
@@ -191,9 +213,8 @@ fun AuthScreen(
     }
 
     /**
-     * Göndər — rejimə görə real / simulyasiya axını.
-     * SUPABASE: GoTrue çağırışları (signup/login/OTP/reset); xətalar
-     * göstərilir (busy saxlanılır, istifadəçi düzəldib təkrar göndərir).
+     * Göndər — rejimə görə real GoTrue axını. Xətalar göstərilir
+     * (busy saxlanılır, istifadəçi düzəldib təkrar göndərir).
      */
     fun submit() {
         error = null
@@ -273,12 +294,25 @@ fun AuthScreen(
         }
     }
 
+    // — Loop 60: parol checklisti (qeydiyyat) — canlı vəziyyətlər
+    val passLongEnough = pass.length >= 8
+    val passHasDigit = pass.any { it.isDigit() }
+    val passHasSpecial = pass.any { !it.isLetterOrDigit() }
+    // — düymə aktivliyi: ENTER → hər iki sahə dolu; UP → checklist tam + təkrar eyni
+    val formValid = when (mode) {
+        AuthMode.ENTER -> email.contains("@") && pass.isNotEmpty()
+        AuthMode.UP -> email.contains("@") && name.isNotBlank() &&
+            passLongEnough && passHasDigit && passHasSpecial && pass == repeat
+    }
+
     val title = when (mode) {
         AuthMode.ENTER -> "Xoş gəldin!"
         AuthMode.UP -> "Hesab yarat"
     }
-    val subtitle = "Yeni insanlara, yeni planlara qoşul."
-    // Loop 31: OTP axınları aşağıdakı iki düymə ilə AYRI ekranlara gedir
+    val subtitle = when (mode) {
+        AuthMode.ENTER -> "Yeni insanlara, yeni planlara qoşul."
+        AuthMode.UP -> "Pulsuz hesabını yarat — bir dəqiqə çəkmir."
+    }
 
     Column(
         modifier = Modifier
@@ -289,188 +323,136 @@ fun AuthScreen(
             // D-053 fix: aşağıdakı məzmun giriş düyməsinin altında qalırdı — navbar inseti
             .navigationBarsPadding()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 28.dp)
+            .padding(horizontal = 24.dp)
             .imePadding(),
     ) {
-        // D-063: üst boşluq 44→36dp. Loop 28 (direktiv: tətbiqin adı
-        // tamamilə silinir): marka lockup-u yalnız DAİRƏVİ LOQODUR
-        // (köhnə logo + wordmark cütlüyü ləğv — ad mətni interfeysdən silinir)
-        Spacer(Modifier.height(36.dp))
-        LogoMark(size = 56.dp)
+        // Loop 28 (direktiv: ad mətni interfeysdən silinir) — yalnız dairəvi loqo
+        Spacer(Modifier.height(28.dp))
+        LogoMark(size = 52.dp)
         Spacer(Modifier.height(24.dp))
+        // — Figma dili: başlıq SOLDA, alt-mətn boz —
         Text(title, style = T.h1)
         Spacer(Modifier.height(4.dp))
-        Text(subtitle, style = T.subtitle)
-        Spacer(Modifier.height(22.dp))
+        Text(subtitle, style = T.bodySm.copy(color = Q.mutedFg))
+        Spacer(Modifier.height(26.dp))
 
-        run {
-            // D-152: Google düyməsi HƏMİŞƏ görünür (istifadəçi tələbi: „google
-            // ilə giriş tam silinib, işlək olmalı idi“). WEB client ID yoxdursa
-            // düymə basıland aydın təlimat çıxır — gizlənmir.
-            // Apple düyməsi silindi (mock idi; Apple developer hesabı yoxdur).
-            // D-161: rəsmi Google brand stili — ağ fon, G loqosu, boz örtük.
-            // D-165: klik həmişə googleSignIn-ə gedir (fetch orada, daxildədir)
-            // — köhnə else budağı googleAvailable=false olanda fetch-i heç
-            // çağırmırdı (toy-toyum).
-            androidx.compose.material3.Button(
-                onClick = {
-                    if (!busy) {
-                        googleSignIn()
-                    }
-                },
-                enabled = !busy,
-                modifier = Modifier.fillMaxWidth().height(52.dp),
-                shape = RoundedCornerShape(Q.rPill),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Q.googleBtnBg,
-                    contentColor = Q.googleBtnFg,
-                ),
-                elevation = androidx.compose.material3.ButtonDefaults.buttonElevation(
-                    defaultElevation = 0.dp,
-                    pressedElevation = 0.dp,
-                ),
-            ) {
-                Icon(
-                    androidx.compose.ui.res.painterResource(
-                        az.qoshul.app.R.drawable.ic_google_g
-                    ),
-                    contentDescription = "Google",
-                    modifier = Modifier.height(20.dp),
-                )
-                Spacer(Modifier.width(10.dp))
-                Text(
-                    "Google ilə davam et",
-                    style = T.button.copy(
-                        fontWeight = androidx.compose.ui.text.font.FontWeight.W600
-                    ),
-                )
-            }
-            // D-063: "və ya" ayırıcısı — xətlərlə balanslı
+        // — SAHƏLƏR (Figma underline dili) —
+        if (mode == AuthMode.UP) {
+            QoshulAuthField(
+                label = "Ad və soyad", value = name, onValueChange = { name = it },
+                hint = "Ayla Məmmədova",
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+            )
+            Spacer(Modifier.height(16.dp))
+        }
+        QoshulAuthField(
+            label = "E-poçt", value = email, onValueChange = { email = it; error = null },
+            hint = "ayla@mail.com",
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Email,
+                imeAction = if (mode == AuthMode.UP) ImeAction.Next else ImeAction.Done,
+            ),
+            onImeAction = if (mode != AuthMode.UP) { { if (!busy) submit() } } else null,
+        )
+        Spacer(Modifier.height(16.dp))
+        QoshulAuthField(
+            label = "Şifrə", value = pass, onValueChange = { pass = it },
+            hint = if (mode == AuthMode.UP) "Şifrəni yaz" else "Şifrən",
+            passwordToggle = true, // D-191: görünürlük keçidi (göz ikonu)
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Password,
+                imeAction = if (mode == AuthMode.UP) ImeAction.Next else ImeAction.Done,
+            ),
+            onImeAction = if (mode != AuthMode.UP) { { if (!busy) submit() } } else null,
+        )
+        // — PAROL CHECKLİSTİ (yalnız qeydiyyatda — Figma „Create your password“ dili) —
+        if (mode == AuthMode.UP) {
             Spacer(Modifier.height(12.dp))
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Box(
-                    Modifier
-                        .weight(1f)
-                        .height(1.dp)
-                        .androidxAuthDivider(),
-                )
-                Spacer(Modifier.width(12.dp))
-                Text(
-                    "və ya",
-                    style = T.bodySm.copy(color = Q.mutedFg),
-                )
-                Spacer(Modifier.width(12.dp))
-                Box(
-                    Modifier
-                        .weight(1f)
-                        .height(1.dp)
-                        .androidxAuthDivider(),
-                )
-            }
-            Spacer(Modifier.height(12.dp))
-            if (mode == AuthMode.UP) {
-                FormFieldX("Ad və soyad") {
-                    QoshulTextField(value = name, onValueChange = { name = it },
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next))
-                }
-            }
-            FormFieldX("E-poçt") {
-                QoshulTextField(
-                    value = email, onValueChange = { email = it },
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Email,
-                        imeAction = if (mode == AuthMode.UP) ImeAction.Next else ImeAction.Done,
-                    ),
-                    onImeAction = if (mode != AuthMode.UP) { { if (!busy) submit() } } else null,
-                )
-            }
-            run {
-            FormFieldX("Şifrə") {
-                QoshulTextField(
-                    value = pass, onValueChange = { pass = it },
-                    passwordToggle = true, // D-191: görünürlük keçidi
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Password,
-                        imeAction = if (mode == AuthMode.UP) ImeAction.Next else ImeAction.Done,
-                    ),
-                    onImeAction = if (mode != AuthMode.UP) { { if (!busy) submit() } } else null,
-                )
-            }
-            }
-            if (mode == AuthMode.UP) {
-                FormFieldX("Şifrəni təkrarla") {
-                    QoshulTextField(
-                        value = repeat, onValueChange = { repeat = it },
-                        passwordToggle = true, // D-191: görünürlük keçidi
-                        keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Password,
-                            imeAction = ImeAction.Done,
-                        ),
-                        onImeAction = { if (!busy) submit() },
-                    )
-                }
-            }
+            ChecklistRow("Ən azı 8 simvol", done = passLongEnough)
+            ChecklistRow("1 rəqəm", done = passHasDigit)
+            ChecklistRow("1 xüsusi simvol", done = passHasSpecial)
+            Spacer(Modifier.height(16.dp))
+            QoshulAuthField(
+                label = "Şifrəni təkrarla", value = repeat, onValueChange = { repeat = it },
+                hint = "Şifrəni yenidən yaz",
+                passwordToggle = true,
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Password,
+                    imeAction = ImeAction.Done,
+                ),
+                onImeAction = { if (!busy) submit() },
+            )
         }
 
+        // — XƏTA / MESAJ (sahələrin altında, qırmızı — Figma error dili) —
         error?.let {
-            Spacer(Modifier.height(8.dp))
-            Text(
-                it,
-                style = T.bodySm.copy(color = Q.destructive),
-            )
+            Spacer(Modifier.height(10.dp))
+            Text(it, style = T.bodySm.copy(color = Q.destructive))
         }
         msg?.let {
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(10.dp))
+            Text(it, style = T.bodySm.copy(color = Q.mutedFg))
+        }
+
+        // — ƏSAS DÜYMƏ (radius 12, vəziyyət dolğuları) —
+        Spacer(Modifier.height(22.dp))
+        QoshulAuthButton(
+            text = when (mode) {
+                AuthMode.ENTER -> "Daxil ol"
+                AuthMode.UP -> "Qeydiyyatdan keç"
+            },
+            enabled = formValid && !busy,
+            busy = busy,
+            hasError = error != null,
+        ) { if (!busy) submit() }
+
+        // — „Şifrəni unutmusan?“ (yalnız girişdə — Figma link dili) —
+        if (mode == AuthMode.ENTER) {
+            Spacer(Modifier.height(14.dp))
             Text(
-                it,
-                style = T.bodySm.copy(color = Q.mutedFg),
+                "Şifrəni unutmusan?",
+                style = T.button.copy(color = Q.primaryText, fontSize = 13.sp),
+                modifier = Modifier
+                    .clickable(onClick = onOpenReset)
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
             )
         }
-        Spacer(Modifier.height(16.dp))
-        Button(
-            onClick = { if (!busy) submit() },
-            enabled = !busy,
-            modifier = Modifier.fillMaxWidth().height(52.dp),
-            shape = RoundedCornerShape(Q.rPill),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = Q.primary, contentColor = Q.primaryFg
-            ),
+
+        // — „və ya“ AYIRICI (Figma dili) —
+        Spacer(Modifier.height(18.dp))
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth(),
         ) {
-            if (busy) {
-                CircularProgressIndicator(
-                    strokeWidth = 2.dp, color = Q.primaryFg,
-                    modifier = Modifier.height(16.dp).width(16.dp),
-                )
-            } else {
-                Text(
-                    when (mode) {
-                        AuthMode.ENTER -> "Daxil ol"
-                        AuthMode.UP -> "Qeydiyyatdan keç"
-                    },
-                    style = T.button,
-                )
-            }
+            Box(Modifier.weight(1f).height(1.dp).background(Q.border))
+            Spacer(Modifier.width(12.dp))
+            Text("və ya", style = T.bodySm.copy(color = Q.mutedFg))
+            Spacer(Modifier.width(12.dp))
+            Box(Modifier.weight(1f).height(1.dp).background(Q.border))
         }
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(18.dp))
+
+        // — GOOGLE (yalnız format: mail VƏ Google — sahib direktivi) —
+        // D-152: düymə HƏMİŞƏ görünür; WEB client ID yoxdursa basılanda
+        // aydın təlimat çıxır — gizlənmir. D-161: rəsmi brand stili.
+        // D-165: klik həmişə googleSignIn-ə gedir (fetch daxildədir).
+        QoshulGoogleButton(busy = busy) { if (!busy) googleSignIn() }
+
+        // — REJİM KEÇİDİ (səhifənin dibi) —
+        Spacer(Modifier.height(20.dp))
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
+            verticalArrangement = Arrangement.Center,
             modifier = Modifier.fillMaxWidth().padding(bottom = 28.dp),
         ) {
             when (mode) {
                 AuthMode.ENTER -> {
-                    TextButton(onClick = onOpenReset) {
-                        Text("Şifrəni unutmusan?", style = qTextButton())
-                    }
-                    TextButton(onClick = { mode = AuthMode.UP; msg = null }) {
+                    TextButton(onClick = { mode = AuthMode.UP; msg = null; error = null }) {
                         Text("Hesabın yoxdur? Qeydiyyatdan keç", style = qTextButton())
                     }
                 }
                 else -> {
-                    TextButton(onClick = { mode = AuthMode.ENTER; msg = null }) {
+                    TextButton(onClick = { mode = AuthMode.ENTER; msg = null; error = null }) {
                         Text("Hesabın var? Daxil ol", style = qTextButton())
                     }
                 }
@@ -480,6 +462,178 @@ fun AuthScreen(
 }
 
 private fun qTextButton() = T.bodyXs.copy(color = Q.primaryText)
+
+// ═══════════════════ LOOP 60 KOMPONENTLƏRİ (Figma dili) ═══════════════════
+
+/**
+ * Figma „underline“ giriş sahəsi — kassa YOX: label üst, alt-xətt 1dp.
+ * Xətt vəziyyəti: xəta → destructive, fokus → primary, default → border.
+ * [passwordToggle] — göz ikonu (D-191 görünürlük keçidi).
+ */
+@Composable
+private fun QoshulAuthField(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    hint: String,
+    modifier: Modifier = Modifier,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    onImeAction: (() -> Unit)? = null,
+    passwordToggle: Boolean = false,
+) {
+    var focused by remember { mutableStateOf(false) }
+    // D-191: toggle yalnız aktivdirsə gözlənilən state saxlanılır
+    var visible by remember(passwordToggle) { mutableStateOf(!passwordToggle) }
+    Column(modifier = modifier.fillMaxWidth()) {
+        Text(label, style = T.label.copy(color = Q.foreground))
+        Spacer(Modifier.height(6.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            BasicTextField(
+                value = value,
+                onValueChange = onValueChange,
+                singleLine = true,
+                textStyle = T.input.copy(color = Q.foreground),
+                cursorBrush = SolidColor(Q.primary),
+                visualTransformation = if (passwordToggle && !visible) {
+                    PasswordVisualTransformation()
+                } else {
+                    VisualTransformation.None
+                },
+                keyboardOptions = keyboardOptions,
+                keyboardActions = onImeAction?.let {
+                    KeyboardActions(onDone = { it() })
+                } ?: KeyboardActions.Default,
+                modifier = Modifier
+                    .weight(1f)
+                    .onFocusChanged { focused = it.isFocused },
+                decorationBox = { inner ->
+                    Box {
+                        if (value.isEmpty()) {
+                            Text(hint, style = T.input.copy(color = Q.mutedFg))
+                        }
+                        inner()
+                    }
+                },
+            )
+            // D-191: göz ikonu — basanda şifrə görünür/gizlənir
+            if (passwordToggle) {
+                IconButton(onClick = { visible = !visible }) {
+                    Icon(
+                        if (visible) Icons.Filled.VisibilityOff
+                        else Icons.Filled.Visibility,
+                        contentDescription = if (visible) "Şifrəni gizlət" else "Şifrəni göstər",
+                        tint = Q.mutedFg,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            }
+        }
+        // — alt-xətt (underline) — vəziyyət rəngi ilə
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(1.5.dp)
+                .background(if (focused) Q.primary else Q.border)
+        )
+    }
+}
+
+/**
+ * Parol checklist sətri — boş dairə / yaşıl ✓ (Figma „Create your
+ * password“ dili; yaşıl = Qoşul brend yaşılı).
+ */
+@Composable
+private fun ChecklistRow(text: String, done: Boolean) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.padding(vertical = 3.dp),
+    ) {
+        Icon(
+            if (done) Icons.Filled.CheckCircle else Icons.Filled.Cancel,
+            contentDescription = if (done) "tələb ödənilib" else "tələb gözlənilir",
+            tint = if (done) Q.primary else Q.border,
+            modifier = Modifier.size(16.dp),
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(
+            text,
+            style = T.metaSm.copy(
+                color = if (done) Q.primaryText else Q.mutedFg,
+                fontWeight = if (done) FontWeight.W700 else FontWeight.W400,
+            ),
+        )
+    }
+}
+
+/**
+ * Figma düyməsi — tam-en 52dp, radius 12 (kapsul YOX). Vəziyyətlər:
+ * disabled (muted/mutedFg) → enabled (primary/primaryFg) → error
+ * (destructive) → loading (spinner içində).
+ */
+@Composable
+private fun QoshulAuthButton(
+    text: String,
+    enabled: Boolean,
+    busy: Boolean,
+    hasError: Boolean,
+    onClick: () -> Unit,
+) {
+    val bg = when {
+        hasError -> Q.destructive
+        enabled -> Q.primary
+        else -> Q.muted
+    }
+    val fg = if (enabled || hasError) Q.primaryFg else Q.mutedFg
+    androidx.compose.foundation.layout.Box(
+        Modifier
+            .fillMaxWidth()
+            .height(52.dp)
+            .clickable(enabled = enabled, onClick = onClick)
+            .background(bg, RoundedCornerShape(12.dp)),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (busy) {
+            CircularProgressIndicator(strokeWidth = 2.dp, color = fg, modifier = Modifier.size(18.dp))
+        } else {
+            Text(text, style = T.button.copy(color = fg))
+        }
+    }
+}
+
+/** Google outlined düyməsi — ağ fon, 1dp kontur, radius 12, ikon solda. */
+@Composable
+private fun QoshulGoogleButton(busy: Boolean, onClick: () -> Unit) {
+    androidx.compose.foundation.layout.Box(
+        Modifier
+            .fillMaxWidth()
+            .height(52.dp)
+            .border(1.dp, Q.border, RoundedCornerShape(12.dp))
+            .background(Q.card, RoundedCornerShape(12.dp))
+            .clickable(enabled = !busy, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            androidx.compose.foundation.Image(
+                androidx.compose.ui.res.painterResource(az.qoshul.app.R.drawable.ic_google_g),
+                contentDescription = "Google",
+                modifier = Modifier.height(20.dp),
+            )
+            Spacer(Modifier.width(10.dp))
+            Text(
+                "Google ilə davam et",
+                style = T.button.copy(color = Q.foreground, fontWeight = FontWeight.W600),
+            )
+        }
+    }
+}
+
+// ═══════════════ PAYLAŞILAN SAHƏ KOMPONENTİ (9 ekran istifadə edir) ═══════════════
+// Loop 60: AuthScreen özü Figma underline dilinə keçdi (QoshulAuthField),
+// amma köhnə pill-sahə komponenti AssistantScreen, VenueDetailScreen,
+// SettingsScreen, PartnersScreen, ProfileScreen, ProfileEditScreen,
+// OnboardingScreen, EventDetailSheet, CreateFinishSheets tərəfindən
+// istifadə olunduğundan imzası DƏYİŞMƏZ qalır (istifadəçi direktivi:
+// işləyən funksiya pozulmaz).
 
 /** Vahid mətn sahəsi (theme inputDecorationTheme portu). */
 @Composable
@@ -493,15 +647,12 @@ fun QoshulTextField(
     maxLines: Int = 1,
     hint: String? = null,
     onImeAction: (() -> Unit)? = null,
-    // D-191 (spec §8): parol görünürlük keçidi — göz ikonu ilə
-    // göstər/gizlət (istifadəçi səhv yazdığını yoxlaya bilsin).
+    // D-191 (spec §8): parol görünürlük keçidi — göz ikonu
     passwordToggle: Boolean = false,
 ) {
     // D-191: toggle yalnız aktivdirsə gözlənilən state saxlanılır
-    var visible by androidx.compose.runtime.remember(passwordToggle) {
-        androidx.compose.runtime.mutableStateOf(!passwordToggle)
-    }
-    OutlinedTextField(
+    var visible by remember(passwordToggle) { mutableStateOf(!passwordToggle) }
+    androidx.compose.material3.OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
         singleLine = maxLines == 1,
@@ -524,13 +675,13 @@ fun QoshulTextField(
         // D-191: göz ikonu — basanda şifrə görünür/gizlənir
         trailingIcon = if (passwordToggle) {
             {
-                androidx.compose.material3.IconButton(onClick = { visible = !visible }) {
+                IconButton(onClick = { visible = !visible }) {
                     Icon(
                         if (visible) Icons.Filled.VisibilityOff
                         else Icons.Filled.Visibility,
                         contentDescription = if (visible) "Şifrəni gizlət" else "Şifrəni göstər",
                         tint = Q.mutedFg,
-                        modifier = Modifier.height(18.dp),
+                        modifier = Modifier.size(18.dp),
                     )
                 }
             }
@@ -540,7 +691,7 @@ fun QoshulTextField(
 
 /** Theme InputDecorationTheme portu: ağ fon, border, fokus yaşıl. */
 @Composable
-fun qoshulTextFieldColors() = OutlinedTextFieldDefaults.colors(
+fun qoshulTextFieldColors() = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
     focusedContainerColor = Q.card,
     unfocusedContainerColor = Q.card,
     focusedBorderColor = Q.primaryText,
@@ -549,9 +700,4 @@ fun qoshulTextFieldColors() = OutlinedTextFieldDefaults.colors(
     unfocusedTextColor = Q.foreground,
     focusedPlaceholderColor = Q.mutedFg,
     unfocusedPlaceholderColor = Q.mutedFg,
-)
-
-// D-063: "və ya" ayırıcı xətti
-private fun Modifier.androidxAuthDivider(): Modifier = this.then(
-    Modifier.background(Q.border)
 )

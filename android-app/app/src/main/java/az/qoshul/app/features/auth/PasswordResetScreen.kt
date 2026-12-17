@@ -2,24 +2,30 @@ package az.qoshul.app.features.auth
 
 /*
  * ════════════════════════════════════════════════════════════════════
- * ŞİFRƏ SIFIRLAMA — OTP KOD EKRANI (Loop 31, sahib direktivi 2026-12-04:
- * „email və şifrə sıfırlama yerlərində otp kod sisteminə keçirt və hər
- * ikisinə ayrıca uyğun ui yarat, birlikdə yox“).
+ * ŞİFRƏ SIFIRLAMA — LOOP 60 YENİ DİZAYN (Figma „Reset password“ axını:
+ * 1358076679903181574 community faylından — sahib direktivi: „reset
+ * password məntiqini də əlavə et … sən figma faylından tap mütləq“).
  *
- * BU EKRAN yalnız ŞİFRƏ SIFIRLAMA üçündür (e-poçt təsdiqi ayrı ekrandır
- * — EmailVerifyScreen). Öz dizayn dili: 3 mərhələli (e-poçt → kod → yeni
- * şifrə), mərhələ nöqtələri, qıfıl başlığı.
+ * Figma dili, Qoşul rəng tokenləri ilə:
+ *  • E-POÇT: başlıq solda + boz alt-mətn („We will send you a link…“
+ *    qarşılığı), underline e-poçt sahəsi, radius-12 „Göndər“ düyməsi
+ *    (disabled → enabled keçidi sahə dolğunluğundan);
+ *  • GÖNDƏRİLDİ (Figma-nın envelope-instructions ekranı): mərkəzdə
+ *    yumşaq yaşıl kvadrat (Q.secondary, radius 24) + Mail ikonu,
+ *    mərkəzləşdirilmiş izah mətni, „Return to login“ qarşılığı düymə
+ *    + yenidən-göndər sayğacı;
+ *  • KOD: 6 OTP qutusu (radius 10, açıq dolğu; dolu qutu brend konturu);
+ *  • YENİ ŞİFRƏ: underline sahələr + canlı checklist (8/rəqəm/xüsusi).
  *
- * Axın: e-poçt → resetPasswordForEmail (GoTrue RECOVERY kodu) → 6 rəqəm
- * → verifyOtpForRecovery (EMAIL_RECOVERY sessiyası) → yeni şifrə →
- * updatePassword → daxil ol.
- * QEYD: kodun E-POÇTA KOD kimi gəlməsi GoTrue recovery şablonunda
- * {{ .Token }} olmasını tələb edir (selfhost konfiqi; Brevo SMTP
- * qoşulandan sonra tam canlı).
+ * MƏNTİQ EYNİ (Loop 31 → Loop 60): resetPasswordForEmail (GoTrue
+ * RECOVERY) → verifyOtpForRecovery (EMAIL_RECOVERY sessiyası) →
+ * updatePassword. Kodun e-poçta KOD kimi gəlməsi GoTrue recovery
+ * şablonunda {{ .Token }} tələb edir (selfhost konfiqi).
  * ════════════════════════════════════════════════════════════════════
  */
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,23 +41,21 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.LockReset
+import androidx.compose.material.icons.filled.Cancel
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Mail
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -63,22 +67,25 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import az.qoshul.app.core.backend.SupabaseBackend
 import az.qoshul.app.core.theme.Q
 import az.qoshul.app.core.theme.T
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** Şifrə sıfırlama mərhələləri. */
-private enum class ResetStep { EMAIL, CODE, NEW_PASS }
+/** Şifrə sıfırlama mərhələləri (Loop 60: +SENT — Figma envelope ekranı). */
+private enum class ResetStep { EMAIL, SENT, CODE, NEW_PASS }
 
 /**
  * @param onBack geri — giriş ekranına
@@ -121,7 +128,7 @@ fun PasswordResetScreen(
                 kotlinx.coroutines.withTimeout(15_000) {
                     SupabaseBackend.resetPassword(email.trim())
                 }
-                step = ResetStep.CODE
+                step = ResetStep.SENT
                 cooldown = 60
                 msg = "Şifrəni sıfırlama kodu $email ünvanına göndərildi."
             } catch (t: Throwable) {
@@ -195,6 +202,11 @@ fun PasswordResetScreen(
         }
     }
 
+    // — yeni şifrə checklisti (AuthScreen ilə eyni dil) —
+    val passLongEnough = pass.length >= 8
+    val passHasDigit = pass.any { it.isDigit() }
+    val passHasSpecial = pass.any { !it.isLetterOrDigit() }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -203,215 +215,281 @@ fun PasswordResetScreen(
             .navigationBarsPadding()
             .imePadding()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 28.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+            .padding(horizontal = 24.dp),
     ) {
+        // — gerı (Figma: sol-üst chevron) —
         Row(Modifier.fillMaxWidth()) {
             IconButton(onClick = {
                 when (step) {
                     ResetStep.EMAIL -> onBack()
-                    ResetStep.CODE -> { step = ResetStep.EMAIL; msg = ""; error = "" }
+                    ResetStep.SENT, ResetStep.CODE -> { step = ResetStep.EMAIL; msg = ""; error = "" }
                     ResetStep.NEW_PASS -> { step = ResetStep.CODE; msg = ""; error = "" }
                 }
             }) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, "Geri", tint = Q.primaryText)
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, "Geri", tint = Q.foreground)
             }
         }
-        Spacer(Modifier.height(8.dp))
-        // — öz dizayn: qıfıl-təzələ başlığı —
-        Box(
-            Modifier
-                .size(72.dp)
-                .clip(CircleShape)
-                .background(Q.secondary),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                if (step == ResetStep.NEW_PASS) Icons.Filled.Lock else Icons.Filled.LockReset,
-                null, tint = Q.primaryText, modifier = Modifier.size(34.dp),
-            )
-        }
-        Spacer(Modifier.height(18.dp))
-        Text(
-            when (step) {
-                ResetStep.EMAIL -> "Şifrəni sıfırla"
-                ResetStep.CODE -> "Kodu yaz"
-                ResetStep.NEW_PASS -> "Yeni şifrə"
-            },
-            style = T.h1, textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.height(6.dp))
-        Text(
-            when (step) {
-                ResetStep.EMAIL -> "E-poçtunu yaz — şifrəni sıfırlama kodu oraya göndəriləcək."
-                ResetStep.CODE -> "$email ünvanına göndərilən 6 rəqəmli kodu yaz."
-                ResetStep.NEW_PASS -> "Yeni şifrəni iki dəfə yaz — artıq kod təsdiqləndi."
-            },
-            style = T.subtitle, textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.height(18.dp))
-        StepDots(step)
-        Spacer(Modifier.height(22.dp))
 
         when (step) {
+            // ═════ 1. E-POÇT (Figma „Reset password“) ═════
             ResetStep.EMAIL -> {
-                ResetField(
-                    value = email,
-                    onValueChange = { email = it; error = "" },
-                    hint = "e-poçt ünvanın",
-                    keyboard = KeyboardType.Email,
-                    ime = ImeAction.Done,
-                    onDone = { sendCode() },
-                    leading = { Icon(Icons.Filled.Mail, null, tint = Q.mutedFg) },
+                Spacer(Modifier.height(8.dp))
+                Text("Şifrəni sıfırla", style = T.h1)
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "Şifrəni sıfırlama linkini e-poçtuna göndərəcəyik.",
+                    style = T.bodySm.copy(color = Q.mutedFg),
                 )
-                Spacer(Modifier.height(18.dp))
-                ResetButton(
-                    text = if (busy) "Göndərilir..." else "Kodu göndər",
+                Spacer(Modifier.height(26.dp))
+                ResetUnderlineField(
+                    label = "E-poçt", value = email,
+                    onValueChange = { email = it; error = "" },
+                    hint = "ayla@mail.com",
+                    keyboard = KeyboardType.Email, ime = ImeAction.Done,
+                    onDone = { sendCode() },
+                )
+                if (error.isNotBlank()) {
+                    Spacer(Modifier.height(10.dp))
+                    Text(error, style = T.bodySm.copy(color = Q.destructive))
+                }
+                Spacer(Modifier.height(22.dp))
+                ResetActionButton(
+                    text = if (busy) "Göndərilir..." else "Göndər",
                     enabled = !busy && email.contains("@"),
-                ) { sendCode() }
+                    busy = busy, onClick = { sendCode() },
+                )
             }
+
+            // ═════ 2. GÖNDƏRİLDİ (Figma envelope kartı) ═════
+            ResetStep.SENT -> {
+                Spacer(Modifier.height(28.dp))
+                // — zərf nişanı: yumşaq yaşıl kvadrat + Mail ikonu —
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    Box(
+                        Modifier
+                            .size(84.dp)
+                            .background(Q.secondary, RoundedCornerShape(24.dp)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(Icons.Filled.Mail, null, tint = Q.primaryText, modifier = Modifier.size(36.dp))
+                    }
+                }
+                Spacer(Modifier.height(20.dp))
+                Text(
+                    "E-poçtunu yoxla",
+                    style = T.h2, textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "$email ünvanına şifrəni sıfırlama kodu göndərdik. " +
+                        "Gəlmədisə spam qovluğunu yoxla və ya kodu yenidən göndər.",
+                    style = T.bodySm.copy(color = Q.mutedFg),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                )
+                Spacer(Modifier.height(26.dp))
+                ResetActionButton(
+                    text = "Kodu daxil et", enabled = true, busy = false,
+                    onClick = { step = ResetStep.CODE; error = "" },
+                )
+                Spacer(Modifier.height(14.dp))
+                Text(
+                    if (cooldown > 0) "Yenidən göndər (gözlə ${cooldown}s)" else "Kod gəlmədi? Yenidən göndər",
+                    style = T.button.copy(
+                        color = if (cooldown > 0) Q.mutedFg else Q.primaryText, fontSize = 13.sp,
+                    ),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(enabled = cooldown <= 0) { sendCode() }
+                        .padding(vertical = 8.dp),
+                )
+            }
+
+            // ═════ 3. KOD (6 OTP qutusu — Figma stili) ═════
             ResetStep.CODE -> {
+                Spacer(Modifier.height(8.dp))
+                Text("Kodu yaz", style = T.h1)
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "$email ünvanına göndərilən 6 rəqəmli kodu yaz.",
+                    style = T.bodySm.copy(color = Q.mutedFg),
+                )
+                Spacer(Modifier.height(24.dp))
                 OtpBoxesReset(
                     code = code,
                     onCodeChange = { if (it.length <= 6 && it.all { c -> c.isDigit() }) code = it },
                     onDone = { verifyCode() },
                 )
-                Spacer(Modifier.height(12.dp))
-                TextButton(
-                    onClick = { sendCode() },
-                    enabled = !busy && cooldown <= 0,
-                ) {
-                    Text(
-                        if (cooldown > 0) "Yenidən göndər (gözlə ${cooldown}s)"
-                        else "Kod gəlmədi? Yenidən göndər",
-                        style = T.label,
-                    )
+                Spacer(Modifier.height(14.dp))
+                Text(
+                    if (cooldown > 0) "Yenidən göndər (gözlə ${cooldown}s)" else "Kod gəlmədi? Yenidən göndər",
+                    style = T.button.copy(
+                        color = if (cooldown > 0) Q.mutedFg else Q.primaryText, fontSize = 13.sp,
+                    ),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(enabled = !busy && cooldown <= 0) { sendCode() }
+                        .padding(vertical = 6.dp),
+                )
+                if (error.isNotBlank()) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(error, style = T.bodySm.copy(color = Q.destructive), textAlign = TextAlign.Center)
                 }
-                Spacer(Modifier.height(6.dp))
-                ResetButton(
+                Spacer(Modifier.height(18.dp))
+                ResetActionButton(
                     text = if (busy) "Yoxlanılır..." else "Təsdiqlə",
                     enabled = !busy && code.length == 6,
-                ) { verifyCode() }
+                    busy = busy, onClick = { verifyCode() },
+                )
             }
+
+            // ═════ 4. YENİ ŞİFRƏ (underline + checklist) ═════
             ResetStep.NEW_PASS -> {
-                ResetField(
-                    value = pass,
+                Spacer(Modifier.height(8.dp))
+                Text("Yeni şifrə", style = T.h1)
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "Yeni şifrəni iki dəfə yaz — kod təsdiqləndi.",
+                    style = T.bodySm.copy(color = Q.mutedFg),
+                )
+                Spacer(Modifier.height(26.dp))
+                ResetUnderlineField(
+                    label = "Yeni şifrə", value = pass,
                     onValueChange = { pass = it; error = "" },
-                    hint = "yeni şifrə (ən azı 8 simvol)",
-                    keyboard = KeyboardType.Password,
-                    ime = ImeAction.Next,
+                    hint = "ən azı 8 simvol",
+                    keyboard = KeyboardType.Password, ime = ImeAction.Next,
                     visual = PasswordVisualTransformation(),
-                    leading = { Icon(Icons.Filled.Lock, null, tint = Q.mutedFg) },
                 )
                 Spacer(Modifier.height(12.dp))
-                ResetField(
-                    value = repeat,
+                ResetChecklistRow("Ən azı 8 simvol", done = passLongEnough)
+                ResetChecklistRow("1 rəqəm", done = passHasDigit)
+                ResetChecklistRow("1 xüsusi simvol", done = passHasSpecial)
+                Spacer(Modifier.height(16.dp))
+                ResetUnderlineField(
+                    label = "Şifrəni təkrarla", value = repeat,
                     onValueChange = { repeat = it; error = "" },
-                    hint = "şifrəni təkrar yaz",
-                    keyboard = KeyboardType.Password,
-                    ime = ImeAction.Done,
+                    hint = "şifrəni yenidən yaz",
+                    keyboard = KeyboardType.Password, ime = ImeAction.Done,
                     visual = PasswordVisualTransformation(),
-                    leading = { Icon(Icons.Filled.Lock, null, tint = Q.mutedFg) },
                     onDone = { savePassword() },
                 )
-                Spacer(Modifier.height(18.dp))
-                ResetButton(
+                if (error.isNotBlank()) {
+                    Spacer(Modifier.height(10.dp))
+                    Text(error, style = T.bodySm.copy(color = Q.destructive))
+                }
+                Spacer(Modifier.height(22.dp))
+                ResetActionButton(
                     text = if (busy) "Yadda saxlanılır..." else "Şifrəni yenilə",
-                    enabled = !busy && pass.length >= 8 && pass == repeat,
-                ) { savePassword() }
+                    enabled = !busy && passLongEnough && passHasDigit && passHasSpecial && pass == repeat,
+                    busy = busy, onClick = { savePassword() },
+                )
             }
-        }
-
-        Spacer(Modifier.height(14.dp))
-        if (error.isNotBlank()) {
-            Text(
-                error, style = T.bodySm.copy(color = Q.destructive),
-                textAlign = TextAlign.Center,
-            )
-        }
-        if (msg.isNotBlank()) {
-            Text(
-                msg, style = T.bodySm.copy(color = Q.primaryText),
-                textAlign = TextAlign.Center,
-            )
         }
         Spacer(Modifier.height(24.dp))
     }
 }
 
-/** Mərhələ nöqtələri — 3 addım göstəricisi (bu ekrana xas dizayn). */
-@Composable
-private fun StepDots(step: ResetStep) {
-    val steps = ResetStep.entries
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        steps.forEach { s ->
-            val active = s == step
-            val done = s.ordinal < step.ordinal
-            Box(
-                Modifier
-                    .size(if (active) 10.dp else 8.dp)
-                    .clip(CircleShape)
-                    .background(
-                        when {
-                            active -> Q.primary
-                            done -> Q.primaryText
-                            else -> Q.border
-                        },
-                    ),
-            )
-        }
-    }
-}
+// ═══════════════════ LOOP 60 KOMPONENTLƏRİ (Figma dili) ═══════════════════
 
-/** Bu ekrana xas giriş sahəsi. */
+/** Underline sahə — AuthScreen QoshulAuthField ilə eyni dil (lokal nüsxə). */
 @Composable
-private fun ResetField(
+private fun ResetUnderlineField(
+    label: String,
     value: String,
     onValueChange: (String) -> Unit,
     hint: String,
     keyboard: KeyboardType,
     ime: ImeAction,
-    visual: androidx.compose.ui.text.input.VisualTransformation? = null,
-    leading: @Composable () -> Unit = {},
+    visual: VisualTransformation? = null,
     onDone: () -> Unit = {},
 ) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
-        singleLine = true,
-        placeholder = { Text(hint, style = T.bodySm) },
-        leadingIcon = leading,
-        visualTransformation = visual ?: androidx.compose.ui.text.input.VisualTransformation.None,
-        keyboardOptions = KeyboardOptions(keyboardType = keyboard, imeAction = ime),
-        keyboardActions = KeyboardActions(onDone = { onDone() }),
-        shape = RoundedCornerShape(Q.rMd.dp),
-        modifier = Modifier.fillMaxWidth(),
-    )
+    var focused by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth()) {
+        Text(label, style = T.label.copy(color = Q.foreground))
+        Spacer(Modifier.height(6.dp))
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            singleLine = true,
+            textStyle = T.input.copy(color = Q.foreground),
+            cursorBrush = SolidColor(Q.primary),
+            visualTransformation = visual ?: VisualTransformation.None,
+            keyboardOptions = KeyboardOptions(keyboardType = keyboard, imeAction = ime),
+            keyboardActions = KeyboardActions(onDone = { onDone() }),
+            modifier = Modifier
+                .fillMaxWidth()
+                .onFocusChanged { focused = it.isFocused },
+            decorationBox = { inner ->
+                Box {
+                    if (value.isEmpty()) {
+                        Text(hint, style = T.input.copy(color = Q.mutedFg))
+                    }
+                    inner()
+                }
+            },
+        )
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(1.5.dp)
+                .background(if (focused) Q.primary else Q.border)
+        )
+    }
 }
 
-/** Bu ekrana xas əsas düymə — düzbucaqlı, brend dolğu. */
+/** Checklist sətri — AuthScreen ilə eyni dil. */
 @Composable
-private fun ResetButton(text: String, enabled: Boolean, onClick: () -> Unit) {
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .height(52.dp)
-            .clip(RoundedCornerShape(Q.rMd.dp))
-            .background(if (enabled) Q.primary else Q.muted)
-            .clickable(enabled = enabled, onClick = onClick),
-        contentAlignment = Alignment.Center,
+private fun ResetChecklistRow(text: String, done: Boolean) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.padding(vertical = 3.dp),
     ) {
+        Icon(
+            if (done) Icons.Filled.CheckCircle else Icons.Filled.Cancel,
+            contentDescription = if (done) "tələb ödənilib" else "tələb gözlənilir",
+            tint = if (done) Q.primary else Q.border,
+            modifier = Modifier.size(16.dp),
+        )
+        Spacer(Modifier.width(8.dp))
         Text(
             text,
-            style = T.titleLg.copy(
-                color = if (enabled) Q.primaryFg else Q.mutedFg,
-                fontWeight = FontWeight.W700,
+            style = T.metaSm.copy(
+                color = if (done) Q.primaryText else Q.mutedFg,
+                fontWeight = if (done) FontWeight.W700 else FontWeight.W400,
             ),
         )
     }
 }
 
-/** 6 qutulu kod sahəsi (bu ekranın öz implementasiyası — EmailVerify-dən ayrı). */
+/** Radius-12 düymə — disabled/enabled/loading keçidləri. */
+@Composable
+private fun ResetActionButton(text: String, enabled: Boolean, busy: Boolean, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(52.dp)
+            .clickable(enabled = enabled, onClick = onClick)
+            .background(if (enabled) Q.primary else Q.muted, RoundedCornerShape(12.dp)),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (busy) {
+            CircularProgressIndicator(
+                strokeWidth = 2.dp, color = Q.primaryFg,
+                modifier = Modifier.size(18.dp),
+            )
+        } else {
+            Text(
+                text,
+                style = T.button.copy(color = if (enabled) Q.primaryFg else Q.mutedFg),
+            )
+        }
+    }
+}
+
+/** 6 qutulu kod sahəsi — Figma OTP stili (radius 10, dolu qutu brend konturlu). */
 @Composable
 private fun OtpBoxesReset(
     code: String,
@@ -420,10 +498,12 @@ private fun OtpBoxesReset(
 ) {
     val focus = remember { androidx.compose.ui.focus.FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
-    OutlinedTextField(
+    BasicTextField(
         value = code,
         onValueChange = onCodeChange,
         singleLine = true,
+        textStyle = androidx.compose.ui.text.TextStyle.Default,
+        cursorBrush = SolidColor(Q.primary),
         keyboardOptions = KeyboardOptions(
             keyboardType = KeyboardType.NumberPassword,
             imeAction = ImeAction.Done,
@@ -433,35 +513,33 @@ private fun OtpBoxesReset(
             .size(2.dp)
             .alpha(0f)
             .focusRequester(focus),
-        colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
-            unfocusedBorderColor = androidx.compose.ui.graphics.Color.Transparent,
-            focusedBorderColor = androidx.compose.ui.graphics.Color.Transparent,
-        ),
     )
     Row(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.clickable { runCatching { focus.requestFocus() } },
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { runCatching { focus.requestFocus() } },
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         repeat(6) { i ->
             val filled = i < code.length
+            val active = i == code.length
             Box(
                 Modifier
-                    .size(46.dp)
-                    .clip(CircleShape)
-                    .background(if (filled) Q.muted else Q.card),
+                    .weight(1f)
+                    .height(52.dp)
+                    .background(Q.muted, RoundedCornerShape(10.dp))
+                    .border(
+                        width = if (filled || active) 1.5.dp else 0.dp,
+                        color = if (filled) Q.primary else if (active) Q.border else androidx.compose.ui.graphics.Color.Transparent,
+                        shape = RoundedCornerShape(10.dp),
+                    ),
                 contentAlignment = Alignment.Center,
             ) {
                 if (filled) {
                     Text(
                         code[i].toString(),
-                        style = T.titleLg.copy(fontWeight = FontWeight.W800),
-                    )
-                } else {
-                    Box(
-                        Modifier
-                            .size(8.dp)
-                            .clip(CircleShape)
-                            .background(Q.border),
+                        style = T.titleLg.copy(fontWeight = FontWeight.W800, color = Q.foreground),
                     )
                 }
             }

@@ -1,7 +1,5 @@
 package az.qoshul.app.features.snaps
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -22,8 +20,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -32,7 +28,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,14 +37,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import az.qoshul.app.core.engine.AppEngine
 import az.qoshul.app.core.model.SnapTrayItem
 import az.qoshul.app.core.model.UserNote
-import az.qoshul.app.core.motion.Motion
 import az.qoshul.app.core.motion.pressable
 import az.qoshul.app.core.theme.Q
 import az.qoshul.app.core.theme.T
@@ -58,15 +50,19 @@ import az.qoshul.app.core.ui.V2Brand
 
 /*
  * ════════════════════════════════════════════════════════════════════
- * V2 (Addım 4): ŞİP-ŞAK & QEYDLƏR ZOLAĞI — Söhbətlər ekranının ən
- * yuxarısı (axtarışın altında, tabların üstündə).
+ * V2 (Addım 4) → LOOP 60 YENİDƏNQURMA: ŞİP-ŞAK & QEYDLƏR ZOLAĞI —
+ * Söhbətlər ekranının ən yuxarısı (axtarışın altında, tabların üstündə).
  *
- *  • Birinci dairə: ÖZ KARTIN — 24 saatlıq qeyd bulonu (maks. 60 simvol)
- *    + zümrüd Kamera nişanı (canlı kamera açılır);
+ * LOOP 60 DİZAYNI (Evenro stories dili, Qoşul rəngləri):
+ *  • Birinci dairə: ÖZ KARTIN — 66dp avatar + zümrüd KAMERA nişanı
+ *    (sağ-alta künc); üstündə 24 saatlıq qeyd bulonu (mint pill);
  *  • Dost kartları: baxılmamış snap → canlı zümrüd-narıncı gradient
- *    halqa + „1x“ nişanı; baxılmış → boz halqa.
+ *    halqa + „1x“ nişanı + bulanıq önizləmə; baxılmış → boz halqa;
+ *  • Adlar halqanın altında kiçik boz mətn kimi.
  *
- * Mənbə: docs/QOSHUL_V2_MASTER_SPEC.md (Addım 4.1, UI 1-3).
+ * MƏNBƏ: docs/QOSHUL_V2_MASTER_SPEC.md (Addım 4.1, UI 1-3) — məntiq
+ * birmənalı qorunur: engine.setNote (24s qeyd), onOpenCamera (canlı
+ * kamera), onOpenViewer (1x görüntüləyici).
  * ════════════════════════════════════════════════════════════════════
  */
 
@@ -81,36 +77,34 @@ fun SnapsTray(
     var noteOpen by remember { mutableStateOf(false) }
 
     LazyRow(
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        modifier = Modifier.fillMaxWidth().padding(top = 12.dp, start = 4.dp),
     ) {
         // ── ÖZ KARTIN: qeyd + kamera ──
         item(key = "self") {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Box {
-                    // 24 saatlıq qeyd balonu (bulud forması — pill)
-                    myNote?.let { n ->
-                        Box(
-                            Modifier
-                                .align(Alignment.TopCenter)
-                                .padding(bottom = 2.dp)
-                                .background(V2Brand.mint, RoundedCornerShape(12.dp))
-                                .border(1.dp, V2Brand.emerald, RoundedCornerShape(12.dp))
-                                .clickable { noteOpen = true }
-                                .padding(horizontal = 8.dp, vertical = 4.dp),
-                        ) {
-                            Text(
-                                n.text.take(38),
-                                style = T.chipXs.copy(color = V2Brand.emeraldDeep),
-                                maxLines = 1,
-                            )
-                        }
-                        Spacer(Modifier.height(2.dp))
-                    }
-                    // avatar + redaktə (qeyd yoxdursa „+ qeyd yaz“ halqası)
+                // 24 saatlıq qeyd balonu — avatarın ÜSTÜNDƏ (mint pill)
+                myNote?.let { n ->
                     Box(
                         Modifier
-                            .size(62.dp)
+                            .padding(bottom = 4.dp)
+                            .background(V2Brand.mint, RoundedCornerShape(12.dp))
+                            .border(1.dp, V2Brand.emerald, RoundedCornerShape(12.dp))
+                            .clickable { noteOpen = true }
+                            .padding(horizontal = 8.dp, vertical = 4.dp),
+                    ) {
+                        Text(
+                            n.text.take(38),
+                            style = T.chipXs.copy(color = V2Brand.emeraldDeep),
+                            maxLines = 1,
+                        )
+                    }
+                }
+                Box {
+                    // avatar + redaktə (qeyd yoxdursa fokuslanmamış halqa)
+                    Box(
+                        Modifier
+                            .size(66.dp)
                             .pressable(onClick = { noteOpen = true })
                             .clip(CircleShape)
                             .background(Q.card)
@@ -131,7 +125,7 @@ fun SnapsTray(
                     Box(
                         Modifier
                             .align(Alignment.BottomEnd)
-                            .size(24.dp)
+                            .size(26.dp)
                             .pressable(onClick = onOpenCamera)
                             .background(V2Brand.emerald, CircleShape)
                             .border(2.5.dp, Q.card, CircleShape),
@@ -139,11 +133,11 @@ fun SnapsTray(
                     ) {
                         Icon(
                             Icons.Filled.CameraAlt, "Şip-Şak çək",
-                            tint = Q.photoFg, modifier = Modifier.size(13.dp),
+                            tint = Q.photoFg, modifier = Modifier.size(14.dp),
                         )
                     }
                 }
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(6.dp))
                 Text(
                     if (myNote == null) "Qeyd yaz" else "Qeydin",
                     style = T.chipXs.copy(color = Q.mutedFg),
@@ -171,64 +165,62 @@ fun SnapsTray(
 @Composable
 private fun TrayFriendCard(snap: SnapTrayItem, onOpen: () -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Box {
-            Box(
-                Modifier
-                    .size(62.dp)
-                    .pressable(onClick = onOpen)
-                    .background(
-                        brush = if (snap.unviewed) {
-                            // V2: canlı zümrüd-narıncı gradient halqa
-                            Brush.sweepGradient(
-                                listOf(
-                                    V2Brand.emerald, V2Brand.amber,
-                                    V2Brand.emerald, V2Brand.amber, V2Brand.emerald,
-                                ),
-                            )
-                        } else {
-                            Brush.sweepGradient(
-                                listOf(Q.border, Q.muted, Q.border, Q.muted, Q.border),
-                            )
-                        },
-                        shape = CircleShape,
-                    )
-                    .padding(3.dp),
-            ) {
-                // bulanıq (Gaussian blur) önizləmə + avatar
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .clip(CircleShape)
-                        .background(Q.card)
-                        .blur(if (snap.unviewed) 6.dp else 0.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    AvatarImage(
-                        avatarKey = snap.senderAvatar,
-                        contentDescription = snap.senderName,
-                        modifier = Modifier.fillMaxSize().clip(CircleShape),
-                    )
-                }
-                if (snap.unviewed) {
-                    // „1x“ nişanı
-                    Box(
-                        Modifier
-                            .align(Alignment.BottomCenter)
-                            .padding(bottom = 2.dp)
-                            .background(V2Brand.emeraldDeep, RoundedCornerShape(8.dp))
-                            .padding(horizontal = 6.dp, vertical = 1.dp),
-                    ) {
-                        Text(
-                            "1x",
-                            style = T.chipXs.copy(
-                                color = Q.photoFg, fontWeight = FontWeight.W800,
+        Box(
+            Modifier
+                .size(66.dp)
+                .pressable(onClick = onOpen)
+                .background(
+                    brush = if (snap.unviewed) {
+                        // canlı zümrüd-narıncı gradient halqa
+                        Brush.sweepGradient(
+                            listOf(
+                                V2Brand.emerald, V2Brand.amber,
+                                V2Brand.emerald, V2Brand.amber, V2Brand.emerald,
                             ),
                         )
-                    }
+                    } else {
+                        Brush.sweepGradient(
+                            listOf(Q.border, Q.muted, Q.border, Q.muted, Q.border),
+                        )
+                    },
+                    shape = CircleShape,
+                )
+                .padding(2.5.dp),
+        ) {
+            // bulanıq (Gaussian blur) önizləmə + avatar
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .clip(CircleShape)
+                    .background(Q.card)
+                    .blur(if (snap.unviewed) 6.dp else 0.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                AvatarImage(
+                    avatarKey = snap.senderAvatar,
+                    contentDescription = snap.senderName,
+                    modifier = Modifier.fillMaxSize().clip(CircleShape),
+                )
+            }
+            if (snap.unviewed) {
+                // „1x“ nişanı
+                Box(
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = 2.dp)
+                        .background(V2Brand.emeraldDeep, RoundedCornerShape(8.dp))
+                        .padding(horizontal = 6.dp, vertical = 1.dp),
+                ) {
+                    Text(
+                        "1x",
+                        style = T.chipXs.copy(
+                            color = Q.photoFg, fontWeight = FontWeight.W800,
+                        ),
+                    )
                 }
             }
         }
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(6.dp))
         Text(
             snap.senderName.substringBefore(" ").ifBlank { "Dost" },
             style = T.chipXs.copy(color = Q.mutedFg), maxLines = 1,
@@ -238,6 +230,7 @@ private fun TrayFriendCard(snap: SnapTrayItem, onOpen: () -> Unit) {
 
 /**
  * 24 saatlıq qeyd redaktoru (maks. 60 simvol) + auditoriya seçimi.
+ * Loop 60: radius-16 kart dili, radius-12 yadda-saxla düyməsi.
  */
 @Composable
 fun NoteEditDialog(
@@ -251,6 +244,7 @@ fun NoteEditDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Q.card,
+        shape = RoundedCornerShape(20.dp),
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Filled.Schedule, null, tint = Q.primaryText, modifier = Modifier.size(18.dp))
@@ -286,7 +280,7 @@ fun NoteEditDialog(
         confirmButton = {
             Button(
                 onClick = { onSave(text.trim(), aud) },
-                shape = RoundedCornerShape(Q.rPill),
+                shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = Q.primary, contentColor = Q.primaryFg),
             ) { Text("Yadda saxla", style = T.button) }

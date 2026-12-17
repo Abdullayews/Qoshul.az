@@ -2,34 +2,29 @@ package az.qoshul.app.features.people
 
 /*
  * ════════════════════════════════════════════════════════════════════
- * Sənə uyğun insanlar — iOS STİLİ kart desti (Loop 21 fizikası +
- * Loop 24 vizual yenidənqurma)
+ * SƏNƏ UYĞUN İNSANLAR — LOOP 60 TAM YENİDƏNQURMA (sahib direktivi
+ * 2026-12-17: „sənə uyğun insanlar … sistemindəki hərşeyi sıfırdan
+ * yaz, var olanı tam sil sonra yenidən yarat“).
  *
- * SAHİB DİREKTİVİ (2026-12-02, Loop 24): „sıfırdan araşdırıb tam yenidən
- * yaz — eyni məntiq və məqsədi saxla, amma dizaynı yaxşılaşdır; görüntü
- * xətalarını, daşmaları, köhnə stilli yerləri yenidən yaz — iOS orijinal
- * proqramlarının stilində olmalıdır“.
+ * DİZAYN (Loop 60 — Evenro/Tinder kart dili, Qoşul rəngləri):
+ *  • KART: 20dp radius, nazik kontur + yumşaq kölgə; tam-ölçü foto +
+ *    aşağı qradiyent; üst-sağ uyğunluq kapsulu (yarı-şəffaf);
+ *  • ALT MƏLUMAT: ad W800 + yaş, şəhər/məsafə, maraqlar FlowRow
+ *    kapsulları (daşma yoxdur), bio;
+ *  • HƏRƏKƏT DÜYMƏLƏRİ: KEÇ (56dp ağ dairə + kontur + qırmızı ✕) /
+ *    MARAQLIYAM (64dp brend dairə + ağ ürək) — hər ikisi eyni uçuş
+ *    animasiyasından keçir (dartma ilə paritet);
+ *  • BOŞ VƏZİYYƏT + pull-to-refresh + auto-reload (Loop 39).
  *
- * MƏNTİQ BİRBİRU EYNİ QALIR (dəyişməz — testlərlə qorunur):
+ * MƏNTİQ BİRBİRU EYNİ QALIR (testlərlə qorunur):
  *  • D-202/D-203 hostile-parse: PeopleCardData hər sahə defaultlu,
- *    skalyar/null/corrupted elementlər skip, dublikat id distinctBy
- *  • people_for_you RPC (0010) — hər xəta boş siyahıya düşür
+ *    skalyar/null/corrupted elementlər skip, dublikat id distinctBy;
+ *  • people_for_you RPC (0010) — hər xəta boş siyahıya düşür;
  *  • D-176 swipe server avtoriteti (engine.swipe); D-187 maraq =
- *    söhbət başlanğıcı (match-siz də); match → dialoq → söhbət
- *  • Loop 18: swipe suspend — main thread bloklanmır
+ *    söhbət başlanğıcı (match-siz də); match → dialoq → söhbət;
+ *  • Loop 18: swipe suspend — main thread bloklanmır;
  *  • Loop 21 SwipeCard fizikası: 110dp DPI-uyğun hədd, 12° fırlanma,
- *    tween(D2) uçuş ×1.4, springSpec geri qayıdış, düymə tetikleyicisi
- *
- * iOS DİLİ (yalnız vizual qat — Loop 24):
- *  • Kart: 24dp fasiləsiz künc (rXl), zərif kontur + yumşaq kölgə
- *  • Uyğunluq çipi: yarı-şəffaf photoShade kapsul (iOS pill)
- *  • Möhürlər (MARAQLIYAM/KEÇ): kapsul kontur, tərs fırlanma — eyni
- *    tinder məntiqi, SF-stil təmizlik
- *  • Maraqlar: FlowRow — 4 çip uzun olanda daşma DÜZƏLDİLDİ
- *    (əvvəl sətir kartdan kənara axırdı; indi qatlanır)
- *  • Düymələr: iOS dairəvi hərəkət dili — KEÇ (ağ dairə + qırmızı X),
- *    MARAQLIYAM (brend dairə + ağ ürək) — eyni buttonSwipe məntiqi
- *  • QAYDA U1: bütün rənglər Q tokenlərindən; magic number YOX
+ *    tween(D2) uçuş ×1.4, springSpec geri qayıdış, düymə tetikleyicisi.
  * ════════════════════════════════════════════════════════════════════
  */
 
@@ -51,6 +46,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -81,11 +77,13 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import az.qoshul.app.core.backend.SupabaseBackend
@@ -197,10 +195,10 @@ internal suspend fun fetchPeopleForYou(limit: Int = 20): List<PeopleCardData> =
     }
 
 /**
- * Kart desti ekranı — Loop 24 iOS vizualı, eyni məntiq:
- * dartılabilir dəst + dairəvi iOS hərəkət düymələri; swipe → engine.swipe
- * (server avtoriteti, D-176); match → dialoq → söhbət; maraq (match-siz)
- * → D-187 qaydasıyla birbaşa söhbət.
+ * Kart desti ekranı — Loop 60 dizaynı, eyni məntiq: dartılabilir dəst +
+ * dairəvi hərəkət düymələri; swipe → engine.swipe (server avtoriteti,
+ * D-176); match → dialoq → söhbət; maraq (match-siz) → D-187 qaydasıyla
+ * birbaşa söhbət.
  */
 @Composable
 fun PeopleScreen(
@@ -234,12 +232,11 @@ fun PeopleScreen(
     }
     val top = deck.firstOrNull()
 
-    // Loop 39 (sahib direktivi: „sənə uyğun insanlar yerində əvvəlkilər
-    // görünmür … user hansı pəncərəni açsa anlıq olaraq ordakı fielddən
-    // databaseyə info versin“): dest boşalan kimi serverdən YENİDƏN çəkilir
-    // — yeni qoşulan/swipe-lənməmiş insanlar dərhal görünür. Qoruma:
-    // ekran açılışında yalnız BİR dəfə (sonsuz dövr yoxdur — server boş
-    // qayıdarsa avto-yeniləmə dayanır).
+    // Loop 39 (sahib direktivi: „user hansı pəncərəni açsa anlıq olaraq
+    // ordakı fielddən databaseyə de ki info versin“): dest boşalan kimi
+    // serverdən YENİDƏN çəkilir — yeni qoşulan/swipe-lənməmiş insanlar
+    // dərhal görünür. Qoruma: ekran açılışında yalnız BİR dəfə (sonsuz
+    // dövr yoxdur — server boş qayıdarsa avto-yeniləmə dayanır).
     var autoReloaded by remember { mutableStateOf(false) }
     LaunchedEffect(deck.size, loading) {
         if (deck.isEmpty() && !loading && !autoReloaded) {
@@ -294,9 +291,8 @@ fun PeopleScreen(
     PushScreenScaffold(
         title = "Sənə uyğun insanlar",
         onBack = { nav.pop() },
-        // Loop 38 (sahib direktivi): tarixçə düyməsi SOLDA deyil — SAĞDA
-        // (başlığın sağında; iOS NavigationBar pariteti: auxiliary action
-        // trailing slotsunda). Keçmiş Loop 31 yerləşdirməsi geri alındı.
+        // Loop 38 (sahib direktivi): tarixçə düyməsi SAĞDA (başlığın
+        // sağında — auxiliary action trailing slotsunda).
         actions = {
             IconButton(onClick = { historyOpen = true }) {
                 Icon(
@@ -360,14 +356,14 @@ fun PeopleScreen(
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
-                    Spacer(Modifier.height(14.dp))
-                    // — iOS dairəvi hərəkət düymələri: KEÇ / MARAQLIYAM —
+                    Spacer(Modifier.height(16.dp))
+                    // — hərəkət düymələri: KEÇ / MARAQLIYAM —
                     Row(
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        IosCircleButton(
+                        ActionCircleButton(
                             size = 56.dp,
                             bg = Q.card,
                             border = Q.border,
@@ -378,7 +374,7 @@ fun PeopleScreen(
                             onClick = { buttonSwipe = top.id to false },
                         )
                         Spacer(Modifier.width(20.dp))
-                        IosCircleButton(
+                        ActionCircleButton(
                             size = 64.dp,
                             bg = Q.primary,
                             border = Q.primary,
@@ -442,28 +438,28 @@ fun PeopleScreen(
     }
 }
 
-/** iOS dairəvi hərəkət düyməsi — basıqda miqyas + haptik (pressable dili). */
+/** Dairəvi hərəkət düyməsi — Evenro dili: nazik kontur, yumşaq toxunuş (pressable). */
 @Composable
-private fun IosCircleButton(
-    size: androidx.compose.ui.unit.Dp,
+private fun ActionCircleButton(
+    size: Dp,
     bg: Color,
     border: Color,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
     iconTint: Color,
-    iconSize: androidx.compose.ui.unit.Dp,
+    iconSize: Dp,
     contentDescription: String,
     onClick: () -> Unit,
 ) {
     Box(
         Modifier
             .size(size)
-            .shadow(6.dp, androidx.compose.foundation.shape.CircleShape,
+            .shadow(6.dp, CircleShape,
                 ambientColor = Q.overlayDark.copy(alpha = 0.08f),
                 spotColor = Q.overlayDark.copy(alpha = 0.12f))
             .pressable(onClick = onClick)
-            .clip(androidx.compose.foundation.shape.CircleShape)
-            .background(bg, androidx.compose.foundation.shape.CircleShape)
-            .border(1.dp, border, androidx.compose.foundation.shape.CircleShape),
+            .clip(CircleShape)
+            .background(bg, CircleShape)
+            .border(1.dp, border, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
@@ -474,7 +470,7 @@ private fun IosCircleButton(
 }
 
 /**
- * Dartılabilir üst kart — tinder fizikası (MatchScreen SwipeCard pariteti):
+ * Dartılabilir üst kart — tinder fizikası:
  *  • drag → translation + fırlanma (12° ~ hər 88dp);
  *  • hədd (110dp DPI-uyğun) keçilsə → UÇUŞ (tween D2/ease, ekran eni ×1.4);
  *  • keçməsə → yay ilə geri qayıdış (springSpec);
@@ -572,9 +568,8 @@ private fun SwipeCard(
 }
 
 /**
- * Kart üzü — iOS təmizliyi: tam-ölçü foto + qradiyent + kapsul çiplər.
- * Loop 24: maraqlar FLOW-ROW-da qatlanır (4 uzun çip artıq daşmır);
- * uyğunluq çipi və möhürlər kapsul dili; ad + yaş SF-tiqoqrafiyası.
+ * Kart üzü — Loop 60 dili: tam-ölçü foto + qradiyent + kapsul çiplər.
+ * Maraqlar FLOW-ROW-da qatlanır (daşma yoxdur); ad + yaş qalın tiqoqrafiya.
  * [showInfo]=false arxa dərinlik kartları üçün (yalnız foto).
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -611,21 +606,23 @@ private fun PeopleCardFace(
                 )
             )
         )
-        // uyğunluq çipi (üst sağ) — iOS kapsul, yarı-şəffaf (UI-06)
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(12.dp)
-                .background(Q.photoShade.copy(alpha = 0.55f), RoundedCornerShape(Q.rPill))
-                .border(1.dp, Q.photoShade.copy(alpha = 0.7f), RoundedCornerShape(Q.rPill))
-                .padding(horizontal = 11.dp, vertical = 5.dp),
-        ) {
-            Text(
-                "%${card.matchPercent} uyğunluq",
-                style = T.chipXs.copy(fontWeight = FontWeight.W700, color = Q.photoFg),
-            )
+        // uyğunluq çipi (üst sağ) — yarı-şəffaf kapsul
+        if (card.matchPercent in 1..99) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(12.dp)
+                    .background(Q.photoShade.copy(alpha = 0.55f), RoundedCornerShape(Q.rPill))
+                    .border(1.dp, Q.photoShade.copy(alpha = 0.7f), RoundedCornerShape(Q.rPill))
+                    .padding(horizontal = 11.dp, vertical = 5.dp),
+            ) {
+                Text(
+                    "%${card.matchPercent} uyğunluq",
+                    style = T.chipXs.copy(fontWeight = FontWeight.W700, color = Q.photoFg),
+                )
+            }
         }
-        // — tinder möhürləri — dartma istiqamətinə görə (D-025; iOS kapsul)
+        // — tinder möhürləri — dartma istiqamətinə görə —
         if (dragX > 12f) {
             Text(
                 "MARAQLIYAM",
@@ -658,7 +655,6 @@ private fun PeopleCardFace(
                     .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
             ) {
                 Row(verticalAlignment = Alignment.Bottom) {
-                    // ad (iOS: qalın ad + zəif yaş)
                     Text(
                         card.displayName,
                         style = T.statSm.copy(color = Q.photoFg),
@@ -700,8 +696,7 @@ private fun PeopleCardFace(
                 }
                 if (card.commonInterests.isNotEmpty()) {
                     Spacer(Modifier.height(8.dp))
-                    // Loop 24: FLOW-ROW — uzun maraq adları QATLANIR, kənara
-                    // daşmır (əvvəlki Row-da 4 uzun çip kartdan çıxırdı)
+                    // FLOW-ROW — uzun maraq adları QATLANIR, kənara daşmır
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -740,10 +735,10 @@ private fun PeopleCardFace(
 }
 
 
-// ═════════ Loop 31: LƏĞV EDİLMİŞLƏR TARİXÇƏSİ + YENİDƏN YAZ ═════════
+// ═════════ LƏĞV EDİLMİŞLƏR TARİXÇƏSİ + YENİDƏN YAZ (Loop 31, qorunur) ═════════
 
 /**
- * Keçdiklərinin (ləğv etdiklərinin) tarixçəsi — sol-üst düymədən açılır.
+ * Keçdiklərinin (ləğv etdiklərinin) tarixçəsi — sağ-üst düymədən açılır.
  * Hər sətirdə „Yenidən yaz“ düyməsi: serverdə ən yeni hərəkət LIKE
  * yazılır (kart qayıtmır) və şəxsi söhbət açılır.
  */
@@ -774,9 +769,7 @@ private fun PassedHistorySheet(
                     // Loop 38 (crash fix): LazyColumn key DUPLİKAT OLMAZ —
                     // server (0016 read_pass_history DISTINCT ON) və klient
                     // (ChatBackend.passHistory distinctBy) qatlarından keçən
-                    // tarixçə YENİ bir dən də idempotentləşir: eyni personId
-                    // iki sətirdə gəlsə belə „Key was already used“ çökməsi
-                    // MÜMKÜN DEYİL (üçüncü müdafiə xətti — belt & braces).
+                    // tarixçə YENİ bir dən də idempotentləşir.
                     val history = remember(st.passedHistory) {
                         st.passedHistory.distinctBy { it.personId }
                     }
@@ -792,13 +785,13 @@ private fun PassedHistorySheet(
                                 if (person.photoUrl.isNotBlank()) {
                                     AvatarImage(
                                         person.photoUrl, person.name,
-                                        Modifier.size(40.dp).clip(androidx.compose.foundation.shape.CircleShape),
+                                        Modifier.size(44.dp).clip(CircleShape),
                                     )
                                 } else {
                                     Box(
                                         Modifier
-                                            .size(40.dp)
-                                            .clip(androidx.compose.foundation.shape.CircleShape)
+                                            .size(44.dp)
+                                            .clip(CircleShape)
                                             .background(Q.secondary),
                                         contentAlignment = Alignment.Center,
                                     ) {

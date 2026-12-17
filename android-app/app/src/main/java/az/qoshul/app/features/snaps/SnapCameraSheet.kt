@@ -31,9 +31,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FlashOff
 import androidx.compose.material.icons.filled.FlashOn
@@ -46,7 +44,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -55,11 +52,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
@@ -75,9 +73,15 @@ import java.io.File
 
 /*
  * ════════════════════════════════════════════════════════════════════
- * V2 (Addım 4): ŞİP-ŞAK CANLI KAMERASI (9:16) — ön/arxa kamera, flaş,
- * çəkiliş → caption + auditoriya → „Şip-Şak Paylaş“ (storage „snaps“
- * bucket → snaps_send RPC; +15 Coin günün ilki).
+ * V2 (Addım 4) → LOOP 60 YENİDƏNQURMA: ŞİP-ŞAK CANLI KAMERASI (9:16) —
+ * ön/arxa kamera, flaş, çəkiliş → caption + auditoriya → „Şip-Şak
+ * Paylaş“ (storage „snaps“ bucket → snaps_send RPC; +15 Coin günün ilki).
+ *
+ * LOOP 60 DİZAYNI: Evenro kamera dili — tam-ekran preview, yuxarıda
+ * şəffaf dairəvi idarəetmə (bağla / flaş), altda mərkəzdə böyük çəkiliş
+ * halqası (kontur + dolu nüvə) + sağda çevirici; paylaşma səhifəsi —
+ * radius-20 şəkil kartı, Figma underline caption, pill auditoriya
+ * çipləri, radius-12 tam-en brend düyməsi.
  *
  * SIRTI QAYDA (spec): yalnız CANLI çəkiliş — qalereya yoxdur (saxta
  * „spontan“ anların qarşısı). Kamera icazəsi verilməyibsə izah kartı.
@@ -204,12 +208,12 @@ fun SnapCameraSheet(
                 Spacer(Modifier.height(6.dp))
                 Text(
                     "Anlık fotolar yalnız canlı kameradan çəkilir — qalereya yoxdur. İcazə vermək istəmirsənsə, bu bölməni ötür.",
-                    style = T.subtitle.copy(color = Color(0xFFB9D6C8), textAlign = androidx.compose.ui.text.style.TextAlign.Center),
+                    style = T.subtitle.copy(color = Color(0xFFB9D6C8), textAlign = TextAlign.Center),
                 )
                 Spacer(Modifier.height(16.dp))
                 Button(
                     onClick = { permLauncher.launch(Manifest.permission.CAMERA) },
-                    shape = RoundedCornerShape(Q.rPill),
+                    shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = V2Brand.emerald, contentColor = Q.photoFg),
                 ) { Text("Kameraya icazə ver", style = T.button) }
@@ -252,7 +256,7 @@ fun SnapCameraSheet(
                     }, ContextCompat.getMainExecutor(view.context))
                 },
             )
-            // — üst idarəetmə: bağla / flaş —
+            // — üst idarəetmə: bağla (sol) / flaş (sağ) —
             Row(
                 Modifier
                     .fillMaxWidth()
@@ -284,21 +288,21 @@ fun SnapCameraSheet(
                     )
                 }
             }
-            // — alt idarəetmə: çevir + çək —
+            // — alt idarəetmə: çevirici (sol) + çəkiliş (mərkəz) —
             Row(
                 Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
                     .navigationBarsPadding()
-                    .padding(bottom = 26.dp),
+                    .padding(bottom = 30.dp),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Spacer(Modifier.weight(1f))
-                // ÇƏKİLİŞ düyməsi (böyük zümrüd dairə)
+                // ÇƏKİLİŞ düyməsi (böyük zümrüd dairə halqası)
                 Box(
                     Modifier
-                        .size(76.dp)
+                        .size(78.dp)
                         .pressable(onClick = { takePhoto() })
                         .background(Color.Transparent, CircleShape)
                         .border(4.dp, V2Brand.emerald, CircleShape)
@@ -333,7 +337,7 @@ fun SnapCameraSheet(
                     style = T.bodySm.copy(color = V2Brand.amber),
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
-                        .padding(bottom = 118.dp)
+                        .padding(bottom = 122.dp)
                         .background(Q.photoShade.copy(alpha = 0.5f), RoundedCornerShape(8.dp))
                         .padding(horizontal = 10.dp, vertical = 6.dp),
                 )
@@ -354,7 +358,7 @@ fun SnapCameraSheet(
                     Spacer(Modifier.weight(1f))
                     Text(
                         "Yeni çək",
-                        style = T.button.copy(color = V2Brand.emerald),
+                        style = T.button.copy(color = Q.primaryText),
                         modifier = Modifier
                             .clickable {
                                 captured?.let { File(it).delete() }
@@ -365,6 +369,7 @@ fun SnapCameraSheet(
                     )
                 }
                 Spacer(Modifier.height(12.dp))
+                // — Loop 60: radius-20 şəkil kartı, yumşaq kölgə ilə —
                 VenueImage(
                     imageUrl = android.net.Uri.fromFile(File(captured!!)).toString(),
                     assetKey = "", category = "",
@@ -372,9 +377,12 @@ fun SnapCameraSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(360.dp)
-                        .clip(RoundedCornerShape(Q.rLg.dp)),
+                        .shadow(8.dp, RoundedCornerShape(20.dp),
+                            ambientColor = Q.overlayDark.copy(alpha = 0.10f),
+                            spotColor = Q.overlayDark.copy(alpha = 0.14f))
+                        .clip(RoundedCornerShape(20.dp)),
                 )
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(16.dp))
                 Text("Qısa yazı (stiker)", style = T.label)
                 Spacer(Modifier.height(6.dp))
                 androidx.compose.material3.OutlinedTextField(
@@ -388,7 +396,7 @@ fun SnapCameraSheet(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(16.dp))
                 Text("Kimlər baxsın?", style = T.label)
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -416,17 +424,17 @@ fun SnapCameraSheet(
                                 Text(
                                     name.substringBefore(" "),
                                     style = T.chipXs.copy(
-                                        color = if (on) V2Brand.emeraldDeep else Q.mutedFg,
+                                        color = if (on) Q.primaryText else Q.mutedFg,
                                         fontWeight = FontWeight.W700,
                                     ),
                                     modifier = Modifier
                                         .background(
-                                            if (on) V2Brand.mint else Q.card,
+                                            if (on) Q.secondary else Q.card,
                                             RoundedCornerShape(Q.rPill),
                                         )
                                         .border(
                                             1.dp,
-                                            if (on) V2Brand.emerald else Q.border,
+                                            if (on) Q.primaryText else Q.border,
                                             RoundedCornerShape(Q.rPill),
                                         )
                                         .clickable {
@@ -443,11 +451,12 @@ fun SnapCameraSheet(
                     Text(sendError, style = T.bodySm.copy(color = Q.destructive))
                 }
                 Spacer(Modifier.height(18.dp))
+                // — Loop 60: radius-12 tam-en brend düyməsi —
                 Button(
                     onClick = { share() },
                     enabled = !sending,
                     modifier = Modifier.fillMaxWidth().height(52.dp),
-                    shape = RoundedCornerShape(Q.rPill),
+                    shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = V2Brand.emerald, contentColor = Q.photoFg,
                         disabledContainerColor = Q.muted, disabledContentColor = Q.mutedFg),
@@ -475,21 +484,20 @@ private fun SnapAudChip(label: String, active: Boolean, enabled: Boolean = true,
     Text(
         label,
         style = T.chipXs.copy(
-            color = if (active) V2Brand.emeraldDeep else Q.mutedFg,
+            color = if (active) Q.primaryText else Q.mutedFg,
             fontWeight = FontWeight.W700,
         ),
         modifier = Modifier
             .background(
-                if (active) V2Brand.mint else Q.card,
+                if (active) Q.secondary else Q.card,
                 RoundedCornerShape(Q.rPill),
             )
             .border(
                 1.dp,
-                if (active) V2Brand.emerald else Q.border,
+                if (active) Q.primaryText else Q.border,
                 RoundedCornerShape(Q.rPill),
             )
             .clickable(enabled = enabled, onClick = onPick)
             .padding(horizontal = 12.dp, vertical = 7.dp),
     )
 }
-
