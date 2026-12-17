@@ -3432,3 +3432,66 @@ docs commit-i); (6) AuthScreen AUTH_TIMEOUT_MS = 15s behavior testi
 - Android lint: 21 issue — 21 Warning + 0 Hint + 0 Error (lokal lintDebug report: android-app/app/build/reports/lint-results-debug.xml) · SQL lint: OK — 0 xəbərdarlıq (38 fayl, 59 cədvəl, 281 funksiya) · Rust clippy: 0 xəbərdarlıq (CI-də -D warnings — 0385fe4 yaşılırsa təsdiq)
 - Soyuq başlanğıc / login vaxtı: ölçülmədi — real cihaz tələb olunur
 
+
+### Loop 59 — MISSİYA BAŞLANĞICI: funksiya auditi + dalğa-1 örtük + AND-003 (2026-12-17)
+Trigger: sahib direktivi (cron 553775 mesajı) — „reponu tam sıfırdan yaz
+(yeni commitlə), proqramın hər funksiyası işlək olana qədər app+server
+inkişafı; bitməmiş taskı bitmiş göstərmək qadağandır“. Bunun üçün missiya
+konteksti SKILL faylında saxlanılır (sandbox: skills/qoshul-mission/SKILL.md;
+sahib nüsxəsi: download/Qoshul-Missiya-SKILL.md — hər mesajda göndərilir).
+Repo recycle sonrası remote-dan bərpa (c40a848 = Loop 58 pushu).
+
+**A0 KƏŞF — İKİ PARALEL XƏTT:** remote-da main-dan əlavə sahibin interaktiv
+sessiya xətti var: tag `v0.111.0` (756c711, 12-13, versionCode 123,
+miqrasiyalar 0100–0115 — backend+server SIFIRDAN yenidənqurma, „Sistem Dili“
+iOS-HIG dizayn, profil redesign, VLM, taxonomy/AI-yaddaş, media job; main-a
+MERGE OLUNMAYIB, 28 commit). Bu xəttdə main-ın Loop 54–58 işləri yoxdur,
+main-da onunkılar yoxdur. Sahib qərarına qədər (a/b/c variantları
+docs/FUNCTION_AUDIT.md §A0) looplar main-da davam edir.
+
+**İCRA 1 — FUNKSİYA AUDİTİ (docs/FUNCTION_AUDIT.md, yeni):** app-in
+çağırdığı 63 RPC-nin hamısı server miqrasiyalarında define olunub (0 qırıq —
+skript: sandbox scripts/audit_functions.py, 5 çağırış patterni). 42 ekran
+inventarizasiya edildi: arxitektura (V3/AE) + test örtüyü xəritəsi; 10 ekran
+birbaşa örtüksüz qaldı (B2 cədvəli) → bu loopda örtük yazıldı. Açıq
+qüsurlar defteri aktuallaşdırıldı (SEC-001, AND-003..009, CI-002...).
+
+**İCRA 2 — AND-003 FIX:** GeminiClient.chat() `CancellationException`-i
+xəta kimi udurdu (safety hooka yalançı siqnal + ləğv yayılmırdı) →
+`catch (ce: CancellationException) { throw ce }` generic catch-dan ƏVVƏL
+əlavə olundu + GeminiCancellationAuditTest (source-audit, TokenAuditTest
+modeli — regressiyada QIRMIZI). Kəşf: core/backend-də 128 runCatching/catch
+yeri var — kütləvi sweep ayrıca dalğa (riskli), auditdə qeyd olundu.
+
+**İCRA 3 — DALĞA-1 RENDER ÖRTÜYÜ (ScreenCoverageWave1Test, 11 test):**
+auditin B2 siyahısındakı örtüksüz 11 ekran Robolectric render smoke:
+Endirimlər, Kuponlarım, Tarixçə, Bildirişlər, Dəvət linkləri, Təhlükəsizlik,
+Tapşırıqlar, Analitika (yüklənmə/dashboard hər ikisi qəbul — parseDashboard
+heç vaxt null qaytarmır, boş-vəziyyət qolu çatışmazdır), E-poçt təsdiqi
+(null-engine yol), Şifrə sıfırlama, Profili redaktə et. Hər testdə stabil
+anchor; uydurma iddia YOX (ikinci iterasiyada 4 səhv anchor düzəldildi:
+başlıq+segment dublikat mətnləri [0] indekslə, „Dəvəti paylaş“ yalnız
+share-chooser sətridir — scaffold başlığı „Dəvət linkləri“ götürülüb).
+
+Versiya: v0.110.0/121 → **v0.112.0/124** (122/123 sahibin paralel
+v0.110.1/v0.111.0 xəttində istifadədədir — eyni applicationId üçün
+versionCode yüksəltmə yolu 124-ə keçirildi).
+
+Doğrulama zənciri (ardıcıl, -Xmx1g): compile ✓ → APP test ✓ → SHARED ✓ →
+lint ✓ → assembleDebug ✓ (loop59-chain.log). APP testlər: 662/0/13 (64 XML).
+
+Metrikalar (bazası Loop 58 / c40a848):
+| Metrika | Loop 58 (baza) | Loop 59 | ± |
+|---|---|---|---|
+| APP testlər | 650/0/13 (62 XML) | 662/0/13 (64 XML) | +12 (dalğa-1 11 render + 1 audit testi) |
+| SHARED testlər | 29/29 | 29/29 | ±0 |
+| Android lint | 21 = 21W+0E | 22 = 22W+0H+0E | +1 (mühit: NewerVersionAvailable ×2 — maplibre 0.22.0 Loop 58 DEFER-i + Ktor 3.6.3 bugfix buraxılışı 12-17; hər ikisi sənədlə DEFER, kod xətası deyil) |
+| Debug APK (lokal) | 67,609,626 B | 61,621,056 B | −5,988,570 B (Loop 58-in +6MB lokal build-cache anomaliyası bu mühitdə təkrarlanmadı — Loop 57 erası 61.5–61.6M aralığına qayıtdı) |
+| SQL lint | OK 38/59/281 | OK 38/59/281 (yenidən icra) | ±0 |
+| CI (main) | success | bu loopdan sonra | — |
+| Soyuq başlanğıc / login | ölçülmədi | ölçülmədi (real cihaz tələb olunur) | — |
+
+İrəliləyiş REAL: funksiya auditi (63 RPC + 41 ekran) missiyanın ölçək
+aləti oldu; 11 ekran örtüksüzdən örtüklü statusa keçdi; AND-003 defterdən
+bağlandı. **Task BITMƏYİB** — missiya davam edir (§D: V3 Faza 6b/7, B3
+dalğa-2 ekranları, AND-004/005/006, SEC-001 sahib asılı).
