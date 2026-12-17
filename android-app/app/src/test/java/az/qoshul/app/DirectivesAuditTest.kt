@@ -924,7 +924,7 @@ class DirectivesAuditTest {
             val m = demoMigrations.first().readText()
             assertTrue(
                 "demo seed idempotent olmalıdır (ON CONFLICT DO NOTHING)",
-                m.contains("on conflict (email) do nothing"),
+                m.contains("on conflict (id) do nothing"),
             )
             assertTrue(
                 "demo seed silmə əmri ehtiva ETMƏMƏLİDİR",

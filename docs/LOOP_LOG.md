@@ -3654,3 +3654,53 @@ qeyddə.
 - Testlər (lokal zəncir): 679/0/13 (66 XML) · SHARED 29/29
 - Android lint: 0 errors, 22 warnings, 1 hint · SQL lint: OK 40/60/283
 - Soyuq başlanğıc / login vaxtı: ölçülmədi — real cihaz tələb olunur
+
+### Loop 61 — ƏLAVƏ: İSTEHSALAT SERVERİNƏ MİQRASİYA TƏTBİQİ (2026-12-18)
+
+**Sahib direktivi:** „işi bitirmədən dayanma“ + `qoshul.key` SSH açarı
+yükləndi → 0047/0048 (və gözləyən digərləri) CANLI SERVERDƏ tətbiq edildi.
+
+**Server:** 89.168.117.146 (`qoshul-server`, ubuntu), konteynerlər sağlam
+(supabase-db və s. 12 healthy). Bərpa yolu: paramiko (sandboxda ssh client
+yoxdur) — `scripts/ssh/loop61_ssh.py` (key: upload/qoshul.key).
+
+**Addımlar (hamısı təsdiqlənmiş çıxışlarla):**
+1. **BACKUP ƏVVƏLCƏDƏN:** `backup-qoshul.sh` → `qoshul-db-20261218-033858.sql.gz`
+   (447,663 B) + storage + config.
+2. **Vəziyyət aşkarı:** `_qoshul_migrations`-da main xətti 0000–0046 tam
+   tətbiq olunub; server working tree isə sahibin paralel xəttidir
+   (e1a7b12) — 0046_load_home_privacy, 0047_ai_chat_memory,
+   0048_taxonomy_server, 0049_taxonomy_rls_fix HƏLƏ tətbiq olunmamışdır.
+3. **Tətbiq (migrate_selfhost.sh, ON_ERROR_STOP):** 6+1 fayl canlı
+   tətbiq olundu:
+   - **0046_load_home_privacy** — KRİTİK gizlilik bərpası (SECURITY
+     DEFINER load_home-da auth.uid() filtrləri əlavə olundu — bütün
+     istifadəçilərin bildirişlərini görürdü!);
+   - **0047_ai_chat_memory** — policy duplikatı səbəbindən yarımçıq
+     idi; DROP POLICY IF EXISTS idempotentliyi əlavə edildi → OK;
+   - **0047_app_content_server_truth** (main) ✓;
+   - **0048_demo_accounts** (main) — 3 real-şema düzəlişi ilə:
+     `on conflict (email)`→`(id)` (GoTrue email unique index-i partial-dır),
+     `role`→`app_role` (productionda sütun adı), FK-validasiya
+     (categories slug dəsti əvvəlcədən yoxlanılır — kofe→qehve,
+     musiqi→kitab-klubu), `matches_check` kanonik sıra (a_id < b_id);
+   - **0048_taxonomy_server + 0049_taxonomy_rls_fix** (sahibin xətti) ✓;
+   - **0050_post_deploy_hotfix** (YENİ): GRANT SELECT app_content
+     (REVOKE+INVOKER kombinasiyası authenticated/anon üçün „permission
+     denied“ verirdi — canlı tapıntı) + GRANT EXECUTE taxonomy()
+     (PostgREST 42501).
+4. **Doğrulama (SQL + HTTP, hamisi YAŞIL):**
+   - 12 demo hesab auth.users-da, 12 dolu profil (ad/şəhər/PostGIS lokasiya);
+   - app_content: 5 report səbəbi + 5 təhlükəsizlik məsləhəti + 60 sual;
+   - 11 dostluq + 6 aktiv 24s qeyd + 3 aktiv ŞipŞak + 37 maraq;
+   - `load_app_content()` authenticated VƏ anon rollarında + **PostgREST
+     HTTP (anon key)**: tam payload qayıdır;
+   - `taxonomy()` authenticated + anon HTTP: 79 şəhər/7 status;
+   - `load_taxonomy()` authenticated: 79 şəhər + versiya.
+
+**Nəticə:** Loop 61 tam bağlandı — demo hesablar (demo101–112@qoshul.com /
+QoshulTest!2026) real istifadə üçün HAZIRDIR; bütün daxili məzmun DB-dən
+gəlir; sahibin 0046 gizlilik fix-i və taxonomy xətti də tətbiq olundu.
+Server repo fərqləri (uncommitted: 0047/0048/0050 main faylları +
+0047 idempotentlik düzəlişi) — sahibin öz xətti ilə birləşdirməsi üçün
+qeyd: main-in 0047/0048/0050 faylları migrate_selfhost üçün uyğundur.

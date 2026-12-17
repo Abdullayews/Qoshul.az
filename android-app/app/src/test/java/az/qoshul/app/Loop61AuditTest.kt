@@ -149,8 +149,9 @@ class Loop61AuditTest {
     fun `demo hesablar idempotentdir ve hesablar silinmir`() {
         val m = read("supabase/migrations/0048_demo_accounts.sql")
         assertTrue("12 demo hesab (demo101..112)", m.contains("demo101@qoshul.com") && m.contains("demo112@qoshul.com"))
-        // idempotensiya: auth.users ON CONFLICT (email) DO NOTHING
-        assertTrue("auth.users idempotent", m.contains("on conflict (email) do nothing"))
+        // idempotensiya: auth.users ON CONFLICT (id) DO NOTHING (self-host
+        // GoTrue-da email unique index-i partial-dır — id PK istifadə olunur)
+        assertTrue("auth.users idempotent", m.contains("on conflict (id) do nothing"))
         // silmə əmri YOXDUR
         listOf("drop table", "delete from", "truncate").forEach { bad ->
             assertTrue("heç bir silmə yoxdur ($bad)", !m.contains(bad, ignoreCase = true))

@@ -24,8 +24,11 @@ ALTER TABLE public.app_content enable row level security;
 DROP POLICY IF EXISTS app_content_read ON public.app_content;
 CREATE POLICY app_content_read ON public.app_content
   FOR SELECT TO anon, authenticated USING (true);
--- yazmaq yalnızçservice_role (məzmun redaktəsi admin tərəfdən)
-REVOKE ALL ON public.app_content FROM anon, authenticated;
+-- load_app_content() SECURITY INVOKER-dır → oxu roluna GRANT ŞƏRTİDİR
+-- (Loop 61 istehsalat tapıntısı: REVOKE INVOKER-i qırırdı). Yazmaq
+-- yalnız service_role üçün qalır (owner-dan başqa heç kəs INSERT/UPDATE
+-- edə bilməz).
+GRANT SELECT ON public.app_content TO anon, authenticated;
 
 -- trigger: məzmun dəyişəndə versiya avtomatik bump (keş invalidation)
 CREATE OR REPLACE FUNCTION public.bump_app_content_version() RETURNS trigger
