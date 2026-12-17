@@ -3299,3 +3299,133 @@ qərarı; (5) v0.109.0 release ölçüsünün təsdiqi (bu loop docs commit-i).
 - Android lint: 20 issue — 20 Warning + 0 Hint + 0 Error (lokal lintDebug report: android-app/app/build/reports/lint-results-debug.xml) · SQL lint: OK — 0 xəbərdarlıq (38 fayl, 59 cədvəl, 281 funksiya) · Rust clippy: 0 xəbərdarlıq (CI-də -D warnings — d729ef7 yaşılırsa təsdiq)
 - Soyuq başlanğıc / login vaxtı: ölçülmədi — real cihaz tələb olunur
 
+### Loop 58 — P4 optimizasiya: P0.1 lokasiya filtri behavior-test paketi +
+core-ktx 1.20.0 yüksəltməsi (APP test 641→650, lint 21), 2026-12-17
+Ağac: v0.110.0/121 (bazası Loop 57 pushu ee5f531 — CI yaşıl, release
+v0.109.0 = 17,631,696 B). 12-17 trigger (cron 553775). Repo recycle sonrası
+remote-dan bərpa: remote main ee5f531 — Loop 57 kod (0385fe4) + docs
+commit-i yerindədir, sahib paralel pushu main-a toxunmayıb (v0.111.0 tag
+yalnız sahibin öz xəttidir).
+
+P0 yoxlama: 4/4 (MAX_ACCURACY_M = 20f QoshulLocation.kt:158; mock rəddi
+:115-121 isMock API31+/isFromMockProvider fallback + :126/:128 stale ageNs;
+Credential Manager SupabaseBackend.kt:207/:212/:242; AUTH_TIMEOUT_MS =
+15_000L AuthScreen.kt:74 + withTimeout :224) — optimizasiya icazəli.
+
+Optimizasiya İCRASI 1 — P0.1 (D-182) lokasiya filtri BEHAVIOR-TEST paketi:
+əvvəlki looplarda isUsableFix məntiqi yalnız mənbə-audit (DirectivesAuditTest
+string assertion) ilə yoxlanırdı; REAL davranış testi YOXDUR. Bu loop
+QoshulLocationFilterTest.kt (yeni, Robolectric SDK 36 — `location.isMock`
+API 31+ yolu) 9 test əlavə etdi:
+1. təzə+dəqiq+real fix QƏBUL; 2. accuracy = 20f birebir sərhəddə QƏBUL;
+3. 20.1f/250f kobud RƏDD (P0: ≤20m); 4. NaN dəqiqlik RƏDD; 5. mock fix RƏDD
+(setMock(true) — javap ilə android-37.0 android.jar-da public API
+təsdiqləndi, Robolectric SDK 36-da isMock yolu); 6. 11 s köhnə fix RƏDD;
+7. age = MAX_FIX_AGE_NS birebir QƏBUL; 8. P0 sabitləri (MAX_ACCURACY_M=20f,
+MAX_FIX_AGE_NS=10s) sənədləşdirildi; 9. Haversine distanceM səhiyyə
+yoxlaması (1° enlik = 2πr/360 ≈ 111 195 m, r = 6 371 km sabitindən; eyni
+nöqtə = 0). Produksiya koduna TOXUNULMADI — yalnız test faylı + versiya
+(test sayı ± cədvəldə REAL irəliləyişdir). Dərs: Kotlin backtick test
+adlarında `<` və `:` JVM səviyyəsində qadağandır (1-ci zəncir rc=1 — adlar
+em-dash ilə düzəldildi, 2-ci zəncir yaşıl).
+
+Optimizasiya İCRASI 2 — lint hadisələri və core-ktx 1.19.1→1.20.0:
+ayrıca fresh lint run 20 göstərdi (bazası ilə birebir), AMMA zəncir lint
+runı 22 göstərdi — 2 YENİ xəbərdarlıq, səbəb MÜHİTDİR (lint-in şəbəkə
+yoxlaması 2 kitabxananın çıxışını gördü): GradleDependency (core-ktx
+1.20.0 mövcuddur) + NewerVersionAvailable (maplibre-compose 0.22.0 — BU
+GÜN çıxdı). Qərarlar:
+• core-ktx 1.19.1→1.20.0 BUMP edildi (Google Maven metadata: 1.20.0 dəqiq
+  stabil artifact; rəsmi release notes 1.20.0-alpha01/rc01: yalnız ADDITIVE
+  API-lər — MemorySnapshot, SupplementalDescription, CallAttributesCompat,
+  ProjectedExtender rename — BİZİM İSTİFADƏ EDİLMİR; bizim istifadə səthi
+  ContextCompat/WindowCompat/toUri/toDrawable/scale — dəyişməyən stabil
+  API-lər; sübut = tam zəncir). GradleDependency → 0.
+• maplibre-compose 0.21.0→0.22.0 DEFER (səbəblər, rəsmi GitHub releases):
+  0.22.0 (2026-12-17) ÇOXLU BREAKING — CameraPosition padding→focus,
+  MapUiOptions platform settings member-lər, expressions DSL rename,
+  paketlər yenidən qurulub — birbaşa BİZİM istifadə səthimizdə
+  (MaplibreCanvas/MapPicker/MapScreen/MapPins 6 fayl); maintainer xəbərdarlığı: „yeni Rust renderer engine — 300k sətir, bütün map
+  engine-i əvəz edir; bug-lar hələ qala bilər; ship etməzdən əvvəl
+  sınayın“ — real cihazda vizual yoxlama MÜMKÜN DEYİL (sandbox), P0 crash
+  prinsipinə zidd. NewerVersionAvailable 1 qalır — DEFER sənədlidir.
+
+Lint yekunu: 21 = 21W+0H+0E (baza 20; +1 mühit — maplibre 0.22.0
+çıxışı, DEFER sənədlidir; avtonom həll olunan hissə core-ktx bump ilə
+0-a endirildi). Qalan hamısı sənədləşdirilmiş DEFER kateqoriyasıdır
+(launcher ×8 — sahibin dizayn aktivləri; ConfigurationScreenWidthHeight ×6
+— WindowMetrics refactor, vizual yoxlama mümkün deyil; ModifierParameter
+×3 — imza riski, Loop 54/55 qərarı; OldTargetApi / SelectedPhotoAccess /
+ChromeOsAbiSupport — real cihaz / məhsul qərarı / CI rust target;
+NewerVersionAvailable ×1 — maplibre 0.22.0, yuxarıda).
+
+Release ölçmə: v0.110.0 annotated tag bu commit-də push olunur → CI signed
+release → asset ölçüsü CI bitdikdən sonra docs commit-i ilə BURAYA
+əlavə olunacaq (uydurma YOX). Əvvəlki: v0.109.0 = 17,631,696 B (16.81 MB).
+
+Doğrulama zənciri (ardıcıl, -Xmx1g, chain3 — core-ktx 1.20.0 re-resolve
+ilə): compile ✓ (3m22s) → APP test ✓ (7m21s) → SHARED allTests ✓ (1m32s)
+→ lint ✓ (9m40s) → assembleDebug ✓ (5m41s) — hamısı rc=0. Regressiya YOX:
+APP 637 keçən / 0 alınmayan / 13 ötürülən — 650 ümumi (62 XML), SHARED 29/29 — bazası ilə
+birebir (+9 YENİ behavior test).
+
+Debug APK ölçmə ARAŞDIRMASI (tam şəffaflıq — uydurma YOX): chain3 build:
+67609626 B; bundan SONRA --no-build-cache fresh build: 67609626 B —
+BİREBİR (D8 deterministik; təkrarlana bilən REAL dəyər). Kontrollu A/B:
+toml core-ktx 1.19.1-ə geri qaytarılıb fresh merge → 67609011 B ⇒
+core-ktx bump-un debug APK təsiri yalnız +615 B-dir. Loop 57 baza qeydi
+(61,589,672 B) ilə fərq +6,019,954 B görünür, AMMA bu fərqi core-ktx
+(+615 B), ABI dəsti (debug həmişə 4 ABI saxlayır — arm-only filter
+yalnız release-dadır, app build.gradle.kts:169 şərhi), SDK platforması
+(son dəyişiklik Dec 14) və ya dependensiya yenilənməsi (bugün yalnız core
+1.20.0 +61KB yükləndi — AAR+JAR cache scan: 2 fayl) İZAH ETMİR. chain2
+(61,589,668 B) mergeExtDexDebug FROM-CACHE istifadə edib (köhnə era cache
+girişi); Loop 57 zənciri (Dec 16) fresh merge ilə 61,589,672 B verib —
+recycle-önü toolchain-era vəziyyətindədir, bugünkü mühitdə təkrarlanmır.
+QƏRAR: real, təkrarlana bilən ölçü 67,609,626 B-dir (fresh merge, 2×
+birebir); avtoritet cross-check = CI release ölçüsü (təmiz runner):
+v0.109.0 = 17,631,696 B bazası ilə müqayisə docs commit-ində yazılacaq.
+
+Metrikalar (bazası Loop 57 / ee5f531):
+| Metrika | Loop 57 (baza) | Loop 58 | ± |
+|---|---|---|---|
+| Android lint | 20 = 20W+0E | 21 = 21W+0H+0E | +1 (mühit: maplibre 0.22.0 çıxışı — DEFER; core-ktx bump ilə GradleDependency 0) |
+| APP testlər | 641/0/13 (61 XML) | 650/0/13 (62 XML) | +9 behavior test |
+| SHARED testlər | 29/29 | 29/29 | ±0 |
+| Debug APK (lokal) | 61,589,672 B (Loop 57 qeydi) | 67609626 B | +6,019,954 B — ARAŞDIRILDI: core-ktx təsiri yalnız +615 B; fərq köhnə era dex vəziyyətidir (aşağıda) |
+| Release APK (CI) | v0.109.0 = 17,631,696 B | v0.110.0 = (ölçülür — docs commit-i ilə) | — |
+| SQL lint | OK 38/59/281 | OK (loop58-də yenidən yoxlanıldı) | ±0 |
+| CI (main) | success (0385fe4) | bu push sonrası poll edilir | — |
+| Soyuq başlanğıc / login | ölçülmədi | ölçülmədi (real cihaz tələb olunur) | — |
+
+DEFER (səbəb ilə — dəyişməz): OldTargetApi (targetSdk 36→37 runtime — real
+cihaz), SelectedPhotoAccess (Android 14+ foto UX məhsul qərarı),
+ChromeOsAbiSupport (x86_64 CI rust target qərarı),
+ConfigurationScreenWidthHeight ×6 (WindowMetrics refactor — vizual yoxlama
+mümkün deyil), launcher ×8 (dizayn aktivləri — sahib), ModifierParameter ×3
+(imza riski — Loop 54/55 qərarı), maplibre-compose 0.22.0 (breaking + yeni
+engine — cihaz yoxluğunda riskli, yuxarıda). Release konfiqurasiyası artıq
+minify+shrinkResources=true — APK ölçüsü üçün əlavı konfiq imkanı YOXDUR
+(yoxlandı, Loop 57).
+
+İrəliləyiş qiyməti: REAL (APP test sayı +9; P0.1 lokasiya filtri
+artıq REAL davranış testi ilə sertifikatlıdır — mock/20m/10s qapıları
+Robolectric-də sınaqdan keçib; core-ktx stabil yüksəltməsi; 0 test
+regresyonu). Ardıcıl 2 irəliləyişsiz loop şərti YOXDUR (Loop 57: lint −1 +
+maps-compose 10; Loop 58: test +9 + core-ktx 1.20.0).
+
+Növbəti loop P1 namizədləri: (1) ConfigurationScreenWidthHeight ×6 —
+WindowMetrics refactor (sahib təsdiqi); (2) ModifierParameter ×3 imza
+planı; (3) launcher ikon dizayn aktivləri (sahib); (4) targetSdk 37
+real-cihaz test qərarı; (5) v0.110.0 release ölçüsünün təsdiqi (bu loop
+docs commit-i); (6) AuthScreen AUTH_TIMEOUT_MS = 15s behavior testi
+(P0.3 — kotlinx-coroutines-test ilə withTimeout məntiqi); (7) maplibre
+0.22.0 keçid planı — sahib real cihazda xəritə smoke testi edə biləndə.
+### Metrik qeydi — 2026-12-17 06:54 (avtomatik)
+
+- Release: v0.109.0 · APK 17631696 bayt (16.8 MB) · əvvəlki v0.107.0 (16.8 MB) → ± +2 KB
+- CI (main, 0385fe4): success
+- Testlər (CI artifact, real run): 628 keçən / 0 alınmayan / 13 ötürülməz — 641 ümumi (61 JUnit fayl; @Test grep sayı: 650)
+- Android lint: 21 issue — 21 Warning + 0 Hint + 0 Error (lokal lintDebug report: android-app/app/build/reports/lint-results-debug.xml) · SQL lint: OK — 0 xəbərdarlıq (38 fayl, 59 cədvəl, 281 funksiya) · Rust clippy: 0 xəbərdarlıq (CI-də -D warnings — 0385fe4 yaşılırsa təsdiq)
+- Soyuq başlanğıc / login vaxtı: ölçülmədi — real cihaz tələb olunur
+
