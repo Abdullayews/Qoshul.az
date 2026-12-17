@@ -3571,3 +3571,79 @@ baxış əvəz olunmur).
 - Testlər (lokal zəncir): 662/0/13 (64 XML) · SHARED 29/29
 - Android lint: 0 errors, 22 warnings, 1 hint · SQL lint: OK 38/59/281
 - Soyuq başlanğıc / login vaxtı: ölçülmədi — real cihaz tələb olunur
+
+### Loop 61 — SERVER HƏQİQƏTİ + QoshulApi sıfırdan + ŞipŞak Instagram stili + swipe→chat düzəlişi (2026-12-17)
+
+**Sifariş (sahib direktivi):** 1) „bütün daxili data yalnız serverdən
+gəlməlidir, static/sabit ola bilməz — əlvə hesablar yarat databasedə“;
+2) „şipşak üçün Instagram stilini tətbiq et“; 3) „slide sistemi işləmir —
+sağa sürüşdürdükdə chat açılmalıdı o user ilə“; 4) „özün üçün proqramda
+nələr olduğu və hansı seçimlərlə ayarlıb olduğunu qeyd et … server ilə
+əlaqə tam yenidən və düzgün yazılmalıdır“; 5) „database-də uyğun olaraq
+sıfırdan yarat (hesablar silinmədən)“; minimum 2 saat iş.
+
+**1. DB — server həqiqəti (0047 + 0048, idempotent, hesablar silinmədən):**
+- **0047 app_content**: APK-da qalan SON static məzmun serverə köçdü —
+  report səbəbləri (5), təhlükəsizlik məsləhətləri (5), şəxsiyyət
+  sualları (60 — shared Taxonomy.kt-dən `scripts/loop61_gen_content.py`
+  generasiyası). Cədvəl + RLS read + versiya trigger (content_state
+  'app_content') + `load_app_content()` vahid RPC (0046 modeli).
+- **0048 demo hesablar**: 12 YENİ hesab (demo101–112@qoshul.com /
+  QoshulTest!2026 — 0006 ilə eyni parol; Bakı 8 / Sumqayıt 2 / Gəncə 2,
+  real PostGIS lokasiyalar, Taxonomy-slug maraqlar) + 11 qarşılıqlı
+  dostluq + 6 aktiv 24s qeyd + 3 aktiv ŞipŞak snapı (picsum media) +
+  4 LIKE swipe. Hər sətir insert-if-missing — MÖVCUD HESABLARA
+  TOXUNMUR (drop/delete/truncate YOXDUR — test ilə qorunur).
+
+**2. Server əlaqəsi SIFIRDAN — QoshulApi** (`core/backend/QoshulApi.kt`):
+vahid qat — TYPED xətalar (QoshulApiError: Network/Timeout/Auth/Server/
+RateLimited/Parse/Empty — hamısı istifadəçiyə hazır AZ mesajlı, raw
+gizli) + 15 s timeout (P0.3) + idempotent-oxular üçün 1 retry (yazılar
+retry olunmaz — double-send qoruması) + `messageOf`/`describe` normallaşdırma.
+İstehlakçılar: AppContentRemote (yeni — disk keş + versiya modeli),
+TaxonomyRemote; Reader/ChatBackend növbəti looplarda keçir.
+**AppContentRemote** — 0047 məzmunu disk keşlə oxunur; offline = SON
+SERVER payload-u. **RemoteContent/Domain** — reportReasons/safetyTips/
+personalityQuestions server state-inə keçdi (builtin yalnız ilk-quraşdırma
+seed fallback). **AppEngine** — preload + refresh hookları.
+
+**3. ŞipŞak — Instagram stories stili** (SnapViewer sıfırdan): seqmentli
+progress (2.5dp, yumru, ağ dolgu), IG başlıq (halqa avatar + ad W700 +
+„Şip-Şak“ etiketi + X 28dp), aşağı qaralma, IG pill cavab barı („Cavab
+yaz...“ + göndər oxu brend dairə), 6 emoji reaksiyası kiçik dairələrdə.
+Məntiq 100% qorunur: 6s tween, 1x viewed_by, FLAG_SECURE + ON_STOP
+anti-screenshot, ChatBackend.send DM.
+
+**4. Slide düzəlişi — ƏSƏL BUG tapıldı:** PeopleScreen-də sağa
+sürüşdürmə server `engine.swipe` cavabını gözləyirdi; server xətasında
+likedOpen HEÇ SET OLUNMURDU → istifadəçi üçün „heç nə olmurdu“.
+İNDİ: interested → likedOpen DƏRHAL (optimistik) → 260ms uçuş → pop +
+onOpenChat(p.id) = BİRBİRA şəxsi çat; swipe arxa fonda serverə gedir.
+„Match!“ dialoqu PeopleScreen-də ləğv (birbaşa keçid — direktiv).
+
+**5. APP_INVENTORY.md** (docs/): 27 ekran modulu, qat texnologiyaları,
+server əlaqə xəritəsi (hansı RPC harada), ayarlar/parametrlər, demo
+hesablar, qalan iş planı — növbəti loopların bələdçisi.
+
+**Yeni testlər (+2 fayl, +16 test):** Loop61AuditTest (11 source-audit:
+0047/0048 idempotensiya, QoshulApi struktur, IG elementləri, optimistik
+swipe, inventar) + QoshulApiTest (9 DAVRANIŞ testi: 401→Auth, 5xx→Server
+kod saxlama, 429, timeout, DNS→Network, messageOf AZ mətn).
+
+**Versiya:** v0.113.0/125 → **v0.114.0/126**.
+
+Doğrulama zənciri (ardıcıl, -Xmx1g, loop61-chain.log): compile ✓ →
+test → shared → lint → assembleDebug (nəticə aşağıdakı metrik qeydində).
+
+Metrikalar (bazası Loop 60 / 7c7ab33): cədvəl LOOP_LOG sonunda avtomatik
+qeyddə.
+### Metrik qeydi — Loop 61 (avtomatik)
+
+- APP testlər: **679/0/13** (66 XML; +17: Loop61AuditTest 8 source-audit +
+  QoshulApiTest 9 davranış) · SHARED 29/29 · zəncir 5/5 rc=0
+- Android lint: 0 errors, 22 warnings, 1 hint · SQL lint: OK
+  (40 fayl, 60 cədvəl, 283 funksiya — 0047+0048 daxil)
+- Debug APK (lokal): 61,653,176 B
+- Release: v0.114.0 — CI-dən (aşağıda əlavə olunacaq)
+- Doğrulama zənciri: loop61-chain.log (3-cü run — 2 test düzəlişindən sonra
+  tam yaşıl: compile → test → shared → lint → assembleDebug)

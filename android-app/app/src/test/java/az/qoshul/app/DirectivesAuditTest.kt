@@ -905,19 +905,44 @@ class DirectivesAuditTest {
 
     @Test
     fun `D-192 demo hesab seed-i YOXDUR (təməl zənciri təmizdir)`() {
-        val repoRoot = repoDir().parentFile!!
-        val dir = java.io.File(repoRoot, "supabase/migrations")
-        // QAYDA: heç bir miqrasiya auth.users-ə birbaşa insert ETMƏMƏLİDİR
-        val offenders = dir.listFiles { f -> f.name.endsWith(".sql") }!!
+        // Loop 61 (2026-12-17) — D-192-nin birinci hissəsi SAHİB tərəfindən
+        // ləğv edildi: „əlvə hesablar yarat databasedə (hesablar silinmədən)“.
+        // YENİ qayda: 0048 demo hesabları LEGALDIR, amma MƏCBURİ ŞƏRTLƏRLƏ —
+        // (1) idempotent (auth.users ON CONFLICT (email) DO NOTHING), (2) heç
+        // bir silmə əmri yoxdur, (3) mövcud profillərə toxunmur (yalnız boş
+        // first_name-lilər UPDATE olunur). İkinci hissə (APK-da demo
+        // giriş məntiqi YOX) qüvvədədir — 0048 DB-sidır, app kodu deyil.
+        val dir = java.io.File(repoDir().parentFile!!, "supabase/migrations")
+        val demoMigrations = dir.listFiles { f -> f.name.endsWith(".sql") }!!
             .filter { "insert into auth.users" in it.readText() }
+        // 0048-dən başqa heç bir miqrasiya auth.users-ə yazmamalıdır
         assertTrue(
-            "heç bir migration auth.users-ə birbaşa insert ETMƏMƏLİDİR (tapıldı: ${offenders.map { it.name }})",
-            offenders.isEmpty(),
+            "yalnız 0048 demo seed auth.users-ə yaza bilər (tapıldı: ${demoMigrations.map { it.name }})",
+            demoMigrations.all { it.name.startsWith("0048") },
         )
-        // QAYDA: demo- prefiksli data YOXDUR
-        val demo = dir.listFiles { f -> f.name.endsWith(".sql") }!!
-            .filter { "demo-" in it.readText() || "@qoshul.demo" in it.readText() }
-        assertTrue("demo məzmun qalması yoxdur (${demo.map { it.name }})", demo.isEmpty())
+        if (demoMigrations.isNotEmpty()) {
+            val m = demoMigrations.first().readText()
+            assertTrue(
+                "demo seed idempotent olmalıdır (ON CONFLICT DO NOTHING)",
+                m.contains("on conflict (email) do nothing"),
+            )
+            assertTrue(
+                "demo seed silmə əmri ehtiva ETMƏMƏLİDİR",
+                m.contains("drop table", ignoreCase = true).not() &&
+                    m.contains("delete from", ignoreCase = true).not() &&
+                    m.contains("truncate", ignoreCase = true).not(),
+            )
+            assertTrue(
+                "mövcud profillərə toxunmur (yalnız boş first_name-lilər)",
+                m.contains("and first_name=''"),
+            )
+        }
+        // QAYDA (qüvvədə): APK KODUNDA demo məntiqi YOXDUR — 0048
+        // yalnız DB seed-i, app heç bir demo hesabı bilmir.
+        val demoCode = java.io.File(repoDir(), "$main/core")
+            .walkTopDown().filter { it.extension == "kt" }
+            .any { "demo101" in it.readText() || "@qoshul.demo" in it.readText() }
+        assertTrue("app kodunda demo hesab referansı YOXDUR", !demoCode)
     }
 
     @Test

@@ -63,6 +63,25 @@ object RemoteContent {
         traitLabels?.takeIf { it.isNotEmpty() }?.let { traitLabelsV = it }
     }
 
+    // ── Loop 61 (0047): APP MƏZMUNU — APK-da qalan son static data da
+    // serverdən (load_app_content). Builtin yalnız İLK quraşdırma
+    // üçün seed-dir; server payload-u gələn kimi üstün yazılır.
+    @Volatile private var reportReasonsV: List<String> = emptyList()
+    @Volatile private var safetyTipsV: List<Pair<String, String>> = emptyList()
+    @Volatile private var personalityQuestionsV: List<Pair<String, Pair<String, Boolean>>> =
+        Taxonomy.personalityQuestions
+
+    /** Server məzmunu (0047) — boş olmayan hər dəyər üstün yazılır. */
+    fun applyAppContent(
+        reportReasons: List<String>?,
+        safetyTips: List<Pair<String, String>>?,
+        personalityQuestions: List<Pair<String, Pair<String, Boolean>>>?,
+    ) {
+        reportReasons?.takeIf { it.isNotEmpty() }?.let { reportReasonsV = it }
+        safetyTips?.takeIf { it.isNotEmpty() }?.let { safetyTipsV = it }
+        personalityQuestions?.takeIf { it.isNotEmpty() }?.let { personalityQuestionsV = it }
+    }
+
     val cities: List<City> get() = citiesV
     val categoryGroups: List<CategoryGroupData> get() = groupsV
     val allCategories: List<String> get() = groupsV.flatMap { it.items }
@@ -105,7 +124,19 @@ object RemoteContent {
     /** Brend şəkli açarı — APK asset-i, Taxonomy mapping qalır (D-177). */
     fun imageKeyForCategory(category: String): String = Taxonomy.imageKeyForCategory(category)
 
-    /** 60 suallıq şəxsiyyət testi — məzmun hələ APK-da (psixometrik, dəyişmir). */
+    /**
+     * 60 suallıq şəxsiyyət testi — Loop 61-dən serverdən (0047
+     * app_content; offline-da keşdəki son server payload-u, ilk
+     * quraşdırmada builtin seed).
+     */
     val personalityQuestions: List<Pair<String, Pair<String, Boolean>>>
-        get() = Taxonomy.personalityQuestions
+        get() = personalityQuestionsV
+
+    /** Report səbəbləri — serverdən (0047); builtin fallback Domain.kt-də. */
+    val reportReasons: List<String>
+        get() = reportReasonsV
+
+    /** Təhlükəsizlik məsləhətləri — serverdən (0047). */
+    val safetyTips: List<Pair<String, String>>
+        get() = safetyTipsV
 }

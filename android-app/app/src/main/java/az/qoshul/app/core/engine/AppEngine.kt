@@ -998,7 +998,10 @@ class AppEngine(
             try {
                 // 0046 (keş rejimi): taksonomiya keşdən ANINDA (0 RTT);
                 // versiya fərqi aşağıdakı canlı refreshdə yoxlanılır.
+                // Loop 61 (0047): app məzmunu (report səbəbləri, təhlükəsizlik
+                // məsləhətləri, şəxsiyyət sualları) eyni keş modelində.
                 runCatching { az.qoshul.app.core.backend.TaxonomyRemote.preloadFromDisk() }
+                runCatching { az.qoshul.app.core.backend.AppContentRemote.preloadFromDisk() }
                 // D-193 (sahib direktivi: „proqramdan çıxıb yenidən girdikdə
                 // cache ilə açılsın“): ƏVVƏLCƏ disk keşindən DƏRHAL UI —
                 // eyni istifadəçinin keşə yazılmış son uğurlu datası
@@ -1032,6 +1035,9 @@ class AppEngine(
                     // çəkilir; badge və XP hərəkətləri server həqiqətindən
                     // oxunur — restartdan sonra da qalırlar.
                     runCatching { az.qoshul.app.core.backend.TaxonomyRemote.refreshIfChanged() }
+                    // Loop 61 (0047): app məzmunu — QoshulApi vahid qatından
+                    // (timeout + retry + typed xəta), eyni versiya keşi.
+                    runCatching { az.qoshul.app.core.backend.AppContentRemote.refreshIfChanged() }
                     runCatching { syncServerBadges() }
                     runCatching { seedServerLedger() }
                     // profil oxundu — onboarded qərarı artıq etibarlıdır

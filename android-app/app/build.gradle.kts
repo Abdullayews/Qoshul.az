@@ -84,8 +84,10 @@ android {
         // Loop 60 (2026-12-17, sahib direktivi: auth Figma stili + reset
         // password + Sənə uyğun insanlar/ŞipŞak/Mesajlar sıfırdan yeni
         // dizayn + klassik alt naviqasiya barı): versionCode 125, 0.113.0.
-        versionCode = 125
-        versionName = "0.113.0"
+        // Loop 61 (server həqiqəti + QoshulApi + demo hesablar + ŞipŞak
+        // Instagram stili + swipe→chat birbaşa): versionCode 126, 0.114.0.
+        versionCode = 126
+        versionName = "0.114.0"
         // D-201 (APK ölçüsü): yalnız EN/AZ kitabxana lokalizasiyaları —
         // resources.arsc-dan onlarla artıq dil kəsilir (app stringləri
         // values/-da sabit Azərbaycan dilidir, toxunulmur).

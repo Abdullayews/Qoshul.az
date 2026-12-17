@@ -143,14 +143,18 @@ class NotificationPrefs {
 
 // ═══════════════════ Moderasiya (ROL I) — moderation.dart portu ═══════════════════
 
-/** Report səbəbləri (ROL I). */
-val reportReasons = listOf(
-    "Saxta profil",
-    "Təhqürət və zorakılıq",
-    "Spam və reklam",
-    "Uyğunsuz məzmun",
-    "Başqa səbəb",
-)
+/** Report səbəbləri (ROL I) — Loop 61: serverdən (0047 app_content,
+ *  RemoteContent keşi); serverdən gəlməyibsə APK builtin seed-i. */
+val reportReasons: List<String>
+    get() = az.qoshul.app.core.data.RemoteContent.reportReasons.ifEmpty {
+        listOf(
+            "Saxta profil",
+            "Təhqürət və zorakılıq",
+            "Spam və reklam",
+            "Uyğunsuz məzmun",
+            "Başqa səbəb",
+        )
+    }
 
 data class ReportEntry(
     val targetType: String,   // 'user' | 'event' | 'venue'
@@ -160,16 +164,23 @@ data class ReportEntry(
     val at: LocalDateTime,
 )
 
-/** İlk görüşlər üçün təhlükəsizlik məsləhətləri (ROL I). */
-val safetyTips = listOf(
-    "İctimai yerdə görüş" to
-        "İlk görüşü kafe, park və ya digər adam olan məkanda keçir. Şəxsi ünvanda görüşmə.",
-    "Yaxın adamını xəbərdar et" to
-        "Gedəcəyin yeri və kiminlə görüşəcəyini dostuna yaz. Canlı mövqe paylaşımı da faydalıdır.",
-    "Şəxsi məlumatını dərhal paylaşma" to
-        "Ev ünvanı, iş yeri ünvanı və maliyyə məlumatlarını tanışlığın ilk günündə vermə.",
-    "Narahatçılıq yaranarsa" to
-        "Söhbəti bitir və tətbiqdən blokla / report et. Təcili halda 102 (polis) və ya 112 zəng et.",
-    "Yolverilməz davranış" to
-        "Təhdid, təhqürət və ya təzyiq görəndənsə dərhal report göndər — moderasiya komandası baxır.",
-)
+/**
+ * İlk görüşlər üçün təhlükəsizlik məsləhətləri (ROL I) — Loop 61:
+ * serverdən (0047 app_content, RemoteContent keşi); builtin seed
+ * fallback olaraq qalır.
+ */
+val safetyTips: List<Pair<String, String>>
+    get() = az.qoshul.app.core.data.RemoteContent.safetyTips.ifEmpty {
+        listOf(
+            "İctimai yerdə görüş" to
+                "İlk görüşü kafe, park və ya digər adam olan məkanda keçir. Şəxsi ünvanda görüşmə.",
+            "Yaxın adamını xəbərdar et" to
+                "Gedəcəyin yeri və kiminlə görüşəcəyini dostuna yaz. Canlı mövqe paylaşımı da faydalıdır.",
+            "Şəxsi məlumatını dərhal paylaşma" to
+                "Ev ünvanı, iş yeri ünvanı və maliyyə məlumatlarını tanışlığın ilk günündə vermə.",
+            "Narahatçılıq yaranarsa" to
+                "Söhbəti bitir və tətbiqdən blokla / report et. Təcili halda 102 (polis) və ya 112 zəng et.",
+            "Yolverilməz davranış" to
+                "Təhdid, təhqürət və ya təzyiq görəndənsə dərhal report göndər — moderasiya komandası baxır.",
+        )
+    }

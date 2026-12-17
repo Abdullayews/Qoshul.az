@@ -41,10 +41,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import az.qoshul.app.core.engine.AppEngine
 import az.qoshul.app.core.model.SnapTrayItem
@@ -56,20 +59,27 @@ import kotlinx.coroutines.launch
 
 /*
  * ════════════════════════════════════════════════════════════════════
- * V2 (Addım 4) → LOOP 60 YENİDƏNQURMA: 1x VIEW-ONCE GÖRÜNTÜLƏYİCİ.
+ * 1x VIEW-ONCE GÖRÜNTÜLƏYİCİ — LOOP 61 INSTAGRAM STİLİ (sahib
+ * direktivi: „stil olaraq şipşak üçün Instagram stilini tətbiq et“).
  *
- * LOOP 60 DİZAYNI (Evenro viewer dili): tam-ekran media, yuxarıda
- * zərif progress xətti + göndərən başlığı (halqa avatar + ad + stiker),
- * altda dairə içində 6 sürətli emoji reaksiyası + pill cavab barı.
+ * INSTAGRAM STORIES DİLİ (Qoşul rəngləri ilə):
+ *  • Yuxarıda SEQMENTLİ progress — tam-en, incə (2.5dp), yumru uclar,
+ *    dolduqca ağ dolgu axır (IG məhz belədir);
+ *  • BAŞLIQ: halqa avatar (zərif kontur) + göndərən adı W700 + „Şip-Şak“
+ *    etiketi + sağ-üst X (28dp, təmiz);
+ *  • MEDIA tam-ekran + aşağı QARALMA (IG gradient) — alt bar oxunaqlıdır;
+ *  • ALTDAN GİRƏN cavab barı: pill input („Cavab yaz...“) + göndər oxu
+ *    dairəsi (brend); 6 sürətli emoji reaksiyası — funksiya qalır, ilk
+ *    3-ü kiçik dairələrdə input-un solunda (IG görsəl dili).
  *
- * MƏNTİQ EYNİ (spec qaydaları, qorunur):
+ * MƏNTİQ EYNİ (spec, qorunur):
  *  • 6 saniyəlik yuxarı irəliləyiş xətti;
  *  • AÇILDIQDA viewed_by serverdə yazılır (snaps_view) — media BİR DƏFƏ
- *    qayıdır, sonra həmişə kilidli (halqa boz);
+ *    qayıdır, sonra həmişə kilidli („1x kilidli“);
  *  • ANTI-SCREENSHOT: FLAG_SECURE (window) + lifecycle STOPPED aşkarlandıqda
  *    görüntü dərhal gizlədilir və paylaşana bildiriş gedir;
- *  • 6 sürətli emoji reaksiyası + „Cavab yaz...“ — reaksiya/
- *    cavab birbaşa 1-on-1 çata düşür.
+ *  • 6 emoji + „Cavab yaz...“ — reaksiya/cavab birbaşa 1-on-1 çata düşür
+ *    (ChatBackend.send).
  * ════════════════════════════════════════════════════════════════════
  */
 
@@ -89,7 +99,7 @@ fun SnapViewerOverlay(
     var sentNotice by remember { mutableStateOf("") }
 
     // 1x baxış: media yalnız İLK dəfə gəlir (server viewed_by yazır);
-    // artıq baxılmışsa (ALREADY_VIEWED) → kilid ekranı.
+    // artıq baxılmışsa → kilid ekranı.
     LaunchedEffect(snap.id) {
         val res = engine.viewSnap(snap.id)
         if (res != null) {
@@ -103,7 +113,7 @@ fun SnapViewerOverlay(
                 onDismiss()
             }
         } else {
-            loadError = "Bu Şip-Şakı artıq baxıb-san — 1x kilidli-dir."
+            loadError = "Bu Şip-Şakı artıq baxıb-san — 1x kilidli qalır."
         }
     }
 
@@ -158,7 +168,7 @@ fun SnapViewerOverlay(
                 modifier = Modifier.fillMaxSize().padding(32.dp),
             ) {
                 Icon(
-                    androidx.compose.material.icons.Icons.Filled.Close, null,
+                    Icons.Filled.Close, null,
                     tint = Color(0xFF4B6B5A), modifier = Modifier.size(40.dp),
                 )
                 Spacer(Modifier.height(12.dp))
@@ -166,7 +176,7 @@ fun SnapViewerOverlay(
                     if (hidden) "Görüntü gizlədildi" else loadError,
                     style = T.subtitle.copy(
                         color = Color(0xFFB9D6C8),
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        textAlign = TextAlign.Center,
                     ),
                 )
                 Spacer(Modifier.height(18.dp))
@@ -179,46 +189,63 @@ fun SnapViewerOverlay(
                 )
             }
         } else {
-            // — MEDIA (9:16) —
+            // — MEDIA (9:16, tam-ekran) —
+            az.qoshul.app.core.ui.VenueImage(
+                imageUrl = mediaUrl,
+                assetKey = "", category = "",
+                contentDescription = "Şip-Şak — 1 dəfə baxılır",
+                modifier = Modifier.fillMaxSize(),
+            )
+            // — IG: aşağı QARALMA (alt bar oxunaqlığı üçün) —
             Box(
                 Modifier
-                    .fillMaxSize()
-                    .padding(vertical = 0.dp),
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .height(150.dp)
+                    .background(
+                        Brush.verticalGradient(
+                            0f to Color(0xE604140D),
+                            1f to Color(0x0004140D),
+                        ),
+                    ),
+            )
+
+            // ═══ INSTAGRAM BAŞLIQ QATI ═══
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .align(Alignment.TopCenter)
+                    .statusBarsPadding(),
             ) {
-                az.qoshul.app.core.ui.VenueImage(
-                    imageUrl = mediaUrl,
-                    assetKey = "", category = "",
-                    contentDescription = "Şip-Şak — 1 dəfə baxılır",
-                    modifier = Modifier.fillMaxSize(),
-                )
-                // 6 saniyəlik yuxarı progress xətti (zərif, incə)
+                Spacer(Modifier.height(8.dp))
+                // — SEQMENTLİ PROGRESS (IG dili: incə, yumru, tam-en) —
                 Box(
                     Modifier
-                        .statusBarsPadding()
+                        .padding(horizontal = 12.dp)
                         .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 8.dp)
                         .height(2.5.dp)
-                        .background(Q.photoFg.copy(alpha = 0.25f), RoundedCornerShape(2.dp)),
+                        .background(Color(0x40FFFFFF), RoundedCornerShape(2.dp)),
                 ) {
                     Box(
                         Modifier
                             .fillMaxWidth(progress.value)
                             .height(2.5.dp)
-                            .background(V2Brand.emerald, RoundedCornerShape(2.dp)),
+                            .background(Color(0xF2FFFFFF), RoundedCornerShape(2.dp)),
                     )
                 }
-                // göndərən başlığı — halqa avatar + ad + stiker
+                Spacer(Modifier.height(8.dp))
+                // — BAŞLIQ: halqa avatar + ad + etiket + X —
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
-                        .statusBarsPadding()
-                        .padding(top = 26.dp, start = 14.dp),
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp),
                 ) {
                     Box(
                         Modifier
-                            .size(36.dp)
+                            .size(34.dp)
                             .background(Q.card, CircleShape)
-                            .border(2.dp, V2Brand.amber, CircleShape),
+                            .border(1.5.dp, V2Brand.amber, CircleShape),
                     ) {
                         AvatarImage(
                             avatarKey = snap.senderAvatar,
@@ -226,106 +253,107 @@ fun SnapViewerOverlay(
                             modifier = Modifier.fillMaxSize(),
                         )
                     }
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        snap.senderName.ifBlank { "Dost" },
-                        style = T.bodySemi.copy(color = Q.photoFg),
-                    )
-                    if (snap.caption.isNotBlank()) {
-                        Spacer(Modifier.width(10.dp))
+                    Spacer(Modifier.width(9.dp))
+                    Column {
                         Text(
-                            "„${snap.caption}“",
-                            style = T.bodySm.copy(color = Color(0xFFE7EFEA)),
+                            snap.senderName.ifBlank { "Dost" },
+                            style = T.bodySm.copy(
+                                color = Color(0xF2FFFFFF), fontWeight = FontWeight.W700,
+                            ),
                         )
+                        Text("Şip-Şak", style = T.chipXs.copy(color = Color(0xB3FFFFFF)))
                     }
+                    Spacer(Modifier.weight(1f))
+                    Icon(
+                        Icons.Filled.Close, "Bağla",
+                        tint = Color(0xF2FFFFFF),
+                        modifier = Modifier
+                            .size(28.dp)
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                onClick = onDismiss,
+                            ),
+                    )
                 }
-                // bağlanma düyməsi (media üzərindən — 6s sonra avtomatik)
-                Box(
-                    Modifier
-                        .align(Alignment.TopEnd)
-                        .statusBarsPadding()
-                        .padding(top = 20.dp, end = 12.dp)
-                        .size(38.dp)
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                            onClick = onDismiss,
-                        ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(Icons.Filled.Close, "Bağla", tint = Q.photoFg, modifier = Modifier.size(20.dp))
+                if (snap.caption.isNotBlank()) {
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        "„${snap.caption}“",
+                        style = T.bodySm.copy(color = Color(0xE6FFFFFF)),
+                        modifier = Modifier.padding(horizontal = 14.dp),
+                    )
                 }
             }
-            // — 6 SÜRƏTLİ EMOJİ + CAVAB SAHƏSİ —
+
+            // ═══ INSTAGRAM CAVAB BARI (altdan) ═══
             Column(
                 Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .background(Q.photoShade.copy(alpha = 0.35f))
                     .navigationBarsPadding()
                     .imePadding()
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                    .padding(horizontal = 12.dp, vertical = 12.dp),
             ) {
-                Row(
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    // V2: emoji SIMVOLLARI runtime-da codepoint-lərdən qurulur —
-                    // mənbə kodda literal emoji YOX (qoshul-fonts subset AUDİT:
-                    // subset fontda emoji qlifləri YOXDUR; çatda sistem emoji
-                    // fontu fallback ilə render edir).
+                if (sentNotice.isNotBlank()) {
+                    Text(
+                        sentNotice,
+                        style = T.chipXs.copy(color = Color(0xD9FFFFFF)),
+                        modifier = Modifier.padding(bottom = 6.dp),
+                    )
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    // — sürətli emoji reaksiyaları: input-un solunda kiçik
+                    // dairələr (V2 funksiyası — 6 emoji, IG görsəl dili) —
                     val reactionEmojis = listOf(0x1F602, 0x1F525, 0x2764, 0x1F60D, 0x1F44F, 0x1F62E)
                         .map { cp -> buildString { appendCodePoint(cp) } }
-                    reactionEmojis.forEach { emoji ->
-                        // Loop 60: emoji dairə halında (Evenro reaksiya dili)
+                    reactionEmojis.take(3).forEach { emoji ->
                         Box(
                             Modifier
-                                .size(42.dp)
-                                .background(Q.photoFg.copy(alpha = 0.14f), CircleShape)
+                                .padding(end = 7.dp)
+                                .size(34.dp)
+                                .background(Color(0x26FFFFFF), CircleShape)
+                                .border(1.dp, Color(0x40FFFFFF), CircleShape)
                                 .clickable(
                                     interactionSource = remember { MutableInteractionSource() },
                                     indication = null,
                                 ) { sendReaction(emoji) },
                             contentAlignment = Alignment.Center,
                         ) {
-                            Text(emoji, style = T.h3)
+                            Text(emoji, style = T.bodySm)
                         }
                     }
-                }
-                if (sentNotice.isNotBlank()) {
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        sentNotice,
-                        style = T.chipXs.copy(color = Color(0xFFB9D6C8)),
-                        modifier = Modifier.padding(bottom = 6.dp),
-                    )
-                }
-                Spacer(Modifier.height(10.dp))
-                // — cavab barı: pill (Evenro composer dili) —
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(Q.photoFg.copy(alpha = 0.12f), RoundedCornerShape(Q.rPill))
-                        .padding(horizontal = 14.dp, vertical = 6.dp),
-                ) {
-                    BasicTextField(
-                        value = reply,
-                        onValueChange = { if (it.length <= 120) reply = it },
-                        textStyle = T.body.copy(color = Q.photoFg),
-                        cursorBrush = SolidColor(V2Brand.emerald),
-                        modifier = Modifier.weight(1f),
-                        decorationBox = { inner ->
-                            if (reply.isEmpty()) {
-                                Text("Cavab yaz...", style = T.body.copy(color = Color(0xFF8FAF9F)))
-                            }
-                            inner()
-                        },
-                    )
-                    Spacer(Modifier.width(8.dp))
+                    // — IG pill input: „Cavab yaz...“ —
                     Box(
                         Modifier
-                            .size(34.dp)
+                            .weight(1f)
+                            .background(Color(0x26FFFFFF), RoundedCornerShape(22.dp))
+                            .border(1.dp, Color(0x40FFFFFF), RoundedCornerShape(22.dp))
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                    ) {
+                        BasicTextField(
+                            value = reply,
+                            onValueChange = { if (it.length <= 120) reply = it },
+                            textStyle = T.body.copy(color = Color(0xF2FFFFFF)),
+                            cursorBrush = SolidColor(Color(0xF2FFFFFF)),
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                            decorationBox = { inner ->
+                                if (reply.isEmpty()) {
+                                    Text(
+                                        "Cavab yaz...",
+                                        style = T.bodySm.copy(color = Color(0x99FFFFFF)),
+                                    )
+                                }
+                                inner()
+                            },
+                        )
+                    }
+                    Spacer(Modifier.width(9.dp))
+                    // — IG göndər oxu: brend dairə —
+                    Box(
+                        Modifier
+                            .size(38.dp)
                             .background(V2Brand.emerald, CircleShape)
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
@@ -338,7 +366,7 @@ fun SnapViewerOverlay(
                     ) {
                         Icon(
                             Icons.AutoMirrored.Filled.Send, "Göndər",
-                            tint = Q.photoFg, modifier = Modifier.size(16.dp),
+                            tint = Color(0xF2FFFFFF), modifier = Modifier.size(17.dp),
                         )
                     }
                 }

@@ -90,7 +90,6 @@ import az.qoshul.app.core.backend.SupabaseBackend
 import io.github.jan.supabase.postgrest.postgrest
 import az.qoshul.app.core.engine.AppEngine
 import az.qoshul.app.core.motion.Motion
-import az.qoshul.app.core.motion.PopIn
 import az.qoshul.app.core.motion.pressable
 import az.qoshul.app.core.ui.AvatarImage
 import az.qoshul.app.core.ui.EmptyState
@@ -245,9 +244,7 @@ fun PeopleScreen(
         }
     }
 
-    // match dialoqu — Söhbətə keç / Davam et
-    var matchDialog by remember { mutableStateOf<PeopleCardData?>(null) }
-    // maraq (match-siz) → uçuş animasiyası bitəndən sonra birbaşa söhbət
+    // maraq (sağa sürüşdürmə) → uçuş animasiyası bitəndən sonra birbaşa söhbət
     var likedOpen by remember { mutableStateOf<PeopleCardData?>(null) }
     // düymə ilə proqramatik swipe: kart id → maraqlı? (null = jest gözlənir)
     var buttonSwipe by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
@@ -261,20 +258,26 @@ fun PeopleScreen(
         onOpenChat(p.id)
     }
 
-    /** Ortak swipe nəticəsi: server avtoriteti + UI keçidi (jest də, düymə də). */
+    /**
+     * Ortak swipe nəticəsi (jest də, düymə də).
+     *
+     * LOOP 61 (sahib direktivi: „sənə uyğun insanlarda sağa sürüşdürdükdə
+     * chat açılmalıdı o user ilə“ — slide sistemi düzəlişi): sağa
+     * sürüşdürmə → BİRBİRA o insanla şəxsi söhbət açılır. Keçid
+     * OPTİMİSTİKDIR — server swipe cavabını GÖZLƏMİRİK (əvvəl server
+     * xətasında likedOpen heç set olunmurdu → istifadəçi üçün „heç nə
+     * olmurdu“; əsl bug buydu). Swipe serverə arxa fonda gedir; çat
+     * açılışı müstəqil recontact_person → chat_open yolu ilə işləyir.
+     */
     fun onSwiped(card: PeopleCardData, interested: Boolean) {
         dismissed.add(card.id)
-        scope.launch {
-            // Loop 18: swipe suspend — main thread heç vaxt bloklanmır
-            val matched = engine.swipe(card.id, interested)
-            if (matched) {
-                matchDialog = card
-            } else if (interested && !engine.lastSwipeFailed) {
-                // D-187: maraq = söhbət başlanğıcı (match-siz də).
-                // Loop 25: ERROR halında maraq serverə ÇATMAYIB — keçid YOX
-                likedOpen = card
-            }
+        if (interested) {
+            // D-187: maraq = söhbət başlanğıcı — birbaşa keçid
+            likedOpen = card
         }
+        // Loop 18: swipe suspend — arxa fonda, main thread heç vaxt
+        // bloklanmır; nəticə UI-ni bloklamır (XP/match serverdə yazılır)
+        scope.launch { engine.swipe(card.id, interested) }
     }
 
     // Loop 31: ləğv edilənlərin tarixçəsi (serverdən) — açılışda yenilə
@@ -393,49 +396,9 @@ fun PeopleScreen(
         }
     }
 
-    // — match dialoqu — Söhbətə keç / Davam et —
-    matchDialog?.let { p ->
-        AlertDialog(
-            onDismissRequest = { matchDialog = null },
-            text = {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    PopIn {
-                        Box(
-                            Modifier.size(68.dp).background(
-                                Q.secondary,
-                                androidx.compose.foundation.shape.CircleShape,
-                            ),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                Icons.Filled.Favorite, null,
-                                tint = Q.primaryText, modifier = Modifier.size(32.dp),
-                            )
-                        }
-                    }
-                    Spacer(Modifier.height(14.dp))
-                    Text("Match!", style = T.statSm)
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        "${p.displayName} də sənə maraq göstərdi. Söhbəti başla!",
-                        textAlign = TextAlign.Center,
-                        style = T.bodySm,
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { matchDialog = null; nav.pop(); onOpenChat(p.id) }) {
-                    Text("Söhbətə keç")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { matchDialog = null }) { Text("Davam et") }
-            },
-        )
-    }
+    // Loop 61: „Match!“ dialoqu ləğv — sahib direktivi ilə sağa
+    // sürüşdürmə BİRBİRA şəxsi söhbətə aparır (onSwiped → likedOpen).
+    // Match XP/Coin mükafatı onsuz da server tərəfdə yazılır (swipe RPC).
 }
 
 /** Dairəvi hərəkət düyməsi — Evenro dili: nazik kontur, yumşaq toxunuş (pressable). */
