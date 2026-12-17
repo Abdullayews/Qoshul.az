@@ -78,8 +78,11 @@ android {
         // 5s, people avto-yeniləmə) + xəritə BOZUMTUL tünd (DarkStyle
         // transformu — mat qara YOX; DARK_SET + şüşələr bozumtul)
         // + profil ayarlar/edit düymələri: dairə ləğv, ağ ikonlar.
-        versionCode = 121
-        versionName = "0.110.0"
+        // Loop 59: versionCode 124 (122/123 sahibin v0.110.1/v0.111.0
+        // paralel xəttində istifadə olunub — eyni applicationId üçün
+        // yüksəltmə yolu üçün 124-ə keçilir; versiya adı 0.112.0).
+        versionCode = 124
+        versionName = "0.112.0"
         // D-201 (APK ölçüsü): yalnız EN/AZ kitabxana lokalizasiyaları —
         // resources.arsc-dan onlarla artıq dil kəsilir (app stringləri
         // values/-da sabit Azərbaycan dilidir, toxunulmur).
