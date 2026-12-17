@@ -3495,3 +3495,11 @@ Metrikalar (bazası Loop 58 / c40a848):
 aləti oldu; 11 ekran örtüksüzdən örtüklü statusa keçdi; AND-003 defterdən
 bağlandı. **Task BITMƏYİB** — missiya davam edir (§D: V3 Faza 6b/7, B3
 dalğa-2 ekranları, AND-004/005/006, SEC-001 sahib asılı).
+### Metrik qeydi — 2026-12-17 14:44 (avtomatik)
+
+- Release: v0.112.0 · APK 17633784 bayt (16.8 MB) · əvvəlki v0.110.0 (16.8 MB) → ± +0 KB
+- CI (main, e9558e9): success
+- Testlər (CI artifact, real run): 649 keçən / 0 alınmayan / 13 ötürülməz — 662 ümumi (64 JUnit fayl; @Test grep sayı: 662)
+- Android lint: 22 issue — 22 Warning + 0 Hint + 0 Error (lokal lintDebug report: android-app/app/build/reports/lint-results-debug.xml) · SQL lint: OK — 0 xəbərdarlıq (38 fayl, 59 cədvəl, 281 funksiya) · Rust clippy: 0 xəbərdarlıq (CI-də -D warnings — e9558e9 yaşılırsa təsdiq)
+- Soyuq başlanğıc / login vaxtı: ölçülmədi — real cihaz tələb olunur
+
