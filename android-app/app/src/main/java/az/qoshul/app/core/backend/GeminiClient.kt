@@ -82,6 +82,11 @@ object GeminiClient {
                 }
                 ""
             }
+        } catch (ce: kotlinx.coroutines.CancellationException) {
+            // AND-003: ləğv = xəta DEYİL. CancellationException udulsa çağıran
+            // coroutine askarıq „xəta“ yoluna düşər (yalancı safety siqnalı +
+            // ləğv yayılmaz) — olduğu kimi yuxarı ötürülməlidir.
+            throw ce
         } catch (t: Throwable) {
             if (BackendConfig.isConfigured) {
                 az.qoshul.app.core.safety.Safety.onCaught?.invoke("gemini-chat", t)
