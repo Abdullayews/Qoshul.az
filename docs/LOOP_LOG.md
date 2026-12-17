@@ -3647,3 +3647,10 @@ qeyddə.
 - Release: v0.114.0 — CI-dən (aşağıda əlavə olunacaq)
 - Doğrulama zənciri: loop61-chain.log (3-cü run — 2 test düzəlişindən sonra
   tam yaşıl: compile → test → shared → lint → assembleDebug)
+### Metrik qeydi — Loop 61 release (avtomatik)
+
+- Release: v0.114.0 · APK 17611364 bayt (16.8 MB) · əvvəlki v0.113.0 (17,604,004 B) → +7,360 B
+- CI (main, 6444443): success · CI (tag v0.114.0): success — run 50178064270 / 50178075902
+- Testlər (lokal zəncir): 679/0/13 (66 XML) · SHARED 29/29
+- Android lint: 0 errors, 22 warnings, 1 hint · SQL lint: OK 40/60/283
+- Soyuq başlanğıc / login vaxtı: ölçülmədi — real cihaz tələb olunur
