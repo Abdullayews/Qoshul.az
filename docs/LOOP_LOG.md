@@ -3564,3 +3564,10 @@ Metrikalar (bazası Loop 59 / ad038d2):
 örtükləri, AND-004/005/006, SEC-001 sahib qərarı; yeni dizaynın real
 cihazda vizual təsdiqi (Robolectric render testləri yaşıl, amma göz ilə
 baxış əvəz olunmur).
+### Metrik qeydi — Loop 60 (avtomatik)
+
+- Release: v0.113.0 · APK 17604004 bayt (16.8 MB) · əvvəlki v0.112.0 (17,633,784 B) → −29,780 B
+- CI (main, d803ae5): success · CI (tag v0.113.0): success — run 50154202741 / 50154225732
+- Testlər (lokal zəncir): 662/0/13 (64 XML) · SHARED 29/29
+- Android lint: 0 errors, 22 warnings, 1 hint · SQL lint: OK 38/59/281
+- Soyuq başlanğıc / login vaxtı: ölçülmədi — real cihaz tələb olunur
