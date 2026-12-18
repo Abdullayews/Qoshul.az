@@ -3759,3 +3759,14 @@ kompilyasiya xətası → düzəliş).
   ölçülmədi** (real cihaz/emulator yoxdur; uydurma YOX)
 - Qalan inventar: V3 Faza 6b/7 AppEngine silinməsi (4369 sətir, ~50
   fayl), yeni dizaynların real cihazda vizual təsdiqi
+
+### Metrik qeydi — Loop 62 release (avtomatik)
+
+- Release: v0.115.0 · APK 17,608,152 bayt (16.8 MB) · əvvəlki v0.114.0
+  (17,611,364 B) → **−3,212 B** (yeni keçid kodu ilə D8 dex nəticəsində
+  yüngülləşdi)
+- CI (main, 0184946): success · CI (tag v0.115.0): success —
+  run 50235012455 / 50235015562; release 2026-12-18T06:03:04Z
+- Testlər (lokal zəncir): APP 684/0/13 (67 XML) · SHARED 29/29
+- Android lint: 0 errors, 22 warnings · SQL lint: OK 41/60/283
+- Soyuq başlanğıc / login vaxtı: ölçülmədi — real cihaz tələb olunur
