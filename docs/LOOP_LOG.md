@@ -3770,3 +3770,62 @@ kompilyasiya xətası → düzəliş).
 - Testlər (lokal zəncir): APP 684/0/13 (67 XML) · SHARED 29/29
 - Android lint: 0 errors, 22 warnings · SQL lint: OK 41/60/283
 - Soyuq başlanğıc / login vaxtı: ölçülmədi — real cihaz tələb olunur
+
+### Loop 63 — V3 FAZA 6B/7: APPENGINE MONOLİTİ PARÇALANDI (2026-12-18)
+
+**İş:** 4 aylıq inventarın SONUNCU arxitektura böcəyi (AND-008, S5) — 4369
+sətirlik AppEngine state monolitinin tam silinməsi. Yeni quruluş:
+
+1. **`interface QoshulCoreApi` + `QoshulCore`** (Core.kt, ~1250 sətir) —
+   şəriddi hal: bütün dəyişən state + cross-domain infra (emit/award/report/
+   notify/applyServerData üçün birləşdirici). Body-lər AppEngine-dən VERBATIM
+   köçürülüb — davranış dəyişməz.
+2. **`EngineBase`** — `: QoshulCoreApi by c` PULSUZ delegate (eyni adlarla);
+   domain Engine body-ləri dəyişməz qalır.
+3. **17 dar domain Engine** — Auth/Profile/Events/People/Chat/Venue/Xp/Tour/
+   Admin/Notification/Assistant/Ecosystem/History/Referral/Ads/Qr/Sync.
+   ~20 cross-domain çağırış `g.<domain>.` ilə açıq yönlənib (EngineGraph
+   `internal lateinit var g` ilə qurulur).
+4. **`EngineGraph`** — yüngül DI qrafı (V3Graph nümunəsi): ctor AppEngine
+   ilə EYNİ adlı parametrlər (dataSource/scope/clock/syncSink) → testlər
+   mexaniki keçir.
+5. **~40 ekran** — vahid `engine: AppEngine` parametri əvəzinə YALNIZ
+   ehtiyacı olan dar engine-lər (1–7). Tək-engine ekranlarında param adı
+   `engine` saxlanılıb (min diff + audit uyğunluğu). MainActivity/AppShell
+   qraf saxlayıcısıdır, ekranlara `eng.<domain>` ötürür.
+6. **`AppUiState`** top-level fayla köçdü (FQN dəyişməz — ekran dəyişikliyi
+   sıfır).
+
+**Əməliyyat qeydləri:** sandbox recycle → SDK/JDK yenidən quruldu
+(Temurin 21 + cmdline-tools + platform 37.2 + build-tools 37). Generator
+skriptləri: `scripts/loop63_gen.py` (parçalama) + `loop63_screens.py`
+(two-pass fixpoint: ehtiyac analizi → imza + çağırış yazacları) +
+`loop63_tests[2-6].py` (test dalğaları). Ad toqquşmaları həll edildi:
+EventsScreen `tour`→param `tours`, VenueDetail `venue`→`venues`,
+TourDetail `tour`→`tours` (lokal model dəyişənləri ilə qarışmır).
+
+**Testlər:** 684/684 KEÇDİ (0 failed, 13 skipped — NDK Rust-parity, köhnə
+skip səbəbi). 51 audit xətası mənbə-mətn pattern-lərinə görə idi (AppEngine.kt
+oxunuşu → engineAll() paket birləşmişi; ~15 pattern yeni receiver formalarına
+uyğunlaşdırıldı — niyyət eyni). Davranış testləri (XpEngine/TourEngine/
+EngineSync/SwipeServer/UiSmoke/Screenshot/Robolectric render) hamısı
+birbaşa keçdi — parçalamanın davranışa toxunmadığının sübutu.
+
+**Doğrulama:** Zəncir 5/5 YAŞIL — compile → :app:testDebugUnitTest (684/0)
+→ :shared:allTests → :app:lintDebug (0 err/22 warn) → :app:assembleDebug.
+Zəncir dərsi: lint üçün ayrı daemon (4GB intizam — ardıcıl işə salınanda
+daemon OOM öldü, tək-tək YAŞIL).
+
+### Metrik qeydi — Loop 63
+
+- APK (debug, lokal): 61,694,600 bayt — əvvəlki 61,653,316 → +41,284 B
+  (yeni QoshulCoreApi interfeysi + 21 faylıq paket strukturunun dex overhead-i;
+  RELEASE ölçüsü tag-dən sonra əlavə qeyd olunacaq)
+- Testlər (lokal zəncir): APP 684/0/13 — əvvəlki 684/0/13 → ±0 (say dəyişməz;
+  1 itmiş D126 testi bərpa edildi + 5 regex-zədəli test bərpa)
+- Android lint: 0 errors, 22 warnings — əvvəlki 22 → **±0**
+- SQL lint: OK 41 fayl/60 cədvəl/283 funksiya — ±0 (DB toxunmadı)
+- Soyuq başlanğıc / login vaxtı: **ölçülmədi — real cihaz tələb olunur**
+  (uydurma YOX; Loop 60/61 dizayn dəyişikliklərinin vizual təsdiqi də
+  cihaz tələb edir)
+- Qalan inventar: yalnız real-cihaz vizual təsdiqi (cihaz sahibdə)
