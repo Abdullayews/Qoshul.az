@@ -71,7 +71,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import az.qoshul.app.core.backend.SupabaseBackend
-import az.qoshul.app.core.engine.AppEngine
+import az.qoshul.app.core.engine.EventsEngine
+import az.qoshul.app.core.engine.ProfileEngine
 import az.qoshul.app.core.ui.NavState
 import az.qoshul.app.core.ui.PushScreenScaffold
 import az.qoshul.app.core.theme.Q
@@ -93,7 +94,7 @@ enum class ImageEditorKind(val ratio: Float, val targetW: Int) {
 fun ImageEditorScreen(
     kind: ImageEditorKind,
     nav: NavState,
-    engine: AppEngine,
+    profile: ProfileEngine, events: EventsEngine,
     uri: String,
     eventId: String? = null,
 ) {
@@ -167,10 +168,10 @@ fun ImageEditorScreen(
                 onSuccess = { u ->
                     // DB yazışı (kayd et) — rejimə uyğun RPC
                     when (kind) {
-                        ImageEditorKind.AVATAR -> engine.setAvatar(u)
-                        ImageEditorKind.COVER -> engine.setCover(u)
-                        ImageEditorKind.PROFILE_PHOTO -> engine.addProfilePhoto(u)
-                        ImageEditorKind.EVENT -> engine.setEventImage(eventId ?: "", u)
+                        ImageEditorKind.AVATAR -> profile.setAvatar(u)
+                        ImageEditorKind.COVER -> profile.setCover(u)
+                        ImageEditorKind.PROFILE_PHOTO -> profile.addProfilePhoto(u)
+                        ImageEditorKind.EVENT -> events.setEventImage(eventId ?: "", u)
                     }
                     saved = true; saving = false
                 },

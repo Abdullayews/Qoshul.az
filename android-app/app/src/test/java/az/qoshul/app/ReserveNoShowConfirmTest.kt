@@ -4,7 +4,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import az.qoshul.app.core.engine.AppEngine
+import az.qoshul.app.core.engine.EngineGraph
 import az.qoshul.app.core.model.ResvStatus
 import az.qoshul.app.core.theme.QoshulTheme
 import az.qoshul.app.core.ui.NavState
@@ -35,9 +35,9 @@ class ReserveNoShowConfirmTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private fun newEngine(): AppEngine {
-        val engine = AppEngine(dataSource = az.qoshul.app.core.data.FakeQoshulDataSource, scope = CoroutineScope(Dispatchers.Unconfined))
-        engine.signIn()
+    private fun newEngine(): EngineGraph {
+        val engine = EngineGraph(dataSource = az.qoshul.app.core.data.FakeQoshulDataSource, scope = CoroutineScope(Dispatchers.Unconfined))
+        engine.auth.signIn()
         return engine
     }
 
@@ -51,14 +51,14 @@ class ReserveNoShowConfirmTest {
     fun `gelmeyecem toxunusu tesdiq teleb edir ve tesdiqsiz yazilmir`() {
         val engine = newEngine()
         // Rezerv yarat (demo data-da rezerv yoxdur — axın özü yaradır)
-        val venue = engine.partners.first()
-        engine.createReservation(venue, date = "Bu şənbə", time = "19:00", party = 2)
+        val venue = engine.venue.partners.first()
+        engine.venue.createReservation(venue, date = "Bu şənbə", time = "19:00", party = 2)
         assertFalse(
             "hazırlıq: rezerv canCancel olmalıdır",
             engine.state.value.reservations.none { it.canCancel },
         )
 
-        compose.setContent { QoshulTheme { ReservationsScreen(engine, NavState()) } }
+        compose.setContent { QoshulTheme { ReservationsScreen(engine.venue,  NavState()) } }
         settle()
 
         // 1) „Gəlməyəcəm" sətri görünür → toxun

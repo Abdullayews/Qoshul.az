@@ -8,7 +8,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
-import az.qoshul.app.core.engine.AppEngine
+import az.qoshul.app.core.engine.EngineGraph
 import az.qoshul.app.core.theme.QoshulTheme
 import az.qoshul.app.core.ui.NavState
 import az.qoshul.app.core.ui.Route
@@ -40,9 +40,9 @@ class PartnersBiznesRemovedTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private fun engine(): AppEngine {
-        val e = AppEngine(dataSource = az.qoshul.app.core.data.FakeQoshulDataSource, scope = CoroutineScope(Dispatchers.Unconfined))
-        e.signIn()
+    private fun engine(): EngineGraph {
+        val e = EngineGraph(dataSource = az.qoshul.app.core.data.FakeQoshulDataSource, scope = CoroutineScope(Dispatchers.Unconfined))
+        e.auth.signIn()
         return e
     }
 
@@ -57,7 +57,7 @@ class PartnersBiznesRemovedTest {
         val e = engine()
         compose.setContent {
             QoshulTheme {
-                PartnersScreen(engine = e, nav = NavState(), onOpenCreateAtVenue = {})
+                PartnersScreen(e.venue,  nav = NavState(), onOpenCreateAtVenue = {})
             }
         }
         settle()
@@ -83,7 +83,7 @@ class PartnersBiznesRemovedTest {
         val e = engine()
         val nav = NavState()
         compose.setContent {
-            QoshulTheme { az.qoshul.app.features.admin.AdminApplyScreen(engine = e, nav = nav) }
+            QoshulTheme { az.qoshul.app.features.admin.AdminApplyScreen(e.profile, e.venue, e.xp, e.admin,  nav = nav) }
         }
         settle()
         // Müraciət forması açılır — birbaşa admin panelə keçid YOX

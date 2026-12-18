@@ -7,7 +7,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import az.qoshul.app.core.engine.AppEngine
+import az.qoshul.app.core.engine.EngineGraph
 import az.qoshul.app.core.theme.QoshulTheme
 import az.qoshul.app.core.ui.NavState
 import az.qoshul.app.features.shell.AppShell
@@ -39,10 +39,10 @@ class AiFabVisibilityTest {
     val compose = createComposeRule()
 
     private fun shell() {
-        val engine = AppEngine(dataSource = az.qoshul.app.core.data.FakeQoshulDataSource, scope = CoroutineScope(Dispatchers.Unconfined))
-        engine.signIn()
+        val engine = EngineGraph(dataSource = az.qoshul.app.core.data.FakeQoshulDataSource, scope = CoroutineScope(Dispatchers.Unconfined))
+        engine.auth.signIn()
         compose.setContent {
-            QoshulTheme { AppShell(engine = engine, nav = NavState(), onOpenCreate = {}) }
+            QoshulTheme { AppShell(eng = engine, nav = NavState(), onOpenCreate = {}) }
         }
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(700)

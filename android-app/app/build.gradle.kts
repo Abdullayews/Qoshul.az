@@ -89,8 +89,11 @@ android {
         // Loop 62 (QoshulApi-ya Reader/ChatBackend keçidi — bütün server
         // əlaqəsi vahid qatdan: 15 s timeout + typed xəta + idempotent
         // retry): versionCode 127, 0.115.0.
-        versionCode = 127
-        versionName = "0.115.0"
+        // Loop 63 (V3 Faza 6b/7 — AppEngine monoliti silindi: QoshulCore +
+        // 17 domain Engine + EngineGraph; ekranlar dar engine alır):
+        // versionCode 128, 0.116.0.
+        versionCode = 128
+        versionName = "0.116.0"
         // D-201 (APK ölçüsü): yalnız EN/AZ kitabxana lokalizasiyaları —
         // resources.arsc-dan onlarla artıq dil kəsilir (app stringləri
         // values/-da sabit Azərbaycan dilidir, toxunulmur).

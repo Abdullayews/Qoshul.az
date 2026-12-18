@@ -4,7 +4,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import az.qoshul.app.core.engine.AppEngine
+import az.qoshul.app.core.engine.EngineGraph
 import az.qoshul.app.core.theme.QoshulTheme
 import az.qoshul.app.features.chats.ChatsScreen
 import kotlinx.coroutines.CoroutineScope
@@ -32,9 +32,9 @@ class ChatsBackHandlerTest {
     @get:Rule
     val compose = createAndroidComposeRule<androidx.activity.ComponentActivity>()
 
-    private fun newEngine(): AppEngine {
-        val engine = AppEngine(dataSource = az.qoshul.app.core.data.FakeQoshulDataSource, scope = CoroutineScope(Dispatchers.Unconfined))
-        engine.signIn()
+    private fun newEngine(): EngineGraph {
+        val engine = EngineGraph(dataSource = az.qoshul.app.core.data.FakeQoshulDataSource, scope = CoroutineScope(Dispatchers.Unconfined))
+        engine.auth.signIn()
         return engine
     }
 
@@ -43,8 +43,8 @@ class ChatsBackHandlerTest {
      * idi (demo qalığı). Artıq dostluq SERVERDƏN gəlir — UI testləri bu
      * helper ilə server state-i simulyasiya edir (applyServerData).
      */
-    private fun seedServerState(engine: AppEngine) {
-        engine.applyServerData(
+    private fun seedServerState(engine: EngineGraph) {
+        engine.sync.applyServerData(
             az.qoshul.app.core.backend.SupabaseReader.ServerData(
                 events = az.qoshul.app.core.data.FakeQoshulDataSource.events,
                 people = az.qoshul.app.core.data.FakeQoshulDataSource.people,
@@ -69,13 +69,13 @@ class ChatsBackHandlerTest {
     fun `aciq sobhesde sistem geri sobheti baglayir teleq yox`() {
         val engine = newEngine()
         seedServerState(engine) // D-176: dostluq serverdən
-        val friend = engine.acceptedFriends.firstOrNull()
+        val friend = engine.people.acceptedFriends.firstOrNull()
         check(friend != null) { "demo data: dost tapılmadı" }
         // Loop 31: çat V2 — otaq engine state (openConversation) ilə açılır
-        engine.openDmWith(friend.id, friend.firstName)
+        engine.chat.openDmWith(friend.id, friend.firstName)
         // ChatRoom marker: mesaj input placeholder-i
         val openMarker = "Mesaj yaz..."
-        compose.setContent { QoshulTheme { ChatsScreen(engine) } }
+        compose.setContent { QoshulTheme { ChatsScreen(engine.people, engine.chat, engine.ecosystem, engine.sync) } }
         settle()
         compose.onNodeWithText(openMarker).assertExists()
 

@@ -39,7 +39,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import az.qoshul.app.core.engine.AppEngine
+import az.qoshul.app.core.engine.VenueEngine
 import az.qoshul.app.core.model.CouponOffer
 import az.qoshul.app.core.model.CouponPurchase
 import az.qoshul.app.core.model.SpendError
@@ -60,7 +60,7 @@ import az.qoshul.app.core.ui.Segmented
  * a) səviyyəyə görə avtomatik; b) XP ilə "al" (D-026 ayrı baza qaydası).
  */
 @Composable
-fun CouponsScreen(engine: AppEngine, nav: NavState) {
+fun CouponsScreen(engine: VenueEngine, nav: NavState) {
     var tab by remember { mutableIntStateOf(0) }
     var qrCoupon by remember { mutableStateOf<az.qoshul.app.core.model.UserCoupon?>(null) }
     // N2 (M0): kupon alışı uğursuzluğu SƏBƏBİ İLƏ görünəndir (səssiz-null yox)

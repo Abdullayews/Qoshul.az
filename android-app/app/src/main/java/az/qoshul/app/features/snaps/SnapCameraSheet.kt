@@ -62,7 +62,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import az.qoshul.app.core.backend.MediaUpload
-import az.qoshul.app.core.engine.AppEngine
+import az.qoshul.app.core.engine.EcosystemEngine
 import az.qoshul.app.core.theme.Q
 import az.qoshul.app.core.motion.pressable
 import az.qoshul.app.core.theme.T
@@ -90,7 +90,7 @@ import java.io.File
 
 @Composable
 fun SnapCameraSheet(
-    engine: AppEngine,
+    engine: EcosystemEngine,
     friendIds: List<Pair<String, String>>, // id → ad (auditoriya seçimi)
     onDismiss: () -> Unit,
 ) {

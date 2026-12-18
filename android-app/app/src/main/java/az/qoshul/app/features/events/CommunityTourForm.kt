@@ -34,7 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import az.qoshul.app.core.engine.AppEngine
+import az.qoshul.app.core.engine.TourEngine
 import az.qoshul.app.core.theme.Q
 import az.qoshul.app.core.theme.T
 import kotlinx.coroutines.launch
@@ -53,7 +53,7 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun CommunityTourForm(
-    engine: AppEngine,
+    engine: TourEngine,
     initialIdea: String = "",
     onDismiss: () -> Unit,
 ) {

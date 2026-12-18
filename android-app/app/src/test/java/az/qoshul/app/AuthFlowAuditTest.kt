@@ -32,7 +32,13 @@ class AuthFlowAuditTest {
 
     private val main = "app/src/main/java/az/qoshul/app/MainActivity.kt"
     private val am = "app/src/main/java/az/qoshul/app/core/auth/AuthManager.kt"
-    private val engine = "app/src/main/java/az/qoshul/app/core/engine/AppEngine.kt"
+    private val engine = "app/src/main/java/az/qoshul/app/core/engine/Core.kt"
+
+    /** Loop 63: AppEngine parçalandı — audit mənbəsi bütün engine paketidir. */
+    private fun engineAll(): String =
+        File(repoDir(), engine).parentFile
+            .listFiles()!!.filter { it.name.endsWith(".kt") }
+            .sortedBy { it.name }.joinToString("\n") { it.readText() }
 
     @Test
     fun `loading_ekranlari_tam_silinib()`() {
@@ -84,10 +90,10 @@ class AuthFlowAuditTest {
 
     @Test
     fun `mevcud_istifadeci_onboarding_gormur()`() {
-        val e = src(engine)
+        val e = engineAll()
         assertTrue(
             "applyServerData profil gələndə AuthManager.onProfileLoaded çağırmalıdır (server onboarded qərarı)",
-            e.contains("AuthManager.onProfileLoaded(it.onboarded)"),
+            engineAll().contains("AuthManager.onProfileLoaded(it.onboarded)"),
         )
         // finishOnboarding gövdəsində onProfileLoaded(true) var:
         val fo = e.indexOf("fun finishOnboarding")

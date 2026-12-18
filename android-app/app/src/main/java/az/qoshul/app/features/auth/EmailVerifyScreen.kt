@@ -68,7 +68,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import az.qoshul.app.core.auth.AuthManager
 import az.qoshul.app.core.backend.SupabaseBackend
-import az.qoshul.app.core.engine.AppEngine
 import az.qoshul.app.core.theme.Q
 import az.qoshul.app.core.theme.T
 import kotlinx.coroutines.delay
@@ -83,7 +82,7 @@ import kotlinx.coroutines.withTimeout
 @Composable
 fun EmailVerifyScreen(
     email: String,
-    engine: AppEngine? = null,
+    engine: az.qoshul.app.core.engine.AuthEngine? = null,
     onBack: () -> Unit,
     onVerified: () -> Unit,
 ) {

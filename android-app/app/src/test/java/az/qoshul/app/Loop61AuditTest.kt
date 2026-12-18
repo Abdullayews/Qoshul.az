@@ -27,6 +27,16 @@ class Loop61AuditTest {
     }
 
     private fun read(rel: String): String = File(repoDir(), rel).readText()
+
+    /** Loop 63 (V3 Faza 6b/7): AppEngine parçalandı — audit mənbəsi
+     *  artıq BÜTÜN engine paketinin birləşmişidir (body-lər verbatim qorunub). */
+    private fun engineAll(): String {
+        val a = File(repoDir(), "app/src/main/java/az/qoshul/app/core/engine")
+        val d = if (a.isDirectory) a else File(repoDir(), "android-app/app/src/main/java/az/qoshul/app/core/engine")
+        return d.listFiles()!!.filter { it.name.endsWith(".kt") }
+            .sortedBy { it.name }.joinToString("\n") { it.readText() }
+    }
+
     private val main = "android-app/app/src/main/java/az/qoshul/app"
 
     // ═══ 1) SERVER HƏQİQƏTİ: app_content ═══
@@ -67,7 +77,7 @@ class Loop61AuditTest {
         assertTrue("QoshulApi vahid qatından oxuyur", a.contains("QoshulApi.rpc(\"load_app_content\")"))
         assertTrue("disk keş", a.contains("app_content_cache.json"))
         assertTrue("RemoteContent-ə tətbiq", a.contains("RemoteContent.applyAppContent"))
-        val e = read("$main/core/engine/AppEngine.kt")
+        val e = engineAll()
         assertTrue("AppEngine preload hook", e.contains("AppContentRemote.preloadFromDisk()"))
         assertTrue("AppEngine refresh hook", e.contains("AppContentRemote.refreshIfChanged()"))
     }

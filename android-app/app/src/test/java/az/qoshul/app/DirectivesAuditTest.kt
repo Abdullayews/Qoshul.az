@@ -36,6 +36,15 @@ class DirectivesAuditTest {
 
     private val main: String get() = "app/src/main/java/az/qoshul/app"
 
+    /** Loop 63 (V3 Faza 6b/7): AppEngine parçalandı — audit mənbəsi
+     *  artıq BÜTÜN engine paketinin birləşmişidir (body-lər verbatim qorunub). */
+    private fun engineAll(): String {
+        val a = File(repoDir(), "app/src/main/java/az/qoshul/app/core/engine")
+        val d = if (a.isDirectory) a else File(repoDir(), "android-app/app/src/main/java/az/qoshul/app/core/engine")
+        return d.listFiles()!!.filter { it.name.endsWith(".kt") }
+            .sortedBy { it.name }.joinToString("\n") { it.readText() }
+    }
+
     // ═══════════ D-126: şəhərlər ═══════════
 
     @Test
@@ -456,7 +465,7 @@ class DirectivesAuditTest {
         // D-175: typing simulyasiyası SİLİNDİ — cavab serverdən (assistant_reply)
         // bir dəfəyə gəlir; „yazır...“ yalnız Supabase Realtime-dan
         // (TypingIndicator.kt). Uydurma copy(body=shown) yayımı ARTIQ YOXDUR.
-        val e = read("$main/core/engine/AppEngine.kt")
+        val e = engineAll()
         assertFalse(
             "typing simulyasiyası (copy body=shown) qalmamalıdır",
             e.contains(".copy(body = shown)"),
@@ -475,7 +484,7 @@ class DirectivesAuditTest {
             "$main/features/venues/VenueDetailScreen.kt",
             "$main/features/partners/PartnersScreen.kt",
             "$main/core/ui/Ui.kt",
-            "$main/core/engine/AppEngine.kt",
+            "$main/core/engine/Core.kt", "$main/core/engine/EngineBase.kt", "$main/core/engine/EngineGraph.kt", "$main/core/engine/AppUiState.kt", "$main/core/engine/AuthEngine.kt", "$main/core/engine/ProfileEngine.kt", "$main/core/engine/EventsEngine.kt", "$main/core/engine/PeopleEngine.kt", "$main/core/engine/ChatEngine.kt", "$main/core/engine/VenueEngine.kt", "$main/core/engine/XpEngine.kt", "$main/core/engine/TourEngine.kt", "$main/core/engine/AdminEngine.kt", "$main/core/engine/NotificationEngine.kt", "$main/core/engine/AssistantEngine.kt", "$main/core/engine/EcosystemEngine.kt", "$main/core/engine/HistoryEngine.kt", "$main/core/engine/ReferralEngine.kt", "$main/core/engine/AdsEngine.kt", "$main/core/engine/QrEngine.kt", "$main/core/engine/SyncEngine.kt",
         )) {
             assertFalse(
                 "$f — Locale.US-suz String.format qalmamalıdır",
@@ -733,7 +742,7 @@ class DirectivesAuditTest {
             mig.contains("when btrim(p_budget) = '' then null"),
         )
         // engine setterləri boş stringi ÖTÜRÜR (null yox)
-        val eng = read("$main/core/engine/AppEngine.kt")
+        val eng = engineAll()
         assertFalse(
             "setGroupSize köhnə ifBlank{null} toxunma kontraktı qalmamalıdır",
             "groupSize = gs.ifBlank { null }" in eng,
@@ -835,7 +844,7 @@ class DirectivesAuditTest {
             "coverImageKey" in profile && "CoverImage(" in profile)
         assertTrue("cover Q.rLg yumru künc (rLg=20dp, D-204)",
             "RoundedCornerShape(Q.rLg.dp)" in profile)
-        val engine = read("app/src/main/java/az/qoshul/app/core/engine/AppEngine.kt")
+        val engine = engineAll()
         assertTrue("engine setCover + SetCoverIntent göndərir",
             "fun setCover" in engine && "SetCoverIntent" in engine)
     }
@@ -853,7 +862,7 @@ class DirectivesAuditTest {
         assertTrue("GeminiClient M4 /ai/chat istifadə edir", "/ai/chat" in gemini)
         assertTrue("klientdə Gemini API açarı HARDCODE edilməməlidir",
             "AQ.Ab8" !in gemini && "AIza" !in gemini)
-        val engine = read("app/src/main/java/az/qoshul/app/core/engine/AppEngine.kt")
+        val engine = engineAll()
         assertTrue("sendAssistant GeminiClient-ı çağırır",
             "GeminiClient.chat" in engine)
         val m4 = read("../service/src/ai_chat.rs")
@@ -872,12 +881,12 @@ class DirectivesAuditTest {
 
     @Test
     fun `D-187 maraq bildirilen insanlar Sohbetler siyahisinda gorunur`() {
-        val engine = read("app/src/main/java/az/qoshul/app/core/engine/AppEngine.kt")
+        val engine = engineAll()
         assertTrue("AppEngine.likedPeople getter-i olmalıdır", "val likedPeople" in engine)
         // Loop 31: köhnə „Maraq bildirdiyin“ bölməsi vahid server söhbət
         // siyahısı ilə əvəz olundu — maraq DM söhbəti kimi açılır
         val chats = read("app/src/main/java/az/qoshul/app/features/chats/ChatsScreen.kt")
-        assertTrue("chatFocus Friend → openDmWith", chats.contains("engine.openDmWith"))
+        assertTrue("chatFocus Friend → openDmWith", chats.contains("chat.openDmWith"))
         val match = read("app/src/main/java/az/qoshul/app/features/match/MatchScreen.kt")
         assertTrue("LIKE-dan sonra (match-siz də) chat açılır", "lastLiked" in match)
     }
@@ -1155,7 +1164,7 @@ class DirectivesAuditTest {
         val cache = read("app/src/main/java/az/qoshul/app/core/backend/HomeCache.kt")
         assertTrue("keş istifadəçi ID-sinə görə ayrılır (başqa hesab görməz)",
             cache.contains("user"))
-        val engine = read("app/src/main/java/az/qoshul/app/core/engine/AppEngine.kt")
+        val engine = engineAll()
         assertTrue("refreshFromServer keşdən başlayır (HomeCache.load)",
             engine.contains("HomeCache.load"))
         assertTrue("signOut keşi silir (HomeCache.clear)", engine.contains("HomeCache.clear()"))
@@ -1173,8 +1182,8 @@ class DirectivesAuditTest {
                 src.contains("PullToRefreshBox"),
             )
             assertTrue(
-                "$screen engine.refreshFromServer çağırmalıdır",
-                src.contains("engine.refreshFromServer()"),
+                "$screen sync.refreshFromServer çağırmalıdır",
+                src.contains("sync.refreshFromServer()"),
             )
         }
         val axin = read("app/src/main/java/az/qoshul/app/features/feed3/AxinScreen.kt")
@@ -1182,7 +1191,7 @@ class DirectivesAuditTest {
             "V3 Axın da pull-to-refresh (ctrl.refresh)",
             axin.contains("PullToRefreshBox") && axin.contains("ctrl.refresh()"),
         )
-        val engine = read("app/src/main/java/az/qoshul/app/core/engine/AppEngine.kt")
+        val engine = engineAll()
         assertTrue("engine refreshing StateFlow keçirməlidir",
             engine.contains("refreshingV"))
     }
@@ -1236,8 +1245,8 @@ class DirectivesAuditTest {
     fun `D195 söhbətlərdə axtarış + qrup yaratma UI mövcuddur`() {
         val chats = read("app/src/main/java/az/qoshul/app/features/chats/ChatsScreen.kt")
         assertTrue("axtarış sahəsi (Loop 31: SearchField)", chats.contains("SearchField"))
-        assertTrue("istifadəçi axtarışı nəticəsi", chats.contains("fn: searchUsers") || chats.contains("engine.searchUsers"))
-        assertTrue("qrup axtarışı nəticəsi", chats.contains("engine.searchGroups"))
+        assertTrue("istifadəçi axtarışı nəticəsi", chats.contains("fn: searchUsers") || chats.contains("chat.searchUsers"))
+        assertTrue("qrup axtarışı nəticəsi", chats.contains("chat.searchGroups"))
         assertTrue("qrup yaratma dialoqu (CreateGroupSheet)", chats.contains("CreateGroupSheet"))
         // Loop 31: qrup söhbəti yeni sistemdə openGroupChat ilə açılır
         assertTrue("qrup söhbəti (openGroupChat)", chats.contains("openGroupChat"))
@@ -1269,7 +1278,7 @@ class DirectivesAuditTest {
         val edit = read("app/src/main/java/az/qoshul/app/features/profile/ProfileEditScreen.kt")
         assertTrue("ProfileEdit-də username sahəsi", edit.contains("Username"))
         assertTrue("engine.setUsername çağırılır", edit.contains("engine.setUsername"))
-        val engine = read("app/src/main/java/az/qoshul/app/core/engine/AppEngine.kt")
+        val engine = engineAll()
         assertTrue("SaveProfileIntent username daşıyır",
             read("app/src/main/java/az/qoshul/app/core/backend/Sync.kt")
                 .contains("val username: String? = null"))
@@ -1398,7 +1407,7 @@ class DirectivesAuditTest {
     fun `T9 DB-dəki HƏR şəxsi sahə qeydiyyatda istifadə olunur (0009)`() {
         // sahib direktivi: „databasedə olan hər field proqramda istifadə
         // olunmalıdır, qeydiyyat hissəsini genişləndir“
-        val eng = read("app/src/main/java/az/qoshul/app/core/engine/AppEngine.kt")
+        val eng = engineAll()
         // engine-də HƏR profil sahəsi üçün setter var (0009 əvvəl
         // university/workField/goals/availability setter-i ÜMUMİYYƏTLƏ yox idi)
         listOf(
@@ -1419,7 +1428,7 @@ class DirectivesAuditTest {
         val onb = read("app/src/main/java/az/qoshul/app/features/onboarding/OnboardingScreen.kt")
         // onboarding addımları BÜTÜN setter-ləri çağırır
         listOf(
-            "engine.setCity(", "engine.setStatus(", "engine.setUniversity(", "engine.setWorkField(",
+            "profile.setCity(", "profile.setStatus(", "profile.setUniversity(", "profile.setWorkField(",
             "engine.setLanguages(", "engine.setGoals(", "engine.setPersonality(", "engine.setAvailability(",
             "engine.setGroupSize(", "engine.setBudget(",
         ).forEach { s ->
@@ -1502,7 +1511,10 @@ class DirectivesAuditTest {
         val files = listOf(
             "core/backend/MapEvent.kt", "core/backend/SupabaseReader.kt",
             "core/backend/Sync.kt", "core/backend/BackendConfig.kt",
-            "core/backend/HomeCache.kt", "core/engine/AppEngine.kt",
+            "core/backend/HomeCache.kt", "core/engine/Core.kt",
+            "core/engine/EngineBase.kt", "core/engine/EngineGraph.kt",
+            "core/engine/ChatEngine.kt", "core/engine/SyncEngine.kt",
+            "core/engine/EcosystemEngine.kt", "core/engine/VenueEngine.kt",
         )
         for (rel in files) {
             val src = read("$main/$rel")
@@ -1599,10 +1611,10 @@ class DirectivesAuditTest {
         assertTrue("fırlanma", s.contains("rot"))
         assertTrue("TƏSDİQ addımı", s.contains("Təsdiqlə"))
         assertTrue("KAYD ET addımı → DB", s.contains("Kayd et"))
-        assertTrue("set_avatar yoluna düşür (AVATAR)", s.contains("ImageEditorKind.AVATAR -> engine.setAvatar(u)"))
-        assertTrue("set_cover (COVER)", s.contains("ImageEditorKind.COVER -> engine.setCover(u)"))
-        assertTrue("add_profile_photo (PROFILE_PHOTO)", s.contains("ImageEditorKind.PROFILE_PHOTO -> engine.addProfilePhoto(u)"))
-        assertTrue("set_event_image (EVENT)", s.contains("ImageEditorKind.EVENT -> engine.setEventImage("))
+        assertTrue("set_avatar yoluna düşür (AVATAR)", s.contains("ImageEditorKind.AVATAR -> profile.setAvatar(u)"))
+        assertTrue("set_cover (COVER)", s.contains("ImageEditorKind.COVER -> profile.setCover(u)"))
+        assertTrue("add_profile_photo (PROFILE_PHOTO)", s.contains("ImageEditorKind.PROFILE_PHOTO -> profile.addProfilePhoto(u)"))
+        assertTrue("set_event_image (EVENT)", s.contains("ImageEditorKind.EVENT -> events.setEventImage("))
     }
 
     @Test
@@ -1745,7 +1757,7 @@ class DirectivesAuditTest {
             cf.contains("venueId = chosen?.id"))
         assertTrue("venues_nearby çağırışı",
             cf.contains("fetchVenuesNearby"))
-        val eng = read("$main/core/engine/AppEngine.kt")
+        val eng = engineAll()
         assertTrue("engine.createEvent venueId parametri",
             eng.contains("venueId: String? = null"))
     }
@@ -1840,7 +1852,7 @@ class DirectivesAuditTest {
     fun `Loop29 gonder axini tesdiq gozleyir statusu`() {
         // Direktiv 1.3: „Göndər“ → rəsmi e-poçta yönləndirilir + status
         val apply = read("$main/features/admin/AdminApplyScreen.kt")
-        val engine = read("$main/core/engine/AppEngine.kt")
+        val engine = engineAll()
         assertTrue(apply.contains("Göndər — müraciəti tamamla"))
         assertTrue(apply.contains("partners@qoshul.az")) // rəsmi e-poçt
         assertTrue(apply.contains("Təsdiq gözləyir")) // status görünüşü
@@ -1851,12 +1863,12 @@ class DirectivesAuditTest {
     fun `Loop29 kod aktivlesdirme ve musteqil pin qapisi`() {
         // Direktiv 2.1-2.3: kod daxiletmə → panel aktiv; SONRAKI HƏR
         // girişdə müstəqil admin PIN
-        val engine = read("$main/core/engine/AppEngine.kt")
+        val engine = engineAll()
         val panel = read("$main/features/admin/AdminPanelScreen.kt")
         assertTrue("Kod yoxlaması var", engine.contains("fun adminVerifyCode"))
         assertTrue("Müstəqil PIN qurulur", engine.contains("fun setAdminPin"))
         assertTrue("PIN qapısı hər girişdə", engine.contains("fun adminUnlock"))
-        assertTrue("Paneldən çıxanda kilid", panel.contains("engine.adminLock()"))
+        assertTrue("Paneldən çıxanda kilid", panel.contains("admin.adminLock()"))
         assertTrue("PIN qapısı UI var", panel.contains("AdminPinGate"))
     }
 
@@ -1864,7 +1876,7 @@ class DirectivesAuditTest {
     fun `Loop29 zonalar resurslari ve aciq-bagli-mesgul idaresi`() {
         // Direktiv 3.1/3.2a: ad + tutum + tip; hər zona üçün status
         val model = read("$main/core/model/Admin.kt")
-        val engine = read("$main/core/engine/AppEngine.kt")
+        val engine = engineAll()
         val panel = read("$main/features/admin/AdminPanelScreen.kt")
         assertTrue(model.contains("AdminZoneType"))
         assertTrue(model.contains("AdminZoneStatus"))
@@ -1878,7 +1890,7 @@ class DirectivesAuditTest {
     fun `Loop29 istifadeci yalniz aciq zonalar gorur`() {
         // Direktiv 3.2c: yalnız həmin an boş və açıq olan yerlər görünür
         val vd = read("$main/features/venues/VenueDetailScreen.kt")
-        val engine = read("$main/core/engine/AppEngine.kt")
+        val engine = engineAll()
         assertTrue(
             "Rezerv sheet yalnız AÇIQ zonaları göstərir",
             vd.contains("st.adminZones.filter { it.status == AdminZoneStatus.OPEN }"),
@@ -1892,7 +1904,7 @@ class DirectivesAuditTest {
     @Test
     fun `Loop29 kenar rezerv zona derhal baglanir`() {
         // Direktiv 3.2b: telefon/WhatsApp/yerində rezerv → zona MƏŞĞUL
-        val engine = read("$main/core/engine/AppEngine.kt")
+        val engine = engineAll()
         val panel = read("$main/features/admin/AdminPanelScreen.kt")
         assertTrue(engine.contains("fun adminAddExternalReservation"))
         assertTrue(
@@ -1921,7 +1933,7 @@ class DirectivesAuditTest {
         // Direktiv 4.1/4.2: hər zona üçün ayrıca depozit (məbləğ, saat
         // aralığı, həftəsonu, qısa qeyd)
         val model = read("$main/core/model/Admin.kt")
-        val engine = read("$main/core/engine/AppEngine.kt")
+        val engine = engineAll()
         val panel = read("$main/features/admin/AdminPanelScreen.kt")
         assertTrue("AdminDeposit modeli", model.contains("data class AdminDeposit"))
         assertTrue(model.contains("fromHour"))
@@ -1936,7 +1948,7 @@ class DirectivesAuditTest {
         // Direktiv 5.1-5.5: profil/media, təkliflər, kupon/Coin,
         // statistika, təhlükəsizlik/ayarlar
         val panel = read("$main/features/admin/AdminPanelScreen.kt")
-        val engine = read("$main/core/engine/AppEngine.kt")
+        val engine = engineAll()
         assertTrue("5.1 profil + fotoqalereya", panel.contains("Profil & Media") && panel.contains("Fotoqalereya"))
         assertTrue("5.1 profil yeniləmə", engine.contains("fun adminUpdateProfile"))
         assertTrue("5.2 təkliflər tabı", panel.contains("Təkliflər"))
@@ -1953,14 +1965,14 @@ class DirectivesAuditTest {
     fun `Loop29 teklifler partnyor endirimlerine dusecek`() {
         // Direktiv 5.2: admin təklifləri „Partnyor endirimləri“ blokunda
         // görünür + aktiv məkan Partner kimi feed-də/xəritədə
-        val engine = read("$main/core/engine/AppEngine.kt")
+        val engine = engineAll()
         assertTrue(
             "Aktiv təkliflər visibleOffers-a qoşulur",
             engine.contains("adminOffersActive().map"),
         )
         assertTrue(
             "Aktiv müraciət Partner olur (xəritə + feed)",
-            engine.contains("listOfNotNull(adminPartnerOrNull())"),
+            engine.contains("listOfNotNull(g.admin.adminPartnerOrNull())"),
         )
     }
 
@@ -1983,7 +1995,7 @@ class DirectivesAuditTest {
     fun `Loop30 tur merheleleri ardicil event kimi qeyd olunur`() {
         // Direktiv 1.2: toplanış/marşrut/fasilə/düşərgə/aktivlik — event
         // cədvəlinə düşür; istifadəçi həm tura, həm ayrı eventə baxır
-        val engine = read("$main/core/engine/AppEngine.kt")
+        val engine = engineAll()
         val detail = read("$main/features/tours/TourDetailScreen.kt")
         assertTrue("tourAddStage funksiyası", engine.contains("fun tourAddStage"))
         assertTrue("Mərhələ EVENT kimi yaranır (source=TUR)", engine.contains("source = EventSource.TUR"))
@@ -1995,7 +2007,7 @@ class DirectivesAuditTest {
     @Test
     fun `Loop30 istifadeci eventi mekana ve ya xeriteye baglanir`() {
         // Direktiv 1.3: partnyor məkan seçimi VƏ YA açıq/xəritə konumu
-        val engine = read("$main/core/engine/AppEngine.kt")
+        val engine = engineAll()
         val vd = read("$main/features/venues/VenueDetailScreen.kt")
         assertTrue("createEvent venueId parametri (bağlı görüş nöqtəsi)", engine.contains("venueId: String? = null"))
         assertTrue("ReserveSheet zonalarla işləyir (məkan bağlantısı)", vd.contains("zoneId"))
@@ -2019,7 +2031,7 @@ class DirectivesAuditTest {
     fun `Loop30 mekan zonalar sistemi qorunur`() {
         // Direktiv 2.2a: Loop 29-un zona sistemi (açıq/bağlı/məşğul +
         // canlı rezerv + depozitlər) vahid arxitekturada qalır
-        val engine = read("$main/core/engine/AppEngine.kt")
+        val engine = engineAll()
         assertTrue("adminSetZoneStatus", engine.contains("fun adminSetZoneStatus"))
         assertTrue("adminSetZoneDeposit", engine.contains("fun adminSetZoneDeposit"))
         assertTrue("Kənar rezerv → zona MƏŞĞUL", engine.contains("zone.status = AdminZoneStatus.BUSY"))
@@ -2028,7 +2040,7 @@ class DirectivesAuditTest {
     @Test
     fun `Loop30 doludur ve gozleme siyahisi mentiqi`() {
         // Direktiv 2.2b: maksimum iştirakçı → doludur/yer bitib + gözləmə
-        val engine = read("$main/core/engine/AppEngine.kt")
+        val engine = engineAll()
         val detail = read("$main/features/tours/TourDetailScreen.kt")
         val edetail = read("$main/features/events/EventDetailSheet.kt")
         assertTrue("joinOrWaitlist funksiyası", engine.contains("fun joinOrWaitlist"))
@@ -2039,7 +2051,7 @@ class DirectivesAuditTest {
         // ÇAĞIRIŞI + „Gözləmə“ etiketi footer-dədir:
         assertTrue("Event detalında gözləmə düyməsi",
             edetail.contains("Gözləmə siyahısına yazıl") &&
-                edetail.contains("engine.joinOrWaitlist(event.id)"))
+                edetail.contains("events.joinOrWaitlist(event.id)"))
         assertTrue("Gözləmədən terfi + bildiriş", engine.contains("promoteFromWaitlist") && engine.contains("promoteTourWaitlist"))
     }
 
@@ -2073,7 +2085,7 @@ class DirectivesAuditTest {
     fun `Loop30 sikayet ve moderasiya standarti`() {
         // Direktiv 4.2: istifadəçi eventləri + partnyor/tur paylaşımları üçün
         // şikayət + məlumat təsdiqi + aydın status etiketləri
-        val engine = read("$main/core/engine/AppEngine.kt")
+        val engine = engineAll()
         val edetail = read("$main/features/events/EventDetailSheet.kt")
         val tdetail = read("$main/features/tours/TourDetailScreen.kt")
         assertTrue("reportEvent", engine.contains("fun reportEvent"))

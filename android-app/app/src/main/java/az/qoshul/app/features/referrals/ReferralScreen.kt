@@ -61,7 +61,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import az.qoshul.app.core.engine.AppEngine
+import az.qoshul.app.core.engine.ReferralEngine
 import az.qoshul.app.core.model.ReferralLink
 import az.qoshul.app.core.model.XpRules
 import az.qoshul.app.core.motion.StaggerIn
@@ -77,7 +77,7 @@ internal const val REFERRAL_URL_PREFIX = "https://qoshul.az/r/"
 
 /** Dəvət ekranı — link yarat, paylaş, iddiaların tarixçəsi. */
 @Composable
-fun ReferralScreen(engine: AppEngine, nav: NavState) {
+fun ReferralScreen(engine: ReferralEngine, nav: NavState) {
     val st by engine.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()

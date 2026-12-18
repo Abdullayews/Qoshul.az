@@ -6,7 +6,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import az.qoshul.app.core.engine.AppEngine
+import az.qoshul.app.core.engine.EngineGraph
 import az.qoshul.app.core.theme.QoshulTheme
 import az.qoshul.app.core.ui.MapFocusState
 import az.qoshul.app.core.ui.NavState
@@ -42,9 +42,9 @@ class PickerOverlayTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private fun newEngine(): AppEngine {
-        val engine = AppEngine(dataSource = az.qoshul.app.core.data.FakeQoshulDataSource, scope = CoroutineScope(Dispatchers.Unconfined))
-        engine.signIn()
+    private fun newEngine(): EngineGraph {
+        val engine = EngineGraph(dataSource = az.qoshul.app.core.data.FakeQoshulDataSource, scope = CoroutineScope(Dispatchers.Unconfined))
+        engine.auth.signIn()
         return engine
     }
 
@@ -58,7 +58,7 @@ class PickerOverlayTest {
     fun `events kategoriyasi — panel uzarina cixir ve secilir`() {
         val engine = newEngine()
         compose.setContent {
-            QoshulTheme { EventsScreen(engine, NavState(), MapFocusState()) }
+            QoshulTheme { EventsScreen(engine.profile, engine.events, engine.venue, engine.tour, engine.notif, engine.ecosystem, engine.qr,  NavState(), MapFocusState()) }
         }
         settle()
 
@@ -86,7 +86,7 @@ class PickerOverlayTest {
     fun `map filtri — kateqoriya ve mesafe panelleri`() {
         val engine = newEngine()
         compose.setContent {
-            QoshulTheme { AppShell(engine = engine, nav = NavState(), onOpenCreate = {}) }
+            QoshulTheme { AppShell(eng = engine, nav = NavState(), onOpenCreate = {}) }
         }
         settle()
         compose.onNodeWithText("Xəritə", substring = true).performClick()

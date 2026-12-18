@@ -49,7 +49,7 @@ import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import az.qoshul.app.core.engine.AppEngine
+import az.qoshul.app.core.engine.EcosystemEngine
 import az.qoshul.app.core.model.SnapTrayItem
 import az.qoshul.app.core.theme.Q
 import az.qoshul.app.core.theme.T
@@ -85,7 +85,7 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun SnapViewerOverlay(
-    engine: AppEngine,
+    engine: EcosystemEngine,
     snap: SnapTrayItem,
     onDismiss: () -> Unit,
 ) {

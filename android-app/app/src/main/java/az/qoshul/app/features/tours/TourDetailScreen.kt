@@ -51,7 +51,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import az.qoshul.app.core.engine.AppEngine
+import az.qoshul.app.core.engine.AdminEngine
+import az.qoshul.app.core.engine.EventsEngine
+import az.qoshul.app.core.engine.TourEngine
 import az.qoshul.app.core.model.Tour
 import az.qoshul.app.core.model.TourStageKind
 import az.qoshul.app.core.model.reportReasons
@@ -70,9 +72,9 @@ import az.qoshul.app.core.ui.Route
  * tətbiqdaxili söhbət. Doludursa gözləmə siyahısı (2.2b).
  */
 @Composable
-fun TourDetailScreen(engine: AppEngine, nav: NavState, tourId: String) {
-    val st by engine.state.collectAsStateWithLifecycle()
-    val tour = remember(tourId, st.version) { engine.tourById(tourId) }
+fun TourDetailScreen(events: EventsEngine, tours: TourEngine, admin: AdminEngine, nav: NavState, tourId: String) {
+    val st by events.state.collectAsStateWithLifecycle()
+    val tour = remember(tourId, st.version) { tours.tourById(tourId) }
     var reportOpen by remember { mutableStateOf(false) }
 
     if (tour == null) {
@@ -85,7 +87,7 @@ fun TourDetailScreen(engine: AppEngine, nav: NavState, tourId: String) {
     }
 
     val joined = tourId in st.myTours
-    val inWaitlist = engine.waitlistFor(tourId).contains(st.profileName.ifBlank { "İstifadəçi" })
+    val inWaitlist = events.waitlistFor(tourId).contains(st.profileName.ifBlank { "İstifadəçi" })
 
     PushScreenScaffold(title = "Tur", onBack = { nav.pop() }) { mod ->
         LazyColumn(
@@ -230,7 +232,7 @@ fun TourDetailScreen(engine: AppEngine, nav: NavState, tourId: String) {
                 }
             }
             // ── Loop 37 (direktiv 4.3): tur şirkətinin STATUS PAYLAŞIMLARI —─
-            val opPosts = engine.businessStatusPosts("TOUR")
+            val opPosts = admin.businessStatusPosts("TOUR")
             if (opPosts.isNotEmpty()) {
                 item(key = "tourStatus") {
                     Spacer(Modifier.height(14.dp))
@@ -282,7 +284,7 @@ fun TourDetailScreen(engine: AppEngine, nav: NavState, tourId: String) {
                     )
                 } else if (joined) {
                     Button(
-                        onClick = { engine.tourLeave(tourId) },
+                        onClick = { tours.tourLeave(tourId) },
                         modifier = Modifier.fillMaxWidth().height(50.dp),
                         shape = RoundedCornerShape(Q.rPill),
                         colors = ButtonDefaults.buttonColors(
@@ -298,7 +300,7 @@ fun TourDetailScreen(engine: AppEngine, nav: NavState, tourId: String) {
                     )
                 } else {
                     Button(
-                        onClick = { engine.tourJoin(tourId) },
+                        onClick = { tours.tourJoin(tourId) },
                         modifier = Modifier.fillMaxWidth().height(50.dp),
                         shape = RoundedCornerShape(Q.rPill),
                         colors = ButtonDefaults.buttonColors(
@@ -366,7 +368,7 @@ fun TourDetailScreen(engine: AppEngine, nav: NavState, tourId: String) {
                 }
             } else {
                 itemsIndexed(tour.stages, key = { _, s -> s.id }) { i, s ->
-                    StageRow(engine, index = i, stage = s)
+                    StageRow(events, index = i, stage = s)
                 }
             }
             // 4.2: şikayət / moderasiya
@@ -390,14 +392,14 @@ fun TourDetailScreen(engine: AppEngine, nav: NavState, tourId: String) {
     }
 
     if (reportOpen) {
-        ReportTourDialog(engine, tour = tour, onDismiss = { reportOpen = false })
+        ReportTourDialog(tours, tour = tour, onDismiss = { reportOpen = false })
     }
 }
 
 /** Mərhələ sətri — vahid event mühərriki ilə bağlı eventə qoşulma. */
 @Composable
 private fun StageRow(
-    engine: AppEngine,
+    engine: EventsEngine,
     index: Int,
     stage: az.qoshul.app.core.model.TourStage,
 ) {
@@ -509,7 +511,7 @@ private fun StatusChip(text: String, color: androidx.compose.ui.graphics.Color) 
 
 /** 4.2: şikayət dialoqu — moderasiya komandasına. */
 @Composable
-private fun ReportTourDialog(engine: AppEngine, tour: Tour, onDismiss: () -> Unit) {
+private fun ReportTourDialog(engine: TourEngine, tour: Tour, onDismiss: () -> Unit) {
     var reason by remember { mutableStateOf(reportReasons.first()) }
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,

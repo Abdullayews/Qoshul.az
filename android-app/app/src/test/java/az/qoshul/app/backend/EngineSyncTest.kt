@@ -3,7 +3,7 @@ package az.qoshul.app.backend
 import az.qoshul.app.core.backend.BackendConfig
 import az.qoshul.app.core.backend.SyncEvent
 import az.qoshul.app.core.backend.SyncSink
-import az.qoshul.app.core.engine.AppEngine
+import az.qoshul.app.core.engine.EngineGraph
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -22,17 +22,17 @@ class EngineSyncTest {
 
     private val frozen: LocalDateTime = LocalDateTime.of(2026, 11, 7, 12, 0)
 
-    // D-151: AppEngine default dataSource = ServerDataSource (istehsal, boş).
+    // D-151: EngineGraph default dataSource = ServerDataSource (istehsal, boş).
     // Testlər deterministik FakeData fixture-i ilə işləyir (APK-ya düşmür).
     private fun engine(rec: RecordingSync? = RecordingSync()) =
-        AppEngine(
+        EngineGraph(
             dataSource = az.qoshul.app.core.data.FakeQoshulDataSource,
-            clock = { frozen }, sync = rec,
+            clock = { frozen }, syncSink = rec,
         )
 
     @Test fun `dailyLogin DailyLoginIntent çıxarır`() {
         val rec = RecordingSync()
-        engine(rec).dailyLogin()
+        engine(rec).xp.dailyLogin()
         assertTrue(rec.events.any { it is SyncEvent.DailyLoginIntent })
         // lokal award da hadisələnir (XpAwarded — güzgü getmir, amma qeyd olunur)
         assertTrue(rec.events.filterIsInstance<SyncEvent.XpAwarded>().any { it.key.startsWith("login-") })
@@ -44,7 +44,7 @@ class EngineSyncTest {
         // D-176: match qərarı SERVERDƏN — test engine-i (scope yoxdur) OFFLINE-dır;
         // güzgü intent-i gedir, matched=false (proqnoz YOX). Server təsdiqli match
         // üçün SwipeServerTest-ə bax (swipeOutcomeOverride).
-        val matched = kotlinx.coroutines.runBlocking { e.swipe("p1", true) }
+        val matched = kotlinx.coroutines.runBlocking { e.people.swipe("p1", true) }
         assertFalse(matched)
         val s = rec.events.filterIsInstance<SyncEvent.SwipeIntent>().last()
         assertTrue(s.interested)
@@ -54,7 +54,7 @@ class EngineSyncTest {
     @Test fun `buyCoupon uğursuz olsa da intent gedir (server qərarı avtoritativ)`() {
         val rec = RecordingSync()
         val e = engine(rec)
-        val res = e.buyCoupon("o1")   // o1: Coffee Lab, xpPrice=200, balans 120 → uğursuz
+        val res = e.venue.buyCoupon("o1")   // o1: Coffee Lab, xpPrice=200, balans 120 → uğursuz
         assertTrue(res is az.qoshul.app.core.model.CouponPurchase.Failure)
         assertTrue(rec.events.any { it is SyncEvent.BuyCouponIntent && it.offerId == "o1" })
     }
@@ -62,7 +62,7 @@ class EngineSyncTest {
     @Test fun `spendVenueXp SpendIntent çıxarır`() {
         val rec = RecordingSync()
         val e = engine(rec)
-        val d = e.spendVenueXp("v5", 100, 40.0)
+        val d = e.venue.spendVenueXp("v5", 100, 40.0)
         assertTrue(d != null)
         val s = rec.events.filterIsInstance<SyncEvent.SpendIntent>().first()
         assertEquals("v5", s.venueId)
@@ -72,10 +72,10 @@ class EngineSyncTest {
     @Test fun `checkInReservation UseReservationIntent qr ilə`() {
         val rec = RecordingSync()
         val e = engine(rec)
-        val venue = e.partners.first { it.id == "v2" }   // autoAccept=true
-        val r = e.createReservation(venue, "Bu gün", "18:00", 2, "", null)
+        val venue = e.venue.partners.first { it.id == "v2" }   // autoAccept=true
+        val r = e.venue.createReservation(venue, "Bu gün", "18:00", 2, "", null)
         assertTrue(r != null)
-        assertTrue(e.checkInReservation(r!!.id))
+        assertTrue(e.venue.checkInReservation(r!!.id))
         val u = rec.events.filterIsInstance<SyncEvent.UseReservationIntent>().first()
         assertEquals(r.qrCode, u.qrCode)
     }
@@ -83,8 +83,8 @@ class EngineSyncTest {
     @Test fun `createReservation CreateReservationIntent ISO tarixlə`() {
         val rec = RecordingSync()
         val e = engine(rec)
-        val venue = e.partners.first { it.id == "v2" }
-        e.createReservation(venue, "Bu gün", "18:00", 2, "", null)
+        val venue = e.venue.partners.first { it.id == "v2" }
+        e.venue.createReservation(venue, "Bu gün", "18:00", 2, "", null)
         val c = rec.events.filterIsInstance<SyncEvent.CreateReservationIntent>().first()
         assertEquals("2026-11-07", c.dateIso)   // frozen clock — "Bu gün" → ISO
         assertEquals("v2", c.venueId)
@@ -94,10 +94,10 @@ class EngineSyncTest {
     @Test fun `regenerateXpCard və markXpCardUsed issue-consume cütü`() {
         val rec = RecordingSync()
         val e = engine(rec)
-        e.regenerateXpCard("v5")
+        e.venue.regenerateXpCard("v5")
         // I.2 (D-170): nonce SERVERDƏ yaranır — kart serverdən gələnədək
         // lokalda YOXDUR (mockCode göstərilmir). Server kartını təqlid edək:
-        e.applyServerData(
+        e.sync.applyServerData(
             az.qoshul.app.core.backend.SupabaseReader.ServerData(
                 xpCard = az.qoshul.app.core.backend.SupabaseReader.XpCard(
                     nonce = "QSHUL-XP-4231-77", fallbackCode = "4231",
@@ -108,7 +108,7 @@ class EngineSyncTest {
             )
         )
         assertTrue(rec.events.any { it is SyncEvent.XpCardIssueIntent && it.venueId == "v5" })
-        e.markXpCardUsed()
+        e.venue.markXpCardUsed()
         val consume = rec.events.filterIsInstance<SyncEvent.XpCardConsumeIntent>().first()
         // consume server nonce-u ilə gedir (klient kod üretməz)
         assertEquals("QSHUL-XP-4231-77", consume.nonce)
@@ -117,11 +117,11 @@ class EngineSyncTest {
     @Test fun `reportUser + blockUser + messages`() {
         val rec = RecordingSync()
         val e = engine(rec)
-        e.reportUser("p3", "spam", "")
-        e.blockUser("p3")
-        e.unblockUser("p3")
-        e.sendEventMessage("e1", "salam")
-        e.sendFriendMessage("p2", "nə vaxt?")
+        e.people.reportUser("p3", "spam", "")
+        e.people.blockUser("p3")
+        e.people.unblockUser("p3")
+        e.chat.sendEventMessage("e1", "salam")
+        e.chat.sendFriendMessage("p2", "nə vaxt?")
         assertTrue(rec.events.any { it is SyncEvent.ReportIntent && it.targetId == "p3" })
         assertTrue(rec.events.filterIsInstance<SyncEvent.BlockIntent>().any { it.blocked })
         assertTrue(rec.events.filterIsInstance<SyncEvent.BlockIntent>().any { !it.blocked })
@@ -139,8 +139,8 @@ class EngineSyncTest {
         // D-151: demo "e-mafiya" silindi — test fixture-dəki istənilən
         // past + venueId-li tədbir üzərində eyni axın yoxlanılır.
         val past = e.state.value.events.first { it.venueId != null && it.past }
-        e.setProfileName(past.host)
-        val res = e.finishActivity(past, listOf("p1", "p2"))
+        e.profile.setProfileName(past.host)
+        val res = e.events.finishActivity(past, listOf("p1", "p2"))
         assertTrue(res != null)
         // F2 (audit 2026-11-14): məbləğ artıq klientdən getmir — intent
         // yalnız event ID + taq edilənləri daşıyır; məbləği serverdə
@@ -155,8 +155,8 @@ class EngineSyncTest {
     }
 
     @Test fun `sync null default — crash yoxdur, behavior dəyişmir`() {
-        val e = AppEngine(clock = { frozen })   // sync YOXDUR (köhnə çağırışlar)
-        e.dailyLogin()
+        val e = EngineGraph(clock = { frozen })   // sync YOXDUR (köhnə çağırışlar)
+        e.xp.dailyLogin()
         assertTrue(e.state.value.xp > 0)
     }
 
@@ -176,9 +176,9 @@ class EngineSyncTest {
     @Test fun `finishOnboarding SaveProfileIntent çıxarır (D-152)`() {
         val rec = RecordingSync()
         val e = engine(rec)
-        e.setProfileCreation("Aysel", "Quliyeva", java.time.LocalDate.of(2000, 5, 10), gdr = "qadın")
-        e.setInterests(listOf("Futbol", "Qəhvə"))
-        e.finishOnboarding()
+        e.profile.setProfileCreation("Aysel", "Quliyeva", java.time.LocalDate.of(2000, 5, 10), gdr = "qadın")
+        e.profile.setInterests(listOf("Futbol", "Qəhvə"))
+        e.profile.finishOnboarding()
         // onboarding boyunca 3 SaveProfileIntent gedir: creation + interests + finish
         val saves = rec.events.filterIsInstance<SyncEvent.SaveProfileIntent>()
         assertTrue("ən azı 3 save intent", saves.size >= 3)

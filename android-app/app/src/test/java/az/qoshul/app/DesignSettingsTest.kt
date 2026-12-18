@@ -5,7 +5,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import az.qoshul.app.core.engine.AppEngine
+import az.qoshul.app.core.engine.EngineGraph
 import az.qoshul.app.core.theme.DesignColor
 import az.qoshul.app.core.theme.DesignMode
 import az.qoshul.app.core.theme.Q
@@ -57,9 +57,9 @@ class DesignSettingsTest {
     @After
     fun after() = reset()
 
-    private fun newEngine(): AppEngine {
-        val engine = AppEngine(dataSource = az.qoshul.app.core.data.FakeQoshulDataSource, scope = CoroutineScope(Dispatchers.Unconfined))
-        engine.signIn()
+    private fun newEngine(): EngineGraph {
+        val engine = EngineGraph(dataSource = az.qoshul.app.core.data.FakeQoshulDataSource, scope = CoroutineScope(Dispatchers.Unconfined))
+        engine.auth.signIn()
         return engine
     }
 
@@ -144,7 +144,7 @@ class DesignSettingsTest {
     fun `setDesignColor — state və Q birgə dəyişir`() {
         val engine = newEngine()
         assertEquals(DesignColor.GREEN, engine.state.value.designColor)
-        engine.setDesignColor(DesignColor.GOLD)
+        engine.profile.setDesignColor(DesignColor.GOLD)
         assertEquals(DesignColor.GOLD, engine.state.value.designColor)
         assertEquals(Color(0xFFEAC66C), Q.primary)
         // mod dəyişməz
@@ -154,7 +154,7 @@ class DesignSettingsTest {
     @Test
     fun `setDesignMode — state və Q birgə dəyişir`() {
         val engine = newEngine()
-        engine.setDesignMode(DesignMode.DARK)
+        engine.profile.setDesignMode(DesignMode.DARK)
         assertEquals(DesignMode.DARK, engine.state.value.designMode)
         assertTrue(Q.isDark)
         assertEquals(Color(0xFF0B100D), Q.background)
@@ -167,7 +167,7 @@ class DesignSettingsTest {
         val engine = newEngine()
         compose.setContent {
             QoshulTheme {
-                SettingsScreen(engine = engine, nav = NavState())
+                SettingsScreen(engine.auth, engine.profile, engine.people, engine.xp,  nav = NavState())
             }
         }
         compose.waitForIdle()
@@ -189,7 +189,7 @@ class DesignSettingsTest {
         val engine = newEngine()
         compose.setContent {
             QoshulTheme {
-                SettingsScreen(engine = engine, nav = NavState())
+                SettingsScreen(engine.auth, engine.profile, engine.people, engine.xp,  nav = NavState())
             }
         }
         compose.waitForIdle()
@@ -210,7 +210,7 @@ class DesignSettingsTest {
         val engine = newEngine()
         compose.setContent {
             QoshulTheme {
-                SettingsScreen(engine = engine, nav = NavState())
+                SettingsScreen(engine.auth, engine.profile, engine.people, engine.xp,  nav = NavState())
             }
         }
         compose.waitForIdle()

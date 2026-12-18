@@ -46,7 +46,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import az.qoshul.app.core.motion.pressable
-import az.qoshul.app.core.engine.AppEngine
+import az.qoshul.app.core.engine.VenueEngine
 import az.qoshul.app.core.theme.Q
 import az.qoshul.app.core.model.Reservation
 import az.qoshul.app.core.model.XpRules
@@ -62,7 +62,7 @@ import az.qoshul.app.core.ui.imagePaint
 
 /** "Rezervlərim" — Flutter reservations_screen.dart portu (ROL E). */
 @Composable
-fun ReservationsScreen(engine: AppEngine, nav: NavState) {
+fun ReservationsScreen(engine: VenueEngine, nav: NavState) {
     val st by engine.state.collectAsStateWithLifecycle()
     var qrResv by remember { mutableStateOf<Reservation?>(null) }
     // U1.5 (UI-30): no-show bir toxunuşla yazılırdı — təsdiq dialoqu state-i

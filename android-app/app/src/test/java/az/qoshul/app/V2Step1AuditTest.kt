@@ -35,7 +35,14 @@ class V2Step1AuditTest {
 
     private val main: String get() = "android-app/app/src/main/java/az/qoshul/app"
 
-    // ═══ 1. Brend splash ═══
+    /** Loop 63 (V3 Faza 6b/7): AppEngine parçalandı — audit mənbəsi
+     *  artıq BÜTÜN engine paketinin birləşmişidir (body-lər verbatim qorunub). */
+    private fun engineAll(): String {
+        val a = File(repoDir(), "app/src/main/java/az/qoshul/app/core/engine")
+        val d = if (a.isDirectory) a else File(repoDir(), "android-app/app/src/main/java/az/qoshul/app/core/engine")
+        return d.listFiles()!!.filter { it.name.endsWith(".kt") }
+            .sortedBy { it.name }.joinToString("\n") { it.readText() }
+    }
 
     @Test
     fun `V2 splash window fonu ağ flaşı bağlayır`() {
@@ -75,7 +82,7 @@ class V2Step1AuditTest {
 
     @Test
     fun `V2 matchCandidates öz kartını süzür`() {
-        val engine = read("$main/core/engine/AppEngine.kt")
+        val engine = engineAll()
         assertTrue(
             "matchCandidates öz ID filtri (p.id != myUserIdV) daşımalıdır",
             engine.contains("p.id != myUserIdV"),

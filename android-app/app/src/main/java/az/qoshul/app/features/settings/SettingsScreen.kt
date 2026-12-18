@@ -81,7 +81,10 @@ import androidx.compose.ui.unit.sp
 import az.qoshul.app.core.motion.pressable
 import az.qoshul.app.BuildConfig
 import az.qoshul.app.core.data.Taxonomy
-import az.qoshul.app.core.engine.AppEngine
+import az.qoshul.app.core.engine.AuthEngine
+import az.qoshul.app.core.engine.PeopleEngine
+import az.qoshul.app.core.engine.ProfileEngine
+import az.qoshul.app.core.engine.XpEngine
 import az.qoshul.app.core.model.MapVisibility
 import az.qoshul.app.core.theme.Q
 import az.qoshul.app.core.theme.DesignColor
@@ -103,8 +106,8 @@ import az.qoshul.app.features.auth.QoshulTextField
  * A1 düzəlişi: "Haqqında" versiyası BuildConfig-dən oxunur.
  */
 @Composable
-fun SettingsScreen(engine: AppEngine, nav: NavState) {
-    val st by engine.state.collectAsStateWithLifecycle()
+fun SettingsScreen(auth: AuthEngine, profile: ProfileEngine, people: PeopleEngine, xp: XpEngine, nav: NavState) {
+    val st by auth.state.collectAsStateWithLifecycle()
     // P0.2 (D-182): signOut üçün context — kompozisiya fazasında götürülür
     // (LocalContext.current YALNIZ @Composable kontekstdə çağırıla bilər;
     // onClick lambda-sı içində deyil)
@@ -264,7 +267,7 @@ fun SettingsScreen(engine: AppEngine, nav: NavState) {
                     ) { showVisibility = true }
                     DividerLine()
                     SwitchRow(Icons.Filled.NearMe, "Məsafəmi göstər (~2 km)",
-                        st.showDistance) { engine.setShowDistance(it) }
+                        st.showDistance) { profile.setShowDistance(it) }
                 }
             }
             item {
@@ -342,7 +345,7 @@ fun SettingsScreen(engine: AppEngine, nav: NavState) {
                             runCatching {
                                 az.qoshul.app.core.backend.SupabaseBackend.signOut(signOutCtx)
                             }
-                            engine.signOut()
+                            auth.signOut()
                             nav.popAll()
                         }
                     },
@@ -371,7 +374,7 @@ fun SettingsScreen(engine: AppEngine, nav: NavState) {
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .androidxVisRow { engine.setMapVisibility(v); showVisibility = false }
+                                .androidxVisRow { profile.setMapVisibility(v); showVisibility = false }
                                 .padding(vertical = 10.dp, horizontal = 4.dp),
                         ) {
                             Icon(
@@ -407,7 +410,7 @@ fun SettingsScreen(engine: AppEngine, nav: NavState) {
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .androidxVisRow { engine.setDesignColor(c); showDesignColor = false }
+                                .androidxVisRow { profile.setDesignColor(c); showDesignColor = false }
                                 .padding(vertical = 10.dp, horizontal = 4.dp),
                         ) {
                             // nümayiş rəngi (swatch) — seçimin görünən təsdiqi
@@ -451,7 +454,7 @@ fun SettingsScreen(engine: AppEngine, nav: NavState) {
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .androidxVisRow { engine.setDesignMode(m); showDesignMode = false }
+                                .androidxVisRow { profile.setDesignMode(m); showDesignMode = false }
                                 .padding(vertical = 10.dp, horizontal = 4.dp),
                         ) {
                             Icon(
@@ -499,7 +502,7 @@ fun SettingsScreen(engine: AppEngine, nav: NavState) {
                     // Loop 17: hər bloklu id üçün people firstOrNull (O(B×P))
                     // əvəzinə bir dəfə qurulmuş xəritə (O(B+P))
                     val nameById = remember(st.blocked) {
-                        engine.dataSource.people.associateBy { it.id }
+                        profile.dataSource.people.associateBy { it.id }
                     }
                     st.blocked.forEach { id ->
                         val name = nameById[id]?.fullName ?: id
@@ -509,7 +512,7 @@ fun SettingsScreen(engine: AppEngine, nav: NavState) {
                         ) {
                             Text(name, Modifier.weight(1f),
                                 style = T.bodyXs)
-                            TextButton(onClick = { engine.unblockUser(id); showBlocked = false }) {
+                            TextButton(onClick = { people.unblockUser(id); showBlocked = false }) {
                                 Text("Blokdan çıxar")
                             }
                         }
@@ -525,7 +528,7 @@ fun SettingsScreen(engine: AppEngine, nav: NavState) {
     // §9.2: telefon təsdiqi dialoqu SİLİNDİ (e-poçt təsdiqi əvəz edir).
     // — D-055: şəhər seçimi sheeti —
     if (cityOpen) {
-        CityPickerSheet(engine = engine, onDismiss = { cityOpen = false })
+        CityPickerSheet(engine = profile, onDismiss = { cityOpen = false })
     }
 
     // — D-207 (sahib direktivi): profil təfərrüatları seçim dialoqları
@@ -638,7 +641,7 @@ fun SettingsScreen(engine: AppEngine, nav: NavState) {
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .androidxVisRow { engine.setUiLang(code); langOpen = false }
+                                .androidxVisRow { profile.setUiLang(code); langOpen = false }
                                 .padding(vertical = 10.dp, horizontal = 4.dp),
                         ) {
                             Icon(
@@ -683,7 +686,7 @@ fun SettingsScreen(engine: AppEngine, nav: NavState) {
                 } else {
                     Button(
                         onClick = {
-                            engine.inviteFriend()
+                            xp.inviteFriend()
                             invited = true
                         },
                         colors = ButtonDefaults.buttonColors(

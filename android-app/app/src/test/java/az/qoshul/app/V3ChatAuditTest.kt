@@ -30,7 +30,14 @@ class V3ChatAuditTest {
     private fun read(rel: String): String = File(repoDir(), rel).readText()
     private val main: String get() = "android-app/app/src/main/java/az/qoshul/app"
 
-    // ═══ 1. SERVER KONTRAKTI (0043) ═══
+    /** Loop 63 (V3 Faza 6b/7): AppEngine parçalandı — audit mənbəsi
+     *  artıq BÜTÜN engine paketinin birləşmişidir (body-lər verbatim qorunub). */
+    private fun engineAll(): String {
+        val a = File(repoDir(), "app/src/main/java/az/qoshul/app/core/engine")
+        val d = if (a.isDirectory) a else File(repoDir(), "android-app/app/src/main/java/az/qoshul/app/core/engine")
+        return d.listFiles()!!.filter { it.name.endsWith(".kt") }
+            .sortedBy { it.name }.joinToString("\n") { it.readText() }
+    }
 
     @Test
     fun `V0043 chat_history 3-arqumentli keyset müqaviləsi bərpa olunub`() {
@@ -80,7 +87,7 @@ class V3ChatAuditTest {
 
     @Test
     fun `AppEngine server boş və ya qeyri-uğurlu halda keşdən hidratasiya edir`() {
-        val t = read("$main/core/engine/AppEngine.kt")
+        val t = engineAll()
         assertTrue(
             "boş siyahı və boş lokal → cachedConversations() hidratasiyası",
             t.contains("else if (conversationsV.isEmpty())") &&
@@ -90,7 +97,7 @@ class V3ChatAuditTest {
 
     @Test
     fun `signOut çat keşini təmizləyir (privacy)`() {
-        val t = read("$main/core/engine/AppEngine.kt")
+        val t = engineAll()
         assertTrue(
             "sign-out → keş silinir (növbəti hesab keş görmür)",
             t.contains("ChatOfflineCache.clear()"),

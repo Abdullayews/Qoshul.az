@@ -24,6 +24,13 @@ class Loop33AuditTest {
 
     private fun src(rel: String) = File(repoDir(), rel).readText()
 
+    /** Loop 63: AppEngine parçalandı — audit mənbəsi bütün engine paketidir. */
+    private fun engineAll(): String =
+        File(repoDir(), "android-app/app/src/main/java/az/qoshul/app/core/engine")
+            .listFiles()!!.filter { it.name.endsWith(".kt") }
+            .sortedBy { it.name }.joinToString("\n") { it.readText() }
+
+
     private val main = "android-app/app/src/main/java/az/qoshul/app"
 
     // ── 1) Backend: 0016 chat_open + realtime, 0017 QR, 0018 hesab silmə ──
@@ -87,7 +94,7 @@ class Loop33AuditTest {
     fun `tam kategoriya ve dord filtr isleyir`() {
         val ev = src("$main/features/events/EventsScreen.kt")
         assertTrue(ev.contains("Alt kateqoriya"))
-        assertTrue(ev.contains("engine.dataSource.allCategories"))
+        assertTrue(ev.contains("profile.dataSource.allCategories"))
         assertTrue(ev.contains("dateFilter"))
         assertTrue(ev.contains("distanceFilter"))
         assertTrue(ev.contains("priceFilter"))
@@ -124,7 +131,7 @@ class Loop33AuditTest {
     @Test
     fun `qr bilet ve skaner ucun hami var`() {
         val ed = src("$main/features/events/EventDetailSheet.kt")
-        val engine = src("$main/core/engine/AppEngine.kt")
+        val engine = engineAll()
         val nav = src("$main/core/ui/Nav.kt")
         val mainAct = src("$main/MainActivity.kt")
         val gradle = src("android-app/app/build.gradle.kts")
@@ -151,13 +158,13 @@ class Loop33AuditTest {
     @Test
     fun `chatsde tek axtarish paneli chat_open ve canli sinxron var`() {
         val c = src("$main/features/chats/ChatsScreen.kt")
-        val e = src("$main/core/engine/AppEngine.kt")
+        val e = engineAll()
         assertEquals("Yalnız BİR SearchField komponenti olmalıdır", 1,
             Regex("private fun SearchField").findAll(c).count())
         assertTrue(e.contains("\"chat_open\""))
         assertTrue(e.contains("resolveConversation"))
         assertTrue(e.contains("refreshChatMessages"))
-        assertTrue(c.contains("engine.refreshChatMessages"))
+        assertTrue(c.contains("chat.refreshChatMessages"))
     }
 
     // ── 7) Versiya ──

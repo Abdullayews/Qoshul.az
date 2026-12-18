@@ -11,7 +11,7 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
-import az.qoshul.app.core.engine.AppEngine
+import az.qoshul.app.core.engine.EngineGraph
 import az.qoshul.app.core.theme.QoshulTheme
 import az.qoshul.app.core.ui.NavState
 import az.qoshul.app.core.ui.QoshulLogo
@@ -47,7 +47,7 @@ class UiSmokeTest {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
-    private fun newEngine() = AppEngine(dataSource = az.qoshul.app.core.data.FakeQoshulDataSource, scope = CoroutineScope(Dispatchers.Unconfined))
+    private fun newEngine() = EngineGraph(dataSource = az.qoshul.app.core.data.FakeQoshulDataSource, scope = CoroutineScope(Dispatchers.Unconfined))
 
     @Test
     fun `brend wordmark render olunur`() {
@@ -76,10 +76,10 @@ class UiSmokeTest {
     @Test
     fun `shell tabları render olunur və tab dəyişməsi işləyir`() {
         val engine = newEngine()
-        engine.signIn()
+        engine.auth.signIn()
         compose.setContent {
             QoshulTheme {
-                AppShell(engine = engine, nav = NavState(), onOpenCreate = {})
+                AppShell(eng = engine, nav = NavState(), onOpenCreate = {})
             }
         }
         compose.onNodeWithText("Ana səhifə", substring = true).assertIsDisplayed()
@@ -98,9 +98,9 @@ class UiSmokeTest {
     fun `admin muraciet formasi render olunur ve gonder axini isleyir`() {
         // Loop 29 (direktiv 1.1): düymə BİRBAŞA panelə yox — forma açılır
         val engine = newEngine()
-        engine.signIn()
+        engine.auth.signIn()
         compose.setContent {
-            QoshulTheme { AdminApplyScreen(engine = engine, nav = NavState()) }
+            QoshulTheme { AdminApplyScreen(engine.profile, engine.venue, engine.xp, engine.admin,  nav = NavState()) }
         }
         compose.onNodeWithText("Məkan qeydiyyatı").assertIsDisplayed()
         // 1.2: bütün məcburi sahələr mövcuddur (forma uzundur — fold
@@ -121,9 +121,9 @@ class UiSmokeTest {
     fun `tur sirketi paneli merheleli axinla acilir`() {
         // Loop 30 (direktiv 3.3): „Tur şirkəti kimi keç“ → forma → kod → PIN
         val engine = newEngine()
-        engine.signIn()
+        engine.auth.signIn()
         compose.setContent {
-            QoshulTheme { TourCompanyPanelScreen(engine = engine, nav = NavState()) }
+            QoshulTheme { TourCompanyPanelScreen(engine.events, engine.tour, engine.admin,  nav = NavState()) }
         }
         compose.onNodeWithText("Tur şirkəti qeydiyyatı").assertIsDisplayed()
         compose.onNodeWithText("Şirkətin adı").assertExists()
@@ -135,29 +135,29 @@ class UiSmokeTest {
     fun `tur detayi marşrut ve elaqe goruntulenir`() {
         // Loop 30 (direktiv 3.1/1.2): tur detayı — marşrut timeline + əlaqə
         val engine = newEngine()
-        engine.signIn()
+        engine.auth.signIn()
         // operator aktivləşdir + tur + mərhələ yarat
         val op = az.qoshul.app.core.model.TourOperator(
             id = "op-1", companyName = "Xəzər Travel", phone = "+99450", email = "t@t.az",
             category = "Gəzinti turları", lat = 40.4, lng = 49.8,
             address = "Bakı", submittedAt = engine.now(),
         )
-        engine.submitTourOperatorApplication(op)
-        engine.tourOperatorVerifyCode(op.verifyCode)
-        val t = engine.tourCreate(
+        engine.tour.submitTourOperatorApplication(op)
+        engine.tour.tourOperatorVerifyCode(op.verifyCode)
+        val t = engine.tour.tourCreate(
             title = "Şəki turu", category = "Tarixi-kultural", description = "1 günlük",
             priceAzn = 40, depositAzn = 10, capacity = 4,
             startDate = "Dek 10", epochDay = engine.today().toEpochDay().toInt() + 5,
             time = "08:00", startPoint = "Şəki", lat = 41.1, lng = 47.0,
             phone = "+99450", whatsapp = "99450",
         )!!
-        engine.tourAddStage(
+        engine.tour.tourAddStage(
             tourId = t.id, title = "Toplanış", kind = az.qoshul.app.core.model.TourStageKind.MEETUP,
             epochDay = t.epochDay, time = "08:00", location = "Şəki avtovağzal",
             lat = 41.1, lng = 47.0, durationMin = 30, stageCapacity = 0,
         )
         compose.setContent {
-            QoshulTheme { TourDetailScreen(engine = engine, nav = NavState(), tourId = t.id) }
+            QoshulTheme { TourDetailScreen(engine.events, engine.tour, engine.admin,  nav = NavState(), tourId = t.id) }
         }
         compose.onNodeWithText("Şəki turu").assertIsDisplayed()
         // LazyColumn-də aşağıdakı bloklar fold altındadır — performScrollToNode
@@ -176,7 +176,7 @@ class UiSmokeTest {
     fun `admin pin qapisi her girisde isleyir`() {
         // Loop 29 (direktiv 2.3): PIN qurulandan sonra hər girişdə qapı
         val engine = newEngine()
-        engine.signIn()
+        engine.auth.signIn()
         val app = az.qoshul.app.core.model.AdminApplication(
             id = "test-app", venueName = "Test Lounge", phone = "+99450", email = "t@t.az",
             category = "Lounge", subcategory = "Rooftop",
@@ -184,13 +184,13 @@ class UiSmokeTest {
             hours = "10:00 – 23:00", features = listOf("Wi-Fi"), photos = emptyList(),
             submittedAt = engine.now(),
         )
-        engine.submitAdminApplication(app)
-        engine.adminVerifyCode(app.verifyCode)
-        engine.setAdminPin("1357")
+        engine.admin.submitAdminApplication(app)
+        engine.admin.adminVerifyCode(app.verifyCode)
+        engine.admin.setAdminPin("1357")
         // paneldən çıxış → kilid
-        engine.adminLock()
+        engine.admin.adminLock()
         compose.setContent {
-            QoshulTheme { AdminPanelScreen(engine = engine, nav = NavState()) }
+            QoshulTheme { AdminPanelScreen(engine.profile, engine.venue, engine.xp, engine.admin,  nav = NavState()) }
         }
         compose.onNodeWithText("Admin PIN").assertIsDisplayed()
         // yanlış PIN → aydın xəbərdarlıq
@@ -206,10 +206,10 @@ class UiSmokeTest {
     @Test
     fun `söhbətlərdə nav gizlidir geri qayıdanda görünür`() {
         val engine = newEngine()
-        engine.signIn()
+        engine.auth.signIn()
         compose.setContent {
             QoshulTheme {
-                AppShell(engine = engine, nav = NavState(), onOpenCreate = {})
+                AppShell(eng = engine, nav = NavState(), onOpenCreate = {})
             }
         }
         // əvvəl nav görünür

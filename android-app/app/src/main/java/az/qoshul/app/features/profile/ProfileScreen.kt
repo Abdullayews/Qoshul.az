@@ -91,7 +91,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import az.qoshul.app.core.data.Taxonomy
-import az.qoshul.app.core.engine.AppEngine
+import az.qoshul.app.core.engine.ChatEngine
+import az.qoshul.app.core.engine.EcosystemEngine
+import az.qoshul.app.core.engine.EventsEngine
+import az.qoshul.app.core.engine.NotificationEngine
+import az.qoshul.app.core.engine.PeopleEngine
+import az.qoshul.app.core.engine.ProfileEngine
+import az.qoshul.app.core.engine.QrEngine
+import az.qoshul.app.core.engine.SyncEngine
+import az.qoshul.app.core.engine.VenueEngine
 import az.qoshul.app.core.model.QoshulEvent
 import az.qoshul.app.core.model.XpRules
 import az.qoshul.app.core.model.badgeDefs
@@ -138,14 +146,14 @@ import az.qoshul.app.features.events.EventDetailSheet
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ProfileScreen(
-    engine: AppEngine,
+    profile: ProfileEngine, events: EventsEngine, people: PeopleEngine, chat: ChatEngine, venue: VenueEngine, notif: NotificationEngine, ecosystem: EcosystemEngine, qr: QrEngine, sync: SyncEngine,
     nav: NavState,
     onFinishActivity: (QoshulEvent) -> Unit = {},
     onOpenChat: (QoshulEvent) -> Unit = {},
 ) {
     var tab by remember { mutableIntStateOf(0) }
     var detailEvent by remember { mutableStateOf<QoshulEvent?>(null) }
-    val st by engine.state.collectAsStateWithLifecycle()
+    val st by profile.state.collectAsStateWithLifecycle()
     val prog = remember(st.xp) { XpRules.xpProgress(st.xp) }
 
     // ═══ V2 (Addım 7): PROFİL TABLARI — Görüşlər (sub-filtr) / Paylaşımlar /
@@ -186,10 +194,10 @@ fun ProfileScreen(
     var interestsOpen by remember { mutableStateOf(false) }
 
     // D-193 (sahib direktivi: „profil … üçün reload sistemi əlavə et“)
-    val refreshing by engine.refreshing.collectAsStateWithLifecycle()
+    val refreshing by profile.refreshing.collectAsStateWithLifecycle()
     androidx.compose.material3.pulltorefresh.PullToRefreshBox(
         isRefreshing = refreshing,
-        onRefresh = { engine.refreshFromServer() },
+        onRefresh = { sync.refreshFromServer() },
     ) {
     LazyColumn(
         contentPadding = androidx.compose.foundation.layout.PaddingValues(
@@ -355,7 +363,7 @@ fun ProfileScreen(
                         Spacer(Modifier.height(7.dp))
                         // şəhər · status · təhsil/iş (D-207)
                         Text(
-                            st.city + " · " + engine.statusLabel(st.status) +
+                            st.city + " · " + venue.statusLabel(st.status) +
                                 (if (st.university.isNotEmpty()) " · ${st.university}"
                                  else if (st.workField.isNotEmpty()) " · ${st.workField}" else ""),
                             style = T.subtitle, maxLines = 2,
@@ -585,7 +593,7 @@ fun ProfileScreen(
                     if (pr != null) {
                         PersonalityResultCard(
                             pr = pr,
-                            labels = engine.dataSource.traitLabels,
+                            labels = profile.dataSource.traitLabels,
                             onRetake = { nav.push(Route.Quiz) },
                         )
                     }
@@ -667,10 +675,10 @@ fun ProfileScreen(
                             EventCard(
                                 event = e, joined = e.id in st.joined, pending = e.id in st.pending,
                                 saved = e.id in st.saved, showLevel = false,
-                                onToggleSave = { engine.toggleSave(e.id) },
+                                onToggleSave = { events.toggleSave(e.id) },
                                 // D-055: ölü klik YOX — kart detal sheetini açır
                                 onOpen = { detailEvent = e },
-                                onJoin = { engine.join(e.id) },
+                                onJoin = { events.join(e.id) },
                             )
                         }
                     }
@@ -741,7 +749,7 @@ fun ProfileScreen(
             }
             // ═══ 3. DOSTLAR ═══
             else -> item {
-                Box(Modifier.padding(horizontal = 20.dp)) { FriendsTab(engine) }
+                Box(Modifier.padding(horizontal = 20.dp)) { FriendsTab(people, chat) }
             }
         }
         // ── 5) ALT PANEL: rezervlər / kuponlar / Qoşul Coin (Loop 33,
@@ -755,7 +763,7 @@ fun ProfileScreen(
                         onClick = { nav.push(Route.Reservations) })
                     Spacer(Modifier.width(10.dp))
                     QuickCard(icon = Icons.Filled.ConfirmationNumber, title = "Kuponlarım",
-                        value = "${st.coupons.count { it.isActive(engine.now()) }}", modifier = Modifier.weight(1f), // A2: vahid clock
+                        value = "${st.coupons.count { it.isActive(profile.now()) }}", modifier = Modifier.weight(1f), // A2: vahid clock
                         onClick = { nav.push(Route.Coupons) })
                     Spacer(Modifier.width(10.dp))
                     QuickCard(icon = Icons.Filled.QrCode, title = "XP kartım",
@@ -773,7 +781,7 @@ fun ProfileScreen(
                 val taskDone = taskDefs.count { t ->
                     st.awardedKeys.any { k: String -> k.startsWith(t.awardKey) }
                 }
-                val activeCoupons = st.coupons.count { it.isActive(engine.now()) }
+                val activeCoupons = st.coupons.count { it.isActive(profile.now()) }
                 Row(Modifier.fillMaxWidth()) {
                 OutlinedButton(
                     onClick = { nav.push(Route.TaskCenter) },
@@ -817,7 +825,7 @@ fun ProfileScreen(
     // — D-055: tədbir detal sheeti (profil kartlarından) —
     detailEvent?.let { ev ->
         EventDetailSheet(
-            engine = engine, nav = nav, event = ev,
+            events, notif, ecosystem, qr, nav = nav, event = ev,
             onDismiss = { detailEvent = null },
             onFinishActivity = onFinishActivity,
             onOpenChat = onOpenChat,
@@ -827,7 +835,7 @@ fun ProfileScreen(
     if (interestsOpen) {
         InterestManageSheet(
             current = st.interests,
-            onToggle = { newList -> engine.setInterests(newList) },
+            onToggle = { newList -> profile.setInterests(newList) },
             onDismiss = { interestsOpen = false },
         )
     }
@@ -1253,13 +1261,13 @@ private fun WalletPanel(
  *  • GÖNDƏRİLMİŞ — gözləyən sorğular.
  */
 @Composable
-private fun FriendsTab(engine: AppEngine) {
-    val st by engine.state.collectAsStateWithLifecycle()
+private fun FriendsTab(people: PeopleEngine, chat: ChatEngine) {
+    val st by people.state.collectAsStateWithLifecycle()
     val incoming = st.friendships.filterValues { it == "incoming" }.keys
-        .mapNotNull { engine.personById(it) }
+        .mapNotNull { people.personById(it) }
     val sent = st.friendships.filterValues { it == "sent" }.keys
-        .mapNotNull { engine.personById(it) }
-    val friends = engine.acceptedFriends
+        .mapNotNull { people.personById(it) }
+    val friends = people.acceptedFriends
     val myEvents = st.events.filter { it.host == st.profileName && !it.past }
 
     var inviteFor by remember { mutableStateOf<az.qoshul.app.core.model.Person?>(null) }
@@ -1292,7 +1300,7 @@ private fun FriendsTab(engine: AppEngine) {
                     trailing = {
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             Button(
-                                onClick = { engine.acceptFriend(p.id, true) },
+                                onClick = { people.acceptFriend(p.id, true) },
                                 shape = RoundedCornerShape(Q.rPill),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = Q.primary, contentColor = Q.primaryFg),
@@ -1301,7 +1309,7 @@ private fun FriendsTab(engine: AppEngine) {
                                 modifier = Modifier.height(34.dp),
                             ) { Text("Qəbul et", style = T.chipXs.copy(fontWeight = FontWeight.W700)) }
                             OutlinedButton(
-                                onClick = { engine.acceptFriend(p.id, false) },
+                                onClick = { people.acceptFriend(p.id, false) },
                                 shape = RoundedCornerShape(Q.rPill),
                                 border = androidx.compose.foundation.BorderStroke(1.dp, Q.border),
                                 colors = ButtonDefaults.outlinedButtonColors(
@@ -1369,7 +1377,7 @@ private fun FriendsTab(engine: AppEngine) {
             friendName = friend.fullName,
             myEvents = myEvents,
             onInvite = { ev ->
-                engine.sendFriendMessage(
+                chat.sendFriendMessage(
                     friend.id,
                     "Səni „${ev.title}“ tədbirinə dəvət edirəm! ${ev.date}, ${ev.time} — ${ev.location}",
                 )
@@ -1388,7 +1396,7 @@ private fun FriendsTab(engine: AppEngine) {
             text = { Text("${friend.fullName} dostluqdan çıxarılsın? Bu əməliyyət geri alınmır.") },
             confirmButton = {
                 TextButton(onClick = {
-                    engine.removeFriend(friend.id)
+                    people.removeFriend(friend.id)
                     removeFor = null
                 }) { Text("Sil", color = Q.destructive) }
             },

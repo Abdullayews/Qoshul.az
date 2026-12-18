@@ -105,7 +105,10 @@ import java.time.Instant
 @Composable
 fun AxinScreen(
     nav: NavState,
-    engine: az.qoshul.app.core.engine.AppEngine? = null,
+    // Loop 63: dar engine-lər (əvvəl vahid AppEngine; nullable — köhnə UI testləri üçün)
+    people: az.qoshul.app.core.engine.PeopleEngine? = null,
+    venue: az.qoshul.app.core.engine.VenueEngine? = null,
+    ecosystem: az.qoshul.app.core.engine.EcosystemEngine? = null,
     /** Axtarış — AppShell-də hoist olunur; V0.103-dən etibarən nəticələr
      *  Axın DAXİLİNDƏ göstərilir (köhnə Kəşfə yönləndirmə ləğv). */
     search: String = "",
@@ -164,18 +167,18 @@ fun AxinScreen(
 
     // ══ §2 (Green Campus spec): əvvəlki Ana səhifə bölmələri üçün data —
     // composable body-də hesablanır (LazyListScope non-composabledır). ══
-    val eng = engine
+    val eng = people
     val homeEst = if (eng != null) eng.state.collectAsStateWithLifecycle() else null
     val homeVenues = remember(homeEst?.value?.city, homeEst?.value?.version) {
         val est = homeEst?.value
         if (eng == null || est == null) emptyList()
-        else eng.partners.filter { v -> est.city.isBlank() || v.city == est.city }
+        else venue?.partners?.filter { v -> est.city.isBlank() || v.city == est.city } ?: emptyList()
     }
     val homeOffersByVenue = remember(homeEst?.value?.version) {
-        if (eng == null) emptyMap() else eng.visibleOffers.groupBy { it.venueId }
+        if (eng == null || venue == null) emptyMap() else venue.visibleOffers.groupBy { it.venueId }
     }
     val homePeople = remember(homeEst?.value?.version) {
-        if (eng == null) emptyList() else eng.matchCandidates
+        if (eng == null || people == null) emptyList() else people.matchCandidates
     }
 
     Column(Modifier.fillMaxSize().background(Q.background)) {
@@ -265,7 +268,7 @@ fun AxinScreen(
                 // (Git: 90ac12c^ — features/feed/FeedScreen.kt; silinmiş
                 // strukturu yaddaşdan YOX, tarixçədən bərpa). Yalnız adi
                 // rejimdə (axtarış boş) göstərilir; real backend datası. ══
-                if (engine != null && search.isEmpty()) {
+                if (people != null && venue != null && search.isEmpty()) {
                     item(key = "homePartnersHeading") {
                         Box(Modifier.padding(horizontal = 20.dp)) {
                             SectionHeading(
@@ -370,17 +373,17 @@ fun AxinScreen(
     }
 
     // V0.102: canlı kamera sheet-i — bağlananda stories yenilənir
-    if (snapCameraOpen && engine != null) {
-        val est by engine.state.collectAsStateWithLifecycle()
+    if (snapCameraOpen && ecosystem != null && people != null) {
+        val est by people.state.collectAsStateWithLifecycle()
         val friendOptions = remember(est.friendships, est.version) {
             est.friendships.filterValues { it == "accepted" }.keys.mapNotNull { id ->
-                val p = engine.personById(id)
+                val p = people.personById(id)
                 id to (p?.firstName?.ifBlank { null } ?: "Dost")
                     .let { n -> "$n ${p?.lastName ?: ""}".trim() }
             }
         }
         az.qoshul.app.features.snaps.SnapCameraSheet(
-            engine = engine,
+            engine = ecosystem,
             friendIds = friendOptions,
             onDismiss = {
                 snapCameraOpen = false

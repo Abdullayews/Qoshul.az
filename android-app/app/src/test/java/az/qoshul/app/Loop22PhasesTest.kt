@@ -9,7 +9,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import az.qoshul.app.core.data.Taxonomy
-import az.qoshul.app.core.engine.AppEngine
+import az.qoshul.app.core.engine.EngineGraph
 import az.qoshul.app.core.theme.QoshulTheme
 import az.qoshul.app.core.ui.MultiSearchDropDown
 import az.qoshul.app.core.ui.SearchDropDown
@@ -54,7 +54,7 @@ class Loop22PhasesTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private fun newEngine() = AppEngine(
+    private fun newEngine() = EngineGraph(
         dataSource = az.qoshul.app.core.data.FakeQoshulDataSource,
         scope = CoroutineScope(Dispatchers.Unconfined),
     )
@@ -294,7 +294,7 @@ class Loop22PhasesTest {
     fun `F1 qeydiyyat sonu dəqiq consent cümləsi və qapalı düymə`() {
         val engine = newEngine()
         compose.setContent {
-            QoshulTheme { PermissionsStep(engine) }
+            QoshulTheme { PermissionsStep(engine.profile) }
         }
         settle()
         // dəqiq tələb olunan cümlə („oxudum” link spanı daxil)
@@ -320,7 +320,7 @@ class Loop22PhasesTest {
     fun `F2 tək profil şəkli qutusu və passiv davam düyməsi`() {
         val engine = newEngine()
         compose.setContent {
-            QoshulTheme { ProfileStep(engine, onNext = {}) }
+            QoshulTheme { ProfileStep(engine.profile,  onNext = {}) }
         }
         settle()
         // tək „Profil şəkli” yükləmə qutusu (6-lıq sayğac sahəsi YOXDUR)
@@ -340,7 +340,7 @@ class Loop22PhasesTest {
     fun `F6 şəxsiyyət testi qarşılanması 60 sualı vurğulayır`() {
         val engine = newEngine()
         compose.setContent {
-            QoshulTheme { PersonalityStep(engine, onNext = {}) }
+            QoshulTheme { PersonalityStep(engine.profile,  onNext = {}) }
         }
         settle()
         // qarşılanma ekranı: 60 sual AYDIN vurğulanır (tam cümlə daxilində)
@@ -356,7 +356,7 @@ class Loop22PhasesTest {
         assertEquals(60, Taxonomy.personalityQuestions.size)
         val engine = newEngine()
         compose.setContent {
-            QoshulTheme { AboutStep(engine, onNext = {}) }
+            QoshulTheme { AboutStep(engine.profile, engine.venue,  onNext = {}) }
         }
         settle()
         // F3: şəhər/status axtarışlı drop-down kimi görünür
@@ -368,7 +368,7 @@ class Loop22PhasesTest {
     fun `F6 müsaitlik axtarışlı drop-down-la seçilir`() {
         val engine = newEngine()
         compose.setContent {
-            QoshulTheme { PreferencesStep(engine, onNext = {}) }
+            QoshulTheme { PreferencesStep(engine.profile,  onNext = {}) }
         }
         settle()
         compose.onNodeWithText("Müsaitliyini seç").assertIsNotEnabled()

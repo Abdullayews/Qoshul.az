@@ -68,7 +68,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import az.qoshul.app.core.engine.AppEngine
+import az.qoshul.app.core.engine.AdminEngine
+import az.qoshul.app.core.engine.ProfileEngine
+import az.qoshul.app.core.engine.VenueEngine
+import az.qoshul.app.core.engine.XpEngine
 import az.qoshul.app.core.model.ADMIN_VENUE_ID
 import az.qoshul.app.core.model.AdminDeposit
 import az.qoshul.app.core.model.AdminZoneStatus
@@ -98,16 +101,16 @@ import az.qoshul.app.core.ui.QRDropDown
  *  7. Ayarlar (5.5): PIN dəyişmə, bildiriş səsləri, dəstək
  */
 @Composable
-fun AdminPanelScreen(engine: AppEngine, nav: NavState) {
-    val st by engine.state.collectAsStateWithLifecycle()
+fun AdminPanelScreen(profile: ProfileEngine, venue: VenueEngine, xp: XpEngine, admin: AdminEngine, nav: NavState) {
+    val st by profile.state.collectAsStateWithLifecycle()
 
     // Direktiv 2.3: paneldən çıxanda kilid — növbəti giriş yenidən PIN tələb edir
     DisposableEffect(Unit) {
-        onDispose { engine.adminLock() }
+        onDispose { admin.adminLock() }
     }
 
     if (!st.adminUnlocked) {
-        AdminPinGate(engine, venueName = st.adminApplication?.venueName ?: "Məkan")
+        AdminPinGate(admin, venueName = st.adminApplication?.venueName ?: "Məkan")
         return
     }
 
@@ -154,14 +157,14 @@ fun AdminPanelScreen(engine: AppEngine, nav: NavState) {
                 }
             }
             when (tab) {
-                0 -> ReservationsTab(engine)
-                1 -> ZonesTab(engine)
-                2 -> OffersTab(engine)
-                3 -> CouponCoinTab(engine)
-                4 -> ProfileMediaTab(engine)
-                5 -> StatsTab(engine)
-                6 -> SettingsTab(engine, nav)
-                else -> VenueStatusTab(engine)
+                0 -> ReservationsTab(admin)
+                1 -> ZonesTab(admin)
+                2 -> OffersTab(admin)
+                3 -> CouponCoinTab(admin)
+                4 -> ProfileMediaTab(admin)
+                5 -> StatsTab(profile)
+                6 -> SettingsTab(profile, venue, xp, admin, nav)
+                else -> VenueStatusTab(admin)
             }
         }
     }
@@ -170,7 +173,7 @@ fun AdminPanelScreen(engine: AppEngine, nav: NavState) {
 // ═══════════════════ 0. PIN QAPISI (direktiv 2.3) ═══════════════════
 
 @Composable
-private fun AdminPinGate(engine: AppEngine, venueName: String) {
+private fun AdminPinGate(engine: AdminEngine, venueName: String) {
     var pin by rememberSaveable { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
     var wrongShake by remember { mutableIntStateOf(0) }
@@ -232,7 +235,7 @@ private fun AdminPinGate(engine: AppEngine, venueName: String) {
 // ═══════════ 1. REZERVASİYALAR (direktiv 3.3 + 3.2b) ═══════════
 
 @Composable
-private fun ReservationsTab(engine: AppEngine) {
+private fun ReservationsTab(engine: AdminEngine) {
     val st by engine.state.collectAsStateWithLifecycle()
     var addOpen by remember { mutableStateOf(false) }
 
@@ -339,7 +342,7 @@ private fun ReservationsTab(engine: AppEngine) {
 
 /** 3.2b: platformadan kənar rezerv — zona dərhal MƏŞĞUL olur. */
 @Composable
-private fun ExternalResvDialog(engine: AppEngine, onDismiss: () -> Unit) {
+private fun ExternalResvDialog(engine: AdminEngine, onDismiss: () -> Unit) {
     val st by engine.state.collectAsStateWithLifecycle()
     val openZones = st.adminZones.filter { it.status != AdminZoneStatus.CLOSED }
     var zoneId by remember { mutableStateOf<String?>(null) }
@@ -429,7 +432,7 @@ private fun az.qoshul.app.core.model.AdminReservation.sourceIcon() = when (sourc
 // ═══════════ 2. ZONALAR (direktiv 3.1 + 3.2a + 4.1 + 4.2) ═══════════
 
 @Composable
-private fun ZonesTab(engine: AppEngine) {
+private fun ZonesTab(engine: AdminEngine) {
     val st by engine.state.collectAsStateWithLifecycle()
     var addOpen by remember { mutableStateOf(false) }
     var depositZone by remember { mutableStateOf<String?>(null) }
@@ -561,7 +564,7 @@ private fun ZonesTab(engine: AppEngine) {
 
 /** 3.1: zona qeydiyyatı — ad + tutum + tip. */
 @Composable
-private fun ZoneAddDialog(engine: AppEngine, onDismiss: () -> Unit) {
+private fun ZoneAddDialog(engine: AdminEngine, onDismiss: () -> Unit) {
     var name by remember { mutableStateOf("") }
     var type by remember { mutableStateOf(AdminZoneType.ROOM) }
     var capacity by remember { mutableStateOf("") }
@@ -614,7 +617,7 @@ private fun ZoneAddDialog(engine: AppEngine, onDismiss: () -> Unit) {
 
 /** 4.1/4.2: zona üzrə depozit qaydası — məbləğ, saat aralığı, həftəsonu, qeyd. */
 @Composable
-private fun DepositDialog(engine: AppEngine, zone: az.qoshul.app.core.model.AdminZone, onDismiss: () -> Unit) {
+private fun DepositDialog(engine: AdminEngine, zone: az.qoshul.app.core.model.AdminZone, onDismiss: () -> Unit) {
     var active by remember(zone.id) { mutableStateOf(zone.deposit != null) }
     var amount by remember(zone.id) { mutableStateOf(zone.deposit?.amount?.toString() ?: "") }
     var fromH by remember(zone.id) { mutableStateOf(zone.deposit?.fromHour?.toString() ?: "19") }
@@ -705,7 +708,7 @@ private fun DepositDialog(engine: AppEngine, zone: az.qoshul.app.core.model.Admi
 // ═══════════ 3. TƏKLİFLƏR (direktiv 5.2) ═══════════
 
 @Composable
-private fun OffersTab(engine: AppEngine) {
+private fun OffersTab(engine: AdminEngine) {
     val st by engine.state.collectAsStateWithLifecycle()
     var edit by remember { mutableStateOf<String?>(null) }
     var addOpen by remember { mutableStateOf(false) }
@@ -798,7 +801,7 @@ private fun OffersTab(engine: AppEngine) {
 }
 
 @Composable
-private fun OfferDialog(engine: AppEngine, offerId: String?, onDismiss: () -> Unit) {
+private fun OfferDialog(engine: AdminEngine, offerId: String?, onDismiss: () -> Unit) {
     val st by engine.state.collectAsStateWithLifecycle()
     val existing = st.adminOffers.firstOrNull { it.id == offerId }
     var label by remember(offerId) { mutableStateOf(existing?.label ?: "") }
@@ -847,7 +850,7 @@ private fun OfferDialog(engine: AppEngine, offerId: String?, onDismiss: () -> Un
 // ═══════════ 4. KUPON & COIN (direktiv 5.3) ═══════════
 
 @Composable
-private fun CouponCoinTab(engine: AppEngine) {
+private fun CouponCoinTab(engine: AdminEngine) {
     val st by engine.state.collectAsStateWithLifecycle()
     var code by remember { mutableStateOf("") }
     var coinCode by remember { mutableStateOf("") }
@@ -1053,7 +1056,7 @@ private fun CouponCoinTab(engine: AppEngine) {
 // ═══════════ 5. PROFİL & MEDIA (direktiv 5.1) ═══════════
 
 @Composable
-private fun ProfileMediaTab(engine: AppEngine) {
+private fun ProfileMediaTab(engine: AdminEngine) {
     val st by engine.state.collectAsStateWithLifecycle()
     val app = st.adminApplication ?: return
     var name by remember(app.id) { mutableStateOf(app.venueName) }
@@ -1297,7 +1300,7 @@ private fun ProfileMediaTab(engine: AppEngine) {
  * detallarında görünür (VenueDetailScreen).
  */
 @Composable
-private fun VenueStatusTab(engine: AppEngine) {
+private fun VenueStatusTab(engine: AdminEngine) {
     val st by engine.state.collectAsStateWithLifecycle()
     val app = st.adminApplication ?: return
     var statusText by rememberSaveable { mutableStateOf("") }
@@ -1409,7 +1412,7 @@ private fun VenueStatusTab(engine: AppEngine) {
 // ═══════════ 6. STATİSTİKA (direktiv 5.4) ═══════════
 
 @Composable
-private fun StatsTab(engine: AppEngine) {
+private fun StatsTab(engine: ProfileEngine) {
     val st by engine.state.collectAsStateWithLifecycle()
     val resv = st.adminReservations
     val zones = st.adminZones
@@ -1495,9 +1498,9 @@ private fun StatCard(title: String, value: String, modifier: Modifier = Modifier
 // ═══════════ 7. AYARLAR (direktiv 5.5) ═══════════
 
 @Composable
-private fun SettingsTab(engine: AppEngine, nav: NavState) {
+private fun SettingsTab(profile: ProfileEngine, venue: VenueEngine, xp: XpEngine, admin: AdminEngine, nav: NavState) {
     val ctx = LocalContext.current
-    val st by engine.state.collectAsStateWithLifecycle()
+    val st by profile.state.collectAsStateWithLifecycle()
     var pinChange by remember { mutableStateOf(false) }
     var sounds by rememberSaveable { mutableStateOf(true) }
     var workerOpen by remember { mutableStateOf(false) }
@@ -1611,15 +1614,15 @@ private fun SettingsTab(engine: AppEngine, nav: NavState) {
     }
 
     if (pinChange) {
-        PinChangeDialog(engine, onDismiss = { pinChange = false })
+        PinChangeDialog(admin, onDismiss = { pinChange = false })
     }
     if (workerOpen) {
-        az.qoshul.app.features.partners.BusinessModeSheet(engine, onDismiss = { workerOpen = false })
+        az.qoshul.app.features.partners.BusinessModeSheet(venue, xp, onDismiss = { workerOpen = false })
     }
 }
 
 @Composable
-private fun PinChangeDialog(engine: AppEngine, onDismiss: () -> Unit) {
+private fun PinChangeDialog(engine: AdminEngine, onDismiss: () -> Unit) {
     var old by remember { mutableStateOf("") }
     var new by remember { mutableStateOf("") }
     var confirm by remember { mutableStateOf("") }

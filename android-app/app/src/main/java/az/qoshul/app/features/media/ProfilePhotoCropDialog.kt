@@ -51,7 +51,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.net.toUri
 import az.qoshul.app.core.backend.SupabaseBackend
-import az.qoshul.app.core.engine.AppEngine
+import az.qoshul.app.core.engine.ProfileEngine
 import az.qoshul.app.core.theme.Q
 import az.qoshul.app.core.theme.T
 import kotlinx.coroutines.Dispatchers
@@ -78,7 +78,7 @@ import java.io.ByteArrayOutputStream
 @Composable
 fun ProfilePhotoCropDialog(
     uri: String,
-    engine: AppEngine,
+    engine: ProfileEngine,
     onSaved: (url: String) -> Unit,
     onDismiss: () -> Unit,
 ) {

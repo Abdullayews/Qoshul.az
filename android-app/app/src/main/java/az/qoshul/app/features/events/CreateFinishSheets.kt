@@ -75,7 +75,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import az.qoshul.app.core.data.dateLabelFor
-import az.qoshul.app.core.engine.AppEngine
+import az.qoshul.app.core.engine.EventsEngine
+import az.qoshul.app.core.engine.ProfileEngine
+import az.qoshul.app.core.engine.TourEngine
+import az.qoshul.app.core.engine.VenueEngine
 import az.qoshul.app.core.location.QoshulLocation
 import az.qoshul.app.core.model.ActivityXpResult
 import az.qoshul.app.core.theme.Q
@@ -118,7 +121,7 @@ import java.time.ZoneOffset
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CreateEventSheet(
-    engine: AppEngine,
+    profile: ProfileEngine, events: EventsEngine, tour: TourEngine,
     onDismiss: () -> Unit,
     initial: az.qoshul.app.core.model.EventProposal? = null,
     presetCity: String = "",
@@ -130,7 +133,7 @@ fun CreateEventSheet(
     // Loop 37 (6.1): „Tur“ axını üçün operator statusu — StateFlow.value
     // kompozisiya DAXILINDA çağırıla bilməz (StateFlowValueCalledInComposition);
     // state collectAsStateWithLifecycle ilə toplanır.
-    val st by engine.state.collectAsStateWithLifecycle()
+    val st by profile.state.collectAsStateWithLifecycle()
     // U2.2 (UI-02): forma sahələri proses ölümündən sağ qalır (audit:
     // „CreateFinishSheets formaları sıfırlanır“). LocalDate/Boolean — Serializable.
     var title by rememberSaveable { mutableStateOf(initial?.title ?: "") }
@@ -147,19 +150,19 @@ fun CreateEventSheet(
             presetCity.ifEmpty {
                 venue?.city
                     ?: st.city.ifBlank {
-                        engine.dataSource.cities.firstOrNull()?.name ?: ""
+                        profile.dataSource.cities.firstOrNull()?.name ?: ""
                     }
             }
         )
     }
     var category by rememberSaveable {
         // D-051 fix: initial==null → NPE riski aradan qaldırıldı (takeIf zənciri)
-        mutableStateOf(initial?.category?.takeIf { engine.dataSource.allCategories.contains(it) } ?: "Qəhvə")
+        mutableStateOf(initial?.category?.takeIf { profile.dataSource.allCategories.contains(it) } ?: "Qəhvə")
     }
     var format by rememberSaveable { mutableStateOf("Oflayn") }
     // D-051 fix: əvvəl düyməsiz ölü placeholder idi (onSelect boş, tipo "üçun")
     var ageLimit by rememberSaveable { mutableStateOf("Hamı üçün") }
-    var date by rememberSaveable { mutableStateOf(engine.today().plusDays(1)) } // A2: vahid clock
+    var date by rememberSaveable { mutableStateOf(profile.today().plusDays(1)) } // A2: vahid clock
     var time by rememberSaveable { mutableStateOf("18:00") }
     // D-053 fix: capacity artıq xam mətn kimi saxlanılır — əvvəl Int state
     // sahəni idarə edirdi, "1" yazmaq (15-in ilk rəqəmi) SİLMİŞ sayılırdı
@@ -300,7 +303,7 @@ fun CreateEventSheet(
     fun aiFill() {
         scope.launch {
             aiBusy = true
-            val cats = engine.dataSource.allCategories
+            val cats = profile.dataSource.allCategories
             val prompt = "Azərbaycan dilində tədbir təklifi yaz. Tədbirin ideyası: \"" +
                 idea.trim() + "\". " +
                 "Cavabı YALNIZ bu formatda ver, başqa heç nə yazma:\n" +
@@ -354,7 +357,7 @@ fun CreateEventSheet(
         val safeTime = if (TIME_REGEX.matches(t)) t else "18:00"
         // D-206: seçilmiş tərəfdaş məkan → events.venue_id + venue koordinatları
         val chosen = venueSuggestions.firstOrNull { it.id == venueId }
-        engine.createEvent(
+        events.createEvent(
             title = title.trim(), category = category, city = city,
             location = aiLocation ?: location.trim(),
             date = "%04d-%02d-%02d".format(date.year, date.monthValue, date.dayOfMonth),
@@ -616,7 +619,7 @@ fun CreateEventSheet(
                     host = pickHost, key = "cat",
                     // Loop 37 (direktiv 6.1): kateqoriyalara „Tur“ əlavəsi —
                     // seçiləndə adi tədbir forması yerinə TUR XÜSÜSİ AXINI.
-                    options = listOf("Tur") + engine.dataSource.allCategories,
+                    options = listOf("Tur") + profile.dataSource.allCategories,
                     selected = category, onSelect = { category = it },
                 )
             }
@@ -701,7 +704,7 @@ fun CreateEventSheet(
                     FormLine("Şəhər") {
                         DropdownLine(
                             host = pickHost, key = "city",
-                            options = engine.dataSource.cities.map { it.name },
+                            options = profile.dataSource.cities.map { it.name },
                             selected = city, onSelect = { city = it },
                         )
                     }
@@ -770,7 +773,7 @@ fun CreateEventSheet(
                         // ilə açılsın“): etiket tarixin oxunaqlı adı („Sabah“/
                         // „Bu gün"/„Noy 12"), klik KALENDAR dialoqu açır.
                         PickerFieldTrigger(
-                            value = dateLabelFor(date.toEpochDay(), engine.today()),
+                            value = dateLabelFor(date.toEpochDay(), profile.today()),
                             icon = Icons.Filled.CalendarMonth,
                             onClick = { dateOpen = true },
                         )
@@ -919,7 +922,7 @@ fun CreateEventSheet(
                         // Loop 21: KEÇMİŞ tarix seçimi RƏDD — tədbir sabiq gündə
                         // yaradıla bilməz (əvvəl keçmiş tarix seçilib göndərilirdi)
                         val picked = Instant.ofEpochMilli(ms).atZone(ZoneOffset.UTC).toLocalDate()
-                        if (!picked.isBefore(engine.today())) date = picked
+                        if (!picked.isBefore(profile.today())) date = picked
                     }
                     dateOpen = false
                 }) { Text("Təsdiqlə") }
@@ -958,7 +961,7 @@ fun CreateEventSheet(
     // V2 (Addım 6): icma turu forması (tam-ekran dialoq overlay-i)
     if (communityTourOpen) {
         CommunityTourForm(
-            engine = engine,
+            engine = tour,
             onDismiss = { communityTourOpen = false },
         )
     }
@@ -1134,7 +1137,7 @@ private fun Modifier.androidxDropdownClick(onClick: () -> Unit): Modifier =
  */
 @Composable
 fun FinishActivitySheet(
-    engine: AppEngine,
+    profile: ProfileEngine, events: EventsEngine, venue: VenueEngine,
     event: QoshulEvent,
     onDismiss: () -> Unit,
 ) {
@@ -1142,15 +1145,15 @@ fun FinishActivitySheet(
     val tagged = rememberSaveable { mutableStateOf(setOf<String>()) }
     val sharedPhotos = rememberSaveable { mutableStateOf(setOf<Int>()) }
     var result by remember { mutableStateOf<ActivityXpResult?>(null) }
-    val st by engine.state.collectAsStateWithLifecycle()
+    val st by profile.state.collectAsStateWithLifecycle()
 
     // U1.2 (UI-16): GERİ bir addım geri; 1-ci addımda / nəticədə bağlanır
     // (əvvəl: back hər addımda sheet-i qapatırdı — audit UI-16).
     BackHandler {
         if (result != null || step == 0) onDismiss() else step--
     }
-    val acct = engine.venueXpFor(event.venueId ?: "")
-    val participants = engine.dataSource.people.take(event.participants.coerceIn(1, 5))
+    val acct = venue.venueXpFor(event.venueId ?: "")
+    val participants = profile.dataSource.people.take(event.participants.coerceIn(1, 5))
 
     SheetScaffold(onDismiss = onDismiss) {
         Column(Modifier.padding(horizontal = 20.dp)) {
@@ -1305,7 +1308,7 @@ fun FinishActivitySheet(
                     Spacer(Modifier.height(14.dp))
                     Button(
                         onClick = {
-                            result = engine.finishActivity(event, tagged.value.toList())
+                            result = events.finishActivity(event, tagged.value.toList())
                             step = 3
                         },
                         enabled = tagged.value.isNotEmpty(),

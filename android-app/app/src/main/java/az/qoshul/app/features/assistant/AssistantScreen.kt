@@ -43,7 +43,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import az.qoshul.app.core.engine.AppEngine
+import az.qoshul.app.core.engine.AssistantEngine
 import az.qoshul.app.core.model.parseAssistantEvent
 import az.qoshul.app.core.theme.Q
 import az.qoshul.app.core.theme.OpenSans
@@ -68,7 +68,7 @@ private fun cityIn(city: String): String {
 }
 
 @Composable
-fun AssistantScreen(engine: AppEngine, nav: NavState, onOpenCreate: () -> Unit) {
+fun AssistantScreen(engine: AssistantEngine, nav: NavState, onOpenCreate: () -> Unit) {
     // Loop 25 (benchmark review A): saveable — fırlanmada/proses ölümündə
     // yazılmış sual itmir (ChatsScreen U2.2 pariteti)
     var text by rememberSaveable { mutableStateOf("") }

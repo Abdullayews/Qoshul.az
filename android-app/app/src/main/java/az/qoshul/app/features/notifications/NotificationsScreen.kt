@@ -47,7 +47,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import az.qoshul.app.core.engine.AppEngine
+import az.qoshul.app.core.engine.NotificationEngine
 import az.qoshul.app.core.model.NotifType
 import az.qoshul.app.core.theme.Q
 import az.qoshul.app.core.motion.StaggerIn
@@ -60,7 +60,7 @@ import az.qoshul.app.core.ui.ViewHeading
 
 /** Bildiriş mərkəzi + tip tercihleri — Flutter notifications_screen.dart portu (ROL H). */
 @Composable
-fun NotificationsScreen(engine: AppEngine, nav: NavState) {
+fun NotificationsScreen(engine: NotificationEngine, nav: NavState) {
     var showPrefs by remember { mutableStateOf(false) }
     val st by engine.state.collectAsStateWithLifecycle()
 
@@ -146,7 +146,7 @@ fun NotificationsScreen(engine: AppEngine, nav: NavState) {
 }
 
 @Composable
-private fun PrefsView(engine: AppEngine, modifier: Modifier = Modifier) {
+private fun PrefsView(engine: NotificationEngine, modifier: Modifier = Modifier) {
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(

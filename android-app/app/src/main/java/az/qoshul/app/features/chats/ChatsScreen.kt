@@ -107,7 +107,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import az.qoshul.app.core.backend.SupabaseBackend
 import az.qoshul.app.core.backend.TypingIndicator
-import az.qoshul.app.core.engine.AppEngine
+import az.qoshul.app.core.engine.ChatEngine
+import az.qoshul.app.core.engine.EcosystemEngine
+import az.qoshul.app.core.engine.PeopleEngine
+import az.qoshul.app.core.engine.SyncEngine
 import az.qoshul.app.core.model.ChatConversation
 import az.qoshul.app.core.model.ChatMsg
 import az.qoshul.app.core.model.MsgState
@@ -127,8 +130,8 @@ import java.time.format.DateTimeFormatter
 
 /** Söhbətlər tabı — vahid siyahı (server conversations) + otaq. */
 @Composable
-fun ChatsScreen(engine: AppEngine, chatFocus: ChatFocusState? = null) {
-    val st by engine.state.collectAsStateWithLifecycle()
+fun ChatsScreen(people: PeopleEngine, chat: ChatEngine, ecosystem: EcosystemEngine, sync: SyncEngine, chatFocus: ChatFocusState? = null) {
+    val st by people.state.collectAsStateWithLifecycle()
 
     // Açıldıqda siyahını serverdən yenilə (chat_conversations RPC).
     // Loop 39 (sahib direktivi: „user hansı pəncərəni açsa anlıq olaraq
@@ -138,7 +141,7 @@ fun ChatsScreen(engine: AppEngine, chatFocus: ChatFocusState? = null) {
     // refreshing qorunması AppEngine-dədir).
     LaunchedEffect(Unit) {
         while (true) {
-            engine.refreshConversations()
+            chat.refreshConversations()
             kotlinx.coroutines.delay(5000)
         }
     }
@@ -147,15 +150,15 @@ fun ChatsScreen(engine: AppEngine, chatFocus: ChatFocusState? = null) {
     LaunchedEffect(chatFocus?.request) {
         when (val r = chatFocus?.request) {
             is ChatFocusState.Target.Event -> {
-                engine.openEventChat(r.eventId)
+                chat.openEventChat(r.eventId)
                 chatFocus.consume()
             }
             is ChatFocusState.Target.Friend -> {
-                engine.openDmWith(r.personId, engine.personById(r.personId)?.firstName ?: "Söhbət")
+                chat.openDmWith(r.personId, people.personById(r.personId)?.firstName ?: "Söhbət")
                 chatFocus.consume()
             }
             is ChatFocusState.Target.Group -> {
-                engine.openGroupChat(r.groupId)
+                chat.openGroupChat(r.groupId)
                 chatFocus.consume()
             }
             null -> Unit
@@ -163,25 +166,25 @@ fun ChatsScreen(engine: AppEngine, chatFocus: ChatFocusState? = null) {
     }
 
     // Otaq açıqdırsa sistem GERİ otağı qapatır (tətbiqi yox).
-    BackHandler(enabled = st.openConversation != null) { engine.closeConversation() }
+    BackHandler(enabled = st.openConversation != null) { chat.closeConversation() }
 
     val open = st.openConversation
     if (open != null) {
         ChatRoom(
-            engine = engine,
+            people, chat = chat,
             conv = open,
-            onBack = { engine.closeConversation() },
+            onBack = { chat.closeConversation() },
         )
     } else {
-        ConversationList(engine)
+        ConversationList(people, chat, ecosystem, sync)
     }
 }
 
 // ═════════════════════════ Söhbət siyahısı ═════════════════════════
 
 @Composable
-private fun ConversationList(engine: AppEngine) {
-    val st by engine.state.collectAsStateWithLifecycle()
+private fun ConversationList(people: PeopleEngine, chat: ChatEngine, ecosystem: EcosystemEngine, sync: SyncEngine) {
+    val st by people.state.collectAsStateWithLifecycle()
     val conversations = st.conversations
     // ═══ Loop 37 (texniki tələb 2 — „Şəxsi Söhbətlər və Qrupların
     // Ayrılması“): Hamısı / Şəxsi / Qruplar keçidləri; hər tabda oxunmamış
@@ -207,7 +210,7 @@ private fun ConversationList(engine: AppEngine) {
     // Auditoriya üçün qarşılıqlı dostlar (id → ad)
     val friendOptions = remember(st.friendships, st.version) {
         st.friendships.filterValues { it == "accepted" }.keys.mapNotNull { id ->
-            val p = engine.personById(id)
+            val p = people.personById(id)
             (p?.firstName?.ifBlank { null } ?: "Dost").let { name -> id to "$name ${p?.lastName ?: ""}".trim() }
         }
     }
@@ -222,10 +225,10 @@ private fun ConversationList(engine: AppEngine) {
         try {
             kotlinx.coroutines.coroutineScope {
                 val users = async {
-                    runCatching { engine.searchUsers(q) }.getOrDefault(emptyList())
+                    runCatching { chat.searchUsers(q) }.getOrDefault(emptyList())
                 }
                 val groups = async {
-                    runCatching { engine.searchGroups(q) }.getOrDefault(emptyList())
+                    runCatching { chat.searchGroups(q) }.getOrDefault(emptyList())
                 }
                 userResults = users.await()
                 groupResults = groups.await()
@@ -240,10 +243,10 @@ private fun ConversationList(engine: AppEngine) {
         CreateGroupSheet(
             onDismiss = { showCreateGroup = false },
             onCreate = { username, name, bio ->
-                engine.createGroup(username, name, bio, st.city) { ok, error, gid ->
+                chat.createGroup(username, name, bio, st.city) { ok, error, gid ->
                     if (ok && gid != null) {
                         showCreateGroup = false
-                        engine.refreshConversations()
+                        chat.refreshConversations()
                     } else {
                         joinError = error
                     }
@@ -252,10 +255,10 @@ private fun ConversationList(engine: AppEngine) {
         )
     }
 
-    val refreshing by engine.refreshing.collectAsStateWithLifecycle()
+    val refreshing by people.refreshing.collectAsStateWithLifecycle()
     PullToRefreshBox(isRefreshing = refreshing, onRefresh = {
-        engine.refreshFromServer()
-        engine.refreshConversations()
+        sync.refreshFromServer()
+        chat.refreshConversations()
     }) {
         LazyColumn(
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp),
@@ -297,7 +300,7 @@ private fun ConversationList(engine: AppEngine) {
             // öz kartın (24s qeyd + kamera) + dostların 1x snap halqaları.
             item(key = "snapsTray") {
                 az.qoshul.app.features.snaps.SnapsTray(
-                    engine = engine,
+                    engine = ecosystem,
                     myNote = st.myNote,
                     tray = st.snapTray,
                     onOpenCamera = { snapCameraOpen = true },
@@ -358,7 +361,7 @@ private fun ConversationList(engine: AppEngine) {
                                 subtitle = (if (u.username.isNotBlank()) u.displayName else u.city) +
                                     " · Şəxsi",
                                 avatarUrl = "", icon = Icons.Filled.Person,
-                                unread = 0, time = "", onClick = { engine.openDmWith(u.personId, u.displayName) },
+                                unread = 0, time = "", onClick = { chat.openDmWith(u.personId, u.displayName) },
                             )
                         }
                     }
@@ -375,10 +378,10 @@ private fun ConversationList(engine: AppEngine) {
                                 unread = 0, time = "",
                                 onClick = {
                                     if (g.isMember) {
-                                        engine.openGroupChat(g.groupId, g.name)
+                                        chat.openGroupChat(g.groupId, g.name)
                                     } else {
-                                        engine.joinGroup(g.username) { ok, error ->
-                                            if (ok) engine.openGroupChat(g.groupId, g.name)
+                                        chat.joinGroup(g.username) { ok, error ->
+                                            if (ok) chat.openGroupChat(g.groupId, g.name)
                                             else joinError = error
                                         }
                                     }
@@ -416,11 +419,11 @@ private fun ConversationList(engine: AppEngine) {
                     }
                 } else {
                     items(requests, key = { "req-$it" }) { personId ->
-                        val p = engine.personById(personId)
+                        val p = people.personById(personId)
                         val name = p?.fullName ?: "İstifadəçi"
                         RequestCard(name = name, photo = p?.image ?: "", personId = personId,
-                            onAccept = { engine.acceptFriend(personId, true) },
-                            onDecline = { engine.acceptFriend(personId, false) })
+                            onAccept = { people.acceptFriend(personId, true) },
+                            onDecline = { people.acceptFriend(personId, false) })
                     }
                 }
             } else if (shownConvs.isEmpty()) {
@@ -457,7 +460,7 @@ private fun ConversationList(engine: AppEngine) {
                             },
                             unread = c.unread,
                             time = timeLabel(c.lastAt),
-                            onClick = { engine.openConversation(c) },
+                            onClick = { chat.openConversation(c) },
                         )
                     }
                 }
@@ -467,14 +470,14 @@ private fun ConversationList(engine: AppEngine) {
     // ═══ V2 (Addım 4): Şip-Şak tam-ekran qatları ═══
     if (snapCameraOpen) {
         az.qoshul.app.features.snaps.SnapCameraSheet(
-            engine = engine,
+            engine = ecosystem,
             friendIds = friendOptions,
             onDismiss = { snapCameraOpen = false },
         )
     }
     viewingSnap?.let { snap ->
         az.qoshul.app.features.snaps.SnapViewerOverlay(
-            engine = engine, snap = snap,
+            engine = ecosystem, snap = snap,
             onDismiss = { viewingSnap = null },
         )
     }
@@ -687,11 +690,11 @@ private fun RequestCard(
 
 @Composable
 private fun ChatRoom(
-    engine: AppEngine,
+    people: PeopleEngine, chat: ChatEngine,
     conv: ChatConversation,
     onBack: () -> Unit,
 ) {
-    val st by engine.state.collectAsStateWithLifecycle()
+    val st by people.state.collectAsStateWithLifecycle()
     val messages = st.chatMessages[conv.id] ?: emptyList()
 
     // Qaralama — hər söhbətə ayrıca (proses ölümündən sağ qalır).
@@ -722,7 +725,7 @@ private fun ChatRoom(
         derivedStateOf { listState.firstVisibleItemIndex <= 0 && messages.size > 0 }
     }
     LaunchedEffect(atTop) {
-        if (atTop) engine.loadOlderMessages(conv.id)
+        if (atTop) chat.loadOlderMessages(conv.id)
     }
 
     // Loop 33 (direktiv 6.2: „real-time işləməsini təmin et“): açıq qaldığı
@@ -732,13 +735,13 @@ private fun ChatRoom(
     LaunchedEffect(conv.id) {
         while (true) {
             kotlinx.coroutines.delay(5000)
-            engine.refreshChatMessages(conv.id)
+            chat.refreshChatMessages(conv.id)
         }
     }
 
     fun sendAction(body: String) {
         if (body.isBlank()) return
-        engine.sendChatMessage(conv, body.trim())
+        chat.sendChatMessage(conv, body.trim())
         text = ""
     }
 
@@ -823,7 +826,7 @@ private fun ChatRoom(
                             text = { Text("Uyğunluğu ləğv et") },
                             onClick = {
                                 menuOpen = false
-                                engine.unmatch(conv.otherId)
+                                people.unmatch(conv.otherId)
                                 onBack()
                             },
                         )
@@ -831,7 +834,7 @@ private fun ChatRoom(
                             text = { Text("Blokla") },
                             onClick = {
                                 menuOpen = false
-                                engine.blockUser(conv.otherId)
+                                people.blockUser(conv.otherId)
                                 onBack()
                             },
                         )
@@ -841,7 +844,7 @@ private fun ChatRoom(
                             text = { Text("Qrupdan çıx") },
                             onClick = {
                                 menuOpen = false
-                                conv.groupId?.let { engine.leaveGroup(it) }
+                                conv.groupId?.let { chat.leaveGroup(it) }
                                 onBack()
                             },
                         )
@@ -990,7 +993,7 @@ private fun ChatRoom(
             confirmButton = {
                 TextButton(onClick = {
                     clearDialog = false
-                    engine.clearConversation(conv.id)
+                    chat.clearConversation(conv.id)
                     onBack()
                 }) { Text("Təmizlə") }
             },
@@ -1026,7 +1029,7 @@ private fun ChatRoom(
             },
             confirmButton = {
                 TextButton(onClick = {
-                    engine.reportUser(conv.otherId, reason)
+                    people.reportUser(conv.otherId, reason)
                     reportOpen = false
                     onBack()
                 }) { Text("Göndər") }

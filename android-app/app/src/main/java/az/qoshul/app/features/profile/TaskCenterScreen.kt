@@ -28,7 +28,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import az.qoshul.app.core.engine.AppEngine
+import az.qoshul.app.core.engine.ProfileEngine
 import az.qoshul.app.core.model.TaskTier
 import az.qoshul.app.core.model.taskDefs
 import az.qoshul.app.core.motion.countUpAsState
@@ -56,7 +56,7 @@ import az.qoshul.app.core.ui.XpBar
  *  • hər səviyyə başlığında irəliləyiş sayığı (məs. „3/5“).
  */
 @Composable
-fun TaskCenterScreen(engine: AppEngine, nav: NavState) {
+fun TaskCenterScreen(engine: ProfileEngine, nav: NavState) {
     // D-155: award açarları AppUiState güzgüsündən
     val st = engine.state.collectAsStateWithLifecycle().value
     val done: Set<String> = st.awardedKeys

@@ -17,7 +17,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
-import az.qoshul.app.core.engine.AppEngine
+import az.qoshul.app.core.engine.EngineGraph
 import az.qoshul.app.core.theme.QoshulTheme
 import az.qoshul.app.core.ui.MapFocusState
 import az.qoshul.app.core.ui.NavState
@@ -102,9 +102,9 @@ class ScreenshotTest {
         compose.waitForIdle()
     }
 
-    private fun newEngine(): AppEngine {
-        val engine = AppEngine(dataSource = az.qoshul.app.core.data.FakeQoshulDataSource, scope = CoroutineScope(Dispatchers.Unconfined))
-        engine.signIn()
+    private fun newEngine(): EngineGraph {
+        val engine = EngineGraph(dataSource = az.qoshul.app.core.data.FakeQoshulDataSource, scope = CoroutineScope(Dispatchers.Unconfined))
+        engine.auth.signIn()
         return engine
     }
 
@@ -113,8 +113,8 @@ class ScreenshotTest {
      * idi (demo qalığı). Artıq dostluq SERVERDƏN gəlir — UI testləri bu
      * helper ilə server state-i simulyasiya edir (applyServerData).
      */
-    private fun seedServerState(engine: AppEngine) {
-        engine.applyServerData(
+    private fun seedServerState(engine: EngineGraph) {
+        engine.sync.applyServerData(
             az.qoshul.app.core.backend.SupabaseReader.ServerData(
                 events = az.qoshul.app.core.data.FakeQoshulDataSource.events,
                 people = az.qoshul.app.core.data.FakeQoshulDataSource.people,
@@ -136,7 +136,7 @@ class ScreenshotTest {
         val engine = newEngine()
         val nav = NavState()
         compose.setContent {
-            QoshulTheme { AppShell(engine = engine, nav = nav, onOpenCreate = {}) }
+            QoshulTheme { AppShell(eng = engine, nav = nav, onOpenCreate = {}) }
         }
         settle()
         shot("02-home")
@@ -175,7 +175,7 @@ class ScreenshotTest {
     fun `söhbətlər tabında nav gizlidir`() {
         val engine = newEngine()
         compose.setContent {
-            QoshulTheme { AppShell(engine = engine, nav = NavState(), onOpenCreate = {}) }
+            QoshulTheme { AppShell(eng = engine, nav = NavState(), onOpenCreate = {}) }
         }
         settle()
         // D-105: Söhbətlər = standalone dairə (contentDescription)
@@ -194,7 +194,7 @@ class ScreenshotTest {
     @Test
     fun `auth ekranı`() {
         val engine = newEngine()
-        compose.setContent { QoshulTheme { AuthScreen(onSignedIn = {}, engine = engine) } }
+        compose.setContent { QoshulTheme { AuthScreen(onSignedIn = {}, engine = engine.auth) } }
         settle()
         shot("01-auth")
     }
@@ -206,8 +206,8 @@ class ScreenshotTest {
         val engine = newEngine()
         compose.setContent {
             QoshulTheme {
-                AppShell(engine = engine, nav = NavState(), onOpenCreate = {})
-                CreateEventSheet(engine = engine, onDismiss = {})
+                AppShell(eng = engine, nav = NavState(), onOpenCreate = {})
+                CreateEventSheet(engine.profile, engine.events, engine.tour,  onDismiss = {})
             }
         }
         settle()
@@ -229,11 +229,11 @@ class ScreenshotTest {
     @Test
     fun `tədbir detal sheeti`() {
         val engine = newEngine()
-        val event = engine.cityEvents.first()
+        val event = engine.events.cityEvents.first()
         compose.setContent {
             QoshulTheme {
-                AppShell(engine = engine, nav = NavState(), onOpenCreate = {})
-                EventDetailSheet(engine, NavState(), event, onDismiss = {})
+                AppShell(eng = engine, nav = NavState(), onOpenCreate = {})
+                EventDetailSheet(engine.events, engine.notif, engine.ecosystem, engine.qr,  NavState(), event, onDismiss = {})
             }
         }
         settle()
@@ -246,7 +246,7 @@ class ScreenshotTest {
     fun `match kart desti`() {
         val engine = newEngine()
         compose.setContent {
-            QoshulTheme { MatchScreen(engine = engine, nav = NavState()) }
+            QoshulTheme { MatchScreen(engine.people, engine.venue,  nav = NavState()) }
         }
         settle()
         shot("14-match")
@@ -260,7 +260,7 @@ class ScreenshotTest {
         val nav = NavState()
         compose.setContent {
             QoshulTheme {
-                PeopleScreen(engine = engine, nav = nav, onOpenChat = { })
+                PeopleScreen(engine.people,  nav = nav, onOpenChat = { })
             }
         }
         settle()
@@ -275,8 +275,7 @@ class ScreenshotTest {
         val nav = NavState()
         compose.setContent {
             QoshulTheme {
-                PartnersScreen(
-                    engine = engine, nav = nav,
+                PartnersScreen(engine.venue,  nav = nav,
                     onOpenCreateAtVenue = { },
                 )
             }
@@ -293,15 +292,15 @@ class ScreenshotTest {
     fun `push ekranları — venue, settings, xp kart`() {
         val engine = newEngine()
         val nav = NavState()
-        val venueId = engine.partners.first().id
+        val venueId = engine.venue.partners.first().id
         var screen by mutableIntStateOf(0)
         compose.setContent {
             QoshulTheme {
                 androidx.compose.runtime.key(screen) {
                     when (screen) {
-                        0 -> VenueDetailScreen(engine, nav, venueId, focus = MapFocusState())
-                        1 -> SettingsScreen(engine, nav)
-                        else -> XpCardScreen(engine, nav)
+                        0 -> VenueDetailScreen(engine.events, engine.venue, engine.admin, engine.notif, engine.ecosystem, engine.qr,  nav, venueId, focus = MapFocusState())
+                        1 -> SettingsScreen(engine.auth, engine.profile, engine.people, engine.xp,  nav)
+                        else -> XpCardScreen(engine.venue,  nav)
                     }
                 }
             }
@@ -324,7 +323,7 @@ class ScreenshotTest {
     fun `xəritə filtri — overlay pick`() {
         val engine = newEngine()
         compose.setContent {
-            QoshulTheme { AppShell(engine = engine, nav = NavState(), onOpenCreate = {}) }
+            QoshulTheme { AppShell(eng = engine, nav = NavState(), onOpenCreate = {}) }
         }
         settle()
         compose.onNodeWithText("Xəritə", substring = true).performClick()
@@ -356,13 +355,13 @@ class ScreenshotTest {
             compose.setContent {
                 QoshulTheme {
                     androidx.compose.runtime.key(screen) {
-                        if (screen == 0) SettingsScreen(engine = engine, nav = nav)
-                        else AppShell(engine = engine, nav = nav, onOpenCreate = {})
+                        if (screen == 0) SettingsScreen(engine.auth, engine.profile, engine.people, engine.xp,  nav = nav)
+                        else AppShell(eng = engine, nav = nav, onOpenCreate = {})
                     }
                 }
             }
-            engine.setDesignColor(az.qoshul.app.core.theme.DesignColor.GOLD)
-            engine.setDesignMode(az.qoshul.app.core.theme.DesignMode.DARK)
+            engine.profile.setDesignColor(az.qoshul.app.core.theme.DesignColor.GOLD)
+            engine.profile.setDesignMode(az.qoshul.app.core.theme.DesignMode.DARK)
             settle()
             shot("27-design-gold-dark-settings")
 
@@ -391,7 +390,7 @@ class ScreenshotTest {
     fun `nav aktiv slot — xəritə tabında Xəritə yaşılıdır`() {
         val engine = newEngine()
         compose.setContent {
-            QoshulTheme { AppShell(engine = engine, nav = NavState(), onOpenCreate = {}) }
+            QoshulTheme { AppShell(eng = engine, nav = NavState(), onOpenCreate = {}) }
         }
         settle()
         compose.onNodeWithText("Xəritə", substring = true).performClick()
@@ -433,7 +432,7 @@ class ScreenshotTest {
     fun `dpi audit — kompakt sıx ekranda ana ekran və profil`() {
         val engine = newEngine()
         compose.setContent {
-            QoshulTheme { AppShell(engine = engine, nav = NavState(), onOpenCreate = {}) }
+            QoshulTheme { AppShell(eng = engine, nav = NavState(), onOpenCreate = {}) }
         }
         settle()
         shot("12-dpi-home")
@@ -448,7 +447,7 @@ class ScreenshotTest {
     @Test
     fun `şəxsiyyət testi — intro, sual və nəticə`() {
         val engine = newEngine()
-        compose.setContent { QoshulTheme { PersonalityQuizScreen(engine, NavState()) } }
+        compose.setContent { QoshulTheme { PersonalityQuizScreen(engine.profile,  NavState()) } }
         settle()
         shot("15-quiz-intro")
 
@@ -457,7 +456,7 @@ class ScreenshotTest {
         shot("16-quiz-question")
 
         // Loop 22: tam test 60 sualdır — HƏMİSİNİ „Razıyam” ilə keç → nəticə
-        repeat(engine.dataSource.personalityQuestions.size) {
+        repeat(engine.core.dataSource.personalityQuestions.size) {
             compose.onNodeWithText("Razıyam").performClick()
         }
         settle()
@@ -469,11 +468,11 @@ class ScreenshotTest {
     @Test
     fun `bitirmə sheeti — təşkilatçı XP payı`() {
         val engine = newEngine()
-        val ev = engine.eventById("e-mafiya")!!
+        val ev = engine.events.eventById("e-mafiya")!!
         compose.setContent {
             QoshulTheme {
-                AppShell(engine = engine, nav = NavState(), onOpenCreate = {})
-                FinishActivitySheet(engine = engine, event = ev, onDismiss = {})
+                AppShell(eng = engine, nav = NavState(), onOpenCreate = {})
+                FinishActivitySheet(engine.profile, engine.events, engine.venue,  event = ev, onDismiss = {})
             }
         }
         settle()
@@ -487,8 +486,8 @@ class ScreenshotTest {
         val engine = newEngine()
         compose.setContent {
             QoshulTheme {
-                AppShell(engine = engine, nav = NavState(), onOpenCreate = {})
-                CityPickerSheet(engine = engine, onDismiss = {})
+                AppShell(eng = engine, nav = NavState(), onOpenCreate = {})
+                CityPickerSheet(engine.profile,  onDismiss = {})
             }
         }
         settle()
@@ -501,9 +500,9 @@ class ScreenshotTest {
     fun `şəxsi söhbət — tez cavab çipləri`() {
         val engine = newEngine()
         seedServerState(engine) // D-176: dostluq serverdən (p2 accepted)
-        // Loop 31: çat V2 — otaq engine.openDmWith ilə açılır
-        engine.acceptedFriends.firstOrNull()?.let { engine.openDmWith(it.id, it.firstName) }
-        compose.setContent { QoshulTheme { ChatsScreen(engine) } }
+        // Loop 31: çat V2 — otaq engine.chat.openDmWith ilə açılır
+        engine.people.acceptedFriends.firstOrNull()?.let { engine.chat.openDmWith(it.id, it.firstName) }
+        compose.setContent { QoshulTheme { ChatsScreen(engine.people, engine.chat, engine.ecosystem, engine.sync) } }
         settle()
         shot("20-chat-friend")
     }
@@ -515,7 +514,7 @@ class ScreenshotTest {
     fun `loop22 onboarding profili — tək şəkil qutusu + passiv davam`() {
         val engine = newEngine()
         compose.setContent {
-            QoshulTheme { az.qoshul.app.features.onboarding.ProfileStep(engine, onNext = {}) }
+            QoshulTheme { az.qoshul.app.features.onboarding.ProfileStep(engine.profile,  onNext = {}) }
         }
         settle()
         shot("31-onb-profile-photo")
@@ -525,7 +524,7 @@ class ScreenshotTest {
     fun `loop22 about — axtarışlı drop-down + statusa bağlı universitet sahəsi`() {
         val engine = newEngine()
         compose.setContent {
-            QoshulTheme { az.qoshul.app.features.onboarding.AboutStep(engine, onNext = {}) }
+            QoshulTheme { az.qoshul.app.features.onboarding.AboutStep(engine.profile, engine.venue,  onNext = {}) }
         }
         settle()
         shot("32-onb-about-ddl")
@@ -544,7 +543,7 @@ class ScreenshotTest {
     fun `loop22 şəxsiyyət testi qarşılanması — 60 sual vurğusu`() {
         val engine = newEngine()
         compose.setContent {
-            QoshulTheme { az.qoshul.app.features.onboarding.PersonalityStep(engine, onNext = {}) }
+            QoshulTheme { az.qoshul.app.features.onboarding.PersonalityStep(engine.profile,  onNext = {}) }
         }
         settle()
         shot("35-quiz-intro-60")
@@ -554,7 +553,7 @@ class ScreenshotTest {
     fun `loop22 icazələr — məcburi consent + şərtlər pop-up`() {
         val engine = newEngine()
         compose.setContent {
-            QoshulTheme { az.qoshul.app.features.onboarding.PermissionsStep(engine) }
+            QoshulTheme { az.qoshul.app.features.onboarding.PermissionsStep(engine.profile) }
         }
         settle()
         shot("36-onb-consent")
@@ -568,7 +567,7 @@ class ScreenshotTest {
     fun `loop22 üstünlüklər — müsaitlik gün×saat axtarışlı DDL`() {
         val engine = newEngine()
         compose.setContent {
-            QoshulTheme { az.qoshul.app.features.onboarding.PreferencesStep(engine, onNext = {}) }
+            QoshulTheme { az.qoshul.app.features.onboarding.PreferencesStep(engine.profile,  onNext = {}) }
         }
         settle()
         shot("38-onb-preferences")

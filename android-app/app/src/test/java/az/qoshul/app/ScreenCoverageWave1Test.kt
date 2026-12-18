@@ -5,7 +5,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
-import az.qoshul.app.core.engine.AppEngine
+import az.qoshul.app.core.engine.EngineGraph
 import az.qoshul.app.core.theme.QoshulTheme
 import az.qoshul.app.core.ui.NavState
 import az.qoshul.app.features.admin.AnalyticsScreen
@@ -45,7 +45,7 @@ class ScreenCoverageWave1Test {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
-    private fun newEngine() = AppEngine(
+    private fun newEngine() = EngineGraph(
         dataSource = az.qoshul.app.core.data.FakeQoshulDataSource,
         scope = CoroutineScope(Dispatchers.Unconfined),
     )
@@ -53,8 +53,8 @@ class ScreenCoverageWave1Test {
     @Test
     fun `endirimler ekrani render olunur`() {
         val engine = newEngine()
-        engine.signIn()
-        compose.setContent { QoshulTheme { CouponsScreen(engine = engine, nav = NavState()) } }
+        engine.auth.signIn()
+        compose.setContent { QoshulTheme { CouponsScreen(engine.venue,  nav = NavState()) } }
         // başlıq + Segment tab-i eyni mətni paylaşır → [0] (scaffold başlığı)
         compose.onAllNodesWithText("Endirimlər")[0].assertIsDisplayed()
         compose.onNodeWithText("Kuponlarım").assertExists()
@@ -63,8 +63,8 @@ class ScreenCoverageWave1Test {
     @Test
     fun `kuponlarim ekrani render olunur`() {
         val engine = newEngine()
-        engine.signIn()
-        compose.setContent { QoshulTheme { MyCouponsScreen(engine = engine, nav = NavState()) } }
+        engine.auth.signIn()
+        compose.setContent { QoshulTheme { MyCouponsScreen(engine.qr,  nav = NavState()) } }
         // başlıq + bölmə başlığı eyni mətn → [0]; balans bölməsi aşağıda
         compose.onAllNodesWithText("Kuponlarım")[0].assertIsDisplayed()
     }
@@ -72,8 +72,8 @@ class ScreenCoverageWave1Test {
     @Test
     fun `tarixce ekrani render olunur`() {
         val engine = newEngine()
-        engine.signIn()
-        compose.setContent { QoshulTheme { HistoryScreen(engine = engine, nav = NavState()) } }
+        engine.auth.signIn()
+        compose.setContent { QoshulTheme { HistoryScreen(engine.history,  nav = NavState()) } }
         compose.onNodeWithText("Tarixçə").assertIsDisplayed()
         compose.onNodeWithText("Hamısı").assertExists()
     }
@@ -81,8 +81,8 @@ class ScreenCoverageWave1Test {
     @Test
     fun `bildirisler ekrani render olunur ve tercihler acilir`() {
         val engine = newEngine()
-        engine.signIn()
-        compose.setContent { QoshulTheme { NotificationsScreen(engine = engine, nav = NavState()) } }
+        engine.auth.signIn()
+        compose.setContent { QoshulTheme { NotificationsScreen(engine.notif,  nav = NavState()) } }
         compose.onNodeWithText("Bildirişlər").assertIsDisplayed()
         // §5.5: giriş oxundu ETMƏZ; sağ üst keçid: Tercihlər görünüşü
         compose.onNodeWithText("Tercihlər").assertExists()
@@ -91,8 +91,8 @@ class ScreenCoverageWave1Test {
     @Test
     fun `devet ekrani render olunur`() {
         val engine = newEngine()
-        engine.signIn()
-        compose.setContent { QoshulTheme { ReferralScreen(engine = engine, nav = NavState()) } }
+        engine.auth.signIn()
+        compose.setContent { QoshulTheme { ReferralScreen(engine.referral,  nav = NavState()) } }
         // scaffold başlığı; „Dəvəti paylaş“ yalnız share-chooser sətridir
         compose.onNodeWithText("Dəvət linkləri").assertIsDisplayed()
     }
@@ -107,8 +107,8 @@ class ScreenCoverageWave1Test {
     @Test
     fun `tapsiriqlar merkezi render olunur`() {
         val engine = newEngine()
-        engine.signIn()
-        compose.setContent { QoshulTheme { TaskCenterScreen(engine = engine, nav = NavState()) } }
+        engine.auth.signIn()
+        compose.setContent { QoshulTheme { TaskCenterScreen(engine.profile,  nav = NavState()) } }
         compose.onNodeWithText("Tapşırıqlar").assertIsDisplayed()
         compose.onNodeWithText("Qoşul Coin balansın").assertExists()
     }
@@ -158,11 +158,10 @@ class ScreenCoverageWave1Test {
     @Test
     fun `profil redakte ekrani render olunur`() {
         val engine = newEngine()
-        engine.signIn()
+        engine.auth.signIn()
         compose.setContent {
             QoshulTheme {
-                az.qoshul.app.features.profile.ProfileEditScreen(
-                    engine = engine,
+                az.qoshul.app.features.profile.ProfileEditScreen(engine.profile, 
                     nav = NavState(),
                 )
             }

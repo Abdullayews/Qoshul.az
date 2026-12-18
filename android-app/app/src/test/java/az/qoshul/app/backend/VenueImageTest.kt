@@ -3,7 +3,7 @@ package az.qoshul.app.backend
 import az.qoshul.app.core.backend.SupabaseSync
 import az.qoshul.app.core.backend.SyncEvent
 import az.qoshul.app.core.data.FakeQoshulDataSource
-import az.qoshul.app.core.engine.AppEngine
+import az.qoshul.app.core.engine.EngineGraph
 import az.qoshul.app.core.model.Partner
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -19,7 +19,7 @@ import org.junit.Test
  */
 class VenueImageTest {
 
-    private fun engine() = AppEngine(dataSource = FakeQoshulDataSource)
+    private fun engine() = EngineGraph(dataSource = FakeQoshulDataSource)
 
     @Test fun `Partner imageUrl nullable default null`() {
         val p = Partner(
@@ -61,20 +61,20 @@ class VenueImageTest {
     @Test fun `addVenueReview validasiya və tək-rəy qaydası`() {
         val e = engine()
         // ulduz aralığı xarici → rədd
-        assertFalse(e.addVenueReview("v1", 0, "x"))
-        assertFalse(e.addVenueReview("v1", 6, "x"))
+        assertFalse(e.venue.addVenueReview("v1", 0, "x"))
+        assertFalse(e.venue.addVenueReview("v1", 6, "x"))
         // birinci rəy → qəbul, ikinci → rədd (server myVenueReviews-dən gəlir)
-        assertTrue(e.addVenueReview("v1", 4, "Yaxşı"))
-        assertFalse(e.addVenueReview("v1", 5, "İkinci"))
-        assertTrue(e.venueReviewedByMe("v1"))
-        assertFalse(e.venueReviewedByMe("v2"))
+        assertTrue(e.venue.addVenueReview("v1", 4, "Yaxşı"))
+        assertFalse(e.venue.addVenueReview("v1", 5, "İkinci"))
+        assertTrue(e.venue.venueReviewedByMe("v1"))
+        assertFalse(e.venue.venueReviewedByMe("v2"))
     }
 
     @Test fun `slot siyahısı boş olanda fallback siyahı YOXDUR (engine səviyyəsi)`() {
         val e = engine()
         // ServerDataSource boş slot xəritəsi ilə → venueSlots BOŞ qayıdır
         // (əvvəl uydurma 09:00-21:00 toru yox idi, UI-da da EmptyState var)
-        val slots = e.venueSlots("naməlum-venue")
+        val slots = e.venue.venueSlots("naməlum-venue")
         assertTrue(slots.isEmpty())
     }
 

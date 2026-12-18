@@ -75,7 +75,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import az.qoshul.app.core.engine.AppEngine
+import az.qoshul.app.core.engine.EngineGraph
 import az.qoshul.app.features.chats.ChatsScreen
 import az.qoshul.app.features.map.MapScreen
 import az.qoshul.app.features.profile.ProfileScreen
@@ -121,7 +121,7 @@ import az.qoshul.app.core.model.QoshulEvent
  */
 @Composable
 fun AppShell(
-    engine: AppEngine,
+    eng: EngineGraph,
     nav: NavState,
     onOpenCreate: () -> Unit,
     focus: MapFocusState = remember { MapFocusState() },
@@ -175,7 +175,7 @@ fun AppShell(
         val nowMs = System.currentTimeMillis()
         if (nowMs - lastTabRefreshAt.longValue > 45_000) {
             lastTabRefreshAt.longValue = nowMs
-            engine.refreshFromServer()
+            eng.sync.refreshFromServer()
         }
     }
 
@@ -236,7 +236,7 @@ fun AppShell(
 
     // U2.4 (UI-11): badge state-dən törəmədir (st.unreadCount) — Header
     // zəngi + Söhbətlər slotu nöqtəsi eyni mənbəyi paylaşır
-    val st by engine.state.collectAsStateWithLifecycle()
+    val st by eng.state.collectAsStateWithLifecycle()
 
     Row(Modifier.fillMaxSize().background(Q.background)) {
         // — D-102: şaquli rail (yalnız geniş pəncərələrdə) —
@@ -273,7 +273,7 @@ fun AppShell(
                     unread = st.unreadCount,
                     firstName = st.firstName,
                     rankSub = "${st.rank} · ${st.xp} Coin",
-                    hour = engine.now().hour,
+                    hour = eng.now().hour,
                     onOpenProfile = { switchTab(3) },
                     onCreate = onOpenCreate,
                 )
@@ -298,27 +298,27 @@ fun AppShell(
                         // cursor feed (features/feed3).
                         0 -> az.qoshul.app.features.feed3.AxinScreen(
                             nav = nav,
-                            engine = engine,
+                            people = eng.people, venue = eng.venue, ecosystem = eng.ecosystem,
                             search = search,
                             onSearchChange = {
                                 search = it
                                 if (it.isNotEmpty() && index != 0) switchTab(0)
                             },
                             onOpenChatWith = { personId, name ->
-                                engine.openDmWith(personId, name)
+                                eng.chat.openDmWith(personId, name)
                                 switchTab(2)
                             },
                         )
-                        1 -> MapScreen(engine, nav, focus)
-                        2 -> ChatsScreen(engine, chatFocus)
+                        1 -> MapScreen(eng.profile, eng.events, eng.people, eng.venue, eng.notif, eng.ecosystem, eng.qr, nav, focus)
+                        2 -> ChatsScreen(eng.people, eng.chat, eng.ecosystem, eng.sync, chatFocus)
                         // 0.96: „Tədbirlər“ slotu — birbaşa açılır
                         4 -> az.qoshul.app.features.events.EventsScreen(
-                            engine, nav, focus,
+                            eng.profile, eng.events, eng.venue, eng.tour, eng.notif, eng.ecosystem, eng.qr, nav, focus,
                             onFinishActivity = onFinishActivity,
                             onOpenChat = onOpenChat,
                             onCreate = onOpenCreate,
                         )
-                        else -> ProfileScreen(engine, nav, onFinishActivity, onOpenChat)
+                        else -> ProfileScreen(eng.profile, eng.events, eng.people, eng.chat, eng.venue, eng.notif, eng.ecosystem, eng.qr, eng.sync, nav, onFinishActivity, onOpenChat)
                     }
                 }
             }

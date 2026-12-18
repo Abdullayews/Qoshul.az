@@ -39,7 +39,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import az.qoshul.app.core.engine.AppEngine
+import az.qoshul.app.core.engine.EcosystemEngine
 import az.qoshul.app.core.model.SnapTrayItem
 import az.qoshul.app.core.model.UserNote
 import az.qoshul.app.core.motion.pressable
@@ -68,7 +68,7 @@ import az.qoshul.app.core.ui.V2Brand
 
 @Composable
 fun SnapsTray(
-    engine: AppEngine,
+    engine: EcosystemEngine,
     myNote: UserNote?,
     tray: List<SnapTrayItem>,
     onOpenCamera: () -> Unit,

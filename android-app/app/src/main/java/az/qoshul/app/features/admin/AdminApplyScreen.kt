@@ -60,7 +60,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import az.qoshul.app.core.engine.AppEngine
+import az.qoshul.app.core.engine.AdminEngine
+import az.qoshul.app.core.engine.ProfileEngine
+import az.qoshul.app.core.engine.VenueEngine
+import az.qoshul.app.core.engine.XpEngine
 import az.qoshul.app.core.model.AdminApplyStatus
 import az.qoshul.app.core.theme.Q
 import az.qoshul.app.core.theme.T
@@ -87,8 +90,8 @@ import az.qoshul.app.core.ui.ViewHeading
  *  4. ACTIVE + PIN var → admin panelə yönləndirilir.
  */
 @Composable
-fun AdminApplyScreen(engine: AppEngine, nav: NavState) {
-    val st by engine.state.collectAsStateWithLifecycle()
+fun AdminApplyScreen(profile: ProfileEngine, venue: VenueEngine, xp: XpEngine, admin: AdminEngine, nav: NavState) {
+    val st by profile.state.collectAsStateWithLifecycle()
     val app = st.adminApplication
     var sentDialog by remember { mutableStateOf(false) }
     var workerSheet by remember { mutableStateOf(false) }
@@ -102,14 +105,14 @@ fun AdminApplyScreen(engine: AppEngine, nav: NavState) {
 
     when {
         app == null -> ApplyForm(
-            engine,
+            admin,
             onSent = { sentDialog = true },
             onOpenWorker = { workerSheet = true },
         )
         app.status == AdminApplyStatus.PENDING || app.status == AdminApplyStatus.CODE_SENT ->
-            ApplyStatusView(engine, app)
+            ApplyStatusView(admin, app)
         // ACTIVE + PIN yoxdur → PIN qur (2.3)
-        else -> AdminPinSetup(engine)
+        else -> AdminPinSetup(admin)
     }
 
     if (sentDialog) {
@@ -133,7 +136,7 @@ fun AdminApplyScreen(engine: AppEngine, nav: NavState) {
 
     // D-131: işçi (biznes) rejimi — yeganə digər giriş bu formadan qalır
     if (workerSheet) {
-        az.qoshul.app.features.partners.BusinessModeSheet(engine, onDismiss = { workerSheet = false })
+        az.qoshul.app.features.partners.BusinessModeSheet(venue, xp, onDismiss = { workerSheet = false })
     }
 }
 
@@ -141,7 +144,7 @@ fun AdminApplyScreen(engine: AppEngine, nav: NavState) {
 
 /** Direktiv 1.2: bütün məlumat sahələri + xəritə pin + şəkillər. */
 @Composable
-private fun ApplyForm(engine: AppEngine, onSent: () -> Unit, onOpenWorker: () -> Unit) {
+private fun ApplyForm(engine: AdminEngine, onSent: () -> Unit, onOpenWorker: () -> Unit) {
     val ctx = LocalContext.current
     // — 1.2a: ad / telefon / e-poçt —
     var venueName by rememberSaveable { mutableStateOf("") }
@@ -468,7 +471,7 @@ private fun ApplyForm(engine: AppEngine, onSent: () -> Unit, onOpenWorker: () ->
 
 /** „Təsdiq gözləyir“ + təsdiq kodu daxiletmə (aktivləşmə). */
 @Composable
-private fun ApplyStatusView(engine: AppEngine, app: az.qoshul.app.core.model.AdminApplication) {
+private fun ApplyStatusView(engine: AdminEngine, app: az.qoshul.app.core.model.AdminApplication) {
     var code by rememberSaveable { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
 
@@ -566,7 +569,7 @@ private fun ApplyStatusView(engine: AppEngine, app: az.qoshul.app.core.model.Adm
 
 /** Müstəqil admin PIN — şəxsi istifadəçi hesabından tam ayrı. */
 @Composable
-private fun AdminPinSetup(engine: AppEngine) {
+private fun AdminPinSetup(engine: AdminEngine) {
     var pin by rememberSaveable { mutableStateOf("") }
     var confirm by rememberSaveable { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }

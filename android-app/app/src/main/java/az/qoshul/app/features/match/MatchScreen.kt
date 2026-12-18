@@ -57,7 +57,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import az.qoshul.app.core.engine.AppEngine
+import az.qoshul.app.core.engine.PeopleEngine
+import az.qoshul.app.core.engine.VenueEngine
 import az.qoshul.app.core.motion.Motion
 import az.qoshul.app.core.motion.PopIn
 import az.qoshul.app.core.motion.pressable
@@ -87,7 +88,7 @@ import kotlin.math.abs
  * ════════════════════════════════════════════════════════════════════
  */
 @Composable
-fun MatchScreen(engine: AppEngine, nav: NavState, onOpenChat: (Person) -> Unit = {}) {
+fun MatchScreen(engine: PeopleEngine, venue: VenueEngine, nav: NavState, onOpenChat: (Person) -> Unit = {}) {
     // Loop 18: swipe suspend çağırışları üçün scope (main heç vaxt bloklanmır)
     val scope = rememberCoroutineScope()
     var reportFor by remember { mutableStateOf<Person?>(null) }
@@ -147,7 +148,7 @@ fun MatchScreen(engine: AppEngine, nav: NavState, onOpenChat: (Person) -> Unit =
                                 }
                         ) {
                             CardFace(
-                                person = p, engine = engine, showActions = false,
+                                person = p, people = engine, venue = venue, showActions = false,
                                 onReport = { reportFor = p },
                                 onPass = {}, onInterested = {},
                             )
@@ -159,7 +160,7 @@ fun MatchScreen(engine: AppEngine, nav: NavState, onOpenChat: (Person) -> Unit =
                     val top = deck.firstOrNull() ?: return@Box
                     SwipeCard(
                         person = top,
-                        engine = engine,
+                        people = engine, venue = venue,
                         onSwiped = { interested ->
                             // Loop 18: swipe suspend — scope.launch ilə (əvvəl
                             // runBlocking 5 s main-i blokluyurdu → ANR riski)
@@ -288,7 +289,7 @@ fun MatchScreen(engine: AppEngine, nav: NavState, onOpenChat: (Person) -> Unit =
 @Composable
 private fun SwipeCard(
     person: Person,
-    engine: AppEngine,
+    people: PeopleEngine, venue: VenueEngine,
     onSwiped: (Boolean) -> Unit,
     onReport: () -> Unit,
 ) {
@@ -358,7 +359,7 @@ private fun SwipeCard(
                 }
         ) {
             CardFace(
-                person = person, engine = engine, showActions = true,
+                person = person, people = people, venue = venue, showActions = true,
                 onReport = onReport,
                 onPass = { buttonSwipe = person.id to false },
                 onInterested = { buttonSwipe = person.id to true },
@@ -375,7 +376,7 @@ private fun SwipeCard(
 @Composable
 private fun CardFace(
     person: Person,
-    engine: AppEngine,
+    people: PeopleEngine, venue: VenueEngine,
     showActions: Boolean,
     onReport: () -> Unit,
     onPass: () -> Unit,
@@ -383,7 +384,7 @@ private fun CardFace(
     dragX: Float = 0f,
     threshold: Float = 300f,
 ) {
-    val st by engine.state.collectAsStateWithLifecycle()
+    val st by people.state.collectAsStateWithLifecycle()
     val shared = person.rolInterests.filter { it in st.interests }
     var menuOpen by remember { mutableStateOf(false) }
 
@@ -438,7 +439,7 @@ private fun CardFace(
                 DropdownMenuItem(text = { Text("Blokla") },
                     onClick = {
                         menuOpen = false
-                        engine.blockUser(person.id)
+                        people.blockUser(person.id)
                     })
             }
         }
@@ -481,7 +482,7 @@ private fun CardFace(
                 Spacer(Modifier.width(3.dp))
                 Text(
                     (if (st.showDistance) "${person.distanceLabel} · ${person.city}" else person.city) +
-                        "    ${engine.statusLabel(person.status)} · ${person.org}",
+                        "    ${venue.statusLabel(person.status)} · ${person.org}",
                     style = T.chipXs.copy(color = Q.photoFg.copy(alpha = 0.7f)),
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )

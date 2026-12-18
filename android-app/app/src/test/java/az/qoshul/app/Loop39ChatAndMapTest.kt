@@ -177,7 +177,7 @@ class Loop39ChatAndMapTest {
             .readText()
         // Loop 39: LaunchedEffect(index) → refreshFromServer (keş→canlı)
         assertTrue(shell.contains("LaunchedEffect(index)"))
-        assertTrue(shell.contains("engine.refreshFromServer()"))
+        assertTrue(shell.contains("eng.sync.refreshFromServer()"))
     }
 
     @Test
@@ -187,7 +187,7 @@ class Loop39ChatAndMapTest {
             .readText()
         // Loop 39: siyahı poll (while true + 5000ms)
         assertTrue(chats.contains("while (true)"))
-        assertTrue(chats.contains("engine.refreshConversations()"))
+        assertTrue(chats.contains("chat.refreshConversations()"))
         assertTrue(chats.contains("delay(5000)"))
     }
 

@@ -32,7 +32,14 @@ class V2Step2AuditTest {
 
     private val main: String get() = "android-app/app/src/main/java/az/qoshul/app"
 
-    // ═══ 1. SQL sxemləri ═══
+    /** Loop 63 (V3 Faza 6b/7): AppEngine parçalandı — audit mənbəsi
+     *  artıq BÜTÜN engine paketinin birləşmişidir (body-lər verbatim qorunub). */
+    private fun engineAll(): String {
+        val a = File(repoDir(), "app/src/main/java/az/qoshul/app/core/engine")
+        val d = if (a.isDirectory) a else File(repoDir(), "android-app/app/src/main/java/az/qoshul/app/core/engine")
+        return d.listFiles()!!.filter { it.name.endsWith(".kt") }
+            .sortedBy { it.name }.joinToString("\n") { it.readText() }
+    }
 
     @Test
     fun `V2 0035 cədvəlləri user_notes ship_shak_snaps community_posts tours daşıyır`() {
@@ -136,7 +143,7 @@ class V2Step2AuditTest {
 
     @Test
     fun `V2 engine axınları state-ə bağlıdır`() {
-        val engine = read("$main/core/engine/AppEngine.kt")
+        val engine = engineAll()
         assertTrue("refreshEcosystem olmalıdır", engine.contains("fun refreshEcosystem"))
         assertTrue("setNote (24h qeyd)", engine.contains("fun setNote"))
         assertTrue("viewSnap (1x baxış)", engine.contains("suspend fun viewSnap"))

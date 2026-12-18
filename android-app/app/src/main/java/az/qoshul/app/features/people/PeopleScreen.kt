@@ -88,7 +88,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import az.qoshul.app.core.backend.SupabaseBackend
 import io.github.jan.supabase.postgrest.postgrest
-import az.qoshul.app.core.engine.AppEngine
+import az.qoshul.app.core.engine.PeopleEngine
 import az.qoshul.app.core.motion.Motion
 import az.qoshul.app.core.motion.pressable
 import az.qoshul.app.core.ui.AvatarImage
@@ -201,7 +201,7 @@ internal suspend fun fetchPeopleForYou(limit: Int = 20): List<PeopleCardData> =
  */
 @Composable
 fun PeopleScreen(
-    engine: AppEngine,
+    engine: PeopleEngine,
     nav: NavState,
     onOpenChat: (String) -> Unit,
 ) {
@@ -707,7 +707,7 @@ private fun PeopleCardFace(
  */
 @Composable
 private fun PassedHistorySheet(
-    engine: AppEngine,
+    engine: PeopleEngine,
     onDismiss: () -> Unit,
     onOpenChat: (String) -> Unit,
 ) {

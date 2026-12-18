@@ -43,7 +43,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import az.qoshul.app.core.engine.AppEngine
+import az.qoshul.app.core.engine.VenueEngine
 import az.qoshul.app.core.theme.Q
 import az.qoshul.app.core.model.VenueXpAccount
 import az.qoshul.app.core.model.XpRules
@@ -67,7 +67,7 @@ import az.qoshul.app.core.ui.XpBar
  * lokal `tick` dövləti DynamicQr bölməsini yeniləyir.
  */
 @Composable
-fun XpCardScreen(engine: AppEngine, nav: NavState) {
+fun XpCardScreen(engine: VenueEngine, nav: NavState) {
     var selectedVenueId by remember { mutableStateOf<String?>(null) }
     val st by engine.state.collectAsStateWithLifecycle()
     val accounts = st.venueXp.values.sortedByDescending { it.balance }
@@ -89,7 +89,7 @@ fun XpCardScreen(engine: AppEngine, nav: NavState) {
             }
             // — Loop 31: MÜKAFATLI REKLAM — bax, +Coin qazan (gündə limitli) —
             item {
-                StaggerIn(0) { RewardedAdCard(engine) }
+                StaggerIn(0) { RewardedAdCard() }
             }
             // — 1-ci XP: Peşəkarlıq —
             item {
@@ -151,7 +151,7 @@ fun XpCardScreen(engine: AppEngine, nav: NavState) {
 private fun AccountCard(
     account: VenueXpAccount,
     expanded: Boolean,
-    engine: AppEngine,
+    engine: VenueEngine,
     onOpen: () -> Unit,
 ) {
     val interaction = remember { MutableInteractionSource() }
@@ -222,7 +222,7 @@ private fun AccountCard(
  * Dinamik QR — 60s ömür. A9: yalnız bu bölmə yenilənir (tick lokaldır).
  */
 @Composable
-private fun DynamicQrSection(account: VenueXpAccount, engine: AppEngine) {
+private fun DynamicQrSection(account: VenueXpAccount, engine: VenueEngine) {
     // A9: lokal saniyə sayğıcı — yalnız bu composable recompose olur.
     // U2.5 (UI-14) qeydi: bu, state-POLLING deyil, divar-saatı TAYMERİDİR —
     // canlı saniyə geri sayımı üçün 1s tick məcburidir (vaxt observable state
@@ -380,7 +380,7 @@ private fun Modifier.androidxDrawAlpha(a: Float): Modifier = this.alpha(a)
  * Gündə REWARDED_DAILY_CAP qədər mükafat (engine-də idempotent award).
  */
 @Composable
-private fun RewardedAdCard(engine: AppEngine) {
+private fun RewardedAdCard() {
     // §8.3 (Green Campus spec): mükafat YALNIZ real rewarded-ad provayderinin
     // server təsdiqindən (SSV/callback) sonra verilə bilər. Google AdMob
     // hesabı/app ID hələ tənzimlənməyib → SIMULASIYA QADAĞDIR: mükafat

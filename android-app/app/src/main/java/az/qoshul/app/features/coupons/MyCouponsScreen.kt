@@ -44,7 +44,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import az.qoshul.app.core.motion.pressable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import az.qoshul.app.core.engine.AppEngine
+import az.qoshul.app.core.engine.QrEngine
 import az.qoshul.app.core.model.XpLedgerEntry
 import az.qoshul.app.core.motion.countUpAsState
 import az.qoshul.app.core.theme.Q
@@ -73,7 +73,7 @@ import az.qoshul.app.core.ui.ViewHeading
  *     birbaşa „Endirimlər“ keçidi (Route.Coupons — Coin ilə alış axını).
  */
 @Composable
-fun MyCouponsScreen(engine: AppEngine, nav: NavState) {
+fun MyCouponsScreen(engine: QrEngine, nav: NavState) {
     val st by engine.state.collectAsStateWithLifecycle()
     var qrCoupon by remember { mutableStateOf<az.qoshul.app.core.model.UserCoupon?>(null) }
     // §8.4: genişlənən kupon kartı ID-si

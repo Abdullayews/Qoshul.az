@@ -32,7 +32,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import az.qoshul.app.core.engine.AppEngine
+import az.qoshul.app.core.engine.EngineGraph
 import io.github.jan.supabase.auth.auth
 import az.qoshul.app.core.model.EventProposal
 import az.qoshul.app.core.model.Partner
@@ -147,30 +147,30 @@ class MainActivity : ComponentActivity() {
  * bitirmə axını bütün 695 sətirlik sheet UI-dan əlçatmaz idi).
  */
 @Composable
-fun QoshulApp(engineOverride: AppEngine? = null) {
+fun QoshulApp(graph: EngineGraph? = null) {
     val scope = rememberCoroutineScope { Dispatchers.Main.immediate }
     // D-170: tək rejim — SupabaseSync (MOCK/NoopSync yoxdur).
-    // D-149: engineOverride — Robolectric UI testləri hazır engine verir
+    // D-149: graph — Robolectric UI testləri hazır eng verir
     // (demo düyməsi silindi; testlər onboarding-i ötürmək üçün seed-li
-    // engine inyeksiya edir — istehsal kodu yolunu dəyişmir).
+    // eng inyeksiya edir — istehsal kodu yolunu dəyişmir).
     val sync = remember { az.qoshul.app.core.backend.BackendSync.create(scope) }
-    val engine = engineOverride ?: remember { AppEngine(scope = scope, sync = sync) }
-    // I.4 (D-170): RPC xətaları → engine rollback + istifadəçiyə xəta
-    // (D-188: artıq yuxarıdakı engineOverride blokunda qurulmur — burada
-    // qalır, çünki həm istehsal, həm test engine-i üçün işləməlidir)
+    val eng = graph ?: remember { EngineGraph(scope = scope, syncSink = sync) }
+    // I.4 (D-170): RPC xətaları → eng rollback + istifadəçiyə xəta
+    // (D-188: artıq yuxarıdakı graph blokunda qurulmur — burada
+    // qalır, çünki həm istehsal, həm test eng-i üçün işləməlidir)
     // Loop 25 (benchmark review F): DisposableEffect — Activity məhv olanda
-    // statik callback təmizlənir (əvvəl ölü engine referansı sızırdı)
-    androidx.compose.runtime.DisposableEffect(engine) {
+    // statik callback təmizlənir (əvvəl ölü eng referansı sızırdı)
+    androidx.compose.runtime.DisposableEffect(eng) {
         az.qoshul.app.core.backend.SupabaseBackend.onRpcError = { fn, t ->
-            engine.reportFailure("sync:$fn", t)
+            eng.reportFailure("sync:$fn", t)
         }
         onDispose { az.qoshul.app.core.backend.SupabaseBackend.onRpcError = null }
     }
-    val st by engine.state.collectAsStateWithLifecycle()
+    val st by eng.state.collectAsStateWithLifecycle()
 
     // D-151: SESSİYA BƏRPASI — restart-dan sonra login qalır (SettingsStorage);
     // serverdən data oxunur (demo data mənbəyi yoxdur). Yalnız istehsal
-    // engine-ində (test engineOverride gəlirsə keçilir).
+    // eng-ində (test graph gəlirsə keçilir).
     //
     // D-187 (BUG: „proqramı bağladıqda hesabdan çıxış edir“): əvvəl
     // LaunchedEffect bir dəfə işləyib `isSignedIn()` oxuyurdu. Restart-da
@@ -185,30 +185,30 @@ fun QoshulApp(engineOverride: AppEngine? = null) {
     // App açılan kimi diskdən bərpa olunan sessiya yoxlanılır (adətən
     // <200 ms): sessiya varsa ANA MENYU, yoxdursa AuthScreen. Profil
     // oxunuşu arxa planda gedir; onboarded qərarı gələndə UI özü düzəlir.
-    if (engineOverride == null) {
+    if (graph == null) {
         // D-188: sessiya qərarı — AuthManager (loading ekranı YOX)
         androidx.compose.runtime.LaunchedEffect(Unit) {
             // Loop 21: profil xətasında backoff retry — AuthManager qərarı
-            // VERİR, engine İCRA EDİR (asılılıq hook-la kəsilib)
-            az.qoshul.app.core.auth.AuthManager.onRetryProfile = { engine.refreshFromServer() }
+            // VERİR, eng İCRA EDİR (asılılıq hook-la kəsilib)
+            az.qoshul.app.core.auth.AuthManager.onRetryProfile = { eng.sync.refreshFromServer() }
             az.qoshul.app.core.auth.AuthManager.start()
         }
     }
     // D-188: VAHİD giriş tetikleyicisi — AuthManager SignedIn olduqda
-    // engine.signIn() (data refresh; profil gələndə applyServerData →
+    // eng.auth.signIn() (data refresh; profil gələndə applyServerData →
     // AuthManager.onProfileLoaded → onboarded=true → ana menyu BİRBAŞA).
     // Restart (disk sessiyası), Google, email/OTP — hamısı bu BİR yerdən.
-    // İkinci dəfə işləmir: engine onsuz da signedIn-dirsə şərt keçmir.
-    // (Test rejimində engineOverride != null → toplanır, amma istifadə
-    // edilmir — şərt onsuz da engineOverride yoxdursa tələb edir.)
+    // İkinci dəfə işləmir: eng onsuz da signedIn-dirsə şərt keçmir.
+    // (Test rejimində graph != null → toplanır, amma istifadə
+    // edilmir — şərt onsuz da graph yoxdursa tələb edir.)
     val authPhaseTrigger: az.qoshul.app.core.auth.AuthManager.Phase? =
         az.qoshul.app.core.auth.AuthManager.state.collectAsStateWithLifecycle().value.phase
     androidx.compose.runtime.LaunchedEffect(authPhaseTrigger) {
-        if (engineOverride == null &&
+        if (graph == null &&
             authPhaseTrigger is az.qoshul.app.core.auth.AuthManager.Phase.SignedIn &&
-            !engine.state.value.signedIn
+            !eng.state.value.signedIn
         ) {
-            engine.signIn()
+            eng.auth.signIn()
         }
     }
     // D-193 (sahib direktivi: „userin istifadə müddətində olan konumunu
@@ -217,14 +217,14 @@ fun QoshulApp(engineOverride: AppEngine? = null) {
     // update_location-a yazılır. MapScreen-in öz axını yalnız xəritə
     // dotu/kamerası üçündür; DB yazması buradan — TƏK yol.
     val appCtx = androidx.compose.ui.platform.LocalContext.current
-    val signedInNow = engineOverride == null &&
+    val signedInNow = graph == null &&
         authPhaseTrigger is az.qoshul.app.core.auth.AuthManager.Phase.SignedIn
     androidx.compose.runtime.LaunchedEffect(signedInNow) {
         if (signedInNow &&
             az.qoshul.app.core.location.QoshulLocation.hasPermission(appCtx)
         ) {
             az.qoshul.app.core.location.QoshulLocation.locationStream(appCtx)
-                .collect { fix -> engine.reportLocation(fix.lat, fix.lng) }
+                .collect { fix -> eng.profile.reportLocation(fix.lat, fix.lng) }
         }
     }
     val nav = rememberNavState()
@@ -247,7 +247,7 @@ fun QoshulApp(engineOverride: AppEngine? = null) {
         } else null
     }
     androidx.compose.runtime.LaunchedEffect(referralCode) {
-        referralCode?.let { engine.claimReferralCode(it) }
+        referralCode?.let { eng.referral.claimReferralCode(it) }
     }
     var assistantProposal by remember { mutableStateOf<EventProposal?>(null) }
     var finishEvent by remember { mutableStateOf<QoshulEvent?>(null) }
@@ -276,7 +276,7 @@ fun QoshulApp(engineOverride: AppEngine? = null) {
         // D-188 (2026-11-28, direktiv: „giriş yoxlanılır / profil yüklənir
         // hissələrini tam sil; Google ilə girişdə ana menyu birbaşa gəlsin“):
         // loading ekranları TAM SİLİNDİ. Qərar məntiqi:
-        //   1) Test engine-i (engineOverride) — köhnə qayda: signedIn/onboarded.
+        //   1) Test eng-i (graph) — köhnə qayda: signedIn/onboarded.
         //   2) İstehsal: AuthManager.phase — SignedOut → AuthScreen;
         //      SignedIn(onboarded=true) → ANA MENYU; SignedIn(onboarded=false)
         //      → onboarding (yalnız yeni hesab; profil gələndə phase yenilənir).
@@ -285,8 +285,8 @@ fun QoshulApp(engineOverride: AppEngine? = null) {
         // V2 (Addım 1): qərar gözlənilən iki an (start + onboarded=null)
         // artıq BREND SPLASH göstərir — ağ ekran flaşı yoxdur; məlumat
         // yükləmə əvvəlki kimi arxa planda asinxron gedir (splash bloklamır).
-        val phase = engineOverride?.let {
-            // test engine-i: köhnə signedIn/onboarded qapıları
+        val phase = graph?.let {
+            // test eng-i: köhnə signedIn/onboarded qapıları
             if (!st.signedIn) az.qoshul.app.core.auth.AuthManager.Phase.SignedOut
             else az.qoshul.app.core.auth.AuthManager.Phase.SignedIn(st.onboarded)
         } ?: authPhaseTrigger
@@ -295,7 +295,7 @@ fun QoshulApp(engineOverride: AppEngine? = null) {
                 // Loop 31: e-poçt təsdiqi — AYRI OTP ekranı
                 authVerifyEmail != null -> az.qoshul.app.features.auth.EmailVerifyScreen(
                     email = authVerifyEmail!!,
-                    engine = engine,
+                    engine = eng.auth,
                     onBack = { authVerifyEmail = null },
                     onVerified = { authVerifyEmail = null },
                 )
@@ -305,8 +305,8 @@ fun QoshulApp(engineOverride: AppEngine? = null) {
                     onDone = { authResetOpen = false },
                 )
                 else -> AuthScreen(
-                    onSignedIn = { engine.signIn() },
-                    engine = engine,
+                    onSignedIn = { eng.auth.signIn() },
+                    engine = eng.auth,
                     onOpenVerify = { authVerifyEmail = it },
                     onOpenReset = { authResetOpen = true },
                 )
@@ -319,27 +319,27 @@ fun QoshulApp(engineOverride: AppEngine? = null) {
                 // məlumat yüklənməsi ASİNXRON qalır, sadəcə ağ ekran yox).
                 null -> az.qoshul.app.core.ui.QoshulSplash()
                 true -> MainShell(
-                    engine = engine, nav = nav, focus = focus, chatFocus = chatFocus,
+                    eng = eng, nav = nav, focus = focus, chatFocus = chatFocus,
                     openCreate = openCreate, finishActivity = finishActivity,
                     openChat = openChat,
                     onOpenCreateAtVenue = { v -> createVenue = v; createOpen = true },
                     onOpenAssistantCreate = { p -> assistantProposal = p; createOpen = true },
                 )
                 // false → yalnız YENİ hesab (serverdən onboarded=false)
-                false -> OnboardingScreen(engine, nav)
+                false -> OnboardingScreen(eng.profile, eng.venue, nav)
             }
             // app start anı (<1 kadr — sessiya diskdən oxunur): V2 splash
             null -> az.qoshul.app.core.ui.QoshulSplash()
         }
         // D-176 (ikinci dalğa): sync xətaları Snackbar — BoxScope daxilində
         // 0046: retry action ilə (passiv xəta bildirişi YOX)
-        SyncErrorSnackbar(st.syncError, onRetry = { engine.refreshFromServer() })
+        SyncErrorSnackbar(st.syncError, onRetry = { eng.sync.refreshFromServer() })
     }
 
     // — Modal sheet-lər (yaratma / bitirmə) —
     if (createOpen) {
         CreateEventSheet(
-            engine = engine,
+            eng.profile, eng.events, eng.tour,
             onDismiss = {
                 createOpen = false
                 createVenue = null
@@ -361,7 +361,8 @@ fun QoshulApp(engineOverride: AppEngine? = null) {
     // yazmırdı (EventDetail onFinishActivity {} idi), FinishActivitySheet
     // (QR → şəkil → taq → XP) 695 sətirlik ölü kod idi.
     finishEvent?.let { ev ->
-        FinishActivitySheet(engine = engine, event = ev, onDismiss = { finishEvent = null })
+        FinishActivitySheet(profile = eng.profile, events = eng.events, venue = eng.venue,
+                event = ev, onDismiss = { finishEvent = null })
     }
 
 
@@ -374,7 +375,7 @@ fun QoshulApp(engineOverride: AppEngine? = null) {
  */
 @Composable
 private fun MainShell(
-    engine: AppEngine,
+    eng: EngineGraph,
     nav: NavState,
     focus: MapFocusState,
     chatFocus: ChatFocusState,
@@ -388,7 +389,7 @@ private fun MainShell(
         nav = nav,
         home = {
             AppShell(
-                engine = engine,
+                eng = eng,
                 nav = nav,
                 onOpenCreate = openCreate,
                 focus = focus,
@@ -400,7 +401,7 @@ private fun MainShell(
     ) { route ->
         RouteScreen(
             route = route,
-            engine = engine,
+            eng = eng,
             nav = nav,
             focus = focus,
             chatFocus = chatFocus,
@@ -442,7 +443,7 @@ private fun androidx.compose.foundation.layout.BoxScope.SyncErrorSnackbar(
 @Composable
 private fun RouteScreen(
     route: Route,
-    engine: AppEngine,
+    eng: EngineGraph,
     nav: NavState,
     focus: MapFocusState,
     chatFocus: ChatFocusState,
@@ -457,44 +458,44 @@ private fun RouteScreen(
     }
     when (route) {
         // V3: köhnə Kəşf evi (axarın başlığından açılır — axtarış/tədbir kəşfi)
-        Route.Partners -> PartnersScreen(engine, nav, onOpenCreateAtVenue)
-        Route.Assistant -> AssistantScreen(engine, nav,
-            onOpenCreate = { lastProposal(engine)?.let(onOpenAssistantCreate) })
-        Route.Notifications -> NotificationsScreen(engine, nav)
-        Route.Match -> MatchScreen(engine, nav,
+        Route.Partners -> PartnersScreen(eng.venue, nav, onOpenCreateAtVenue)
+        Route.Assistant -> AssistantScreen(eng.assistant, nav,
+            onOpenCreate = { lastProposal(eng)?.let(onOpenAssistantCreate) })
+        Route.Notifications -> NotificationsScreen(eng.notif, nav)
+        Route.Match -> MatchScreen(eng.people, eng.venue, nav,
             onOpenChat = { p -> chatFocus.friend(p.id) })
         // D-202: Sənə uyğun insanlar — SIFIRDAN server tərəfli ekran
         Route.People -> az.qoshul.app.features.people.PeopleScreen(
-            engine, nav, onOpenChat = { id -> chatFocus.friend(id) })
+            eng.people, nav, onOpenChat = { id -> chatFocus.friend(id) })
         // D-203: şəkil editoru (kəs → təsdiq → kayd et → DB)
         is Route.ImageEditor -> az.qoshul.app.features.media.ImageEditorScreen(
             az.qoshul.app.features.media.ImageEditorKind.valueOf(route.kind),
-            nav, engine, route.uri, route.eventId,
+            nav, eng.profile, eng.events, route.uri, route.eventId,
         )
-        Route.Coupons -> CouponsScreen(engine, nav)
-        Route.Reservations -> ReservationsScreen(engine, nav)
-        Route.XpCard -> XpCardScreen(engine, nav)
-        Route.Settings -> SettingsScreen(engine, nav)
+        Route.Coupons -> CouponsScreen(eng.venue, nav)
+        Route.Reservations -> ReservationsScreen(eng.venue, nav)
+        Route.XpCard -> XpCardScreen(eng.venue, nav)
+        Route.Settings -> SettingsScreen(eng.auth, eng.profile, eng.people, eng.xp, nav)
         Route.Safety -> SafetyScreen(nav)
-        Route.Quiz -> PersonalityQuizScreen(engine, nav) // D-056
-        Route.TaskCenter -> TaskCenterScreen(engine, nav) // D-155
-        Route.MyCoupons -> az.qoshul.app.features.coupons.MyCouponsScreen(engine, nav) // Loop 28
-        Route.AdminApply -> az.qoshul.app.features.admin.AdminApplyScreen(engine, nav) // Loop 29
-        Route.AdminPanel -> az.qoshul.app.features.admin.AdminPanelScreen(engine, nav) // Loop 29
-        Route.TourCompany -> az.qoshul.app.features.tours.TourCompanyPanelScreen(engine, nav) // Loop 30
-        is Route.TourDetail -> az.qoshul.app.features.tours.TourDetailScreen(engine, nav, route.tourId) // Loop 30
-        Route.ProfileEdit -> ProfileEditScreen(engine, nav) // D-112
-        Route.History -> az.qoshul.app.features.history.HistoryScreen(engine, nav) // Loop 31
-        Route.Referrals -> az.qoshul.app.features.referrals.ReferralScreen(engine, nav) // Loop 31
+        Route.Quiz -> PersonalityQuizScreen(eng.profile, nav) // D-056
+        Route.TaskCenter -> TaskCenterScreen(eng.profile, nav) // D-155
+        Route.MyCoupons -> az.qoshul.app.features.coupons.MyCouponsScreen(eng.qr, nav) // Loop 28
+        Route.AdminApply -> az.qoshul.app.features.admin.AdminApplyScreen(eng.profile, eng.venue, eng.xp, eng.admin, nav) // Loop 29
+        Route.AdminPanel -> az.qoshul.app.features.admin.AdminPanelScreen(eng.profile, eng.venue, eng.xp, eng.admin, nav) // Loop 29
+        Route.TourCompany -> az.qoshul.app.features.tours.TourCompanyPanelScreen(eng.events, eng.tour, eng.admin, nav) // Loop 30
+        is Route.TourDetail -> az.qoshul.app.features.tours.TourDetailScreen(eng.events, eng.tour, eng.admin, nav, route.tourId) // Loop 30
+        Route.ProfileEdit -> ProfileEditScreen(eng.profile, nav) // D-112
+        Route.History -> az.qoshul.app.features.history.HistoryScreen(eng.history, nav) // Loop 31
+        Route.Referrals -> az.qoshul.app.features.referrals.ReferralScreen(eng.referral, nav) // Loop 31
         Route.Analytics -> az.qoshul.app.features.admin.AnalyticsScreen(nav) // Loop 31
-        is Route.VenueDetail -> VenueDetailScreen(engine, nav, route.venueId, focus)
-        is Route.QrScanner -> az.qoshul.app.features.qr.QrScannerScreen(engine, nav, route.purpose, route.ref) // Loop 33
+        is Route.VenueDetail -> VenueDetailScreen(eng.events, eng.venue, eng.admin, eng.notif, eng.ecosystem, eng.qr, nav, route.venueId, focus)
+        is Route.QrScanner -> az.qoshul.app.features.qr.QrScannerScreen(eng.qr, eng.sync, nav, route.purpose, route.ref) // Loop 33
     }
 }
 
 /** Assistant-dan son [TƏDBİR] təklifi (create sheet prefill). */
-private fun lastProposal(engine: AppEngine): EventProposal? {
-    val lastAi = engine.state.value.assistantMsgs.lastOrNull { !it.mine } ?: return null
+private fun lastProposal(eng: EngineGraph): EventProposal? {
+    val lastAi = eng.state.value.assistantMsgs.lastOrNull { !it.mine } ?: return null
     return parseAssistantEvent(lastAi.body).proposal
 }
 

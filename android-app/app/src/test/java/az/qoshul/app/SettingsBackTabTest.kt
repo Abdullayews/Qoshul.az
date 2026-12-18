@@ -9,7 +9,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
-import az.qoshul.app.core.engine.AppEngine
+import az.qoshul.app.core.engine.EngineGraph
 import az.qoshul.app.core.theme.QoshulTheme
 import az.qoshul.app.core.ui.GlassNavHost
 import az.qoshul.app.core.ui.NavState
@@ -54,16 +54,16 @@ class SettingsBackTabTest {
         compose.onAllNodesWithContentDescription("Profili redaktə et")
             .fetchSemanticsNodes().isNotEmpty()
 
-    private fun host(nav: NavState, engine: AppEngine) {
+    private fun host(nav: NavState, engine: EngineGraph) {
         compose.setContent {
             QoshulTheme {
                 GlassNavHost(
                     nav = nav,
                     home = {
-                        AppShell(engine = engine, nav = nav, onOpenCreate = {})
+                        AppShell(eng = engine, nav = nav, onOpenCreate = {})
                     },
                 ) { route ->
-                    if (route is Route.Settings) SettingsScreen(engine = engine, nav = nav)
+                    if (route is Route.Settings) SettingsScreen(engine.auth, engine.profile, engine.people, engine.xp,  nav = nav)
                 }
             }
         }
@@ -71,8 +71,8 @@ class SettingsBackTabTest {
 
     @Test
     fun `profilde ayarlara girib cixanda profil qalir`() {
-        val engine = AppEngine(dataSource = az.qoshul.app.core.data.FakeQoshulDataSource, scope = CoroutineScope(Dispatchers.Unconfined))
-        engine.signIn()
+        val engine = EngineGraph(dataSource = az.qoshul.app.core.data.FakeQoshulDataSource, scope = CoroutineScope(Dispatchers.Unconfined))
+        engine.auth.signIn()
         val nav = NavState()
         host(nav, engine)
         settle()
@@ -100,8 +100,8 @@ class SettingsBackTabTest {
 
     @Test
     fun `her iki yolla geri qayidanda tab qorunur`() {
-        val engine = AppEngine(dataSource = az.qoshul.app.core.data.FakeQoshulDataSource, scope = CoroutineScope(Dispatchers.Unconfined))
-        engine.signIn()
+        val engine = EngineGraph(dataSource = az.qoshul.app.core.data.FakeQoshulDataSource, scope = CoroutineScope(Dispatchers.Unconfined))
+        engine.auth.signIn()
         val nav = NavState()
         host(nav, engine)
         settle()

@@ -61,7 +61,9 @@ import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
-import az.qoshul.app.core.engine.AppEngine
+import az.qoshul.app.core.engine.AdminEngine
+import az.qoshul.app.core.engine.EventsEngine
+import az.qoshul.app.core.engine.TourEngine
 import az.qoshul.app.core.model.AdminApplyStatus
 import az.qoshul.app.core.model.TourOperator
 import az.qoshul.app.core.model.TourStageKind
@@ -87,22 +89,22 @@ import az.qoshul.app.core.ui.ViewHeading
  *      müraciət/əlaqə və performans izləmə.
  */
 @Composable
-fun TourCompanyPanelScreen(engine: AppEngine, nav: NavState) {
-    val st by engine.state.collectAsStateWithLifecycle()
+fun TourCompanyPanelScreen(events: EventsEngine, tour: TourEngine, admin: AdminEngine, nav: NavState) {
+    val st by events.state.collectAsStateWithLifecycle()
     val op = st.tourOperator
     var sentDialog by remember { mutableStateOf(false) }
 
     // Paneldən çıxan kimi kilid — növbəti giriş yenidən PIN tələb edir
     DisposableEffect(Unit) {
-        onDispose { engine.tourLock() }
+        onDispose { tour.tourLock() }
     }
 
     when {
-        op == null -> OperatorApplyForm(engine, onSent = { sentDialog = true })
-        op.status == AdminApplyStatus.PENDING -> OperatorStatusView(engine, op)
-        st.tourPin.isEmpty() -> OperatorPinSetup(engine)
-        !st.tourUnlocked -> OperatorPinGate(engine, op)
-        else -> OperatorPanel(engine, nav)
+        op == null -> OperatorApplyForm(tour, onSent = { sentDialog = true })
+        op.status == AdminApplyStatus.PENDING -> OperatorStatusView(tour, op)
+        st.tourPin.isEmpty() -> OperatorPinSetup(tour)
+        !st.tourUnlocked -> OperatorPinGate(tour, op)
+        else -> OperatorPanel(events, tour, admin, nav)
     }
 
     if (sentDialog) {
@@ -127,7 +129,7 @@ fun TourCompanyPanelScreen(engine: AppEngine, nav: NavState) {
 // ─────────────────── 1. QEYDİYYAT FORMU (direktiv 3.3) ───────────────────
 
 @Composable
-private fun OperatorApplyForm(engine: AppEngine, onSent: () -> Unit) {
+private fun OperatorApplyForm(engine: TourEngine, onSent: () -> Unit) {
     val ctx = LocalContext.current
     var company by rememberSaveable { mutableStateOf("") }
     var phone by rememberSaveable { mutableStateOf("") }
@@ -284,7 +286,7 @@ private fun OperatorApplyForm(engine: AppEngine, onSent: () -> Unit) {
 // ─────────────── 2. STATUS + TƏSDİQ KODU (eyni mərhələ) ───────────────
 
 @Composable
-private fun OperatorStatusView(engine: AppEngine, op: TourOperator) {
+private fun OperatorStatusView(engine: TourEngine, op: TourOperator) {
     var code by rememberSaveable { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
 
@@ -369,7 +371,7 @@ private fun OperatorStatusView(engine: AppEngine, op: TourOperator) {
 // ─────────────────── 3. PIN QURULUŞU + QAPISI (2.3 pariteti) ───────────────────
 
 @Composable
-private fun OperatorPinSetup(engine: AppEngine) {
+private fun OperatorPinSetup(engine: TourEngine) {
     var pin by rememberSaveable { mutableStateOf("") }
     var confirm by rememberSaveable { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
@@ -420,7 +422,7 @@ private fun OperatorPinSetup(engine: AppEngine) {
 }
 
 @Composable
-private fun OperatorPinGate(engine: AppEngine, op: TourOperator) {
+private fun OperatorPinGate(engine: TourEngine, op: TourOperator) {
     var pin by rememberSaveable { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
 
@@ -477,7 +479,7 @@ private fun OperatorPinGate(engine: AppEngine, op: TourOperator) {
 // ─────────────────── 4. PANEL — 4 TAB (direktiv 3.3) ───────────────────
 
 @Composable
-private fun OperatorPanel(engine: AppEngine, nav: NavState) {
+private fun OperatorPanel(events: EventsEngine, tour: TourEngine, admin: AdminEngine, nav: NavState) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     // Loop 37 (direktiv 4.3): 5-ci tab — Profil & Status (cover redaktəsi +
     // status paylaşımları — „məkanlarında/turlarında baş verən hadisələr“).
@@ -514,11 +516,11 @@ private fun OperatorPanel(engine: AppEngine, nav: NavState) {
                 }
             }
             when (tab) {
-                0 -> ToursTab(engine)
-                1 -> CreateTourTab(engine)
-                2 -> ApplicationsTab(engine)
-                3 -> TourStatsTab(engine)
-                else -> OperatorProfileTab(engine)
+                0 -> ToursTab(tour)
+                1 -> CreateTourTab(tour)
+                2 -> ApplicationsTab(events)
+                3 -> TourStatsTab(events)
+                else -> OperatorProfileTab(tour, admin)
             }
         }
     }
@@ -526,7 +528,7 @@ private fun OperatorPanel(engine: AppEngine, nav: NavState) {
 
 /** Tab 1: Turlarım — siyahı + mərhələ idarəsi + ləğv/sil. */
 @Composable
-private fun ToursTab(engine: AppEngine) {
+private fun ToursTab(engine: TourEngine) {
     val st by engine.state.collectAsStateWithLifecycle()
     var stageTour by remember { mutableStateOf<String?>(null) }
 
@@ -639,7 +641,7 @@ private val busTypeOptions = listOf(
 )
 
 @Composable
-private fun CreateTourTab(engine: AppEngine) {
+private fun CreateTourTab(engine: TourEngine) {
     val st by engine.state.collectAsStateWithLifecycle()
     var title by rememberSaveable { mutableStateOf("") }
     var category by rememberSaveable { mutableStateOf("Gəzinti turları") }
@@ -849,7 +851,7 @@ private fun CreateTourTab(engine: AppEngine) {
 
 /** Tab 3: Müraciətlər — iştirakçılar + gözləmə siyahıları (2.2b). */
 @Composable
-private fun ApplicationsTab(engine: AppEngine) {
+private fun ApplicationsTab(engine: EventsEngine) {
     val st by engine.state.collectAsStateWithLifecycle()
 
     LazyColumn(
@@ -924,7 +926,7 @@ private fun ApplicationsTab(engine: AppEngine) {
 
 /** Tab 4: Performans / statistika izləmə. */
 @Composable
-private fun TourStatsTab(engine: AppEngine) {
+private fun TourStatsTab(engine: EventsEngine) {
     val st by engine.state.collectAsStateWithLifecycle()
     val tours = st.tours
     val cancelled = tours.count { it.cancelled }
@@ -977,8 +979,8 @@ private fun TourStatsTab(engine: AppEngine) {
  * siyasəti ilə EYNİ storage axınından gedir (covers/{uid}/…).
  */
 @Composable
-private fun OperatorProfileTab(engine: AppEngine) {
-    val st by engine.state.collectAsStateWithLifecycle()
+private fun OperatorProfileTab(tour: TourEngine, admin: AdminEngine) {
+    val st by tour.state.collectAsStateWithLifecycle()
     val op = st.tourOperator ?: return
     val ctx = LocalContext.current
     val uiScope = rememberCoroutineScope()
@@ -1015,7 +1017,7 @@ private fun OperatorProfileTab(engine: AppEngine) {
             }.getOrNull() ?: Result.failure<String>(IllegalStateException())
             res.fold(
                 onSuccess = { url ->
-                    engine.tourSetCompanyCover(url)
+                    tour.tourSetCompanyCover(url)
                     coverBusy = false
                 },
                 onFailure = { e ->
@@ -1114,7 +1116,7 @@ private fun OperatorProfileTab(engine: AppEngine) {
             Spacer(Modifier.height(10.dp))
             Button(
                 onClick = {
-                    engine.tourOperatorUpdate(
+                    tour.tourOperatorUpdate(
                         phone = phone, email = email, category = category,
                         subcategory = subcategory, address = address, fleetSize = fleet,
                     )
@@ -1171,7 +1173,7 @@ private fun OperatorProfileTab(engine: AppEngine) {
                 Spacer(Modifier.height(8.dp))
                 Button(
                     onClick = {
-                        engine.businessPostStatus("TOUR", statusText)
+                        admin.businessPostStatus("TOUR", statusText)
                         statusText = ""
                     },
                     enabled = statusText.isNotBlank(),
@@ -1182,7 +1184,7 @@ private fun OperatorProfileTab(engine: AppEngine) {
                 ) { Text("Paylaş", style = T.button) }
             }
         }
-        val posts = engine.businessStatusPosts("TOUR")
+        val posts = admin.businessStatusPosts("TOUR")
         if (posts.isEmpty()) {
             item(key = "statusEmpty") {
                 Spacer(Modifier.height(10.dp))
@@ -1245,7 +1247,7 @@ private fun Modifier.androidxCoverClip(): Modifier = this
 
 /** Tur mərhələsi — EVENT kimi qeyd olunur (vahid event mühərriki). */
 @Composable
-private fun StageDialog(engine: AppEngine, tour: Tour, onDismiss: () -> Unit) {
+private fun StageDialog(engine: TourEngine, tour: Tour, onDismiss: () -> Unit) {
     var title by remember(tour.id) { mutableStateOf("") }
     var kindLabel by remember(tour.id) { mutableStateOf(TourStageKind.MEETUP.label) }
     var days by remember(tour.id) { mutableStateOf("0") }

@@ -65,7 +65,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import az.qoshul.app.core.motion.pressable
-import az.qoshul.app.core.engine.AppEngine
+import az.qoshul.app.core.engine.EcosystemEngine
+import az.qoshul.app.core.engine.EventsEngine
+import az.qoshul.app.core.engine.NotificationEngine
+import az.qoshul.app.core.engine.QrEngine
 import az.qoshul.app.core.theme.Q
 import az.qoshul.app.core.model.QoshulEvent
 import az.qoshul.app.core.model.XpRules
@@ -101,7 +104,7 @@ import androidx.compose.material.icons.filled.Share
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun EventDetailSheet(
-    engine: AppEngine,
+    events: EventsEngine, notif: NotificationEngine, ecosystem: EcosystemEngine, qr: QrEngine,
     nav: az.qoshul.app.core.ui.NavState,
     event: QoshulEvent,
     onDismiss: () -> Unit,
@@ -115,7 +118,7 @@ fun EventDetailSheet(
     var reminded by remember { mutableStateOf(false) }
     // Loop 30 (4.2): şikayət dialoqu
     var reportOpen by remember { mutableStateOf(false) }
-    val st by engine.state.collectAsStateWithLifecycle()
+    val st by events.state.collectAsStateWithLifecycle()
     val isJoined = event.id in st.joined
     val isPending = event.id in st.pending
 
@@ -142,8 +145,8 @@ fun EventDetailSheet(
                             when {
                                 event.past -> Unit
                                 isJoined || isPending -> { onDismiss(); onOpenChat(event) }
-                                event.isFull -> engine.joinOrWaitlist(event.id)
-                                else -> engine.join(event.id)
+                                event.isFull -> events.joinOrWaitlist(event.id)
+                                else -> events.join(event.id)
                             }
                         },
                         modifier = Modifier.weight(1.6f).height(52.dp),
@@ -177,7 +180,7 @@ fun EventDetailSheet(
                     V2FooterIcon(
                         icon = Icons.Filled.Repeat, label = "Repost",
                         onClick = {
-                            engine.createPost(
+                            ecosystem.createPost(
                                 "Tədbiri bölüşürüm: ${event.title} — ${event.date}, ${event.time}",
                                 emptyList(), linkedEventId = event.id,
                             )
@@ -189,7 +192,7 @@ fun EventDetailSheet(
                         icon = if (isSaved) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
                         label = "Yadda saxla",
                         tint = if (isSaved) Q.primaryText else Q.mutedFg,
-                        onClick = { engine.toggleSave(event.id) },
+                        onClick = { events.toggleSave(event.id) },
                     )
                 }
                 Spacer(Modifier.height(12.dp))
@@ -346,7 +349,7 @@ fun EventDetailSheet(
             FactsGrid(event)
 
             // D-026 (L.3): təşkilatçı bitirmə axını
-            if (engine.canFinishActivity(event)) {
+            if (events.canFinishActivity(event)) {
                 Spacer(Modifier.height(8.dp))
                 Button(
                     onClick = { onDismiss(); onFinishActivity(event) },
@@ -358,7 +361,7 @@ fun EventDetailSheet(
                     Spacer(Modifier.width(8.dp))
                     Text("Tədbiri bitir və Qoşul Coin payla (+${XpRules.ORGANIZER_XP})", style = T.button)
                 }
-            } else if (engine.isActivityFinished(event.id)) {
+            } else if (events.isActivityFinished(event.id)) {
                 Spacer(Modifier.height(8.dp))
                 Button(
                     onClick = {}, enabled = false,
@@ -381,7 +384,7 @@ fun EventDetailSheet(
                 var qrTicket by remember { mutableStateOf<Pair<String, String>?>(null) }
                 OutlinedButton(
                     onClick = {
-                        engine.qrIssueTicket(event.id) { token, code ->
+                        qr.qrIssueTicket(event.id) { token, code ->
                             qrTicket = (token ?: "") to (code ?: "------")
                         }
                     },
@@ -451,7 +454,7 @@ fun EventDetailSheet(
                     }
                 } else {
                     Button(
-                        onClick = { engine.checkInEvent(event.id) },
+                        onClick = { events.checkInEvent(event.id) },
                         modifier = Modifier.fillMaxWidth().height(52.dp),
                         shape = RoundedCornerShape(Q.rPill),
                         colors = ButtonDefaults.buttonColors(containerColor = Q.primary, contentColor = Q.primaryFg),
@@ -483,7 +486,7 @@ fun EventDetailSheet(
                     maxLines = 2, hint = "Təcrübən bir cümlə ilə bölüş (istəyə görə)")
                 Spacer(Modifier.height(8.dp))
                 Button(
-                    onClick = { engine.addReview(event.id, rating, comment); reviewSent = true },
+                    onClick = { events.addReview(event.id, rating, comment); reviewSent = true },
                     shape = RoundedCornerShape(Q.rPill),
                     colors = ButtonDefaults.buttonColors(containerColor = Q.primary, contentColor = Q.primaryFg),
                 ) { Text("Rəyi göndər", style = T.button) }
@@ -581,12 +584,12 @@ fun EventDetailSheet(
                     style = T.metaSm.copy(color = Q.mutedFg),
                 )
             }
-            // D-056: "Xatırlat" — engine.eventReminder əvvəlcədən var idi, UI yox idi
+            // D-056: "Xatırlat" — notif.eventReminder əvvəlcədən var idi, UI yox idi
             if (!event.past) {
                 Spacer(Modifier.height(8.dp))
                 OutlinedButton(
                     onClick = {
-                        engine.eventReminder(event, "24 saat əvvəl")
+                        notif.eventReminder(event, "24 saat əvvəl")
                         reminded = true
                     },
                     modifier = Modifier.fillMaxWidth().height(52.dp),
@@ -611,7 +614,7 @@ fun EventDetailSheet(
             if (isJoined && !event.past) {
                 Spacer(Modifier.height(8.dp))
                 OutlinedButton(
-                    onClick = { engine.leave(event.id); onDismiss() },
+                    onClick = { events.leave(event.id); onDismiss() },
                     modifier = Modifier.fillMaxWidth().height(52.dp),
                     shape = RoundedCornerShape(Q.rPill),
                     colors = ButtonDefaults.outlinedButtonColors(containerColor = Q.card, contentColor = Q.foreground),
@@ -664,7 +667,7 @@ fun EventDetailSheet(
             },
             confirmButton = {
                 TextButton(onClick = {
-                    engine.reportEvent(event.id, reason)
+                    events.reportEvent(event.id, reason)
                     reportOpen = false
                 }) { Text("Göndər", style = T.button) }
             },

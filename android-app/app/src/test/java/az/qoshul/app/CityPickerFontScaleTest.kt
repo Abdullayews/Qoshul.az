@@ -4,7 +4,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollToNode
-import az.qoshul.app.core.engine.AppEngine
+import az.qoshul.app.core.engine.EngineGraph
 import az.qoshul.app.core.theme.QoshulTheme
 import az.qoshul.app.features.events.CityPickerSheet
 import kotlinx.coroutines.CoroutineScope
@@ -33,9 +33,9 @@ class CityPickerFontScaleTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private fun newEngine(): AppEngine {
-        val engine = AppEngine(dataSource = az.qoshul.app.core.data.FakeQoshulDataSource, scope = CoroutineScope(Dispatchers.Unconfined))
-        engine.signIn()
+    private fun newEngine(): EngineGraph {
+        val engine = EngineGraph(dataSource = az.qoshul.app.core.data.FakeQoshulDataSource, scope = CoroutineScope(Dispatchers.Unconfined))
+        engine.auth.signIn()
         return engine
     }
 
@@ -52,14 +52,14 @@ class CityPickerFontScaleTest {
         org.robolectric.RuntimeEnvironment.setFontScale(1.5f)
 
         val engine = newEngine()
-        val cities = engine.dataSource.cities
+        val cities = engine.core.dataSource.cities
         assertTrue("demo data: şəhər siyahısı boş deyil", cities.size > 10)
         val firstCity = cities.first().name
         val lastCity = cities.last().name
 
         var dismissed = false
         compose.setContent {
-            QoshulTheme { CityPickerSheet(engine, onDismiss = { dismissed = true }) }
+            QoshulTheme { CityPickerSheet(engine.profile,  onDismiss = { dismissed = true }) }
         }
         settle()
 

@@ -60,7 +60,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import az.qoshul.app.core.engine.AppEngine
+import az.qoshul.app.core.engine.HistoryEngine
 import az.qoshul.app.core.model.ActivityCategory
 import az.qoshul.app.core.model.ActivityEntry
 import az.qoshul.app.core.motion.StaggerIn
@@ -73,7 +73,7 @@ import java.time.LocalDateTime
 
 /** Tarixçə ekranı — bütün funksiyaların vahid jurnalı. */
 @Composable
-fun HistoryScreen(engine: AppEngine, nav: NavState) {
+fun HistoryScreen(engine: HistoryEngine, nav: NavState) {
     val st by engine.state.collectAsStateWithLifecycle()
     var filter by remember { mutableStateOf<ActivityCategory?>(null) }
 

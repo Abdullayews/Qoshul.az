@@ -61,7 +61,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import az.qoshul.app.BuildConfig
-import az.qoshul.app.core.engine.AppEngine
+import az.qoshul.app.core.engine.EcosystemEngine
+import az.qoshul.app.core.engine.EventsEngine
+import az.qoshul.app.core.engine.NotificationEngine
+import az.qoshul.app.core.engine.PeopleEngine
+import az.qoshul.app.core.engine.ProfileEngine
+import az.qoshul.app.core.engine.QrEngine
+import az.qoshul.app.core.engine.VenueEngine
 import az.qoshul.app.core.location.QoshulLocation
 import kotlinx.coroutines.launch
 import az.qoshul.app.core.glass.GlassPill
@@ -108,8 +114,8 @@ import az.qoshul.app.features.venues.ReserveSheet
  * halosu, boş toxunma = seçimi buraxır.
  */
 @Composable
-fun MapScreen(engine: AppEngine, nav: NavState, focus: MapFocusState) {
-    val st by engine.state.collectAsStateWithLifecycle()
+fun MapScreen(profile: ProfileEngine, events: EventsEngine, people: PeopleEngine, venue: VenueEngine, notif: NotificationEngine, ecosystem: EcosystemEngine, qr: QrEngine, nav: NavState, focus: MapFocusState) {
+    val st by profile.state.collectAsStateWithLifecycle()
     // Loop 25 (benchmark review D): tab keçidi MapScreen-i dispose edir —
     // filtrlər saveable (istifadəçi seçimi itmir)
     var category by rememberSaveable { mutableStateOf("Hamısı") }
@@ -146,7 +152,7 @@ fun MapScreen(engine: AppEngine, nav: NavState, focus: MapFocusState) {
     var followMe by remember { mutableStateOf(false) }
     // D-089: xəritə filtr pick host-u (kateqoriya + məsafə panelləri)
     val pickHost = rememberPickHostState()
-    val hour = remember { engine.now().hour } // A2: vahid clock
+    val hour = remember { profile.now().hour } // A2: vahid clock
 
     // D-129 (direktiv 2026-11-11: „istifadəçidən lokasiya, şəkil, saxlama
     // icazələri al“): xəritə ilk dəfə açılanda (SESSİYA başına bir dəfə —
@@ -283,7 +289,7 @@ fun MapScreen(engine: AppEngine, nav: NavState, focus: MapFocusState) {
     // M1 (audit v0.49): fallback sabit Bakı deyil — SEÇİLƏN ŞƏHƏRİN mərkəzi
     // (istifadəçi Gəncədədirsə dot Gəncədə düşür; şəhər tapılmasa Bakı).
     val cityCenter = remember(st.city) {
-        engine.dataSource.findCity(st.city) ?: engine.dataSource.findCity("Bakı")
+        profile.dataSource.findCity(st.city) ?: profile.dataSource.findCity("Bakı")
     }
     val myLat = myRealLat ?: cityCenter?.lat ?: 40.4093
     val myLng = myRealLng ?: cityCenter?.lng ?: 49.8671
@@ -348,18 +354,18 @@ fun MapScreen(engine: AppEngine, nav: NavState, focus: MapFocusState) {
     // — pinlər (filtrlərlə, D-027 görünüş rejimi) —
     // §4.5: smart-cast üçün lokal (distanceKm delegated Int?)
     val maxKm = distanceKm
-    val venuePins = engine.partners.filter { v ->
+    val venuePins = venue.partners.filter { v ->
         // Loop 25 (benchmark review D-P0): geo-suz məkanlar (0,0)
         // "okeanda" yığılırdı — yalnız insanlara tətbiq olunurdu
         !(v.lat == 0.0 && v.lng == 0.0) &&
         (st.city.isBlank() || v.city == st.city) && (category == "Hamısı" || v.category == category) &&
             (!openNow || v.isOpenAt(hour)) && (!withDiscount || v.hasDiscount)
     }.map { MapPin.Venue(it) }
-    val eventPins = engine.cityEvents.filter {
+    val eventPins = events.cityEvents.filter {
         // H2 (audit v0.49): tədbir kateqoriyaları QRUP-lardır ("Futbol" →
         // "İdman") — EventsScreen (groupOf) pariteti; əvvəl birbaşa
         // müqayisə "İdman"/"Texnologiya" seçimində hamını süpürürdü.
-        (category == "Hamısı" || engine.dataSource.groupOf(it.category) == category) &&
+        (category == "Hamısı" || profile.dataSource.groupOf(it.category) == category) &&
             // §4.5: köhnə `it.distance` serverdən HƏMİŞƏ 0.0 gəlirdi → filtr
             // işləmirdi. İndi REAL Haversine (istifadəçi GPS mövqeyindən).
             // Mövqe məlum deyilsə / „Hər yerdə“ seçilibsə → süzgəcdən keçir.
@@ -371,7 +377,7 @@ fun MapScreen(engine: AppEngine, nav: NavState, focus: MapFocusState) {
     // §4.1/§4.5 (Green Campus spec): köhnə `distanceKm = 1.5` hardcode idi
     // (hamısı „~2 km“ göstərirdi). İndi: GPS mövqe varsa REAL Haversine;
     // yoxdursa məsafə GÖSTƏRİLMİR (fake data qadağası — §0).
-    val peoplePins = engine.matchCandidates
+    val peoplePins = people.matchCandidates
         .map { p ->
             if (myLat != 0.0 && myLng != 0.0)
                 p.copy(distanceKm = QoshulLocation.distanceM(myLat, myLng, p.mapLat, p.mapLng) / 1000.0)
@@ -663,7 +669,7 @@ fun MapScreen(engine: AppEngine, nav: NavState, focus: MapFocusState) {
                         "Məni hamıya göstər", Icons.Filled.Visibility,
                         st.mapVisibility == az.qoshul.app.core.model.MapVisibility.EVERYONE,
                     ) {
-                        engine.setMapVisibility(
+                        profile.setMapVisibility(
                             if (st.mapVisibility == az.qoshul.app.core.model.MapVisibility.EVERYONE) {
                                 az.qoshul.app.core.model.MapVisibility.FRIENDS
                             } else {
@@ -776,11 +782,11 @@ fun MapScreen(engine: AppEngine, nav: NavState, focus: MapFocusState) {
 
     // — alt kartın açdığı sheetlər (D-050: ölü düymələr canlandı) —
     reserveVenue?.let { v ->
-        ReserveSheet(engine, v, onDismiss = { reserveVenue = null })
+        ReserveSheet(venue, v, onDismiss = { reserveVenue = null })
     }
     detailEvent?.let { ev ->
         EventDetailSheet(
-            engine, nav, ev,
+            events, notif, ecosystem, qr, nav, ev,
             onDismiss = { detailEvent = null },
             onShowOnMap = { e -> detailEvent = null; focus.event(e.id) },
         )

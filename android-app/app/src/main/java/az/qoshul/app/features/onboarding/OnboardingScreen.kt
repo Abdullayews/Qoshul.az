@@ -88,7 +88,8 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
-import az.qoshul.app.core.engine.AppEngine
+import az.qoshul.app.core.engine.ProfileEngine
+import az.qoshul.app.core.engine.VenueEngine
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import az.qoshul.app.core.theme.Q
 import az.qoshul.app.core.model.XpRules
@@ -128,7 +129,7 @@ import kotlinx.coroutines.launch
  *    pop-up tam mətn + məsuliyyət imtinası bəndi) → finishOnboarding (+50 Qoşul Coin)
  */
 @Composable
-fun OnboardingScreen(engine: AppEngine, nav: az.qoshul.app.core.ui.NavState) {
+fun OnboardingScreen(profile: ProfileEngine, venue: VenueEngine, nav: az.qoshul.app.core.ui.NavState) {
     // U2.2 (UI-02): addım proses ölümündən bərpa olunur
     var step by rememberSaveable { mutableIntStateOf(0) }
 
@@ -149,22 +150,22 @@ fun OnboardingScreen(engine: AppEngine, nav: az.qoshul.app.core.ui.NavState) {
     ) { s ->
         when (s) {
             0 -> WelcomeStep(onNext = { step = 1 })
-            1 -> ProfileStep(engine, onNext = { step = 2 })
+            1 -> ProfileStep(profile, onNext = { step = 2 })
             // V2 (Addım 3, spec sırası): ŞƏHƏR → MƏQSƏD NİŞANI → MARAQLAR
             // (əvvəl maraqlar əvvəl idi; city statusa bağlı sahələrlə birlikdə
             // AboutStep daxilində qalır).
-            2 -> AboutStep(engine, onNext = { step = 3 })
-            3 -> IntentBadgeStep(engine, onNext = { step = 4 })
-            4 -> InterestsStep(engine, onNext = { step = 5 })
+            2 -> AboutStep(profile, venue, onNext = { step = 3 })
+            3 -> IntentBadgeStep(profile, onNext = { step = 4 })
+            4 -> InterestsStep(profile, onNext = { step = 5 })
             // 0009 (sahib direktivi: „databasedə olan hər field proqramda
             // istifadə olunmalıdır, qeydiyyat hissəsini genişləndir“):
             // qeydiyyat artıq BÜTÜN profil sahələrini işləyir — dillər
             // (səviyyə ilə), hədəflər, şəxsiyyət testi, üstünlüklər.
-            5 -> LanguagesStep(engine, onNext = { step = 6 })
-            6 -> GoalsStep(engine, onNext = { step = 7 })
-            7 -> PersonalityStep(engine, onNext = { step = 8 })
-            8 -> PreferencesStep(engine, onNext = { step = 9 })
-            else -> PermissionsStep(engine)
+            5 -> LanguagesStep(profile, onNext = { step = 6 })
+            6 -> GoalsStep(profile, onNext = { step = 7 })
+            7 -> PersonalityStep(profile, onNext = { step = 8 })
+            8 -> PreferencesStep(profile, onNext = { step = 9 })
+            else -> PermissionsStep(profile)
         }
     }
 }
@@ -273,7 +274,7 @@ private fun Modifier.androidxStatusPadding(): Modifier = this.statusBarsPadding(
 // ───────────────────────── Addım 1: profil ─────────────────────────
 
 @Composable
-internal fun ProfileStep(engine: AppEngine, onNext: () -> Unit) {
+internal fun ProfileStep(engine: ProfileEngine, onNext: () -> Unit) {
     // U2.2 (UI-02): forma sahələri saveable (LocalDate — Serializable)
     // D-167: initial ad PROFİLDƏN — Google girişində 0008 triggeri adı
     // profiles.first_name-ə yazır; ad artıq məlum olanda təkrar
@@ -564,7 +565,7 @@ private fun GenderChip(label: String, icon: ImageVector, active: Boolean, onClic
 // ───────────────────────── Addım 2: maraqlar ─────────────────────────
 
 @Composable
-private fun InterestsStep(engine: AppEngine, onNext: () -> Unit) {
+private fun InterestsStep(engine: ProfileEngine, onNext: () -> Unit) {
     val selected = rememberSaveable { mutableStateOf(setOf<String>()) }
     val icons = mapOf(
         "Əyləncə və Gecə həyatı" to Icons.Filled.Nightlife,
@@ -667,7 +668,7 @@ private fun InterestsStep(engine: AppEngine, onNext: () -> Unit) {
 // ───────────────────────── Addım 3: icazələr ─────────────────────────
 
 @Composable
-internal fun PermissionsStep(engine: AppEngine) {
+internal fun PermissionsStep(engine: ProfileEngine) {
     // D-129 (direktiv 2026-11-11: „istifadəçidən lokasiya, şəkil, saxlama
     // icazələri al“): SAXTA keçidlər (kartı basanda lokal boolean true edirdi,
     // heç bir sistem dialoqu açılmırdı) → REAL runtime sorğuları.
@@ -993,8 +994,8 @@ private fun OnbStatCard(value: String, caption: String, modifier: Modifier = Mod
 }
 
 @Composable
-internal fun AboutStep(engine: AppEngine, onNext: () -> Unit) {
-    val st by engine.state.collectAsStateWithLifecycle()
+internal fun AboutStep(profile: ProfileEngine, venue: VenueEngine, onNext: () -> Unit) {
+    val st by profile.state.collectAsStateWithLifecycle()
     var city by rememberSaveable(st.city) { mutableStateOf(st.city) }
     var status by rememberSaveable(st.status) { mutableStateOf(st.status) }
     var university by rememberSaveable(st.university) { mutableStateOf(st.university) }
@@ -1011,19 +1012,19 @@ internal fun AboutStep(engine: AppEngine, onNext: () -> Unit) {
         // yazdıqca siyahı canlı filtrlənir.
         az.qoshul.app.core.ui.SearchDropDown(
             label = "Şəhər",
-            options = engine.dataSource.cities.map { it.name },
+            options = profile.dataSource.cities.map { it.name },
             selected = city,
             emptyLabel = "Şəhər seç",
         ) { picked -> city = picked }
         Spacer(Modifier.height(12.dp))
         az.qoshul.app.core.ui.SearchDropDown(
             label = "Status",
-            options = engine.dataSource.statuses.map { engine.statusLabel(it) },
-            selected = engine.statusLabel(status),
+            options = profile.dataSource.statuses.map { venue.statusLabel(it) },
+            selected = venue.statusLabel(status),
             emptyLabel = "Status seç",
         ) { picked ->
-            status = engine.dataSource.statuses
-                .firstOrNull { engine.statusLabel(it) == picked } ?: ""
+            status = profile.dataSource.statuses
+                .firstOrNull { venue.statusLabel(it) == picked } ?: ""
         }
         // Loop 22 (Faza IV): STATUSA BAĞLI dinamik sahələr — „Məktəbli”
         // → YALNIZ „Məktəb adı” (axtarışlı), „Tələbə” → YALNIZ
@@ -1039,12 +1040,12 @@ internal fun AboutStep(engine: AppEngine, onNext: () -> Unit) {
         Spacer(Modifier.height(14.dp))
         Button(
             onClick = {
-                engine.setCity(city)
-                engine.setStatus(status)
+                profile.setCity(city)
+                profile.setStatus(status)
                 val isStudy = az.qoshul.app.core.ui.statusEducationLabel(status) != null
                 val isWork = az.qoshul.app.core.ui.statusWorkLabel(status) != null
-                engine.setUniversity(if (isStudy) university else "")
-                engine.setWorkField(if (isWork) workField else "")
+                profile.setUniversity(if (isStudy) university else "")
+                profile.setWorkField(if (isWork) workField else "")
                 onNext()
             },
             enabled = ok,
@@ -1063,7 +1064,7 @@ internal fun AboutStep(engine: AppEngine, onNext: () -> Unit) {
 // ═══════════════════ Addım 4: dillər (0009) ═══════════════════
 
 @Composable
-private fun LanguagesStep(engine: AppEngine, onNext: () -> Unit) {
+private fun LanguagesStep(engine: ProfileEngine, onNext: () -> Unit) {
     val st by engine.state.collectAsStateWithLifecycle()
     // DB „Dil (Səviyyə)“ formatı — ProfileEditScreen ilə eyni; saveable
     // dəst (Bundle-uyğun — LinkedHashMap yox)
@@ -1149,7 +1150,7 @@ private fun LanguagesStep(engine: AppEngine, onNext: () -> Unit) {
  * profiles.intent_badge); keçmək olar (boş = nişan yoxdur).
  */
 @Composable
-private fun IntentBadgeStep(engine: AppEngine, onNext: () -> Unit) {
+private fun IntentBadgeStep(engine: ProfileEngine, onNext: () -> Unit) {
     val st by engine.state.collectAsStateWithLifecycle()
     var picked by rememberSaveable(st.intentBadge) { mutableStateOf(st.intentBadge) }
 
@@ -1223,7 +1224,7 @@ private fun IntentBadgeStep(engine: AppEngine, onNext: () -> Unit) {
 // ═══════════════════ Addım 5: hədəflər (0009) ═══════════════════
 
 @Composable
-private fun GoalsStep(engine: AppEngine, onNext: () -> Unit) {
+private fun GoalsStep(engine: ProfileEngine, onNext: () -> Unit) {
     val st by engine.state.collectAsStateWithLifecycle()
     var selected by rememberSaveable(st.goals) { mutableStateOf(st.goals.toSet()) }
     val ok = selected.isNotEmpty()
@@ -1285,7 +1286,7 @@ private fun GoalsStep(engine: AppEngine, onNext: () -> Unit) {
  * eyni funksiya).
  */
 @Composable
-internal fun PersonalityStep(engine: AppEngine, onNext: () -> Unit) {
+internal fun PersonalityStep(engine: ProfileEngine, onNext: () -> Unit) {
     // Loop 17: sual dəsti bir dəfə yadda saxlanılır; Loop 22: TAM dəst —
     // 60 sual (5 ölçü × 12), filterIndexed yoxdur.
     val questions = remember { engine.dataSource.personalityQuestions }
@@ -1427,7 +1428,7 @@ internal fun PersonalityStep(engine: AppEngine, onNext: () -> Unit) {
  * AXTARIŞLI drop-down menyulara çevrildi (əvvəl: qısa çip siyahıları idi).
  */
 @Composable
-internal fun PreferencesStep(engine: AppEngine, onNext: () -> Unit) {
+internal fun PreferencesStep(engine: ProfileEngine, onNext: () -> Unit) {
     val st by engine.state.collectAsStateWithLifecycle()
     var availability by rememberSaveable(st.availability) { mutableStateOf(st.availability.toSet()) }
     var groupSize by rememberSaveable(st.groupSize) { mutableStateOf(st.groupSize) }

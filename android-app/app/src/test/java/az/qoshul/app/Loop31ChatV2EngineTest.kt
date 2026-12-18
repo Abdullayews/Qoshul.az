@@ -1,7 +1,7 @@
 package az.qoshul.app
 
 import az.qoshul.app.core.data.FakeQoshulDataSource
-import az.qoshul.app.core.engine.AppEngine
+import az.qoshul.app.core.engine.EngineGraph
 import az.qoshul.app.core.model.ActivityCategory
 import az.qoshul.app.core.model.ChatConversation
 import az.qoshul.app.core.model.MsgState
@@ -19,7 +19,7 @@ import org.junit.Test
  */
 class Loop31ChatV2EngineTest {
 
-    private fun engine() = AppEngine(dataSource = FakeQoshulDataSource)
+    private fun engine() = EngineGraph(dataSource = FakeQoshulDataSource)
 
     // ═══ Çat V2 ═══
 
@@ -29,7 +29,7 @@ class Loop31ChatV2EngineTest {
         val st0 = e.state.value
         assertTrue(st0.conversations.none { it.isDm && it.otherId == "p-test" })
 
-        e.sendFriendMessage("p-test", "Salam!")
+        e.chat.sendFriendMessage("p-test", "Salam!")
 
         val st = e.state.value
         // yeni sistem: placeholder DM söhbəti + PENDING optimistic mesaj
@@ -53,7 +53,7 @@ class Loop31ChatV2EngineTest {
     @Test
     fun `sendEventMessage event sohbetine yonlendirir`() {
         val e = engine()
-        e.sendEventMessage("e1", "Görüşə hazıram!")
+        e.chat.sendEventMessage("e1", "Görüşə hazıram!")
         val st = e.state.value
         val conv = st.conversations.first { it.isEvent && it.eventId == "e1" }
         assertEquals("EVENT", conv.kind)
@@ -66,8 +66,8 @@ class Loop31ChatV2EngineTest {
     fun `sendChatMessage empty ve uzun mesaj gonderilirken qebul olunmur`() {
         val e = engine()
         val conv = ChatConversation(id = "c1", kind = "DM", title = "Test", otherId = "p-test")
-        e.sendChatMessage(conv, "   ")
-        e.sendChatMessage(conv, "x".repeat(2001))
+        e.chat.sendChatMessage(conv, "   ")
+        e.chat.sendChatMessage(conv, "x".repeat(2001))
         assertTrue(e.state.value.chatMessages["c1"].orEmpty().isEmpty())
     }
 
@@ -75,18 +75,18 @@ class Loop31ChatV2EngineTest {
     fun `openConversation odagi acir ve closeConversation qapatir`() {
         val e = engine()
         val conv = ChatConversation(id = "c1", kind = "DM", title = "Test", otherId = "p-test")
-        e.openConversation(conv)
+        e.chat.openConversation(conv)
         assertEquals("c1", e.state.value.openConversation?.id)
-        e.closeConversation()
+        e.chat.closeConversation()
         assertNull(e.state.value.openConversation)
     }
 
     @Test
     fun `clearConversation lokal soybeti silir`() {
         val e = engine()
-        e.sendFriendMessage("p-test", "Salam!")
+        e.chat.sendFriendMessage("p-test", "Salam!")
         val id = e.state.value.conversations.first { it.otherId == "p-test" }.id
-        e.clearConversation(id)
+        e.chat.clearConversation(id)
         val st = e.state.value
         assertTrue(st.conversations.none { it.id == id })
         assertTrue(st.chatMessages[id].orEmpty().isEmpty())
@@ -98,7 +98,7 @@ class Loop31ChatV2EngineTest {
     fun `recontactPerson swayi LIKE cevirir ve DM acir`() {
         val e = engine()
         assertFalse(e.state.value.swipes["p-test2"] == true)
-        e.recontactPerson("p-test2", "Ayşən")
+        e.people.recontactPerson("p-test2", "Ayşən")
         val st = e.state.value
         // serverdə ən yeni hərəkət LIKE kimi yazılır → lokal güzgü də LIKE
         assertTrue(st.swipes["p-test2"] == true)
@@ -117,7 +117,7 @@ class Loop31ChatV2EngineTest {
     fun `swipe hareketi merkezki tarixceye dusur`() {
         val e = engine()
         val before = e.state.value.activity.size
-        kotlinx.coroutines.runBlocking { e.swipe("p-test3", false) }
+        kotlinx.coroutines.runBlocking { e.people.swipe("p-test3", false) }
         val after = e.state.value.activity
         assertTrue(after.size > before)
         assertTrue(after.any {
@@ -128,7 +128,7 @@ class Loop31ChatV2EngineTest {
     @Test
     fun `logActivity 300 qeydden cox saxlamir`() {
         val e = engine()
-        repeat(320) { e.logActivity(ActivityCategory.OTHER, "qeyd $it") }
+        repeat(320) { e.core.logActivity(ActivityCategory.OTHER, "qeyd $it") }
         assertEquals(300, e.state.value.activity.size)
     }
 
@@ -138,14 +138,14 @@ class Loop31ChatV2EngineTest {
     fun `feed reklam intervali ve gun limiti`() {
         val e = engine()
         // 6, 12, 18-ci itemlər reklam yuvasıdır
-        assertTrue(e.shouldShowFeedAd(6))
-        assertFalse(e.shouldShowFeedAd(5))
-        assertFalse(e.shouldShowFeedAd(7))
+        assertTrue(e.ads.shouldShowFeedAd(6))
+        assertFalse(e.ads.shouldShowFeedAd(5))
+        assertFalse(e.ads.shouldShowFeedAd(7))
         // gündəlik cap: 3 göstərişdən sonra dayanır
-        e.recordFeedAdShown()
-        e.recordFeedAdShown()
-        e.recordFeedAdShown()
-        assertFalse("3 göstərişdən sonra gündəlik limit", e.shouldShowFeedAd(12))
+        e.ads.recordFeedAdShown()
+        e.ads.recordFeedAdShown()
+        e.ads.recordFeedAdShown()
+        assertFalse("3 göstərişdən sonra gündəlik limit", e.ads.shouldShowFeedAd(12))
     }
 
     @Test
@@ -153,9 +153,9 @@ class Loop31ChatV2EngineTest {
         val e = engine()
         val xp0 = e.state.value.xp
         var results = mutableListOf<Boolean>()
-        e.watchRewardedAd { ok, _ -> results.add(ok) }
-        e.watchRewardedAd { ok, _ -> results.add(ok) }
-        e.watchRewardedAd { ok, _ -> results.add(ok) }
+        e.ads.watchRewardedAd { ok, _ -> results.add(ok) }
+        e.ads.watchRewardedAd { ok, _ -> results.add(ok) }
+        e.ads.watchRewardedAd { ok, _ -> results.add(ok) }
         // ilk ikisi mükafat verir, üçüncüsü limitdən rədd
         assertEquals(true, results[0])
         assertEquals(true, results[1])
@@ -170,7 +170,7 @@ class Loop31ChatV2EngineTest {
     @Test
     fun `houseAds ev reklam mezmunu yaradir`() {
         val e = engine()
-        val ads = e.houseAds()
+        val ads = e.ads.houseAds()
         // FakeData-da offers var → heç olmazsa 1 ev reklamı
         assertTrue(ads.isNotEmpty())
         assertTrue(ads.take(5).any { it.isVenue }) // partnyor təklifi

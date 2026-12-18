@@ -2,7 +2,7 @@ package az.qoshul.app
 
 import az.qoshul.app.core.data.FakeQoshulDataSource
 import az.qoshul.app.core.data.dateLabelFor
-import az.qoshul.app.core.engine.AppEngine
+import az.qoshul.app.core.engine.EngineGraph
 import az.qoshul.app.core.model.AssistantParse
 import az.qoshul.app.core.model.CouponPurchase
 import az.qoshul.app.core.model.SpendError
@@ -146,33 +146,33 @@ class WhatIfSafetyTest {
 
     // ── AppEngine — naməlum ID-lər heç vaxt çökmür ──
 
-    private val engine = AppEngine(dataSource = FakeQoshulDataSource)
+    private val engine = EngineGraph(dataSource = FakeQoshulDataSource)
 
     @Test fun `naməlum məkanda xərcləmə null qaytarır`() {
-        assertNull(engine.spendVenueXp("no-such-venue", 100, 50.0))
+        assertNull(engine.venue.spendVenueXp("no-such-venue", 100, 50.0))
     }
 
     @Test fun `naməlum təklifdə kupon alınmır — typed xəta (N2)`() {
-        val r = engine.buyCoupon("no-such-offer")
+        val r = engine.venue.buyCoupon("no-such-offer")
         assertTrue(r is CouponPurchase.Failure)
         assertEquals(SpendError.OFFER_NOT_FOUND, (r as CouponPurchase.Failure).error)
     }
 
     @Test fun `naməlum tədbirə qoşulma false`() {
-        assertFalse(engine.join("no-such-event"))
+        assertFalse(engine.events.join("no-such-event"))
     }
 
     @Test fun `naməlum tədbirə check-in false`() {
-        assertFalse(engine.checkInEvent("no-such-event"))
+        assertFalse(engine.events.checkInEvent("no-such-event"))
     }
 
     @Test fun `kart yoxdanda xpCardValidFor false`() {
-        assertFalse(engine.xpCardValidFor("v1"))
+        assertFalse(engine.venue.xpCardValidFor("v1"))
     }
 
     @Test fun `eventReminder mövcud tədbirlə problemsiz işləyir`() {
-        val e = engine.eventById("e0") ?: return
-        engine.eventReminder(e, "24 saatdan sonra")
+        val e = engine.events.eventById("e0") ?: return
+        engine.notif.eventReminder(e, "24 saatdan sonra")
         // çökmədi — bildiriş əlavə olundu (pref-lərdən asılı olaraq)
     }
 }

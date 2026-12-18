@@ -2,7 +2,8 @@ package az.qoshul.app.backend
 
 import az.qoshul.app.core.backend.SyncEvent
 import az.qoshul.app.core.data.FakeQoshulDataSource
-import az.qoshul.app.core.engine.AppEngine
+import az.qoshul.app.core.engine.EngineGraph
+import az.qoshul.app.core.engine.QoshulCore
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -14,10 +15,10 @@ import org.junit.Test
  */
 class ReportClassificationTest {
 
-    private fun engine() = AppEngine(dataSource = FakeQoshulDataSource)
+    private fun engine() = EngineGraph(dataSource = FakeQoshulDataSource)
 
     private fun isCritical(e: SyncEvent): Boolean =
-        engine().criticalityOf(e) == AppEngine.Criticality.CRITICAL
+        engine().core.criticalityOf(e) == QoshulCore.Criticality.CRITICAL
 
     @Test fun `kritik əməliyyatlar CRITICAL təsnifatındadır`() {
         assertTrue(isCritical(SyncEvent.JoinEventIntent("e1")))
@@ -44,7 +45,7 @@ class ReportClassificationTest {
     @Test fun `rollback XP-ni geri alır və xətanı göstərir`() {
         val e = engine()
         val xpBefore = e.state.value.xp
-        e.applyServerData(
+        e.sync.applyServerData(
             az.qoshul.app.core.backend.SupabaseReader.ServerData(
                 events = FakeQoshulDataSource.events,
                 offers = FakeQoshulDataSource.offers,
@@ -55,7 +56,7 @@ class ReportClassificationTest {
             ),
         )
         // kritik əməliyyat: join → optimistic XP
-        e.join(FakeQoshulDataSource.events.first { !it.past }.id)
+        e.events.join(FakeQoshulDataSource.events.first { !it.past }.id)
         val xpAfterJoin = e.state.value.xp
         assertTrue(xpAfterJoin >= xpBefore)
         // RPC xətası → rollback

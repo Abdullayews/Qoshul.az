@@ -24,6 +24,13 @@ class Loop37AuditTest {
 
     private fun src(rel: String) = File(repoDir(), rel).readText()
 
+    /** Loop 63: AppEngine parçalandı — audit mənbəsi bütün engine paketidir. */
+    private fun engineAll(): String =
+        File(repoDir(), "android-app/app/src/main/java/az/qoshul/app/core/engine")
+            .listFiles()!!.filter { it.name.endsWith(".kt") }
+            .sortedBy { it.name }.joinToString("\n") { it.readText() }
+
+
     private val main = "android-app/app/src/main/java/az/qoshul/app"
 
     // ── 1) Profil: şəxsiyyət testi kartı (1.1) + Bio (1.2) + „+“ ləğvi (2.1)
@@ -45,7 +52,7 @@ class Loop37AuditTest {
         // 1.2: redaktor sahəsi + engine setBio + profil kartı
         val edit = src("$main/features/profile/ProfileEditScreen.kt")
         val profile = src("$main/features/profile/ProfileScreen.kt")
-        val engine = src("$main/core/engine/AppEngine.kt")
+        val engine = engineAll()
         assertTrue(edit.contains("var bio by rememberSaveable"))
         assertTrue(edit.contains("engine.setBio(bio)"))
         assertTrue(edit.contains("280")) // simvol limiti
@@ -171,7 +178,7 @@ class Loop37AuditTest {
     @Test
     fun `yarat ekraninda Tur kategoriyasi xususi axina yonlendirir`() {
         val f = src("$main/features/events/CreateFinishSheets.kt")
-        assertTrue(f.contains("listOf(\"Tur\") + engine.dataSource.allCategories"))
+        assertTrue(f.contains("listOf(\"Tur\") + profile.dataSource.allCategories"))
         assertTrue(f.contains("onOpenTourFlow"))
         assertTrue(f.contains("xüsusi interfeys"))
         // MainActivity wiring
@@ -207,7 +214,7 @@ class Loop37AuditTest {
 
     @Test
     fun `chat acilisi tam mudafie olunub crash veziyyeti yoxdur`() {
-        val f = src("$main/core/engine/AppEngine.kt")
+        val f = engineAll()
         // açılış korpusu runCatching ilə əhatəli — loading hər halda söndürülür
         assertTrue(f.contains("T1 (Loop 37"))
         val openBlock = f.substringAfter("fun openConversation(", "")
@@ -233,7 +240,7 @@ class Loop37AuditTest {
 
     @Test
     fun `engine-de xam literal interpolasiya qaligi yoxdur`() {
-        val f = src("$main/core/engine/AppEngine.kt")
+        val f = engineAll()
         // Loop 33-də TourFeedCard-da tapılan eyni bug — 24 yer idi, hamısı düzəldi
         assertFalse("literal ${'$'}{...} qalığı var", f.contains("\${'\$'}{"))
     }

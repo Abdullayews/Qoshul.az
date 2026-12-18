@@ -86,7 +86,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.Image
 import az.qoshul.app.core.data.RemoteContent
-import az.qoshul.app.core.engine.AppEngine
+import az.qoshul.app.core.engine.EcosystemEngine
+import az.qoshul.app.core.engine.EventsEngine
+import az.qoshul.app.core.engine.NotificationEngine
+import az.qoshul.app.core.engine.ProfileEngine
+import az.qoshul.app.core.engine.QrEngine
+import az.qoshul.app.core.engine.TourEngine
+import az.qoshul.app.core.engine.VenueEngine
 import az.qoshul.app.core.theme.Q
 import az.qoshul.app.core.model.QoshulEvent
 import az.qoshul.app.core.model.XpRules
@@ -124,7 +130,7 @@ import kotlinx.coroutines.launch
  */
 @Composable
 fun EventsScreen(
-    engine: AppEngine,
+    profile: ProfileEngine, events: EventsEngine, venue: VenueEngine, tours: TourEngine, notif: NotificationEngine, ecosystem: EcosystemEngine, qr: QrEngine,
     nav: NavState,
     focus: MapFocusState,
     onFinishActivity: (QoshulEvent) -> Unit = {},
@@ -195,7 +201,7 @@ fun EventsScreen(
     // dəyişəndə recompose ilə yenilənir.
     val cityHits = remember(search) {
         if (search.isBlank()) emptyList()
-        else engine.dataSource.cities.filter {
+        else profile.dataSource.cities.filter {
             it.name.lowercase().contains(search.lowercase())
         }.take(5)
     }
@@ -206,7 +212,7 @@ fun EventsScreen(
     // sürüşür (köhnə Column+pinned-Box ləğv; axtarışın altındakı 6+4dp
     // ritm bottom-10dp-də qorunub).
     Box(Modifier.fillMaxSize().pickHost(pickHost)) {
-        val st by engine.state.collectAsStateWithLifecycle()
+        val st by profile.state.collectAsStateWithLifecycle()
         LazyColumn(
             contentPadding = androidx.compose.foundation.layout.PaddingValues(
                 start = 20.dp, end = 20.dp, top = 0.dp, bottom = 132.dp
@@ -243,7 +249,7 @@ fun EventsScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .pressable(onClick = {
-                                engine.setCity(c.name)
+                                profile.setCity(c.name)
                                 search = ""
                             })
                             .padding(horizontal = 14.dp, vertical = 10.dp),
@@ -287,7 +293,7 @@ fun EventsScreen(
                         "${it.title} ${it.company} ${it.category} ${it.startPoint}"
                             .lowercase().contains(qLow)
                 }
-                val venueHits = engine.partners.filter { v ->
+                val venueHits = venue.partners.filter { v ->
                     (st.city.isBlank() || v.city == st.city) &&
                         "${v.name} ${v.category} ${v.address}".lowercase().contains(qLow)
                 }
@@ -369,13 +375,13 @@ fun EventsScreen(
                 item(key = "v2SubcatGap") { Spacer(Modifier.height(10.dp)) }
                 item(key = "eventSubcategory") {
                     StaggerIn(0) {
-                        val subOptions = if (category == "Hamısı") engine.dataSource.allCategories
-                        else engine.dataSource.allCategories.filter { engine.dataSource.groupOf(it) == category }
+                        val subOptions = if (category == "Hamısı") profile.dataSource.allCategories
+                        else profile.dataSource.allCategories.filter { profile.dataSource.groupOf(it) == category }
                         SelectBoxTrigger(
                             fieldLabel = "Alt kateqoriya",
                             value = subcategory,
                             icon = if (subcategory == "Bütün") Icons.Filled.Explore
-                        else groupIcons[engine.dataSource.groupOf(subcategory)] ?: Icons.Filled.Category,
+                        else groupIcons[profile.dataSource.groupOf(subcategory)] ?: Icons.Filled.Category,
                             open = pickHost.openReq?.key == "sub",
                             onClick = {
                                 pickHost.toggle(
@@ -384,17 +390,17 @@ fun EventsScreen(
                                         PickOption(
                                             s,
                                             if (s == "Bütün") Icons.Filled.Explore
-                                            else groupIcons[engine.dataSource.groupOf(s)],
+                                            else groupIcons[profile.dataSource.groupOf(s)],
                                             if (s == "Bütün") "Bütün alt kateqoriyalar"
-                                            else engine.dataSource.groupOf(s),
+                                            else profile.dataSource.groupOf(s),
                                         )
                                     },
                                     subcategory,
                                 ) { sub ->
                                     subcategory = sub
                                     // alt kateqoriya başqa qrupdandırsa qrupu ona uyğunlaşdır
-                                    if (sub != "Bütün" && category != engine.dataSource.groupOf(sub)) {
-                                        category = engine.dataSource.groupOf(sub)
+                                    if (sub != "Bütün" && category != profile.dataSource.groupOf(sub)) {
+                                        category = profile.dataSource.groupOf(sub)
                                     }
                                 }
                             },
@@ -534,10 +540,10 @@ fun EventsScreen(
                 // ödəniş statusu + maraq dairəsi.
                 val today = java.time.LocalDate.now()
                 val todayEpoch = today.toEpochDay().toInt()
-                val cityPos = engine.dataSource.findCity(st.city)
+                val cityPos = profile.dataSource.findCity(st.city)
                 val myInterests = st.interests.toSet()
                 val list = base.filter { e ->
-                    val groupOk = category == "Hamısı" || engine.dataSource.groupOf(e.category) == category
+                    val groupOk = category == "Hamısı" || profile.dataSource.groupOf(e.category) == category
                     val subOk = subcategory == "Bütün" || e.category == subcategory
                     val dateOk = when (dateFilter) {
                         "Bu gün" -> e.epochDay == todayEpoch
@@ -598,10 +604,10 @@ fun EventsScreen(
                             event = e, joined = e.id in st.joined,
                             pending = e.id in st.pending, saved = e.id in st.saved,
                             showLevel = true,
-                            onToggleSave = { engine.toggleSave(e.id) },
+                            onToggleSave = { events.toggleSave(e.id) },
                             onOpen = { detailEvent = e },
                             onJoin = {
-                                val okJoin = engine.join(e.id)
+                                val okJoin = events.join(e.id)
                                 if (okJoin) scope.launch {
                                     snackbar.showSnackbar(
                                         if (e.approval) "Sorğun təşkilatçıya göndərildi."
@@ -634,10 +640,10 @@ fun EventsScreen(
                     EventCard(
                         event = e, joined = e.id in st.joined, pending = e.id in st.pending,
                         saved = e.id in st.saved, showLevel = false,
-                        onToggleSave = { engine.toggleSave(e.id) },
+                        onToggleSave = { events.toggleSave(e.id) },
                         onOpen = { detailEvent = e },
                         onJoin = {
-                            val okJoin = engine.join(e.id)
+                            val okJoin = events.join(e.id)
                             if (okJoin) scope.launch {
                                 snackbar.showSnackbar(
                                     if (e.approval) "Sorğun təşkilatçıya göndərildi."
@@ -663,8 +669,8 @@ fun EventsScreen(
                     items(st.toursEco.take(6), key = { "v2tour-${it.id}" }) { tour ->
                         TourEcoCard(
                             tour = tour,
-                            onJoin = { engine.joinTourEco(tour.id) },
-                            onLeave = { engine.leaveTourEco(tour.id) },
+                            onJoin = { tours.joinTourEco(tour.id) },
+                            onLeave = { tours.leaveTourEco(tour.id) },
                         )
                         Spacer(Modifier.height(14.dp))
                     }
@@ -704,10 +710,10 @@ fun EventsScreen(
                             EventCard(
                                 event = e, joined = e.id in st.joined, pending = e.id in st.pending,
                                 saved = e.id in st.saved, showLevel = false,
-                                onToggleSave = { engine.toggleSave(e.id) },
+                                onToggleSave = { events.toggleSave(e.id) },
                                 onOpen = { detailEvent = e },
                                 onJoin = {
-                                    val okJoin = engine.join(e.id)
+                                    val okJoin = events.join(e.id)
                                     if (okJoin) scope.launch {
                                         snackbar.showSnackbar(
                                             if (e.approval) "Sorğun təşkilatçıya göndərildi."
@@ -788,7 +794,7 @@ fun EventsScreen(
         )
         detailEvent?.let { ev ->
             EventDetailSheet(
-                engine, nav, ev,
+                events, notif, ecosystem, qr, nav, ev,
                 onDismiss = { detailEvent = null },
                 onShowOnMap = { e -> detailEvent = null; focus.event(e.id) },
                 onFinishActivity = onFinishActivity,

@@ -40,7 +40,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import az.qoshul.app.core.engine.AppEngine
+import az.qoshul.app.core.engine.ProfileEngine
 import az.qoshul.app.core.model.PersonalityResult
 import az.qoshul.app.core.model.XpRules
 import az.qoshul.app.core.model.personalityTypes
@@ -67,7 +67,7 @@ import az.qoshul.app.core.ui.XpBar
  * hesab — heç bir məlumat çıxarılmır.
  */
 @Composable
-fun PersonalityQuizScreen(engine: AppEngine, nav: NavState) {
+fun PersonalityQuizScreen(engine: ProfileEngine, nav: NavState) {
     val questions = engine.dataSource.personalityQuestions
     val traitLabels = engine.dataSource.traitLabels
 

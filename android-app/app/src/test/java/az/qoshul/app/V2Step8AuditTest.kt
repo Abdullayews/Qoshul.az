@@ -32,7 +32,14 @@ class V2Step8AuditTest {
 
     private val main: String get() = "android-app/app/src/main/java/az/qoshul/app"
 
-    // ═══ 1. Xəritə ═══
+    /** Loop 63 (V3 Faza 6b/7): AppEngine parçalandı — audit mənbəsi
+     *  artıq BÜTÜN engine paketinin birləşmişidir (body-lər verbatim qorunub). */
+    private fun engineAll(): String {
+        val a = File(repoDir(), "app/src/main/java/az/qoshul/app/core/engine")
+        val d = if (a.isDirectory) a else File(repoDir(), "android-app/app/src/main/java/az/qoshul/app/core/engine")
+        return d.listFiles()!!.filter { it.name.endsWith(".kt") }
+            .sortedBy { it.name }.joinToString("\n") { it.readText() }
+    }
 
     @Test
     fun `V2 xəritə pinləri V2Brand palitrası ilə rənglənir`() {
@@ -118,8 +125,8 @@ class V2Step8AuditTest {
         )
         assertTrue(
             "qəbul/rədd kartları (acceptFriend) olmalıdır",
-            chats.contains("engine.acceptFriend(personId, true)") &&
-                chats.contains("engine.acceptFriend(personId, false)"),
+            chats.contains("people.acceptFriend(personId, true)") &&
+                chats.contains("people.acceptFriend(personId, false)"),
         )
         // şəhər icma çatları: title sütunu (0035) → „<Şəhər> İcması“
         val sql = read("supabase/migrations/0035_v2_ecosystem.sql")
@@ -251,7 +258,7 @@ class V2Step8AuditTest {
             sql.contains("'ACCOUNT'"),
         )
         // app: toggleNotifPref serverə PERSIST olunur (0040-un app tərəfi)
-        val engine = read("$main/core/engine/AppEngine.kt")
+        val engine = engineAll()
         assertTrue(
             "toggleNotifPref serverə yazılır (NotifPrefIntent)",
             engine.contains("fun toggleNotifPref") &&
@@ -266,7 +273,7 @@ class V2Step8AuditTest {
         val sql = read("supabase/migrations/0038_v2_presence.sql")
         val model = read("$main/core/model/Models.kt")
         val reader = read("$main/core/backend/SupabaseReader.kt")
-        val engine = read("$main/core/engine/AppEngine.kt")
+        val engine = engineAll()
         val eco = read("$main/core/backend/EcosystemBackend.kt")
         // sxem: sütun + RPC (D-200: prefikssiz) + görünüş sütunu
         assertTrue("profiles.last_seen_at sütunu", sql.contains("add column if not exists last_seen_at"))

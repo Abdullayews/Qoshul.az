@@ -421,7 +421,7 @@ class V3AuditTest {
             "„+“ yalnız BOŞ own story-də (IG: dolu story-də plus yoxdur)",
             axin.contains("story.isMe && story.items.isEmpty())"),
         )
-        assertTrue("AppShell engine ötürür", shell.contains("engine = engine,"))
+        assertTrue("AppShell Axına dar engine-lər ötürür (Loop 63)", shell.contains("ecosystem = eng.ecosystem"))
     }
 
     // ═══ 7. V3 AXIN AXTARIŞI (V0.103 — Faza 5) ═══

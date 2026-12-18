@@ -48,7 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.material.icons.filled.PhotoCamera
 import az.qoshul.app.core.data.RemoteContent
 import az.qoshul.app.core.data.Taxonomy
-import az.qoshul.app.core.engine.AppEngine
+import az.qoshul.app.core.engine.ProfileEngine
 import az.qoshul.app.core.motion.pressable
 import az.qoshul.app.core.theme.Q
 import az.qoshul.app.core.theme.T
@@ -93,7 +93,7 @@ import az.qoshul.app.features.auth.qoshulTextFieldColors
  * kamera/şəkil seçicidən qayıdış) yazılan mətn İT MİR.
  */
 @Composable
-fun ProfileEditScreen(engine: AppEngine, nav: NavState) {
+fun ProfileEditScreen(engine: ProfileEngine, nav: NavState) {
     val st by engine.state.collectAsStateWithLifecycle()
     // D-184: rememberSaveable — proses death bərpası (6.1 tələbi)
     var first by rememberSaveable { mutableStateOf(st.firstName) }

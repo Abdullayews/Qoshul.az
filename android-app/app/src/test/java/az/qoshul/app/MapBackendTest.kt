@@ -4,7 +4,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import az.qoshul.app.core.engine.AppEngine
+import az.qoshul.app.core.engine.EngineGraph
 import az.qoshul.app.core.theme.QoshulTheme
 import az.qoshul.app.core.ui.NavState
 import az.qoshul.app.core.ui.MapFocusState
@@ -53,7 +53,7 @@ class MapBackendTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private fun newEngine() = AppEngine(dataSource = az.qoshul.app.core.data.FakeQoshulDataSource, scope = CoroutineScope(Dispatchers.Unconfined))
+    private fun newEngine() = EngineGraph(dataSource = az.qoshul.app.core.data.FakeQoshulDataSource, scope = CoroutineScope(Dispatchers.Unconfined))
 
     @Test
     fun `google acar olanda esas backend secilir`() {
@@ -129,10 +129,10 @@ class MapBackendTest {
         // JVM test — kanvas yoxdur (isJvmTest gate), amma filtr paneli,
         // sayğac və tab inteqrasiyası işləyir: seam xromu pozmadı
         val engine = newEngine()
-        engine.signIn()
+        engine.auth.signIn()
         compose.setContent {
             QoshulTheme {
-                MapScreen(engine = engine, nav = NavState(), focus = MapFocusState())
+                MapScreen(engine.profile, engine.events, engine.people, engine.venue, engine.notif, engine.ecosystem, engine.qr,  nav = NavState(), focus = MapFocusState())
             }
         }
         // filtr tetikleyiciləri (kateqoriya + məsafə)
@@ -147,10 +147,10 @@ class MapBackendTest {
         // tam qabıqda tab keçidi — MapScreen-in yeni imzası (backend
         // budaqlanması daxildə) AppShell ilə uyğundur
         val engine = newEngine()
-        engine.signIn()
+        engine.auth.signIn()
         compose.setContent {
             QoshulTheme {
-                AppShell(engine = engine, nav = NavState(), onOpenCreate = {})
+                AppShell(eng = engine, nav = NavState(), onOpenCreate = {})
             }
         }
         compose.onNodeWithText("Xəritə", substring = true).assertIsDisplayed()

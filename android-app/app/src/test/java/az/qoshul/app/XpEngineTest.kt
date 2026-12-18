@@ -2,7 +2,8 @@ package az.qoshul.app
 
 import az.qoshul.app.core.data.FakeQoshulDataSource
 import az.qoshul.app.core.data.QoshulDataSource
-import az.qoshul.app.core.engine.AppEngine
+import az.qoshul.app.core.engine.EngineGraph
+import az.qoshul.app.core.engine.PeopleEngine
 import az.qoshul.app.core.model.CouponOffer
 import az.qoshul.app.core.model.CouponPurchase
 import az.qoshul.app.core.model.MapVisibility
@@ -95,13 +96,13 @@ class XpRulesTest {
 
 class XpEngineTest {
 
-    private fun engine() = AppEngine(dataSource = FakeQoshulDataSource)
+    private fun engine() = EngineGraph(dataSource = FakeQoshulDataSource)
 
     /** D-170: server seed — applyServerData boş listlər ilə üstələməsin
      *  deyə offers/venueXp da FakeData-dan ötürülür. */
-    private fun seedXp(e: AppEngine, xp: Int) {
+    private fun seedXp(e: EngineGraph, xp: Int) {
         val src = az.qoshul.app.core.data.FakeQoshulDataSource
-        e.applyServerData(
+        e.sync.applyServerData(
             az.qoshul.app.core.backend.SupabaseReader.ServerData(
                 myProfile = az.qoshul.app.core.backend.SupabaseReader.MyProfile(
                     id = "t1", firstName = "Test", lastName = "User", city = "Bakı",
@@ -119,23 +120,23 @@ class XpEngineTest {
 
     @Test fun `qeydiyyat XP bir dəfə verilir`() {
         val e = engine()
-        e.completeRegistration()
+        e.profile.completeRegistration()
         val xp = e.state.value.xp
-        e.completeRegistration()
+        e.profile.completeRegistration()
         assertEquals(xp, e.state.value.xp)
     }
 
     @Test fun `join XP idempotentdir`() {
         val e = engine()
-        assertTrue(e.join("e1"))
+        assertTrue(e.events.join("e1"))
         val xp = e.state.value.xp
-        assertFalse(e.join("e1")) // ikinci dəfə qoşulmaq olmaz
+        assertFalse(e.events.join("e1")) // ikinci dəfə qoşulmaq olmaz
         assertEquals(xp, e.state.value.xp)
     }
 
     @Test fun `approval tələb edən tədbir pending düşür`() {
         val e = engine()
-        assertTrue(e.join("e3")) // approval = true
+        assertTrue(e.events.join("e3")) // approval = true
         assertTrue("e3" in e.state.value.pending)
         assertFalse("e3" in e.state.value.joined)
     }
@@ -143,7 +144,7 @@ class XpEngineTest {
     @Test fun `dolu tədbirə qoşulmaq olmaz`() {
         // mock-da dolu+yaxınlaşan tədbir yoxdur → sintetik hadisə ilə yoxlanılır
         val e = engine()
-        assertFalse(e.join("e0")) // keçmiş (12/12) — past bloku
+        assertFalse(e.events.join("e0")) // keçmiş (12/12) — past bloku
         val full = FakeQoshulDataSource.events.first { it.id == "e0" }
         assertTrue(full.isFull) // 12/12
         assertTrue(full.past)
@@ -151,17 +152,17 @@ class XpEngineTest {
 
     @Test fun `check-in yalnız joined üçün və bir dəfə`() {
         val e = engine()
-        e.join("e1")
-        assertTrue(e.checkInEvent("e1"))
+        e.events.join("e1")
+        assertTrue(e.events.checkInEvent("e1"))
         val xp = e.state.value.xp
-        assertFalse(e.checkInEvent("e1"))
+        assertFalse(e.events.checkInEvent("e1"))
         assertEquals(xp, e.state.value.xp)
     }
 
     @Test fun `check-in firstEvent badge verir`() {
         val e = engine()
-        e.join("e1")
-        e.checkInEvent("e1")
+        e.events.join("e1")
+        e.events.checkInEvent("e1")
         assertTrue("firstEvent" in e.state.value.earnedBadges)
     }
 
@@ -170,7 +171,7 @@ class XpEngineTest {
         // e-poçt təsdiqi server tərəfində (0045 trigger, +5 bir dəfə) verilir.
         // Metodun olmadığının özü bu testin invariantıdır:
         val e = engine()
-        val methods = AppEngine::class.java.methods.map { it.name }
+        val methods = EngineGraph::class.java.methods.map { it.name }
         assertFalse("verifyPhone" in methods)
     }
 
@@ -179,15 +180,15 @@ class XpEngineTest {
         // (maks ~600); bildiriş sistemi eventReminder ilə yoxlanılır:
         val e = engine()
         val e1 = FakeQoshulDataSource.events.first { it.id == "e1" }
-        e.eventReminder(e1, "24 saat qalıb")
+        e.notif.eventReminder(e1, "24 saat qalıb")
         assertTrue(e.state.value.notifications.any { it.type == NotifType.EVENT_REMINDER })
     }
 
     @Test fun `finishActivity LEVEL_UP tipli bildiriş verir (D-026)`() {
         val e = engine()
         val mafiya = FakeQoshulDataSource.events.first { it.id == "e-mafiya" }
-        e.setProfileName("Dost")
-        e.finishActivity(mafiya, listOf("p1"))
+        e.profile.setProfileName("Dost")
+        e.events.finishActivity(mafiya, listOf("p1"))
         assertTrue(e.state.value.notifications.any {
             it.type == NotifType.LEVEL_UP && it.title.contains("Endirim Qoşul Coin")
         })
@@ -195,9 +196,9 @@ class XpEngineTest {
 
     @Test fun `günlük giriş gündə bir dəfə`() {
         val e = engine()
-        e.dailyLogin()
+        e.xp.dailyLogin()
         val xp = e.state.value.xp
-        e.dailyLogin()
+        e.xp.dailyLogin()
         assertEquals(xp, e.state.value.xp)
         assertEquals(2, e.state.value.loginStreak)
     }
@@ -211,15 +212,15 @@ class XpEngineTest {
     @Test fun `swipe keç — match yoxdur`() {
         val e = engine()
         // D-176: match qərarı serverdən (swipeRpc override — test inyeksiyası)
-        e.swipeOutcomeOverride = { _ -> AppEngine.SwipeOutcome.NOT_MATCHED }
-        assertFalse(kotlinx.coroutines.runBlocking { e.swipe("p3", false) })
-        assertFalse(kotlinx.coroutines.runBlocking { e.swipe("p4", true) })
+        e.people.swipeOutcomeOverride = { _ -> PeopleEngine.SwipeOutcome.NOT_MATCHED }
+        assertFalse(kotlinx.coroutines.runBlocking { e.people.swipe("p3", false) })
+        assertFalse(kotlinx.coroutines.runBlocking { e.people.swipe("p4", true) })
     }
 
     @Test fun `qarşılıqlı maraq match yaradır`() {
         val e = engine()
-        e.swipeOutcomeOverride = { _ -> AppEngine.SwipeOutcome.MATCHED }
-        assertTrue(kotlinx.coroutines.runBlocking { e.swipe("p1", true) })
+        e.people.swipeOutcomeOverride = { _ -> PeopleEngine.SwipeOutcome.MATCHED }
+        assertTrue(kotlinx.coroutines.runBlocking { e.people.swipe("p1", true) })
         assertTrue("p1" in e.state.value.matches)
         assertTrue("p1" in e.state.value.friendships)
         assertTrue(e.state.value.friendMessages.containsKey("p1"))
@@ -230,9 +231,9 @@ class XpEngineTest {
 
     @Test fun `blok match və dostluğu təmizləyir`() {
         val e = engine()
-        e.swipeOutcomeOverride = { _ -> AppEngine.SwipeOutcome.MATCHED }
-        kotlinx.coroutines.runBlocking { e.swipe("p1", true) }
-        e.blockUser("p1")
+        e.people.swipeOutcomeOverride = { _ -> PeopleEngine.SwipeOutcome.MATCHED }
+        kotlinx.coroutines.runBlocking { e.people.swipe("p1", true) }
+        e.people.blockUser("p1")
         assertFalse("p1" in e.state.value.matches)
         assertFalse(e.state.value.friendships.containsKey("p1"))
         assertFalse(e.state.value.friendMessages.containsKey("p1"))
@@ -241,13 +242,13 @@ class XpEngineTest {
 
     @Test fun `3 report avtomatik məhdudlaşdırır`() {
         val e = engine()
-        e.reportUser("p4", "Spam və reklam")
-        e.reportUser("p4", "Spam və reklam")
+        e.people.reportUser("p4", "Spam və reklam")
+        e.people.reportUser("p4", "Spam və reklam")
         assertFalse("p4" in e.state.value.restrictedUsers)
-        e.reportUser("p4", "Spam və reklam")
+        e.people.reportUser("p4", "Spam və reklam")
         assertTrue("p4" in e.state.value.restrictedUsers)
         // məhdudlaşdırılmış kandidatlar siyahısından yox olur
-        assertFalse(e.matchCandidates.any { it.id == "p4" })
+        assertFalse(e.people.matchCandidates.any { it.id == "p4" })
     }
 
     // ── Rezerv (ROL E) ──
@@ -255,7 +256,7 @@ class XpEngineTest {
     @Test fun `avto-tesdiq məkan TƏSDİQLƏNDİ verir`() {
         val e = engine()
         val v2 = FakeQoshulDataSource.partners.first { it.id == "v2" } // autoAccept=true
-        val r = e.createReservation(venue = v2, date = "Bu gün", time = "11:00", party = 2)
+        val r = e.venue.createReservation(venue = v2, date = "Bu gün", time = "11:00", party = 2)
         assertNotNull(r)
         assertEquals(ResvStatus.CONFIRMED, r!!.status)
     }
@@ -263,24 +264,24 @@ class XpEngineTest {
     @Test fun `manuel məkan GÖZLƏYİR verir`() {
         val e = engine()
         val v1 = FakeQoshulDataSource.partners.first { it.id == "v1" } // autoAccept=false
-        val r = e.createReservation(venue = v1, date = "Bu gün", time = "10:00", party = 2)
+        val r = e.venue.createReservation(venue = v1, date = "Bu gün", time = "10:00", party = 2)
         assertEquals(ResvStatus.PENDING, r!!.status)
     }
 
     @Test fun `check-in rezerv +30 XP və kupon istifadəsi`() {
         val e = engine()
         // o3: v4, 100 XP qiyməti, balans 150 ≥ 100, minRank 0 → alınır
-        val c = e.buyCoupon("o3")
+        val c = e.venue.buyCoupon("o3")
         assertTrue(c is CouponPurchase.Success)
         val coupon = e.state.value.coupons.first()
         val v4 = FakeQoshulDataSource.partners.first { it.id == "v4" } // avto-tesdiq
-        val r = e.createReservation(
+        val r = e.venue.createReservation(
             venue = v4, date = "Bu gün", time = "12:00", party = 2,
             couponCode = coupon.code,
         )
         assertEquals(ResvStatus.CONFIRMED, r!!.status)
         val xpBefore = e.state.value.xp
-        assertTrue(e.checkInReservation(r.id))
+        assertTrue(e.venue.checkInReservation(r.id))
         assertEquals(ResvStatus.USED, r.status)
         assertEquals(xpBefore + XpRules.RESERVATION_XP, e.state.value.xp)
         assertTrue(e.state.value.coupons.first { it.code == coupon.code }.used)
@@ -289,7 +290,7 @@ class XpEngineTest {
     @Test fun `keçərsiz kuponla rezerv yaradılmır`() {
         val e = engine()
         val v2 = FakeQoshulDataSource.partners.first { it.id == "v2" }
-        val r = e.createReservation(
+        val r = e.venue.createReservation(
             venue = v2, date = "Bu gün", time = "11:00", party = 2,
             couponCode = "QSHUL-XXXX-V2",
         )
@@ -300,19 +301,19 @@ class XpEngineTest {
         val e = engine()
         val v1 = FakeQoshulDataSource.partners.first { it.id == "v1" }
         repeat(3) { i ->
-            val r = e.createReservation(venue = v1, date = "Bu gün", time = "10:00", party = 2)
-            e.markNoShow(r!!.id)
+            val r = e.venue.createReservation(venue = v1, date = "Bu gün", time = "10:00", party = 2)
+            e.venue.markNoShow(r!!.id)
         }
-        assertTrue(e.reservationRestricted)
+        assertTrue(e.venue.reservationRestricted)
         // məhdudiyyətli ikən yeni rezerv yoxdur
-        assertNull(e.createReservation(venue = v1, date = "Bu gün", time = "12:00", party = 2))
+        assertNull(e.venue.createReservation(venue = v1, date = "Bu gün", time = "12:00", party = 2))
     }
 
     @Test fun `ləğv edilə bilən statuslar`() {
         val e = engine()
         val v2 = FakeQoshulDataSource.partners.first { it.id == "v2" }
-        val r = e.createReservation(venue = v2, date = "Bu gün", time = "11:00", party = 2)!!
-        e.cancelReservation(r.id)
+        val r = e.venue.createReservation(venue = v2, date = "Bu gün", time = "11:00", party = 2)!!
+        e.venue.cancelReservation(r.id)
         assertEquals(ResvStatus.CANCELLED, e.state.value.reservations.first { it.id == r.id }.status)
     }
 
@@ -321,7 +322,7 @@ class XpEngineTest {
     @Test fun `səviyyə-avto təklif yalnız açıq səviyyədə görünür`() {
         val e = engine() // XP serverdən (D-170: başlanğıc 0) — 320 verib Aktiv edək
         seedXp(e, 320)
-        val visible = e.visibleOffers.map { it.id }
+        val visible = e.venue.visibleOffers.map { it.id }
         assertTrue("o4" in visible) // minRank 2 (Aktiv) — açıqdır
         assertTrue("o5" in visible) // minRank 1 (Kəşfiyyatçı) ≤ Aktiv — açıqdır
         // Aşağı səviyyəli istifadəçi üçün o4 gizli olardı (idx 0 < 2)
@@ -332,15 +333,15 @@ class XpEngineTest {
         val e = engine() // Aktiv idx 2
         seedXp(e, 320)
         // o2 minRank 2 — uyğundur; balans v1=340 ≥ 300 → alınır
-        val c = e.buyCoupon("o2")
+        val c = e.venue.buyCoupon("o2")
         assertTrue(c is CouponPurchase.Success)
-        assertEquals(340 - 300, e.venueXpFor("v1")!!.balance)
+        assertEquals(340 - 300, e.venue.venueXpFor("v1")!!.balance)
     }
 
     @Test fun `buyCoupon balans catmırsa typed xəta ilə rədd (D-072)`() {
         val e = engine()
         // o1: v2 balans 120 < 200 — "yalnız hesabda var olan qədər istifadə oluna bilər"
-        val c = e.buyCoupon("o1")
+        val c = e.venue.buyCoupon("o1")
         assertTrue(c is CouponPurchase.Failure)
         assertEquals(SpendError.INSUFFICIENT_BALANCE, (c as CouponPurchase.Failure).error)
     }
@@ -349,9 +350,9 @@ class XpEngineTest {
         val e = engine()
         seedXp(e, 320)
         val proXpBefore = e.state.value.xp
-        e.buyCoupon("o2")
+        e.venue.buyCoupon("o2")
         assertEquals(proXpBefore, e.state.value.xp)
-        assertEquals(40, e.venueXpFor("v1")!!.balance)
+        assertEquals(40, e.venue.venueXpFor("v1")!!.balance)
     }
 
     // ── Bildirişlər (ROL H) ──
@@ -359,9 +360,9 @@ class XpEngineTest {
     @Test fun `oxunmamış sayı düzgün`() {
         val e = engine()
         // ilkin: n1 (oxunmamış), n2/n3 (oxunub)
-        assertEquals(1, e.unreadCount)
-        e.markAllNotificationsRead()
-        assertEquals(0, e.unreadCount)
+        assertEquals(1, e.notif.unreadCount)
+        e.notif.markAllNotificationsRead()
+        assertEquals(0, e.notif.unreadCount)
     }
 
     @Test fun `marketinq sükut saatlarında göndərilmir`() {
@@ -372,10 +373,10 @@ class XpEngineTest {
 
     @Test fun `söndürülmüş tip bildiriş yaratmır`() {
         val e = engine()
-        e.toggleNotifPref(NotifType.MATCH, false)
+        e.notif.toggleNotifPref(NotifType.MATCH, false)
         val before = e.state.value.notifications.size
-        e.swipeOutcomeOverride = { _ -> AppEngine.SwipeOutcome.MATCHED }
-        kotlinx.coroutines.runBlocking { e.swipe("p1", true) }
+        e.people.swipeOutcomeOverride = { _ -> PeopleEngine.SwipeOutcome.MATCHED }
+        kotlinx.coroutines.runBlocking { e.people.swipe("p1", true) }
         // match bildirişi söndürülüb — yalnız səviyyə/xp bildirişləri ola bilər
         val matchNotifs = e.state.value.notifications.count { it.type == NotifType.MATCH }
         assertEquals(0, matchNotifs)
@@ -400,25 +401,25 @@ class XpEngineTest {
 
     @Test fun `ilkin obyekt bazaları ayrıdır (L2)`() {
         val e = engine()
-        assertEquals(325, e.venueXpFor("v5")!!.balance)
-        assertEquals(120, e.venueXpFor("v2")!!.balance)
-        assertEquals(0, e.venueXpFor("v6")!!.balance)
-        assertEquals(340, e.venueXpFor("v1")!!.balance)
-        assertEquals(150, e.venueXpFor("v4")!!.balance)
-        assertEquals(0, e.venueXpFor("v3")!!.balance) // A3: Techno Hub artıq hesablıdır
-        assertEquals(325 + 120 + 0 + 340 + 150, e.discountXpTotal)
+        assertEquals(325, e.venue.venueXpFor("v5")!!.balance)
+        assertEquals(120, e.venue.venueXpFor("v2")!!.balance)
+        assertEquals(0, e.venue.venueXpFor("v6")!!.balance)
+        assertEquals(340, e.venue.venueXpFor("v1")!!.balance)
+        assertEquals(150, e.venue.venueXpFor("v4")!!.balance)
+        assertEquals(0, e.venue.venueXpFor("v3")!!.balance) // A3: Techno Hub artıq hesablıdır
+        assertEquals(325 + 120 + 0 + 340 + 150, e.venue.discountXpTotal)
     }
 
     @Test fun `previewSpend balans catmır`() {
         val e = engine()
-        val p = e.previewSpend("v2", 200, 50.0)
+        val p = e.venue.previewSpend("v2", 200, 50.0)
         assertFalse(p.ok)
         assertEquals(SpendError.INSUFFICIENT_BALANCE, p.error)
     }
 
     @Test fun `previewSpend minBill tələbi`() {
         val e = engine()
-        val p = e.previewSpend("v5", 100, 5.0) // v5 minBill=10
+        val p = e.venue.previewSpend("v5", 100, 5.0) // v5 minBill=10
         assertFalse(p.ok)
         assertEquals(SpendError.BILL_BELOW_MIN, p.error)
     }
@@ -426,7 +427,7 @@ class XpEngineTest {
     @Test fun `previewSpend cap həddi`() {
         val e = engine()
         // v1: maks 30%, 340 balans; 300 XP = 15₼ endirim; hesab 40₼ → cap 12₼ < 15₼
-        val p = e.previewSpend("v1", 300, 40.0)
+        val p = e.venue.previewSpend("v1", 300, 40.0)
         assertFalse(p.ok)
         assertEquals(SpendError.CAP_EXCEEDED, p.error)
         assertEquals(12.0, p.discount, 0.01)
@@ -434,37 +435,37 @@ class XpEngineTest {
 
     @Test fun `previewSpend uğurlu`() {
         val e = engine()
-        val p = e.previewSpend("v1", 100, 40.0) // 100/20 = 5₼ ≤ 12₼ cap
+        val p = e.venue.previewSpend("v1", 100, 40.0) // 100/20 = 5₼ ≤ 12₼ cap
         assertTrue(p.ok)
         assertEquals(5.0, p.discount, 0.001)
     }
 
     @Test fun `spendVenueXp atomik düşür və ledger yazır`() {
         val e = engine()
-        val before = e.venueXpFor("v1")!!.balance
-        val ledgerBefore = e.venueXpFor("v1")!!.ledger.size
-        val d = e.spendVenueXp("v1", 100, 40.0)
+        val before = e.venue.venueXpFor("v1")!!.balance
+        val ledgerBefore = e.venue.venueXpFor("v1")!!.ledger.size
+        val d = e.venue.spendVenueXp("v1", 100, 40.0)
         assertNotNull(d)
         assertEquals(5.0, d!!, 0.001)
-        assertEquals(before - 100, e.venueXpFor("v1")!!.balance)
-        assertEquals(ledgerBefore + 1, e.venueXpFor("v1")!!.ledger.size)
-        val last = e.venueXpFor("v1")!!.recentLedger.first()
+        assertEquals(before - 100, e.venue.venueXpFor("v1")!!.balance)
+        assertEquals(ledgerBefore + 1, e.venue.venueXpFor("v1")!!.ledger.size)
+        val last = e.venue.venueXpFor("v1")!!.recentLedger.first()
         assertFalse(last.grant)
         assertEquals(100, last.amount)
     }
 
     @Test fun `keçərsiz xərcləmə balansı dəyişmir`() {
         val e = engine()
-        val before = e.venueXpFor("v1")!!.balance
-        assertNull(e.spendVenueXp("v1", 999, 40.0))
-        assertEquals(before, e.venueXpFor("v1")!!.balance)
+        val before = e.venue.venueXpFor("v1")!!.balance
+        assertNull(e.venue.spendVenueXp("v1", 999, 40.0))
+        assertEquals(before, e.venue.venueXpFor("v1")!!.balance)
     }
 
     @Test fun `dinamik XP kartı 60s və tək istifadə (L4-1)`() {
         val e = engine()
         // I.2 (D-170): kart serverdən — təqlid + seedXp (offers qorunur)
-        e.regenerateXpCard("v5")
-        e.applyServerData(
+        e.venue.regenerateXpCard("v5")
+        e.sync.applyServerData(
             az.qoshul.app.core.backend.SupabaseReader.ServerData(
                 xpCard = az.qoshul.app.core.backend.SupabaseReader.XpCard(
                     nonce = "QSHUL-XP-4231-77", fallbackCode = "4231",
@@ -475,53 +476,53 @@ class XpEngineTest {
                 offers = az.qoshul.app.core.data.FakeQoshulDataSource.offers,
             )
         )
-        assertTrue(e.xpCardValidFor("v5"))
-        assertFalse(e.xpCardValidFor("v2")) // başqa obyekt
+        assertTrue(e.venue.xpCardValidFor("v5"))
+        assertFalse(e.venue.xpCardValidFor("v2")) // başqa obyekt
         val card = e.state.value.xpCard!!
         assertTrue(card.nonce.startsWith("QSHUL-XP-"))
         assertEquals(XpRules.FALLBACK_CODE_DIGITS, card.fallbackCode.length)
         assertTrue(card.secondsLeft(e.now()) in 0..60)
-        e.markXpCardUsed()
-        assertFalse(e.xpCardValidFor("v5")) // işlənib
+        e.venue.markXpCardUsed()
+        assertFalse(e.venue.xpCardValidFor("v5")) // işlənib
     }
 
     @Test fun `finishActivity təşkilatçı +50 grant (L3)`() {
         val e = engine()
         val mafiya = FakeQoshulDataSource.events.first { it.id == "e-mafiya" }
-        e.setProfileName("Dost") // host ilə uyğunlaşdır
-        val before = e.venueXpFor("v5")!!.balance
-        val r = e.finishActivity(mafiya, listOf("p1", "p2", "p3"))
+        e.profile.setProfileName("Dost") // host ilə uyğunlaşdır
+        val before = e.venue.venueXpFor("v5")!!.balance
+        val r = e.events.finishActivity(mafiya, listOf("p1", "p2", "p3"))
         assertNotNull(r)
         assertEquals(50, r!!.organizerXp)
         assertEquals(25, r.perParticipantXp)
         assertEquals(3, r.taggedCount)
         assertEquals(75, r.participantsTotal)
         assertEquals(125, r.total)
-        assertEquals(before + 50, e.venueXpFor("v5")!!.balance)
-        assertTrue(e.isActivityFinished("e-mafiya"))
+        assertEquals(before + 50, e.venue.venueXpFor("v5")!!.balance)
+        assertTrue(e.events.isActivityFinished("e-mafiya"))
         // ikinci dəfə bitirmək olmaz
-        assertNull(e.finishActivity(mafiya, listOf("p1")))
+        assertNull(e.events.finishActivity(mafiya, listOf("p1")))
     }
 
     @Test fun `finishActivity host deyilsə null`() {
         val e = engine()
         val mafiya = FakeQoshulDataSource.events.first { it.id == "e-mafiya" }
-        e.setProfileName("Başqa Şəxs")
-        assertNull(e.finishActivity(mafiya, listOf("p1")))
+        e.profile.setProfileName("Başqa Şəxs")
+        assertNull(e.events.finishActivity(mafiya, listOf("p1")))
     }
 
     @Test fun `finishActivity boş taq null`() {
         val e = engine()
         val mafiya = FakeQoshulDataSource.events.first { it.id == "e-mafiya" }
-        e.setProfileName("Dost")
-        assertNull(e.finishActivity(mafiya, emptyList()))
+        e.profile.setProfileName("Dost")
+        assertNull(e.events.finishActivity(mafiya, emptyList()))
     }
 
     @Test fun `Kəşf peşəkar sıralaması (L1)`() {
         val e = engine()
         // e-chess Peşəkar (w=3) ən üstdə olmalıdır (rankIndex+1 çarpanı sabitdir)
-        val ranked = e.cityEvents.sortedByDescending {
-            XpRules.proWeight(it.level) * (e.rankIndex + 1)
+        val ranked = e.events.cityEvents.sortedByDescending {
+            XpRules.proWeight(it.level) * (e.core.rankIndex + 1)
         }
         assertEquals("e-chess", ranked.first().id)
     }
@@ -530,38 +531,38 @@ class XpEngineTest {
 
     @Test fun `rəy həftəlik limiti həftə dəyişəndə sıfırlanır (A2)`() {
         val e = engine()
-        e.join("e0") // keçmiş tədbir (joined-dədir)
+        e.events.join("e0") // keçmiş tədbir (joined-dədir)
         val w1 = LocalDate.of(2026, 10, 26) // həftə A
         val w2 = LocalDate.of(2026, 11, 9)  // həftə B
-        assertTrue(e.addReview("e0", 5, "əla", w1))
-        assertTrue(e.addReview("e1", 5, "əla", w1))
-        assertTrue(e.addReview("e2", 5, "əla", w1))
-        assertFalse(e.addReview("e3", 5, "əla", w1)) // cap
-        assertTrue(e.addReview("e3", 5, "əla", w2))  // yeni həftə — sıfırlıb
+        assertTrue(e.events.addReview("e0", 5, "əla", w1))
+        assertTrue(e.events.addReview("e1", 5, "əla", w1))
+        assertTrue(e.events.addReview("e2", 5, "əla", w1))
+        assertFalse(e.events.addReview("e3", 5, "əla", w1)) // cap
+        assertTrue(e.events.addReview("e3", 5, "əla", w2))  // yeni həftə — sıfırlıb
     }
 
     @Test fun `rəy həftəlik cap 3 — təkrar rəy slot yandırmır (N3)`() {
         val e = engine()
-        e.join("e0")
+        e.events.join("e0")
         val day = LocalDate.of(2026, 10, 26)
-        assertTrue(e.addReview("e0", 5, "1", day))
-        assertFalse(e.addReview("e0", 5, "təkrar", day)) // N3: eyni tədbir — slot yanmır
-        assertTrue(e.addReview("e1", 5, "2", day))
-        assertTrue(e.addReview("e2", 5, "3", day))
-        assertFalse(e.addReview("e3", 5, "4", day)) // cap — 3 slot dolub
+        assertTrue(e.events.addReview("e0", 5, "1", day))
+        assertFalse(e.events.addReview("e0", 5, "təkrar", day)) // N3: eyni tədbir — slot yanmır
+        assertTrue(e.events.addReview("e1", 5, "2", day))
+        assertTrue(e.events.addReview("e2", 5, "3", day))
+        assertFalse(e.events.addReview("e3", 5, "4", day)) // cap — 3 slot dolub
     }
 
     @Test fun `naməlum tədbirə rəy yazılmır (N3)`() {
         val e = engine()
-        assertFalse(e.addReview("e-nope", 5, "x", LocalDate.of(2026, 10, 26)))
+        assertFalse(e.events.addReview("e-nope", 5, "x", LocalDate.of(2026, 10, 26)))
     }
 
     // ── Yaratma ──
 
     @Test fun `createEvent siyahının başına düşür və host mən olur`() {
         val e = engine()
-        e.setProfileName("Test İstifadəçi")
-        e.createEvent(
+        e.profile.setProfileName("Test İstifadəçi")
+        e.events.createEvent(
             title = "Yeni tədbir", category = "Qəhvə", city = "Bakı",
             location = "Test kafe", date = "2026-11-05", time = "18:00",
             capacity = 10, description = "Test", epochDay = 20600,
@@ -577,7 +578,7 @@ class XpEngineTest {
 
     @Test fun `hadisə mesajı göndərilir (avtomatik cavab testdə bağlıdır)`() {
         val e = engine() // scope = null → avto-cavab yoxdur
-        e.sendEventMessage("e1", "Salam!")
+        e.chat.sendEventMessage("e1", "Salam!")
         val msgs = e.state.value.eventMessages["e1"]!!
         assertTrue(msgs.last().mine)
         assertEquals("Salam!", msgs.last().body)
@@ -586,7 +587,7 @@ class XpEngineTest {
     @Test fun `söhbəti sil dostluğu da silir`() {
         val e = engine()
         assertTrue(e.state.value.friendMessages.containsKey("p2"))
-        e.deleteChat("p2")
+        e.chat.deleteChat("p2")
         assertFalse(e.state.value.friendMessages.containsKey("p2"))
         assertFalse(e.state.value.friendships.containsKey("p2"))
     }
@@ -595,7 +596,7 @@ class XpEngineTest {
 
     @Test fun `assistant serverdən gəlmirsə xəta kartı — uydurma cavab YOX (D-175)`() {
         val e = engine() // scope=null → server RPC getmir
-        e.sendAssistant("Şənbə üçün tədbir fikri ver")
+        e.assistant.sendAssistant("Şənbə üçün tədbir fikri ver")
         val st = e.state.value
         // yalnız „Sən“ mesajı; şablon cavab [TƏDBİR] ilə YAZILMIR
         assertEquals(1, st.assistantMsgs.size)
@@ -618,7 +619,7 @@ class XpEngineTest {
 
     @Test fun `assistant pulsuz sualı serverə gedir — lokal sadalama YOX (D-175)`() {
         val e = engine()
-        e.sendAssistant("Pulsuz tədbirlər hansılardır?")
+        e.assistant.sendAssistant("Pulsuz tədbirlər hansılardır?")
         // server yoxdur → cavab YOX, xəta kartı (şəhər tədbirlərini lokal
         // sadalayan köhnə kod silindi — assistant_reply verir)
         assertTrue(e.state.value.assistantMsgs.none { !it.mine })
@@ -629,16 +630,16 @@ class XpEngineTest {
 
     @Test fun `setCity feed filtrlərini dəyişir`() {
         val e = engine()
-        e.setCity("Gəncə")
-        assertTrue(e.cityEvents.all { it.city == "Gəncə" })
-        assertTrue(e.cityEvents.any { it.id == "e9" })
+        e.profile.setCity("Gəncə")
+        assertTrue(e.events.cityEvents.all { it.city == "Gəncə" })
+        assertTrue(e.events.cityEvents.any { it.id == "e9" })
     }
 
     @Test fun `görünüş rejimi dəyişilir (D-027)`() {
         val e = engine()
-        e.setMapVisibility(MapVisibility.FRIENDS)
+        e.profile.setMapVisibility(MapVisibility.FRIENDS)
         assertEquals(MapVisibility.FRIENDS, e.state.value.mapVisibility)
-        e.setMapVisibility(MapVisibility.OFF)
+        e.profile.setMapVisibility(MapVisibility.OFF)
         assertEquals(MapVisibility.OFF, e.state.value.mapVisibility)
     }
 
@@ -659,9 +660,9 @@ class XpEngineTest {
 
     @Test fun `A1 typed xətalar — hesab yoxdur və yanlış input`() {
         val e = engine()
-        assertEquals(SpendError.NO_ACCOUNT, e.previewSpend("v-nope", 100, 50.0).error)
-        assertEquals(SpendError.INVALID_INPUT, e.previewSpend("v1", 0, 50.0).error)
-        assertEquals(SpendError.INVALID_INPUT, e.previewSpend("v1", 100, 0.0).error)
+        assertEquals(SpendError.NO_ACCOUNT, e.venue.previewSpend("v-nope", 100, 50.0).error)
+        assertEquals(SpendError.INVALID_INPUT, e.venue.previewSpend("v1", 0, 50.0).error)
+        assertEquals(SpendError.INVALID_INPUT, e.venue.previewSpend("v1", 100, 0.0).error)
     }
 
     @Test fun `A1 BAD_CONFIG — xpPerAzn sıfır olan obyekt`() {
@@ -670,8 +671,8 @@ class XpEngineTest {
                 FakeQoshulDataSource.initialVenueXp() +
                     ("v9" to VenueXpAccount("v9", "Test Obyekt", 100, VenueXpConfig(xpPerAzn = 0)))
         }
-        val e = AppEngine(dataSource = ds)
-        assertEquals(SpendError.BAD_CONFIG, e.previewSpend("v9", 50, 100.0).error)
+        val e = EngineGraph(dataSource = ds)
+        assertEquals(SpendError.BAD_CONFIG, e.venue.previewSpend("v9", 50, 100.0).error)
     }
 
     @Test fun `A4 pct-100 invariantı — 0-dan 3000-ə bütün nöqtələr`() {
@@ -696,29 +697,29 @@ class XpEngineTest {
                 id = "o-ghost", venueId = "v-ghost", venueName = "X", label = "Y",
             )
         }
-        assertThrows<IllegalStateException> { AppEngine(dataSource = broken) }
+        assertThrows<IllegalStateException> { EngineGraph(dataSource = broken) }
     }
 
     @Test fun `A3 invariant — hesabsız partner qurulmanı dayandırır`() {
         val broken = object : QoshulDataSource by FakeQoshulDataSource {
             override fun initialVenueXp() = FakeQoshulDataSource.initialVenueXp() - "v3"
         }
-        assertThrows<IllegalStateException> { AppEngine(dataSource = broken) }
+        assertThrows<IllegalStateException> { EngineGraph(dataSource = broken) }
     }
 
     @Test fun `A3 bütün partnyorların venue XP hesabı var (partners ⊆ venueXp)`() {
         val e = engine()
-        FakeQoshulDataSource.partners.forEach { assertNotNull("partner=${it.id}", e.venueXpFor(it.id)) }
+        FakeQoshulDataSource.partners.forEach { assertNotNull("partner=${it.id}", e.venue.venueXpFor(it.id)) }
     }
 
     @Test fun `N2 buyCoupon uğursuzluq səbəbləri görünəndir`() {
         val e = engine() // XP serverdən — 320 verib Aktiv edək (D-170)
         seedXp(e, 320)
-        val r1 = e.buyCoupon("o-nope")
+        val r1 = e.venue.buyCoupon("o-nope")
         assertTrue(r1 is CouponPurchase.Failure)
         assertEquals(SpendError.OFFER_NOT_FOUND, (r1 as CouponPurchase.Failure).error)
         // o5: səviyyə-avto təklif — XP ilə alınmır
-        val r2 = e.buyCoupon("o5")
+        val r2 = e.venue.buyCoupon("o5")
         assertEquals(SpendError.AUTO_ONLY, (r2 as CouponPurchase.Failure).error)
     }
 
@@ -729,8 +730,8 @@ class XpEngineTest {
                 label = "50% endirim", percent = 50, minRankIndex = 5, xpPrice = 10,
             )
         }
-        val e = AppEngine(dataSource = ds) // idx 2 < 5 → bağlı
-        val r = e.buyCoupon("o-high")
+        val e = EngineGraph(dataSource = ds) // idx 2 < 5 → bağlı
+        val r = e.venue.buyCoupon("o-high")
         assertTrue(r is CouponPurchase.Failure)
         assertEquals(SpendError.LEVEL_LOCKED, (r as CouponPurchase.Failure).error)
     }
@@ -751,8 +752,8 @@ class XpEngineTest {
     @Test fun `B2 seriya — ardıcıl günlər artır`() {
         val e = engine()
         val d = LocalDate.of(2026, 11, 2)
-        e.dailyLogin(d)              // 1 → 2
-        e.dailyLogin(d.plusDays(1))  // 2 → 3
+        e.xp.dailyLogin(d)              // 1 → 2
+        e.xp.dailyLogin(d.plusDays(1))  // 2 → 3
         assertEquals(3, e.state.value.loginStreak)
     }
 
@@ -761,26 +762,26 @@ class XpEngineTest {
     @Test fun `B2 seriya — 2 gün buraxılanda da DONDURULUR`() {
         val e = engine()
         val d = LocalDate.of(2026, 11, 2)
-        e.dailyLogin(d)
-        e.dailyLogin(d.plusDays(3)) // 2 gün buraxılıb → dondurma
+        e.xp.dailyLogin(d)
+        e.xp.dailyLogin(d.plusDays(3)) // 2 gün buraxılıb → dondurma
         assertEquals(2, e.state.value.loginStreak)
     }
 
     @Test fun `B2 seriya — 3 gün buraxılanda SIFIRLANIR`() {
         val e = engine()
         val d = LocalDate.of(2026, 11, 2)
-        e.dailyLogin(d)              // 2
-        e.dailyLogin(d.plusDays(1))  // 3
-        e.dailyLogin(d.plusDays(5))  // 3 gün buraxılıb → reset
+        e.xp.dailyLogin(d)              // 2
+        e.xp.dailyLogin(d.plusDays(1))  // 3
+        e.xp.dailyLogin(d.plusDays(5))  // 3 gün buraxılıb → reset
         assertEquals(1, e.state.value.loginStreak)
     }
 
     @Test fun `B2 seriya — eyni gün təkrar giriş sayılmır`() {
         val e = engine()
         val d = LocalDate.of(2026, 11, 2)
-        e.dailyLogin(d)
+        e.xp.dailyLogin(d)
         val xp = e.state.value.xp
-        e.dailyLogin(d) // təkrar
+        e.xp.dailyLogin(d) // təkrar
         assertEquals(xp, e.state.value.xp)
         assertEquals(2, e.state.value.loginStreak)
     }

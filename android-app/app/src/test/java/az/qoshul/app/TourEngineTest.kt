@@ -1,7 +1,7 @@
 package az.qoshul.app
 
 import az.qoshul.app.core.data.FakeQoshulDataSource
-import az.qoshul.app.core.engine.AppEngine
+import az.qoshul.app.core.engine.EngineGraph
 import az.qoshul.app.core.model.AdminApplyStatus
 import az.qoshul.app.core.model.EventModStatus
 import az.qoshul.app.core.model.EventSource
@@ -23,17 +23,17 @@ import org.junit.Test
  */
 class TourEngineTest {
 
-    private fun engine() = AppEngine(dataSource = FakeQoshulDataSource)
+    private fun engine() = EngineGraph(dataSource = FakeQoshulDataSource)
 
-    private fun activeOperator(e: AppEngine): TourOperator {
+    private fun activeOperator(e: EngineGraph): TourOperator {
         val op = TourOperator(
             id = "op-1", companyName = "Xəzər Travel", phone = "+99450", email = "t@t.az",
             category = "Gəzinti turları", lat = 40.4, lng = 49.8,
             address = "Bakı", submittedAt = e.now(),
         )
-        e.submitTourOperatorApplication(op)
-        assertTrue(e.tourOperatorVerifyCode(op.verifyCode))
-        e.setTourPin("1357")
+        e.tour.submitTourOperatorApplication(op)
+        assertTrue(e.tour.tourOperatorVerifyCode(op.verifyCode))
+        e.tour.setTourPin("1357")
         return op
     }
 
@@ -44,10 +44,10 @@ class TourEngineTest {
         val op = activeOperator(e)
         assertEquals(AdminApplyStatus.ACTIVE, e.state.value.tourOperator?.status)
         // hər girişdə PIN qapısı — kilid açılır yalnız düzgün PIN-lə
-        e.tourLock()
+        e.tour.tourLock()
         assertFalse(e.state.value.tourUnlocked)
-        assertTrue(e.tourUnlock("1357"))
-        assertFalse(e.tourUnlock("0000"))
+        assertTrue(e.tour.tourUnlock("1357"))
+        assertFalse(e.tour.tourUnlock("0000"))
     }
 
     @Test
@@ -56,7 +56,7 @@ class TourEngineTest {
         val e = engine()
         activeOperator(e)
         val before = e.state.value.events.size
-        val t = e.tourCreate(
+        val t = e.tour.tourCreate(
             title = "Quba-Xınalıq", category = "Gəzinti turları", description = "2 günlük",
             priceAzn = 120, depositAzn = 30, capacity = 2,
             startDate = "Noy 28", epochDay = e.today().toEpochDay().toInt() + 7,
@@ -65,7 +65,7 @@ class TourEngineTest {
         )
         assertNotNull(t)
         // mərhələ → EVENT kimi yaranır (source = TUR, tourId bağı)
-        val st = e.tourAddStage(
+        val st = e.tour.tourAddStage(
             tourId = t!!.id, title = "Toplanış: İçərişəhər",
             kind = TourStageKind.MEETUP,
             epochDay = e.today().toEpochDay().toInt() + 7, time = "09:00",
@@ -88,21 +88,21 @@ class TourEngineTest {
         // kimi ilk gözləyən keçir + bildiriş alır
         val e = engine()
         activeOperator(e)
-        val t = e.tourCreate(
+        val t = e.tour.tourCreate(
             title = "Dağ turu", category = "Dağ turları", description = "Günəş",
             priceAzn = 0, depositAzn = 0, capacity = 1,
             startDate = "Noy 30", epochDay = e.today().toEpochDay().toInt() + 9,
             time = "08:00", startPoint = "Şamaxı", lat = 40.4, lng = 49.8,
             phone = "+99450", whatsapp = "99450",
         )!!
-        assertEquals("JOINED", e.tourJoin(t.id))
-        assertTrue(e.tourById(t.id)!!.isFull)
+        assertEquals("JOINED", e.tour.tourJoin(t.id))
+        assertTrue(e.tour.tourById(t.id)!!.isFull)
         // doludur → gözləmə
-        assertEquals("WAITLIST", e.tourJoin(t.id))
-        assertEquals(1, e.waitlistFor(t.id).size)
+        assertEquals("WAITLIST", e.tour.tourJoin(t.id))
+        assertEquals(1, e.events.waitlistFor(t.id).size)
         // yer açıldı → ilk gözləyən keçir
-        e.tourLeave(t.id)
-        val after = e.tourById(t.id)!!
+        e.tour.tourLeave(t.id)
+        val after = e.tour.tourById(t.id)!!
         assertEquals(1, after.participants)
         assertTrue(e.state.value.notifications.any { it.title.contains("Yer açıldı") })
     }
@@ -113,7 +113,7 @@ class TourEngineTest {
         val e = engine()
         val epochDay = e.today().toEpochDay().toInt() + 5
         // tutum 1 — yaradıcı avtomatik qoşulur → DOLUDUR
-        e.createEvent(
+        e.events.createEvent(
             title = "Test eventi", category = "İdman", city = "Bakı",
             location = "Park", date = "Bu gün", time = "19:00",
             capacity = 1, description = "Test", epochDay = epochDay,
@@ -122,10 +122,10 @@ class TourEngineTest {
         assertTrue(ev.isFull)
         // yaradıcı avtomatik qoşulub — əvvəl çıxır (event DOLU qalır:
         // participants statik seed/lokal sayğacdır, iştirakçı slotu dolu)
-        e.leave(ev.id)
+        e.events.leave(ev.id)
         // dolu + qoşulmamış → GÖZLƏMƏ SİYAHISI + mərkəzi bildiriş (4.1)
-        assertEquals("WAITLIST", e.joinOrWaitlist(ev.id))
-        assertEquals(1, e.waitlistFor(ev.id).size)
+        assertEquals("WAITLIST", e.events.joinOrWaitlist(ev.id))
+        assertEquals(1, e.events.waitlistFor(ev.id).size)
         assertTrue(e.state.value.notifications.any { it.title.contains("Gözləmə siyahısına yazıldın") })
     }
 
@@ -134,29 +134,29 @@ class TourEngineTest {
         // Direktiv 4.2: şikayət → GÖZLƏMƏDƏ; moderasiya təsdiq/ləğv
         val e = engine()
         val epochDay = e.today().toEpochDay().toInt() + 5
-        e.createEvent(
+        e.events.createEvent(
             title = "Maraq eventi", category = "Maraq", city = "Bakı",
             location = "Klub", date = "Bu gün", time = "20:00",
             capacity = 10, description = "Test", epochDay = epochDay,
         )
         val ev = e.state.value.events.first { it.title == "Maraq eventi" }
-        assertTrue(e.reportEvent(ev.id, "Spam və reklam"))
+        assertTrue(e.events.reportEvent(ev.id, "Spam və reklam"))
         assertEquals(EventModStatus.PENDING_MOD, e.state.value.events.first { it.id == ev.id }.modStatus)
-        e.modApproveEvent(ev.id)
+        e.events.modApproveEvent(ev.id)
         assertEquals(EventModStatus.APPROVED, e.state.value.events.first { it.id == ev.id }.modStatus)
         // tur üçün də şikayət + ləğv
         activeOperator(e)
-        val t = e.tourCreate(
+        val t = e.tour.tourCreate(
             title = "Test turu", category = "Şəhər turu", description = "T",
             priceAzn = 0, depositAzn = 0, capacity = 5,
             startDate = "Dek 5", epochDay = e.today().toEpochDay().toInt() + 2,
             time = "10:00", startPoint = "Bakı", lat = 40.4, lng = 49.8,
             phone = "+99450", whatsapp = "99450",
         )!!
-        assertTrue(e.reportTour(t.id, "Uyğunsuz məzmun"))
-        assertTrue(e.tourById(t.id)!!.reported)
-        e.modCancelTour(t.id)
-        assertTrue(e.tourById(t.id)!!.cancelled)
+        assertTrue(e.tour.reportTour(t.id, "Uyğunsuz məzmun"))
+        assertTrue(e.tour.tourById(t.id)!!.reported)
+        e.tour.modCancelTour(t.id)
+        assertTrue(e.tour.tourById(t.id)!!.cancelled)
     }
 
     @Test
@@ -165,7 +165,7 @@ class TourEngineTest {
         val e = engine()
         activeOperator(e)
         val before = e.state.value.notifications.count { it.type == NotifType.TOUR }
-        e.tourCreate(
+        e.tour.tourCreate(
             title = "Bildiriş turu", category = "Gəzinti turları", description = "B",
             priceAzn = 10, depositAzn = 0, capacity = 8,
             startDate = "Dek 1", epochDay = e.today().toEpochDay().toInt() + 1,
@@ -184,7 +184,7 @@ class TourEngineTest {
         // qısa qaydalar (iştirak şərtləri)
         val e = engine()
         val epochDay = e.today().toEpochDay().toInt() + 3
-        e.createEvent(
+        e.events.createEvent(
             title = "Kofe gecəsi", category = "Kofe", city = "Bakı",
             location = "Məkan", date = "Bu gün", time = "18:00",
             capacity = 6, description = "Söhbət", epochDay = epochDay,
@@ -202,29 +202,29 @@ class TourEngineTest {
         // Direktiv 3.3 (performans izləmə üçün baza)
         val e = engine()
         activeOperator(e)
-        val t = e.tourCreate(
+        val t = e.tour.tourCreate(
             title = "Çoxmərhələli", category = "Tarixi-kultural", description = "T",
             priceAzn = 50, depositAzn = 10, capacity = 3,
             startDate = "Dek 10", epochDay = e.today().toEpochDay().toInt() + 10,
             time = "08:00", startPoint = "Şəki", lat = 41.0, lng = 47.0,
             phone = "+99450", whatsapp = "99450",
         )!!
-        e.tourAddStage(
+        e.tour.tourAddStage(
             tourId = t.id, title = "Toplanış", kind = TourStageKind.MEETUP,
             epochDay = t.epochDay, time = "08:00", location = "Şəki bus station",
             lat = 41.0, lng = 47.0, durationMin = 30, stageCapacity = 0,
         )
-        e.tourAddStage(
+        e.tour.tourAddStage(
             tourId = t.id, title = "Səyahət", kind = TourStageKind.ROUTE,
             epochDay = t.epochDay, time = "09:00", location = "Kiş qalası",
             lat = 41.1, lng = 47.0, durationMin = 120, stageCapacity = 0,
         )
-        e.tourAddStage(
+        e.tour.tourAddStage(
             tourId = t.id, title = "Fasilə", kind = TourStageKind.BREAK,
             epochDay = t.epochDay, time = "12:00", location = "Çay evi",
             lat = 41.1, lng = 47.1, durationMin = 45, stageCapacity = 0,
         )
-        assertEquals(3, e.tourById(t.id)!!.stages.size)
+        assertEquals(3, e.tour.tourById(t.id)!!.stages.size)
         // 3 mərhələ = 3 event (vahid cədvəldə)
         assertEquals(3, e.state.value.events.count { it.tourId == t.id })
         assertNull(e.state.value.tours.firstOrNull { it.id == "yox" })

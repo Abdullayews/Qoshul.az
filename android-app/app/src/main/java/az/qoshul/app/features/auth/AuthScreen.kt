@@ -55,7 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import az.qoshul.app.core.backend.BackendConfig
 import az.qoshul.app.core.backend.SupabaseBackend
-import az.qoshul.app.core.engine.AppEngine
+import az.qoshul.app.core.engine.AuthEngine
 import az.qoshul.app.core.theme.Q
 import az.qoshul.app.core.theme.T
 import az.qoshul.app.core.ui.LogoMark
@@ -102,7 +102,7 @@ private const val AUTH_UI_TIMEOUT_MS = 60_000L
 @Composable
 fun AuthScreen(
     onSignedIn: () -> Unit,
-    engine: AppEngine? = null,
+    engine: AuthEngine? = null,
     // Loop 31: OTP axınları AYRI ekranlarda (sahib direktivi)
     onOpenVerify: (String) -> Unit = {},
     onOpenReset: () -> Unit = {},

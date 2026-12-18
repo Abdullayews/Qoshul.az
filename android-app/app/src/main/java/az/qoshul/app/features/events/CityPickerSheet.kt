@@ -30,7 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import az.qoshul.app.core.motion.pressable
-import az.qoshul.app.core.engine.AppEngine
+import az.qoshul.app.core.engine.ProfileEngine
 import az.qoshul.app.core.theme.OpenSans
 import az.qoshul.app.core.theme.Q
 import az.qoshul.app.core.theme.T
@@ -38,7 +38,7 @@ import az.qoshul.app.core.ui.SheetScaffold
 
 /** "Şəhərini seç" — Flutter city_picker_sheet.dart portu. */
 @Composable
-fun CityPickerSheet(engine: AppEngine, onDismiss: () -> Unit) {
+fun CityPickerSheet(engine: ProfileEngine, onDismiss: () -> Unit) {
     var query by remember { mutableStateOf("") }
     val st by engine.state.collectAsStateWithLifecycle()
     val list = engine.dataSource.cities.filter {

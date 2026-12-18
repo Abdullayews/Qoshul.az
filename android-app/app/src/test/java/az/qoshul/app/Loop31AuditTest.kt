@@ -25,6 +25,13 @@ class Loop31AuditTest {
 
     private val main: String get() = "app/src/main/java/az/qoshul/app"
 
+    /** Loop 63 (V3 Faza 6b/7): AppEngine parçalandı — audit mənbəsi
+     *  artıq BÜTÜN engine paketinin birləşmişidir (body-lər verbatim qorunub). */
+    private fun engineAll(): String =
+        File(repoDir(), "app/src/main/java/az/qoshul/app/core/engine")
+            .listFiles()!!.filter { it.name.endsWith(".kt") }
+            .sortedBy { it.name }.joinToString("\n") { it.readText() }
+
     /** Repo kökü (android-app-in atası) — supabase/service/infra buradadır. */
     private val root: java.io.File get() = repoDir().parentFile!!
     private fun readRoot(rel: String): String = java.io.File(root, rel).readText()
@@ -90,7 +97,7 @@ class Loop31AuditTest {
 
     @Test
     fun `cat v2 engine funksiyalari report kanalindan asili deyil`() {
-        val engine = read("$main/core/engine/AppEngine.kt")
+        val engine = engineAll()
         assertTrue(engine.contains("fun sendChatMessage"))
         assertTrue(engine.contains("fun openConversation"))
         assertTrue(engine.contains("fun openDmWith"))
@@ -140,7 +147,7 @@ class Loop31AuditTest {
         val sql = migration
         assertTrue(sql.contains("mark_notification_read"))
         assertTrue(sql.contains("mark_all_notifications_read"))
-        val engine = read("$main/core/engine/AppEngine.kt")
+        val engine = engineAll()
         assertTrue(engine.contains("\"mark_all_notifications_read\""))
         assertTrue(engine.contains("fun markNotificationRead"))
         val notif = read("$main/features/notifications/NotificationsScreen.kt")
@@ -204,7 +211,7 @@ class Loop31AuditTest {
         assertTrue(sql.contains("CREATE TABLE public.activity_log"))
         assertTrue(sql.contains("record_activities"))
         assertTrue(sql.contains("list_activity"))
-        val engine = read("$main/core/engine/AppEngine.kt")
+        val engine = engineAll()
         // mərkəzi qeyd kanalı — report() hook
         assertTrue(engine.contains("logActivityFrom(e)"))
         assertTrue(engine.contains("fun logActivity"))

@@ -54,7 +54,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import az.qoshul.app.core.engine.AppEngine
+import az.qoshul.app.core.engine.VenueEngine
+import az.qoshul.app.core.engine.XpEngine
 import az.qoshul.app.core.model.SpendError
 import az.qoshul.app.core.theme.Q
 import az.qoshul.app.core.model.VenueXpAccount
@@ -101,7 +102,7 @@ import az.qoshul.app.features.events.CreateEventSheet
  * receipt) burada qalır — public, ayarlardan çağırılır.
  */
 @Composable
-fun PartnersScreen(engine: AppEngine, nav: NavState, onOpenCreateAtVenue: (az.qoshul.app.core.model.Partner) -> Unit) {
+fun PartnersScreen(engine: VenueEngine, nav: NavState, onOpenCreateAtVenue: (az.qoshul.app.core.model.Partner) -> Unit) {
     // U2 (UI-43): donmuş remember → hər kompozisiyada yenidən hesablanır
     // (SERVER_ONLY-da partnyorlar gec yüklənəndə köhnə/null qalırdı).
     // Loop 17: getter hər çağırışda LIST KOPYASI qaytarır (toList) — bir
@@ -171,7 +172,7 @@ fun PartnersScreen(engine: AppEngine, nav: NavState, onOpenCreateAtVenue: (az.qo
  * lentdə məsafə VAR). Kart toxunuşu → məkan profili (D-205 qaydası).
  */
 @Composable
-private fun NearbyVenuesRow(engine: AppEngine, nav: NavState) {
+private fun NearbyVenuesRow(engine: VenueEngine, nav: NavState) {
     val ctx = LocalContext.current
 
     // İstifadəçi mövqeyi (P0 filtrləri locateOnce-dadır: 20m-dən dəqiq)
@@ -334,18 +335,18 @@ fun PartnerCard(
  * canlı endirim önizləməsi → atomik düşüm → receipt.
  */
 @Composable
-fun BusinessModeSheet(engine: AppEngine, onDismiss: () -> Unit) {
+fun BusinessModeSheet(venue: VenueEngine, xp: XpEngine, onDismiss: () -> Unit) {
     var step by remember { mutableIntStateOf(0) }
     // Loop 25 (benchmark review C-T7): hardcode "v5" server rejimində ölü
     // axın verirdi — XP hesabı olan İLK obyektlə başlayır
     var venueId by remember { mutableStateOf(
-        engine.partners.firstOrNull { engine.venueXp[it.id] != null }?.id ?: ""
+        venue.partners.firstOrNull { xp.venueXp[it.id] != null }?.id ?: ""
     ) }
     var scanFailed by remember { mutableStateOf(false) }
     var bill by remember { mutableStateOf("") }
     var xpSpend by remember { mutableStateOf("100") }
-    val st by engine.state.collectAsStateWithLifecycle()
-    val acct = engine.venueXpFor(venueId)
+    val st by venue.state.collectAsStateWithLifecycle()
+    val acct = venue.venueXpFor(venueId)
 
     // U1.2 (UI-16): GERİ bir addım geri; 1-ci addımda bağlanır
     // (əvvəl: back bütün sheet-i qapatırdı — audit UI-16).
@@ -368,7 +369,7 @@ fun BusinessModeSheet(engine: AppEngine, onDismiss: () -> Unit) {
                     Text("Obyekt", style = T.meta.copy(fontWeight = FontWeight.W700))
                     Spacer(Modifier.height(8.dp))
                     Column {
-                        engine.partners.filter { engine.venueXpFor(it.id) != null }
+                        venue.partners.filter { venue.venueXpFor(it.id) != null }
                             .forEach { v ->
                                 val sel = venueId == v.id
                                 Text(
@@ -404,7 +405,7 @@ fun BusinessModeSheet(engine: AppEngine, onDismiss: () -> Unit) {
                     }
                     Button(
                         onClick = {
-                            if (engine.xpCardValidFor(venueId)) {
+                            if (venue.xpCardValidFor(venueId)) {
                                 scanFailed = false; step = 1
                             } else scanFailed = true
                         },
@@ -467,7 +468,7 @@ fun BusinessModeSheet(engine: AppEngine, onDismiss: () -> Unit) {
                     // — hesab + XP → canlı önizləmə —
                     val billD = bill.replace(',', '.').toDoubleOrNull() ?: 0.0
                     val xpI = xpSpend.toIntOrNull() ?: 0
-                    val p = engine.previewSpend(venueId, xpI, billD)
+                    val p = venue.previewSpend(venueId, xpI, billD)
                     // A1 (M0): xətalar TYPED — "hesap" tipo-orfoqrafiyası
                     // səssiz udulurdu; indi hər yolun öz izahatı var.
                     val errText = when (p.error) {
@@ -537,9 +538,9 @@ fun BusinessModeSheet(engine: AppEngine, onDismiss: () -> Unit) {
                         Spacer(Modifier.width(10.dp))
                         Button(
                             onClick = {
-                                val d = engine.spendVenueXp(venueId, xpI, billD)
+                                val d = venue.spendVenueXp(venueId, xpI, billD)
                                 if (d != null) {
-                                    engine.markXpCardUsed()
+                                    venue.markXpCardUsed()
                                     step = 3
                                 }
                             },

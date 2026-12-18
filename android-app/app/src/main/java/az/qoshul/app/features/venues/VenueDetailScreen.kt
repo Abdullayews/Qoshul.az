@@ -79,7 +79,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import az.qoshul.app.core.data.nextDateLabels
-import az.qoshul.app.core.engine.AppEngine
+import az.qoshul.app.core.engine.AdminEngine
+import az.qoshul.app.core.engine.EcosystemEngine
+import az.qoshul.app.core.engine.EventsEngine
+import az.qoshul.app.core.engine.NotificationEngine
+import az.qoshul.app.core.engine.QrEngine
+import az.qoshul.app.core.engine.VenueEngine
 import az.qoshul.app.core.model.Partner
 import az.qoshul.app.core.model.ADMIN_VENUE_ID
 import az.qoshul.app.core.model.AdminZoneStatus
@@ -113,18 +118,18 @@ import kotlinx.coroutines.launch
 // U2.5 (UI-13): focus məcburi parametrdir — default-ifadə hər çağırışda
 // YENİ MapFocusState yaradırdı (audit UI-13).
 @Composable
-fun VenueDetailScreen(engine: AppEngine, nav: NavState, venueId: String,
+fun VenueDetailScreen(events: EventsEngine, venues: VenueEngine, admin: AdminEngine, notif: NotificationEngine, ecosystem: EcosystemEngine, qr: QrEngine, nav: NavState, venueId: String,
     focus: MapFocusState) {
-    val st by engine.state.collectAsStateWithLifecycle()
-    val venue = engine.venueById(venueId) ?: return
+    val st by events.state.collectAsStateWithLifecycle()
+    val venue = venues.venueById(venueId) ?: return
     var reserveOpen by remember { mutableStateOf(false) }
     // D-178: rəy yazma dialoqu (ulduz + mətn → server)
     var reviewOpen by remember { mutableStateOf(false) }
     // Loop 25 (benchmark review C-T13): hər kompozisiyada cari saat —
     // remember açıq qalan ekranda saat sınırını keçəndə köhnəlirdi
-    val hour = engine.now().hour
+    val hour = events.now().hour
     val openNow = venue.isOpenAt(hour)
-    val reviews = engine.venueReviews(venue.id)
+    val reviews = venues.venueReviews(venue.id)
 
     Column(Modifier.fillMaxSize().background(Q.background)) {
         // — şəkil başlıq (SliverAppBar portu) —
@@ -254,7 +259,7 @@ fun VenueDetailScreen(engine: AppEngine, nav: NavState, venueId: String,
             // ── Loop 37 (direktiv 4.3/2): məkanın STATUS PAYLAŞIMLARI —
             // sahib panelindən paylaşılan son hadisələr (məkan
             // admininin öz auditoriyasına yayını) ──
-            val venuePosts = engine.businessStatusPosts("VENUE")
+            val venuePosts = admin.businessStatusPosts("VENUE")
             if (venuePosts.isNotEmpty()) {
                 Spacer(Modifier.height(14.dp))
                 Column(
@@ -331,7 +336,7 @@ fun VenueDetailScreen(engine: AppEngine, nav: NavState, venueId: String,
                 // tədbir detalı (Bu Məkanda Tədbirlər sətirlərindən)
                 detailEvent?.let { ev ->
                     az.qoshul.app.features.events.EventDetailSheet(
-                        engine = engine, nav = nav, event = ev,
+                        events, notif, ecosystem, qr, nav = nav, event = ev,
                         onDismiss = { detailEvent = null },
                         onShowOnMap = { }, onOpenChat = { },
                     )
@@ -390,7 +395,7 @@ fun VenueDetailScreen(engine: AppEngine, nav: NavState, venueId: String,
             SectionHeading(title = "Rəylər", icon = Icons.Filled.RateReview)
             // D-178: rəy yazma UI — serverə (add_venue_review, PENDING).
             // Bir məkana bir rəy (serverdən oxunan myVenueReviews ilə).
-            if (!engine.venueReviewedByMe(venue.id)) {
+            if (!venues.venueReviewedByMe(venue.id)) {
                 OutlinedButton(
                     onClick = { reviewOpen = true },
                     modifier = Modifier.fillMaxWidth().height(46.dp),
@@ -469,7 +474,7 @@ fun VenueDetailScreen(engine: AppEngine, nav: NavState, venueId: String,
     }
 
     if (reserveOpen) {
-        ReserveSheet(engine, venue, onDismiss = { reserveOpen = false })
+        ReserveSheet(venues, venue, onDismiss = { reserveOpen = false })
     }
 
     // D-178: rəy yazma dialoqu — ulduz seçimi + mətn; göndər → server
@@ -478,7 +483,7 @@ fun VenueDetailScreen(engine: AppEngine, nav: NavState, venueId: String,
             venueName = venue.name,
             onDismiss = { reviewOpen = false },
             onSubmit = { stars, body ->
-                engine.addVenueReview(venue.id, stars, body)
+                venues.addVenueReview(venue.id, stars, body)
                 reviewOpen = false
             },
         )
@@ -550,7 +555,7 @@ private fun InfoRow(icon: androidx.compose.ui.graphics.vector.ImageVector, text:
 
 /** Rezerv axını: tarix → saat → nəfər → qeyd+kupon → təsdiq → status+QR. */
 @Composable
-fun ReserveSheet(engine: AppEngine, venue: Partner, onDismiss: () -> Unit) {
+fun ReserveSheet(engine: VenueEngine, venue: Partner, onDismiss: () -> Unit) {
     // U2.2 (UI-02): rezerv addımları/seçimlər proses ölümündən sağ qalır
     // (result — business nəticəsi: müvəqqətidir, bərpa lazım deyil)
     var step by rememberSaveable { mutableIntStateOf(0) }

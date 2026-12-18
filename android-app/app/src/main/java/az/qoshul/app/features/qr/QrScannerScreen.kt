@@ -49,22 +49,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import az.qoshul.app.core.engine.AppEngine
+import az.qoshul.app.core.engine.QrEngine
+import az.qoshul.app.core.engine.SyncEngine
 import az.qoshul.app.core.theme.Q
 import az.qoshul.app.core.theme.T
 import az.qoshul.app.core.ui.NavState
 
 @Composable
-fun QrScannerScreen(engine: AppEngine, nav: NavState, purpose: String, ref: String?) {
+fun QrScannerScreen(qr: QrEngine, sync: SyncEngine, nav: NavState, purpose: String, ref: String?) {
     var result by remember { mutableStateOf<Pair<Boolean, String>?>(null) }
     var manualCode by remember { mutableStateOf("") }
     val title = if (purpose == "ticket") "QR check-in" else "QR endirim"
 
     fun verify(token: String) {
         if (token.isBlank()) return
-        engine.qrVerify(token, purpose, ref) { ok, msg ->
+        qr.qrVerify(token, purpose, ref) { ok, msg ->
             result = ok to msg
-            if (ok) engine.refreshFromServer()
+            if (ok) sync.refreshFromServer()
         }
     }
 

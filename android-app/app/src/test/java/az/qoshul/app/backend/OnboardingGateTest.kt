@@ -3,7 +3,7 @@ package az.qoshul.app.backend
 import az.qoshul.app.core.backend.SyncEvent
 import az.qoshul.app.core.backend.SyncSink
 import az.qoshul.app.core.backend.SupabaseReader.ServerData
-import az.qoshul.app.core.engine.AppEngine
+import az.qoshul.app.core.engine.EngineGraph
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -26,9 +26,9 @@ class OnboardingGateTest {
 
     private val frozen: LocalDateTime = LocalDateTime.of(2026, 11, 27, 12, 0)
 
-    private fun engine() = AppEngine(
+    private fun engine() = EngineGraph(
         dataSource = az.qoshul.app.core.data.FakeQoshulDataSource,
-        clock = { frozen }, sync = object : SyncSink {
+        clock = { frozen }, syncSink = object : SyncSink {
             override fun report(event: SyncEvent) {}
         },
     )
@@ -44,7 +44,7 @@ class OnboardingGateTest {
 
     @Test fun `1 signIn profilsiz onboarding qərarı vermir`() {
         val e = engine()
-        e.signIn()
+        e.auth.signIn()
         val st = e.state.value
         assertTrue("signedIn olmalıdır", st.signedIn)
         assertFalse("profil hələ YÜKLƏNMƏYİB — loading göstərilir", st.profileLoaded)
@@ -53,8 +53,8 @@ class OnboardingGateTest {
 
     @Test fun `2 təkrar girişdə server onboarded=true → onboarding YOX`() {
         val e = engine()
-        e.signIn()
-        e.applyServerData(ServerData(myProfile = profile(onboarded = true)))
+        e.auth.signIn()
+        e.sync.applyServerData(ServerData(myProfile = profile(onboarded = true)))
         val st = e.state.value
         assertTrue(st.profileLoaded)
         assertTrue("köhnə hesab — onboarding göstərilmir", st.onboarded)
@@ -62,8 +62,8 @@ class OnboardingGateTest {
 
     @Test fun `3 yeni qeydiyyat server onboarded=false → onboarding VAR`() {
         val e = engine()
-        e.signIn()
-        e.applyServerData(ServerData(myProfile = profile(onboarded = false)))
+        e.auth.signIn()
+        e.sync.applyServerData(ServerData(myProfile = profile(onboarded = false)))
         val st = e.state.value
         assertTrue(st.profileLoaded)
         assertFalse("yeni hesab — onboarding göstərilir", st.onboarded)
@@ -84,9 +84,9 @@ class OnboardingGateTest {
 
     @Test fun `5 signOut sonrakı giriş üçün qapını sıfırlayır`() {
         val e = engine()
-        e.signIn()
-        e.applyServerData(ServerData(myProfile = profile(onboarded = true)))
-        e.signOut()
+        e.auth.signIn()
+        e.sync.applyServerData(ServerData(myProfile = profile(onboarded = true)))
+        e.auth.signOut()
         val st = e.state.value
         assertFalse(st.profileLoaded)
         assertFalse(st.onboarded)
@@ -145,8 +145,8 @@ class OnboardingGateTest {
         // myProfile=null gələ bilər — qərar YENƏ VERİLMƏLİDİR (onboarding
         // təhlükəsizdir: save_profile sətri bərpa edir)
         val e = engine()
-        e.signIn()
-        e.applyServerData(ServerData(myProfile = null))
+        e.auth.signIn()
+        e.sync.applyServerData(ServerData(myProfile = null))
         val st = e.state.value
         assertTrue("profil null-dursa belə qərar verilir (loading bitir)", st.profileLoaded)
         assertFalse("onboarded=false → onboarding göstərilir", st.onboarded)
