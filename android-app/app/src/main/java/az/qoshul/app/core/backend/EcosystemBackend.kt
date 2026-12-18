@@ -7,7 +7,6 @@ import az.qoshul.app.core.model.SnapViewResult
 import az.qoshul.app.core.model.TourEco
 import az.qoshul.app.core.model.TourParticipantAvatar
 import az.qoshul.app.core.model.UserNote
-import io.github.jan.supabase.postgrest.postgrest
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -37,17 +36,18 @@ object EcosystemBackend {
 
     // ── RPC köməkçiləri (ChatBackend dili) ─────────────────────────
 
-    private suspend fun rpc(fn: String, params: JsonObjectBuilder.() -> Unit = {}): JsonElement? =
-        runCatching {
-            val c = SupabaseBackend.client ?: return@runCatching null
-            c.postgrest.rpc(
-                function = fn,
-                parameters = buildJsonObject(params),
-            ) as JsonElement?
-        }.getOrNull()
+    private suspend fun rpc(
+        fn: String,
+        idempotent: Boolean = true,
+        params: JsonObjectBuilder.() -> Unit = {},
+    ): JsonElement? = QoshulApi.rpc(fn, buildJsonObject(params), idempotent).getOrNull()
 
-    private suspend fun rpcArray(fn: String, params: JsonObjectBuilder.() -> Unit = {}): List<JsonObject> =
-        when (val el = rpc(fn, params)) {
+    private suspend fun rpcArray(
+        fn: String,
+        idempotent: Boolean = true,
+        params: JsonObjectBuilder.() -> Unit = {},
+    ): List<JsonObject> =
+        when (val el = rpc(fn, idempotent, params)) {
             is JsonArray -> el.mapNotNull { it as? JsonObject }
             is JsonObject -> (el["data"] as? JsonArray)?.mapNotNull { it as? JsonObject } ?: emptyList()
             else -> emptyList()
@@ -88,8 +88,11 @@ object EcosystemBackend {
      * yazılır, profile_cards.last_seen_min oxunur (xəritə filtri).
      */
     suspend fun touchPresence(): Result<Unit> = runCatching {
-        val c = SupabaseBackend.client ?: return@runCatching
-        c.postgrest.rpc(function = "touch_presence")
+        // Loop 62: QoshulApi qatı — presence YAZI RPC (retry YOX);
+        // getOrThrow xətanı Result.failure kimi saxlayır (fire-and-forget
+        // çağırış: uğursuzluq sukutla keçir, çökmə YOX).
+        QoshulApi.rpc("touch_presence", buildJsonObject { }, idempotent = false).getOrThrow()
+        Unit
     }
 
     suspend fun notesTray(): List<UserNote> = runCatching {

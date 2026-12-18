@@ -3704,3 +3704,58 @@ gəlir; sahibin 0046 gizlilik fix-i və taxonomy xətti də tətbiq olundu.
 Server repo fərqləri (uncommitted: 0047/0048/0050 main faylları +
 0047 idempotentlik düzəlişi) — sahibin öz xətti ilə birləşdirməsi üçün
 qeyd: main-in 0047/0048/0050 faylları migrate_selfhost üçün uyğundur.
+
+### Loop 62 — QOSHUL API-ya READER/CHATBACKEND KEÇİDİ (2026-12-18)
+
+**Sahib inventarı (maddə 1):** „QoshulApi-ya Reader/ChatBackend keçidi“ —
+QoshulApi-ın öz sənədində elan olunmuş növbəti addım yerinə yetirildi.
+İctimai API-lər DƏYİŞMİR (null → null, Result → Result); dördqatlı
+müdafiə (ChatBackend) və legacy fallback (SupabaseReader) qorunur.
+
+**Dəyişikliklər:**
+1. **ChatBackend** — vahid `rpc` funnel indi `QoshulApi.rpc`-dən keçir
+   (15 s timeout P0.3 + typed xəta + idempotent retry). Yazı RPC-ləri
+   `idempotent=false` (retry YOX — double-send qoruması): chat_open,
+   chat_send, chat_mark_read, chat_clear_for_me, recontact_person.
+2. **EcosystemBackend** — eyni keçid; `touch_presence` yazı RPC
+   (idempotent=false, getOrThrow → Result.failure qorunur).
+3. **SupabaseReader** — 8 oxu RPC saytı (load_home, read_swipes,
+   recommend_events, chat_conversations, chat_history, list_activity,
+   my_referral_links, read_pass_history) `rpcRead()` köməkçisi ilə
+   QoshulApi-dən keçir; `decodeRows()` hostile-parse normallaşdırıcı.
+   load_home boş/xəta → checkNotNull throw → loadAll runCatching →
+   LEGACY yol (davranış sabit). Legacy `.from(...)` fallback yolu
+   toxunulmadı.
+4. **Transport sıfırlaması:** 3 faylda raw `postgrest.rpc` = 0; bütün
+   server əlaqəsi vahid QoshulApi qatındadır (AppContentRemote +
+   TaxonomyRemote + ChatBackend + EcosystemBackend + SupabaseReader).
+5. **Guard testlər:** Loop62AuditTest (5 test: raw transport=0, yazı
+   RPC-ləri retry-siz, Reader/Eco keçidi, P0.3 timeout irsi);
+   DirectivesAuditTest D200 literalı yeni transport formasına yeniləndi
+   (niyyət eyni: reader load_home çağırır).
+
+**Doğrulama:** Zəncir 5/5 YAŞIL — compile → test → shared → lint →
+assembleDebug (loop62_chain.log; assembleDebug üçün _JAVA_OPTIONS=-Xmx1g
+üstələməsi D8 dex OOM verirdi — gradle.properties -Xmx2800m ilə YAŞIL;
+dərs: dex-merge üçün heap üstələmə YOX). Əməliyyat xətaları: ChatBackend
+yardımcı `rpcArray` imzası idempotent parametrini almalı idi (ilkin
+kompilyasiya xətası → düzəliş).
+
+**Miqraşiya sonrası server yoxlaması (Loop 61 əlavəsindən, canlı):**
+12 demo hesab + app_content (5 səbəb/5 məsləhət/60 sual) + taxonomy()
+79 şəhər — istehsalatda təsdiqlənib (PostgREST HTTP anon key).
+
+### Metrik qeydi — Loop 62
+
+- APK (debug, lokal): 61,653,316 bayt — RELEASE ölçüsü release-dən:
+  son release v0.114.0 = 17,611,364 B (16.8 MB); v0.115.0 tag-dan sonra
+  əlavə qeyd olunacaq
+- Testlər (lokal zəncir): APP 684/0/13 (67 XML) — əvvəlki 679/0/13
+  (66 XML) → **+5 test** (Loop62AuditTest); SHARED 29/0 (eyni)
+- Android lint: 0 errors, 22 warnings — əvvəlki 22 → **±0**
+- SQL lint: OK 41 fayl/60 cədvəl/283 funksiya — əvvəlki 40/60/283
+  → +1 fayl (0050_post_deploy_hotfix)
+- Soyuq başlanğıc / login vaxtı: **ölçülmədi — cihaz tələb olunur,
+  ölçülmədi** (real cihaz/emulator yoxdur; uydurma YOX)
+- Qalan inventar: V3 Faza 6b/7 AppEngine silinməsi (4369 sətir, ~50
+  fayl), yeni dizaynların real cihazda vizual təsdiqi

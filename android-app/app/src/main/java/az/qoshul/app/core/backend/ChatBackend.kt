@@ -3,7 +3,6 @@ package az.qoshul.app.core.backend
 import az.qoshul.app.core.model.ChatConversation
 import az.qoshul.app.core.model.ChatMsg
 import az.qoshul.app.core.model.PassedPerson
-import io.github.jan.supabase.postgrest.postgrest
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -91,28 +90,38 @@ object ChatBackend {
 
     // ─────────────────────────── RPC köməkçiləri ───────────────────────
 
-    /** RPC çağırışı — istisna kallerə ÇATMIR (Result dili). */
-    private suspend fun rpc(fn: String, params: JsonObjectBuilder.() -> Unit = {}): JsonElement? =
-        runCatching {
-            val c = SupabaseBackend.client ?: return@runCatching null
-            c.postgrest.rpc(
-                function = fn,
-                parameters = buildJsonObject(params),
-            ) as JsonElement?
-        }.getOrNull()
+    /**
+     * RPC çağırışı — QOSHUL API vahid qatı vasitəsilə (Loop 62, sahib
+     * inventarı: „QoshulApi-ya Reader/ChatBackend keçidi“): 15 s timeout
+     * (P0.3 — sonsuz spinner YOX) + typed xəta + retry (yalnız oxuda).
+     * İstisna kallerə YENƏ DƏ ÇATMIR (dördqatlı müdafiə dəyişmir: null =
+     * xəta, kallernin mövcud null-idarəsi işləyir).
+     * [idempotent] = false → yazı RPC: retry YOX (double-send qoruması).
+     */
+    private suspend fun rpc(
+        fn: String,
+        idempotent: Boolean = true,
+        params: JsonObjectBuilder.() -> Unit = {},
+    ): JsonElement? = QoshulApi.rpc(fn, buildJsonObject(params), idempotent).getOrNull()
 
     /** jsonb obyekt gözlənilən RPC (chat_open/recontact kimi). */
-    private suspend fun rpcObject(fn: String, params: JsonObjectBuilder.() -> Unit = {}): JsonObject? =
-        (rpc(fn, params) as? JsonObject)
+    private suspend fun rpcObject(
+        fn: String,
+        idempotent: Boolean = true,
+        params: JsonObjectBuilder.() -> Unit = {},
+    ): JsonObject? = (rpc(fn, idempotent, params) as? JsonObject)
 
     /** jsonb massiv gözlənilən RPC (siyahılar). */
-    private suspend fun rpcArray(fn: String, params: JsonObjectBuilder.() -> Unit = {}): JsonArray =
-        when (val el = rpc(fn, params)) {
-            is JsonArray -> el
-            // PostgREST tək elementi massiv yerinə obyekt qaytara bilər
-            is JsonObject -> (el["data"] as? JsonArray) ?: JsonArray(emptyList())
-            else -> JsonArray(emptyList())
-        }
+    private suspend fun rpcArray(
+        fn: String,
+        idempotent: Boolean = true,
+        params: JsonObjectBuilder.() -> Unit = {},
+    ): JsonArray = when (val el = rpc(fn, idempotent, params)) {
+        is JsonArray -> el
+        // PostgREST tək elementi massiv yerinə obyekt qaytara bilər
+        is JsonObject -> (el["data"] as? JsonArray) ?: JsonArray(emptyList())
+        else -> JsonArray(emptyList())
+    }
 
     private fun JsonObject.str(k: String): String =
         runCatching { this[k]?.jsonPrimitive?.contentOrNull }.getOrNull() ?: ""
@@ -145,7 +154,7 @@ object ChatBackend {
         if (recipient == null && (kind == "PERSONAL" || kind == "DM")) {
             return ChatOpenResult(error = "Alıcı yanlışdır")
         }
-        val o = rpcObject("chat_open") {
+        val o = rpcObject("chat_open", idempotent = false) {
             put("p_kind", kind)
             put("p_event_id", eventId ?: "")
             put("p_group_id", groupId ?: "")
@@ -182,7 +191,7 @@ object ChatBackend {
             return ChatSendResult(error = "Mesaj 1-2000 simvol olmalıdır")
         }
         val recipient = recipientId?.takeIf { isServerId(it) }
-        val arr = rpcArray("chat_send") {
+        val arr = rpcArray("chat_send", idempotent = false) {
             put("p_kind", kind)
             put("p_body", t)
             put("p_event_id", eventId ?: "")
@@ -293,7 +302,7 @@ object ChatBackend {
     /** Söhbəti oxunmuş işarələ (serverdə qalıcı — unread sıfırlanır). */
     suspend fun markRead(conversationId: String): Boolean {
         if (!isServerId(conversationId)) return false
-        val el = rpc("chat_mark_read") {
+        val el = rpc("chat_mark_read", idempotent = false) {
             put("p_conversation_id", conversationId)
         }
         return when (el) {
@@ -306,7 +315,7 @@ object ChatBackend {
     /** „Mənim üçün təmizlə“ — cleared_before watermark (qarşı tərəfdə qalır). */
     suspend fun clearForMe(conversationId: String): Boolean {
         if (!isServerId(conversationId)) return false
-        val el = rpc("chat_clear_for_me") {
+        val el = rpc("chat_clear_for_me", idempotent = false) {
             put("p_conversation_id", conversationId)
         }
         return when (el) {
@@ -331,7 +340,7 @@ object ChatBackend {
         if (!isServerId(personId)) {
             return ChatOpenResult(error = "İstifadəçi tapılmadı")
         }
-        val el = rpc("recontact_person") {
+        val el = rpc("recontact_person", idempotent = false) {
             put("p_target_id", personId)
         }
         return when (el) {

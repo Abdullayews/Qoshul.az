@@ -1524,7 +1524,7 @@ class DirectivesAuditTest {
             assertTrue("MapEvent-də $s olmalıdır", mapEvent.contains(s))
         }
         val reader = read("$main/core/backend/SupabaseReader.kt")
-        assertTrue("reader load_home çağırır", reader.contains("rpc(function = \"load_home\")"))
+        assertTrue("reader load_home çağırır (Loop 62: QoshulApi rpcRead)", reader.contains("rpcRead(\"load_home\")"))
         assertTrue("reader recommend_events çağırır", reader.contains("\"recommend_events\""))
     }
 

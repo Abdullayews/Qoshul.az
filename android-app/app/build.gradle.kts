@@ -86,8 +86,11 @@ android {
         // dizayn + klassik alt naviqasiya barı): versionCode 125, 0.113.0.
         // Loop 61 (server həqiqəti + QoshulApi + demo hesablar + ŞipŞak
         // Instagram stili + swipe→chat birbaşa): versionCode 126, 0.114.0.
-        versionCode = 126
-        versionName = "0.114.0"
+        // Loop 62 (QoshulApi-ya Reader/ChatBackend keçidi — bütün server
+        // əlaqəsi vahid qatdan: 15 s timeout + typed xəta + idempotent
+        // retry): versionCode 127, 0.115.0.
+        versionCode = 127
+        versionName = "0.115.0"
         // D-201 (APK ölçüsü): yalnız EN/AZ kitabxana lokalizasiyaları —
         // resources.arsc-dan onlarla artıq dil kəsilir (app stringləri
         // values/-da sabit Azərbaycan dilidir, toxunulmur).

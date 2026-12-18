@@ -20,7 +20,6 @@ import io.github.jan.supabase.postgrest.postgrest
 import kotlinx.serialization.json.Json
 import io.github.jan.supabase.postgrest.query.Columns
 import io.github.jan.supabase.postgrest.query.Order
-import io.github.jan.supabase.postgrest.rpc
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -209,7 +208,12 @@ object SupabaseReader {
      */
     private suspend fun loadAllFast(now: LocalDateTime): ServerData {
         val c = SupabaseBackend.client ?: error("client hazır deyil")
-        val root: JsonObject = c.postgrest.rpc(function = "load_home").decodeAs()
+        // Loop 62: QoshulApi qatı (15 s timeout + retry + typed xəta);
+        // boş/xəta → checkNotNull throw → loadAll runCatching → LEGACY yol
+        // (davranış sabit qalır — boş data ilə „uğur“ YOX).
+        val root: JsonObject = checkNotNull(
+            rpcRead("load_home") as? JsonObject,
+        ) { "load_home boş qayıtdı" }
         val data = parseHome(root, now)
         // D-193: uğurlu cavab → disk keşi (istifadəçi ID-si ilə)
         // Loop 18: disk yazısı + JSON serializasiyası IO threadində —
@@ -1343,9 +1347,7 @@ object SupabaseReader {
     private suspend fun readSwipedPeople(): Map<String, Boolean> {
         val c = SupabaseBackend.client ?: return emptyMap()
         return runCatching {
-            val rows: List<JsonObject> = c.postgrest.rpc(
-                function = "read_swipes",
-            ).decodeAs()
+            val rows: List<JsonObject> = decodeRows(rpcRead("read_swipes"))
             rows.mapNotNull { r ->
                 val id = r["person_id"]?.jsonPrimitive?.contentOrNull
                     ?: return@mapNotNull null
@@ -1413,9 +1415,7 @@ object SupabaseReader {
     private suspend fun readAiRecommendations(): Map<String, Int>? {
         val c = SupabaseBackend.client ?: return null
         return runCatching {
-            val rows: List<JsonObject> = c.postgrest.rpc(
-                function = "recommend_events",
-            ).decodeAs()
+            val rows: List<JsonObject> = decodeRows(rpcRead("recommend_events"))
             rows.mapNotNull { r ->
                 val id = r["event_id"]?.jsonPrimitive?.contentOrNull
                     ?: return@mapNotNull null
@@ -1433,9 +1433,7 @@ object SupabaseReader {
     suspend fun readConversations(): List<az.qoshul.app.core.model.ChatConversation> {
         val c = SupabaseBackend.client ?: return emptyList()
         return runCatching {
-            val rows: List<JsonObject> = c.postgrest.rpc(
-                function = "chat_conversations",
-            ).decodeAs()
+            val rows: List<JsonObject> = decodeRows(rpcRead("chat_conversations"))
             rows.mapNotNull { r ->
                 fun f(k: String): String = r[k]?.jsonPrimitive?.contentOrNull ?: ""
                 val id = f("id")
@@ -1465,15 +1463,17 @@ object SupabaseReader {
     ): List<az.qoshul.app.core.model.ChatMsg> {
         val c = SupabaseBackend.client ?: return emptyList()
         return runCatching {
-            val rows: List<JsonObject> = c.postgrest.rpc(
-                function = "chat_history",
-                parameters = kotlinx.serialization.json.buildJsonObject {
-                    put("p_conversation_id", conversationId)
-                    if (before == null) put("p_before", kotlinx.serialization.json.JsonNull)
-                    else put("p_before", before)
-                    put("p_limit", limit)
-                },
-            ).decodeAs()
+            val rows: List<JsonObject> = decodeRows(
+                rpcRead(
+                    "chat_history",
+                    kotlinx.serialization.json.buildJsonObject {
+                        put("p_conversation_id", conversationId)
+                        if (before == null) put("p_before", kotlinx.serialization.json.JsonNull)
+                        else put("p_before", before)
+                        put("p_limit", limit)
+                    },
+                ),
+            )
             rows.mapNotNull { r ->
                 val id = r["id"]?.jsonPrimitive?.longOrNull ?: return@mapNotNull null
                 az.qoshul.app.core.model.ChatMsg(
@@ -1496,15 +1496,17 @@ object SupabaseReader {
     ): List<az.qoshul.app.core.model.ActivityEntry> {
         val c = SupabaseBackend.client ?: return emptyList()
         return runCatching {
-            val rows: List<JsonObject> = c.postgrest.rpc(
-                function = "list_activity",
-                parameters = kotlinx.serialization.json.buildJsonObject {
-                    put("p_limit", limit)
-                    if (before == null) put("p_before", kotlinx.serialization.json.JsonNull)
-                    else put("p_before", before)
-                    put("p_category", category)
-                },
-            ).decodeAs()
+            val rows: List<JsonObject> = decodeRows(
+                rpcRead(
+                    "list_activity",
+                    kotlinx.serialization.json.buildJsonObject {
+                        put("p_limit", limit)
+                        if (before == null) put("p_before", kotlinx.serialization.json.JsonNull)
+                        else put("p_before", before)
+                        put("p_category", category)
+                    },
+                ),
+            )
             rows.mapNotNull { r ->
                 val id = r["id"]?.jsonPrimitive?.longOrNull ?: return@mapNotNull null
                 az.qoshul.app.core.model.ActivityEntry(
@@ -1525,9 +1527,7 @@ object SupabaseReader {
     suspend fun readReferralLinks(): List<az.qoshul.app.core.model.ReferralLink> {
         val c = SupabaseBackend.client ?: return emptyList()
         return runCatching {
-            val rows: List<JsonObject> = c.postgrest.rpc(
-                function = "my_referral_links",
-            ).decodeAs()
+            val rows: List<JsonObject> = decodeRows(rpcRead("my_referral_links"))
             rows.mapNotNull { r ->
                 val code = r["code"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
                 val claims = (r["claims"] as? kotlinx.serialization.json.JsonArray)
@@ -1557,9 +1557,7 @@ object SupabaseReader {
     suspend fun readPassHistory(): List<az.qoshul.app.core.model.PassedPerson> {
         val c = SupabaseBackend.client ?: return emptyList()
         return runCatching {
-            val rows: List<JsonObject> = c.postgrest.rpc(
-                function = "read_pass_history",
-            ).decodeAs()
+            val rows: List<JsonObject> = decodeRows(rpcRead("read_pass_history"))
             rows.mapNotNull { r ->
                 val pid = r["person_id"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
                 az.qoshul.app.core.model.PassedPerson(
@@ -1572,4 +1570,31 @@ object SupabaseReader {
             }
         }.getOrDefault(emptyList())
     }
+}
+
+
+// ═══ Loop 62 (sahib inventarı: „QoshulApi-ya Reader/ChatBackend keçidi“):
+// bütün RPC oxuları QOSHUL API vahid qatından keçir — 15 s timeout (P0.3),
+// idempotent retry, typed xətalar. İctimai API-lər dəyişmir (QoshulApi
+// planının mətninə uyğun). Legacy `.from(...)` oxuları (fallback yolu)
+// toxunulmadı — onlar loadAllLegacy-nin bir hissəsidir. ═══
+
+/** QoshulApi oxu RPC — xəta → null (kallerin mövcud null-idarəsi işləyir). */
+private suspend fun rpcRead(
+    fn: String,
+    params: kotlinx.serialization.json.JsonObject = kotlinx.serialization.json.buildJsonObject { },
+): kotlinx.serialization.json.JsonElement? =
+    az.qoshul.app.core.backend.QoshulApi.rpc(fn, params, idempotent = true).getOrNull()
+
+/** JsonElement → List<JsonObject> (hostile-parse: massiv / data-lı obyekt / başqa → boş). */
+private fun decodeRows(
+    el: kotlinx.serialization.json.JsonElement?,
+): List<kotlinx.serialization.json.JsonObject> = when (el) {
+    is kotlinx.serialization.json.JsonArray ->
+        el.mapNotNull { it as? kotlinx.serialization.json.JsonObject }
+    is kotlinx.serialization.json.JsonObject ->
+        (el["data"] as? kotlinx.serialization.json.JsonArray)
+            ?.mapNotNull { it as? kotlinx.serialization.json.JsonObject }
+            ?: emptyList()
+    else -> emptyList()
 }
