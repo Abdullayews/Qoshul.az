@@ -102,7 +102,6 @@ mod tests {
 
     struct FakeDb {
         inserts: AtomicUsize,
-        fail: bool,
     }
 
     #[async_trait]
@@ -126,30 +125,18 @@ mod tests {
             assert_eq!(_table, "crash_reports");
             assert!(body.get("stack_trace").is_some());
             let _ = self.inserts.fetch_add(1, Ordering::SeqCst);
-            if self.fail {
-                Err(RestError::Http("500".into()))
-            } else {
-                Ok(vec![body])
-            }
+            Ok(vec![body])
         }
         async fn rpc(&self, _fn: &str, _params: Value) -> Result<Value, RestError> {
             unimplemented!()
         }
     }
 
-    fn state(fail: bool) -> Arc<AppState> {
-        // AppState-in minimal varianti — db sahəsi yoxdursa testdə
-        // yalnız insert yolunu yoxlayırıq (ilkin test sadə saxlanır).
-        // NOTE: AppState konfiqi arqumentlə tələb edir; unit-testdə
-        // insert() birbaşa FakeDb üzərindən yoxlanılır.
-        unimplemented!()
-    }
-
     #[tokio::test]
     async fn insert_row_shape() {
         // Cədvəl sətri formatı: stack_trace + sahələr mövcuddursa
         // insert çağrılır (FakeDb insert-ə assert).
-        let db = FakeDb { inserts: AtomicUsize::new(0), fail: false };
+        let db = FakeDb { inserts: AtomicUsize::new(0) };
         let row = json!({"stack_trace": "FATAL", "app_version": "0.118.0"});
         let out = db.insert("crash_reports", row).await.unwrap();
         assert!(out[0].get("stack_trace").is_some());

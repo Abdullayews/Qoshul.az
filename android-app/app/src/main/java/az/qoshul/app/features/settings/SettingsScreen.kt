@@ -19,6 +19,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Block
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.History
@@ -323,7 +325,7 @@ fun SettingsScreen(auth: AuthEngine, profile: ProfileEngine, people: PeopleEngin
                     // yeni versiya olanda banner göstərilir.
                     val upd = az.qoshul.app.core.safety.UpdateChecker.pendingUpdate
                     if (upd != null) {
-                        NavRow(Icons.Filled.SystemUpdate, "Yeni versiya: v${upd.versionName}", null,
+                        NavRow(Icons.Filled.Refresh, "Yeni versiya: v${upd.versionName}", null,
                             subtitle = "Cari: v${BuildConfig.VERSION_NAME}") {
                             az.qoshul.app.core.safety.UpdateChecker.openDownload(
                                 signOutCtx, upd.apkUrl)
@@ -349,7 +351,7 @@ fun SettingsScreen(auth: AuthEngine, profile: ProfileEngine, people: PeopleEngin
                     modifier = Modifier.fillMaxWidth().height(52.dp),
                     shape = RoundedCornerShape(Q.rPill),
                 ) {
-                    Icon(Icons.Filled.BugReport, null, modifier = Modifier.height(16.dp))
+                    Icon(Icons.Filled.Warning, null, modifier = Modifier.height(16.dp))
                     Spacer(Modifier.padding(4.dp))
                     Text("Problemi bildir", style = T.button)
                 }
