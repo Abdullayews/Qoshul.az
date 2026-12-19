@@ -29,7 +29,16 @@ impl Config {
             port: env_or("PORT", "8080").parse().unwrap_or(8080),
             supabase_url: env_or("SUPABASE_URL", PLACEHOLDER),
             service_role_key: env_or("SUPABASE_SERVICE_ROLE_KEY", PLACEHOLDER),
-            fcm_service_account: env_or("FCM_SERVICE_ACCOUNT_JSON", PLACEHOLDER),
+            // Loop 65b: FCM service-account JSON iki mənbədən oxuna bilir:
+            //   1) FCM_SERVICE_ACCOUNT_JSON env (dotenv '+' işarəsində çökür
+            //      — private_keydə '+', '$' işarələri var);
+            //   2) FCM_JSON_FILE faylı (docker mount /fcm.json) — etibarlı yol.
+            fcm_service_account: match std::env::var("FCM_JSON_FILE") {
+                Ok(path) if !path.is_empty() => {
+                    std::fs::read_to_string(&path).unwrap_or_else(|_| PLACEHOLDER.to_string())
+                }
+                _ => env_or("FCM_SERVICE_ACCOUNT_JSON", PLACEHOLDER),
+            },
             brevo_api_key: env_or("BREVO_API_KEY", PLACEHOLDER),
             jobs_interval: Duration::from_secs(
                 env_or("JOBS_INTERVAL_SECS", "60").parse().unwrap_or(60),

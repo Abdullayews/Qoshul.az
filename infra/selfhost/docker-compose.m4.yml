@@ -50,6 +50,8 @@ services:
       SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY}
       ADMIN_TOKEN: ${ADMIN_TOKEN}
       FCM_SERVICE_ACCOUNT_JSON: ${FCM_SERVICE_ACCOUNT_JSON}
+      # Loop 65b: JSON '+' işarələrinə görə dotenv çökür → fayl mount yolu
+      FCM_JSON_FILE: /fcm.json
       # D-156/D-165: dinamik WEB klient ID — /config APK-ya bunu ötürür;
       # PLACEHOLDER → /config null qaytarır (APK BuildConfig-a düşür).
       GOOGLE_WEB_CLIENT_ID: ${GOOGLE_WEB_CLIENT_ID}
