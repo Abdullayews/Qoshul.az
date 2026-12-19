@@ -3872,3 +3872,67 @@ hissələrinin tam auditi və tamamlanması.
 **Qeyd**: FCM push (Google service account) və Brevo SMTP
 aktivləşdirməsi xarici tərəf gözləntiləridir — kod hazır, açar
 gözlənilir.
+
+### Loop 66 — P4 METRİK LOOPU (2026-12-19, cron Job 553775)
+
+**Hazırlıq:** sandbox recycle → repo remote-dan bərpa (main = `b0dc56b`, ağac
+təmiz). `v0.118.0` tag-i = HEAD — 3 crash fix (6c0cd65/aa6830a/b0dc56b)
+release-in içindədir, yeni tag lazım deyil. Toolchain sağ qaldı (JDK21 + SDK
+37.2 + gradle-home). `scripts/loop_metrics.sh` mövcuddur. DƏRS: background
+nohup gradle bu sandboxda tool-call-lar arasında ölür — zəncir addımları
+FOREGROUND, hər addım ayrı çağırış (`scripts/loop66_chain.sh <1..5>`).
+
+**P0 statusu (cron qaydası — optimizasiya yalnız P0 tamamlandıqdan sonra):
+4/4 TƏSDİQLİ** — canlı greps: `MAX_ACCURACY_M` qapısı + mock provayder
+rəddi (QoshulLocation.kt :25/:61/:75), `AUTH_TIMEOUT_MS = 15_000L`
+(AuthScreen.kt :99/:150/:245), Google login credential axını (SupabaseBackend
+— GetGoogleIdOption), crash fix xətti release-də. Davranış test paketi
+`QoshulLocationFilterTest` yerində. P0 tamam olduğundan bu loop yalnız
+ÖLÇMƏ aparır, yeni kod dəyişikliyi YOX.
+
+**Ölçmə — zəncir 5/5 YAŞIL** (loop66_chain.log, ardıcıl --no-daemon
+--max-workers=1): 1-compile → 2-:app:testDebugUnitTest → 3-:shared:allTests
+→ 4-:app:lintDebug → 5-:app:assembleDebug — hamısı RC=0.
+
+### Metrik qeydi — Loop 66 (± əvvəlki loop = Loop 63 baza)
+
+- APK (debug, lokal): **61,707,460 B (58.8 MB)** — əvvəlki 61,694,600 B →
+  **+12,860 B** (Loop 65: CrashReporter + UpdateChecker + 3 crash fix kodu)
+- Testlər (lokal zəncir): APP **684 / 0 alınmayan / 13 ötürülməz** (67 XML)
+  — əvvəlki 684/0/13 → **±0** · SHARED **29/0** (eyni)
+- Android lint: **0 Error, 24 Warning + 1 Hint** — əvvəlki 22W → **+2W +1H**;
+  yenisinin mənbəyi dəqiqləşdirildi: UseKtx (UpdateChecker.kt:110 — Loop 65
+  yeni faylı), GradleDependency (activity-compose 1.13.1 mövcuddur),
+  IconDuplicates (brand_mark.webp = ic_launcher_fg.webp) — hamısı
+  Warning/Hint səviyyəsi, 0 Error; launcher ikonlar/versiya drift DEFER
+  ailəsinə uyğundur (cihaz təsdiqi olmadan breaking dəyişiklik riski almırıq)
+- SQL lint: OK **42 fayl / 61 cədvəl / 283 funksiya** — əvvəlki 41/60/283 →
+  **+1 fayl, +1 cədvəl** (0051_crash_reports → public.crash_reports)
+- Release: **v0.118.0 = 17,618,860 B (16.8 MB)** — əvvəlki v0.117.0
+  (17,615,660 B) → **+3,200 B**; CI tag run-u release asset-i yazdı
+  (2026-12-19T04:28:16Z)
+- CI (main, b0dc56b): **success** (run 50442651319) — əvvəlki 2 run
+  (6c0cd65, aa6830a) failure idi; b0dc56b hər ikisini düzəltdi
+- Soyuq başlanğıc / login vaxtı: **ölçülmədi — cihaz tələb olunur** (real
+  cihaz/emulator sandboxda yoxdur; uydurma YOX). Loop 60–65 dizayn
+  dəyişikliklərinin vizual təsdiqi də cihaz tələb edir (cihaz sahibdə)
+
+**Qaydalar:** push avtorizasiyası sahib tərəfindən verilmişdir (skill §7 —
+hər loopda main push edilir); bu loopda push YALNIZ bu LOOP_LOG qeydidir,
+yeni kod YOX. İstifadəçinin məkanının xəritədə təsdiqi hələ yoxdur —
+loop-un bağlanması yalnız metrik qeyd mənasında aparıldı, funksiya
+auditindəki „real cihaz təsdiqi" maddəsi AÇIQ qalır.
+
+**Qalan inventar (heç biri bu sandboxda icra oluna bilməz):**
+1. Real-cihaz vizual/smoke təsdiqi (Loop 60–65 dizaynları) — cihaz sahibdə
+2. FCM push + Brevo SMTP aktivləşdirməsi — xarici açar gözləntisi (kod hazır)
+3. Sahibin `v0.111.0` paralel xəttinin main-a birləşdirilməsi — sahib qərarı
+4. Server repo fərqləri (Loop 61 qeydi) — sahibin öz xətti ilə birləşdirməsi
+### Metrik qeydi — 2026-12-19 05:57 (avtomatik)
+
+- Release: v0.118.0 · APK 17618860 bayt (16.8 MB) · əvvəlki v0.117.0 (16.8 MB) → ± +3 KB
+- CI (main, b0dc56b): success
+- Testlər (CI artifact, real run): 671 keçən / 0 alınmayan / 13 ötürülməz — 684 ümumi (67 JUnit fayl; @Test grep sayı: 684)
+- Android lint: 25 issue — 24 Warning + 1 Hint + 0 Error (lokal lintDebug report: android-app/app/build/reports/lint-results-debug.xml) · SQL lint: OK — 0 xəbərdarlıq (42 fayl, 61 cədvəl, 283 funksiya) · Rust clippy: 0 xəbərdarlıq (CI-də -D warnings — b0dc56b yaşılırsa təsdiq)
+- Soyuq başlanğıc / login vaxtı: ölçülmədi — real cihaz tələb olunur
+
