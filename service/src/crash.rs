@@ -10,7 +10,7 @@
 //! qaytarılır YOX — 503 (app növbəti açılışda yenidən cəhd edir, fayl
 //! saxlanılır). Amma DB düz işləyirsə həmişə 201/200.
 
-use crate::supabase::{RestError, SupabaseRest};
+use crate::supabase::SupabaseRest;
 use axum::extract::State;
 use axum::http::StatusCode;
 use axum::response::IntoResponse;
@@ -127,7 +127,7 @@ pub async fn crash_report(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::supabase::SupabaseRest;
+    use crate::supabase::{RestError, SupabaseRest};
     use async_trait::async_trait;
     use serde_json::Value;
     use std::sync::atomic::{AtomicUsize, Ordering};
