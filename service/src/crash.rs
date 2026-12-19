@@ -71,26 +71,22 @@ pub async fn crash_report(
             _ => Value::Null,
         }
     }
-    fn ts(v: &Value, k: &str) -> Value {
-        // millis epoch → "1970-01-01T00:00:00.000+00:00" ISO
+    fn ts(v: &Value, k: &str) -> Option<Value> {
+        // millis epoch → "1970-01-01T00:00:00.000+00:00" ISO.
+        // YOXDURSA None — sahə row-dan DÜŞÜR (PostgREST null göndərsə
+        // DEFAULT now() əvəzinə NOT NULL pozulur → 400).
         match v.get(k) {
             Some(Value::String(t)) if t.chars().all(|c| c.is_ascii_digit()) && !t.is_empty() => {
-                match t.parse::<i64>() {
-                    Ok(millis) => {
-                        let dt = chrono::DateTime::from_timestamp_millis(millis);
-                        match dt {
-                            Some(d) => Value::String(d.to_rfc3339()),
-                            None => Value::Null,
-                        }
-                    }
-                    Err(_) => Value::Null,
+                match t.parse::<i64>().ok().and_then(chrono::DateTime::from_timestamp_millis) {
+                    Some(d) => Some(Value::String(d.to_rfc3339())),
+                    None => None,
                 }
             }
-            _ => Value::Null,
+            _ => None,
         }
     }
     let obj = &body;
-    let row = json!({
+    let mut row = json!({
         "user_id": user_id,
         "report_type": s(obj, "report_type"),
         "exception_class": s(obj, "exception_class"),
@@ -102,8 +98,11 @@ pub async fn crash_report(
         "device_model": s(obj, "device_model"),
         "thread_name": s(obj, "thread"),
         "session_id": s(obj, "session_id"),
-        "occurred_at": ts(obj, "occurred_at"),
     });
+    // occurred_at yalnız gələndə yaz (yoxdursa DEFAULT now() işləsin)
+    if let Some(tsval) = ts(obj, "occurred_at") {
+        row["occurred_at"] = tsval;
+    }
 
     // 3) Insert — service-role (RLS bypass)
     match st.db.insert("crash_reports", row).await {
