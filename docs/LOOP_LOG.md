@@ -3829,3 +3829,16 @@ daemon OOM öldü, tək-tək YAŞIL).
   (uydurma YOX; Loop 60/61 dizayn dəyişikliklərinin vizual təsdiqi də
   cihaz tələb edir)
 - Qalan inventar: yalnız real-cihaz vizual təsdiqi (cihaz sahibdə)
+
+
+---
+
+## Loop 64 (2026-12-19) — v0.117.0 sabitlilik buraxılışı
+
+- **Səbəb**: Loop 63 AppEngine parçalanmasından sonra istehsalat
+  yoxlaması buraxılışı (DB və m4 0.22.0 toxunmadı — yalnız APK).
+- **Dəyişiklik**: versionCode 128→129, versionName 0.116.0→0.117.0.
+- **Server**: istehsalat yoxlaması aparıldı — 9 konteyner healthy
+  (db, auth, rest, envoy, caddy, realtime, storage, imgproxy, m4),
+  /health üçlüsü OK, 47 profil/47 auth.users dəyişməz.
+- **Ölçülər**: RELEASE APK ölçüsü tag-dən sonra əlavə olunacaq.

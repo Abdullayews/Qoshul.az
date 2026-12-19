@@ -92,8 +92,11 @@ android {
         // Loop 63 (V3 Faza 6b/7 — AppEngine monoliti silindi: QoshulCore +
         // 17 domain Engine + EngineGraph; ekranlar dar engine alır):
         // versionCode 128, 0.116.0.
-        versionCode = 128
-        versionName = "0.116.0"
+        // Loop 64 (2026-12-19 — sabitlilik buraxılışı: Loop 63
+        // parçalanmasından sonra istehsalat yoxlaması; DB/m4 toxunmadı):
+        // versionCode 129, 0.117.0.
+        versionCode = 129
+        versionName = "0.117.0"
         // D-201 (APK ölçüsü): yalnız EN/AZ kitabxana lokalizasiyaları —
         // resources.arsc-dan onlarla artıq dil kəsilir (app stringləri
         // values/-da sabit Azərbaycan dilidir, toxunulmur).
