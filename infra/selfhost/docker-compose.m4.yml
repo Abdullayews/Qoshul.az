@@ -59,6 +59,9 @@ services:
       # tərəfindən oxunur; GOOGLE_CLIENT_IDS artıq heç bir kod oxumur (D-191).
       BREVO_API_KEY: ${BREVO_API_KEY:-}
       JOBS_INTERVAL_SECS: ${JOBS_INTERVAL_SECS:-60}
+    # Loop 65b: FCM service-account JSON fayl-mount (dotenv '+' çökür)
+    volumes:
+      - ../../service/fcm-service-account.json:/fcm.json:ro
 
 networks:
   supabase:
