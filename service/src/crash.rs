@@ -10,7 +10,6 @@
 //! qaytarılır YOX — 503 (app növbəti açılışda yenidən cəhd edir, fayl
 //! saxlanılır). Amma DB düz işləyirsə həmişə 201/200.
 
-use crate::supabase::SupabaseRest;
 use axum::extract::State;
 use axum::http::StatusCode;
 use axum::response::IntoResponse;
