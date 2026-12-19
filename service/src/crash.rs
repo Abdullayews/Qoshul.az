@@ -77,10 +77,10 @@ pub async fn crash_report(
         // DEFAULT now() əvəzinə NOT NULL pozulur → 400).
         match v.get(k) {
             Some(Value::String(t)) if t.chars().all(|c| c.is_ascii_digit()) && !t.is_empty() => {
-                match t.parse::<i64>().ok().and_then(chrono::DateTime::from_timestamp_millis) {
-                    Some(d) => Some(Value::String(d.to_rfc3339())),
-                    None => None,
-                }
+                t.parse::<i64>()
+                    .ok()
+                    .and_then(chrono::DateTime::from_timestamp_millis)
+                    .map(|d| Value::String(d.to_rfc3339()))
             }
             _ => None,
         }
