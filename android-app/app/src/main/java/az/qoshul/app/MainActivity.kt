@@ -100,6 +100,11 @@ class MainActivity : ComponentActivity() {
             ),
         )
         super.onCreate(savedInstanceState)
+        // Loop 65: crash report yükləmələri login JWT-si ilə gedir (anonim
+        // halda Bearer olmur — m4 yenə qəbul edir, cihaz session ID ilə).
+        az.qoshul.app.core.safety.CrashReporter.jwtProvider = {
+            az.qoshul.app.core.backend.SupabaseBackend.currentJwt()
+        }
         // D-051: full-screen sizing — çentikli (cutout) ekranlarda məzmun
         // bütün displeyə yayılır (default letterbox/qara zolaqlar əvəzinə).
         // AND-010: bu sahə yalnız Android 9-dan (API 28) etibarən mövcuddur; 27 yazılışı

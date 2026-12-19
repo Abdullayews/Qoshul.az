@@ -45,6 +45,11 @@ class QoshulApplication : Application() {
         runCatching {
             az.qoshul.app.features.map.warmNoLabelStyle()
         }
+        // Loop 65 (istehsalat standartları): crash reporting + self-update.
+        // CrashReporter: çökmə stacktrace fayla + növbəti açılışda m4-ə;
+        // UpdateChecker: GitHub latest release versiya yoxlaması (səssiz).
+        az.qoshul.app.core.safety.CrashReporter.install(this)
+        az.qoshul.app.core.safety.UpdateChecker.checkAsync()
     }
 
     companion object {

@@ -95,8 +95,12 @@ android {
         // Loop 64 (2026-12-19 — sabitlilik buraxılışı: Loop 63
         // parçalanmasından sonra istehsalat yoxlaması; DB/m4 toxunmadı):
         // versionCode 129, 0.117.0.
-        versionCode = 129
-        versionName = "0.117.0"
+        // Loop 65 (istehsalat standartları): CrashReporter (self-host
+        // crash yığımı — m4 /m4/crash) + UpdateChecker (GitHub latest
+        // release self-update) + Settings „Yeni versiya“ banneri +
+        // „Problemi bildir“ düyməsi: versionCode 130, 0.118.0.
+        versionCode = 130
+        versionName = "0.118.0"
         // D-201 (APK ölçüsü): yalnız EN/AZ kitabxana lokalizasiyaları —
         // resources.arsc-dan onlarla artıq dil kəsilir (app stringləri
         // values/-da sabit Azərbaycan dilidir, toxunulmur).

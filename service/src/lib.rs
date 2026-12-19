@@ -18,6 +18,7 @@ pub mod admin;
 pub mod ai_chat;
 pub mod auth;
 pub mod config;
+pub mod crash;
 pub mod fcm;
 pub mod jobs;
 pub mod mail;
@@ -108,6 +109,9 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         // D-187 (sahib direktivi: Gemini API məntiqi): „Qoşa“ proksi —
         // açar ai_api_keys cədvəlində (yalnız M4 oxuyur), JWT qorumalı.
         .route("/ai/chat", post(ai_chat::ai_chat))
+        // Loop 65: crash report qəbulu (anonim + JWT-lı; app-in
+        // növbəti-açılış yükləmə axını) — DB-yə yazır.
+        .route("/crash", post(crash::crash_report))
         .with_state(state.clone());
     let protected_routes = Router::new()
         .route("/jobs/reminders/run", post(run_reminders_now))

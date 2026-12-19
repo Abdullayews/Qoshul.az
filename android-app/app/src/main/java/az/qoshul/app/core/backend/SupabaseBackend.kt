@@ -104,6 +104,13 @@ object SupabaseBackend {
         null
     }
 
+    /** Loop 65: aktiv sessiya JWT-si (crash report yükləməsi üçün) —
+     *  oturum yoxdursa null. Sinxron, main-thread təhlükəsizdir
+     *  (yalnız lokal cache oxunur). */
+    fun currentJwt(): String? = runCatching {
+        client?.auth?.currentAccessTokenOrNull()
+    }.getOrNull()
+
     private fun requireClient(): SupabaseClient =
         client ?: error("Supabase client hazır deyil (SUPABASE_URL/ANON_KEY yoxlan)")
 

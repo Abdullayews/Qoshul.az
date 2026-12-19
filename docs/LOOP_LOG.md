@@ -3842,3 +3842,33 @@ daemon OOM öldü, tək-tək YAŞIL).
   (db, auth, rest, envoy, caddy, realtime, storage, imgproxy, m4),
   /health üçlüsü OK, 47 profil/47 auth.users dəyişməz.
 - **Ölçülər**: RELEASE APK ölçüsü tag-dən sonra əlavə olunacaq.
+
+
+---
+
+## Loop 65 (2026-12-19) — v0.118.0: istehsalat standartları
+
+**Səbəb**: qlobal meta-platforma proqramı kimi məcburi istehsalat
+hissələrinin tam auditi və tamamlanması.
+
+**Yeni (app)**:
+- `CrashReporter` (core/safety): uncaught exception → fayl →
+  növbəti açılışda m4-yə upload (Bearer JWT; anonim də qəbul).
+- `UpdateChecker` (core/safety): GitHub latest release semver
+  müqayisəsi + Settings „Yeni versiya“ banneri + brauzer APK axını.
+- Settings: „Problemi bildir“ düyməsi (manual report).
+- Məxfilik: crash report-da yalnız stack + versiya + cihaz modeli +
+  session ID — şəxsi məzmun YOX.
+
+**Yeni (server/m4)**:
+- `POST /m4/crash` (crash.rs): JWT varsa user_id, yoxsa anonim;
+  64KB sərhəd; DB yazma 503-de degrade (app retry edir).
+- DB 0051: `public.crash_reports` (RLS ON, policy YOX — yalnız
+  service_role yazır; user_id FK ON DELETE SET NULL).
+- `scripts/monitoring.sh`: konteynerlər + m4 liveness + DB + disk +
+  backup yaşı + crash anomaliya sayı (cron 3 dəq).
+- Envoy `/m4/` prefix_rewrite hazır idi — /m4/crash avtomatik ötürülür.
+
+**Qeyd**: FCM push (Google service account) və Brevo SMTP
+aktivləşdirməsi xarici tərəf gözləntiləridir — kod hazır, açar
+gözlənilir.

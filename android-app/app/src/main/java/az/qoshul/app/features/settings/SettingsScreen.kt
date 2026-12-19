@@ -318,6 +318,19 @@ fun SettingsScreen(auth: AuthEngine, profile: ProfileEngine, people: PeopleEngin
                     // „Xəritə məlumatları“ sətri SİLİNDİ.
                     NavRow(Icons.Filled.Description, "Şərtlər və məxfilik", null) { showTerms = true }
                     DividerLine()
+                    // Loop 65 (istehsalat standartı): self-update yoxlaması —
+                    // GitHub latest release açılışda yoxlanılır (UpdateChecker);
+                    // yeni versiya olanda banner göstərilir.
+                    val upd = az.qoshul.app.core.safety.UpdateChecker.pendingUpdate
+                    if (upd != null) {
+                        NavRow(Icons.Filled.SystemUpdate, "Yeni versiya: v${upd.versionName}", null,
+                            subtitle = "Cari: v${BuildConfig.VERSION_NAME}") {
+                            az.qoshul.app.core.safety.UpdateChecker.openDownload(
+                                signOutCtx, upd.apkUrl)
+                        }
+                        DividerLine()
+                    }
+                    DividerLine()
                     NavRow(Icons.Filled.Info, "Haqqında (v${BuildConfig.VERSION_NAME})", null,
                         subtitle = "Native (Compose)")
                 }
@@ -326,6 +339,21 @@ fun SettingsScreen(auth: AuthEngine, profile: ProfileEngine, people: PeopleEngin
             // şirkəti kimi keç“ düymələri SİLİNDİ.
             item {
                 Spacer(Modifier.height(14.dp))
+                // Loop 65: əl ilə problem bildirmə (crash report kimi qeyd
+                // olunur, növbəti açılışda m4-ə göndərilir).
+                OutlinedButton(
+                    onClick = {
+                        az.qoshul.app.core.safety.CrashReporter.reportManual(
+                            signOutCtx, "manual-report", null)
+                    },
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    shape = RoundedCornerShape(Q.rPill),
+                ) {
+                    Icon(Icons.Filled.BugReport, null, modifier = Modifier.height(16.dp))
+                    Spacer(Modifier.padding(4.dp))
+                    Text("Problemi bildir", style = T.button)
+                }
+                Spacer(Modifier.height(12.dp))
                 OutlinedButton(
                     onClick = { showDelete = true },
                     modifier = Modifier.fillMaxWidth().height(52.dp),
