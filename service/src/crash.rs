@@ -19,6 +19,8 @@ use serde_json::json;
 use serde_json::Value;
 use std::sync::Arc;
 
+use chrono;
+
 use crate::AppState;
 
 /// Qəbul edilən sahələr — hamısı optional (client-nin göndərdiyi qədər).
@@ -54,9 +56,39 @@ pub async fn crash_report(
         None => None,
     };
 
-    // 2) Sahə çıxarışı (soft — tip uyuşmazlıqda null düşür)
+    // 2) Sahə çıxarışı (soft — tip uyuşmazlıqda null düşür).
+    //    occurred_at: app millis epoch göndərir → ISO timestamp-a çevrilir
+    //    (PostgREST timestamptz üçün string-cast 400 qaytarır).
     fn s(v: &Value, k: &str) -> Value {
         v.get(k).cloned().unwrap_or(Value::Null)
+    }
+    fn n(v: &Value, k: &str) -> Value {
+        // rəqəm sahələr string gəlirsə təmiz rəqəmə çevir, alınmırsa null
+        match v.get(k) {
+            Some(Value::String(t)) if t.chars().all(|c| c.is_ascii_digit()) && !t.is_empty() => {
+                t.parse::<i64>().map(Value::from).unwrap_or(Value::Null)
+            }
+            Some(x @ Value::Number(_)) => x.clone(),
+            _ => Value::Null,
+        }
+    }
+    fn ts(v: &Value, k: &str) -> Value {
+        // millis epoch → "1970-01-01T00:00:00.000+00:00" ISO
+        match v.get(k) {
+            Some(Value::String(t)) if t.chars().all(|c| c.is_ascii_digit()) && !t.is_empty() => {
+                match t.parse::<i64>() {
+                    Ok(millis) => {
+                        let dt = chrono::DateTime::from_timestamp_millis(millis);
+                        match dt {
+                            Some(d) => Value::String(d.to_rfc3339()),
+                            None => Value::Null,
+                        }
+                    }
+                    Err(_) => Value::Null,
+                }
+            }
+            _ => Value::Null,
+        }
     }
     let obj = &body;
     let row = json!({
@@ -66,12 +98,12 @@ pub async fn crash_report(
         "message": s(obj, "message"),
         "stack_trace": s(obj, "stack_trace"),
         "app_version": s(obj, "app_version"),
-        "app_version_code": s(obj, "app_version_code"),
-        "android_api": s(obj, "android_api"),
+        "app_version_code": n(obj, "app_version_code"),
+        "android_api": n(obj, "android_api"),
         "device_model": s(obj, "device_model"),
         "thread_name": s(obj, "thread"),
         "session_id": s(obj, "session_id"),
-        "occurred_at": s(obj, "occurred_at"),
+        "occurred_at": ts(obj, "occurred_at"),
     });
 
     // 3) Insert — service-role (RLS bypass)
