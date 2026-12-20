@@ -3936,3 +3936,66 @@ auditindəki „real cihaz təsdiqi" maddəsi AÇIQ qalır.
 - Android lint: 25 issue — 24 Warning + 1 Hint + 0 Error (lokal lintDebug report: android-app/app/build/reports/lint-results-debug.xml) · SQL lint: OK — 0 xəbərdarlıq (42 fayl, 61 cədvəl, 283 funksiya) · Rust clippy: 0 xəbərdarlıq (CI-də -D warnings — b0dc56b yaşılırsa təsdiq)
 - Soyuq başlanğıc / login vaxtı: ölçülmədi — real cihaz tələb olunur
 
+
+### Loop 67 — P4 METRİK LOOPU (2026-12-20, cron Job 553775)
+
+**Hazırlıq:** sandbox recycle → repo remote-dan bərpa (loop67_restore.sh;
+remote-da sahibin 4 yeni commit-i vardı: 90adc6a, a5efac6 — **0052
+auth_rls_grants_repair** (identities/audit_log_entries/one_time_tokens
+insidenti, OTP 500→200), d645fa2 crash fix, 7af431e clippy fix — hamısı
+server/m4 tərəfi, app koduna toxunmur). main = `7af431e`, tag hələ
+`v0.118.0` — yeni commit-lər release-də DEYİL. Toolchain sağ qaldı
+(JDK21 + SDK 37.2 + gradle-home). `scripts/loop_metrics.sh` mövcuddur.
+loop66 skriptləri recycle-də itmişdi — loop67_chain/restore/entry yenidən
+quruldu (saxlama yeri: /home/z/my-project/scripts/).
+
+**P0 statusu (cron qaydası): 4/4 TƏSDİQLİ** — canlı greps:
+`AUTH_TIMEOUT_MS = 15_000L` (AuthScreen.kt:99), `MAX_ACCURACY_M` ×6
+(QoshulLocation.kt), mock rəddi (isMock/provayder :25/:105),
+GetGoogleIdOption (SupabaseBackend.kt:12). App kodu bu loopda dəyişmədi —
+P0 vəziyyəti dəyişməz. Bu loop yalnız ÖLÇMƏ aparır, yeni kod YOX.
+
+**Ölçmə — zəncir 5/5 YAŞIL** (loop67_chain.log, foreground addım-addım,
+--no-daemon --max-workers=1): 1-compile → 2-:app:testDebugUnitTest →
+3-:shared:allTests → 4-:app:lintDebug → 5-:app:assembleDebug — hamısı RC=0.
+
+### Metrik qeydi — Loop 67 (± əvvəlki loop = Loop 66 baza)
+
+- APK (debug, lokal): **61,707,460 B (58.8 MB)** — əvvəlki 61,707,460 B →
+  **±0** (app kodu dəyişmədi; 3 yeni commit yalnız service/ + supabase/)
+- Testlər (lokal zəncir): APP **684 / 0 alınmayan / 13 ötürülməz** (67 XML)
+  — əvvəlki 684/0/13 → **±0** · SHARED **29/0** (eyni)
+- Android lint: **0 Error, 24 Warning + 1 Hint (25 issue)** — əvvəlki 25 →
+  **±0** (ID paylanması da eyni: CSWH×6, IconLauncherShape×5,
+  ModifierParameter×3, NewerVersionAvailable×2, MonochromeLauncherIcon×2,
+  +6 tək)
+- SQL lint: OK **43 fayl / 61 cədvəl / 283 funksiya** — əvvəlki 42/61/283 →
+  **+1 fayl** (0052_auth_rls_grants_repair — cədvəl sayı dəyişmədi)
+- Release: **v0.118.0 = 17,618,860 B (16.8 MB)** — dəyişməz (yeni tag yox;
+  7af431e-dən sonra release çıxışı sahibin qərarıdır)
+- CI (main, 7af431e): **success** (2026-12-19T11:47) — aralıq d645fa2
+  failure idi (clippy), 7af431e düzəltdi
+- Soyuq başlanğıc / login vaxtı: **ölçülmədi — cihaz tələb olunur** (real
+  cihaz/emulator sandboxda yoxdur; uydurma YOX)
+
+**Qaydalar:** push avtorizasiyası sahib tərəfindən (skill §7) — push YALNIZ
+bu LOOP_LOG qeydidir, yeni kod YOX. İstifadəçinin məkanının xəritədə
+təsdiqi hələ yoxdur → funksiya auditindəki „real cihaz təsdiqi" maddəsi
+AÇIQ. İrəliləyiş qeydi: server tərəfdə 0052 (auth RLS/GRANT insidenti
+düzəlişi) + clippy/crash fix-lər sahib xətti tərəfindən edilib və CI
+yaşıldır — loop davam şərtləri pozulmur.
+
+**Qalan inventar (dəyişməz):**
+1. Real-cihaz vizual/smoke təsdiqi (Loop 60–65 dizaynları) — cihaz sahibdə
+2. FCM push + Brevo SMTP aktivləşdirməsi — xarici açar gözləntisi (kod hazır)
+3. Sahibin `v0.111.0` paralel xəttinin main-a birləşdirilməsi — sahib qərarı
+4. `7af431e` üçün yeni release tag-i (v0.119.0) — sahib qərarı (0052 + crash
+   fix-lər release-ə düşsün)
+### Metrik qeydi — 2026-12-20 05:29 (avtomatik)
+
+- Release: v0.118.0 · APK 17618860 bayt (16.8 MB) · əvvəlki v0.117.0 (16.8 MB) → ± +3 KB
+- CI (main, 7af431e): success
+- Testlər (CI artifact, real run): 671 keçən / 0 alınmayan / 13 ötürülməz — 684 ümumi (67 JUnit fayl; @Test grep sayı: 684)
+- Android lint: 25 issue — 24 Warning + 1 Hint + 0 Error (lokal lintDebug report: android-app/app/build/reports/lint-results-debug.xml) · SQL lint: OK — 0 xəbərdarlıq (43 fayl, 61 cədvəl, 283 funksiya) · Rust clippy: 0 xəbərdarlıq (CI-də -D warnings — 7af431e yaşılırsa təsdiq)
+- Soyuq başlanğıc / login vaxtı: ölçülmədi — real cihaz tələb olunur
+
