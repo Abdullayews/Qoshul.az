@@ -12,13 +12,26 @@
 | Profil | blur 650ms keçid (alfa+radius) + şüşə hero kartı |
 | Versiya | 0.96.0 / versionCode 107 (0.09x sxeminə qayıdış; 2.0.x ləğv formatı idi) |
 
+## Loop 68 (2026-12-21) — AUDİT + DİAQNOSTİKA LOG SİSTEMİ (0.119.0)
+
+| Mövzu | Vəziyyət |
+|---|---|
+| Tətbiqdə diaqnostika loqu | Yeni paket `android-app/…/core/log` (8 fayl): həyat dövrü, naviqasiya, auth, HTTP sorğu/cavab, Realtime, DB/RPC, JNI, xəta və çökmə. Qural: struktur yazılır, məzmun yox (`LogRedactor`). Təsvir: `docs/LOGGING.md` |
+| Telefonun Download qovluğunda `qoshul_logs.txt` | Avtomatik güzgü (API 29+ MediaStore, API ≤ 28 köhnə yol) — tətbiq fona keçəndə və çökmə anında; əl ilə: Ayarlar → „Diaqnostika logları“ |
+| SRV-006 rezervasiya xatırlatması təkrarı | `service/src/jobs.rs`: PostgREST null filtrində `=` işarəsi yox idi, planner göndərilmiş sütunları yoxlamırdı → düzəldildi, servis 0.21.1 |
+| DB-007 storage privileqləri | Miqrasiya 0053: `supabase_storage_admin` üçün qrantlar artıq miqrasiyada qeyd olunur (idempotent) |
+| Testlər / lint | `:app:testDebugUnitTest` 720 / 0 alınmayan / 13 ötürülməz; `lintDebug` 0 xəta, 24 xəbərdarlıq, 1 hint; SQL lint 44 fayl |
+| Versiya | 0.119.0 / versionCode 131 |
+| Server (2026-12-21) | m4 0.21.1 running; 538 duplicate reminders deleted (CSV copy first, 2 kept); migration 0053 applied and registered |
+| CI (`main` `138e18b`) | Service and Supabase jobs passed; the Android job failed and the cause is not yet identified, so no release tag was set |
+
 # Agent state — Qoshul.az
 
 Single source of truth for the acting engineer: what is verified, how the system fits
 together, how to rebuild the environment, every open defect, and what happens next.
 Updated after every audit area, every fix and every decision. All timestamps are UTC.
 
-- Last updated: 2026-12-08
+- Last updated: 2026-12-21
 - Repository: https://github.com/Abdullayews/Qoshul.az (branch `main`)
 - Baseline commit before this work: `3481dce` (2026-12-06)
 
@@ -52,7 +65,7 @@ workspace under `.verify/`; the query scripts are in the sandbox `scripts/` fold
 | The Supabase client installs three plugins: Auth, PostgREST and Realtime | `core/backend/SupabaseBackend.kt:84-96` (commit f72388f) |
 | 92 Kotlin files and 41,662 lines in `app/src/main`; 52 test source files; `AppEngine.kt` alone is 3,921 lines | `find … -name '*.kt' \| xargs cat \| wc -l`; `wc -l AppEngine.kt` |
 | Interface strings are written directly in Kotlin; `res/values/strings.xml` contains only `app_name` | `android-app/app/src/main/res/values/strings.xml` |
-| No ktlint or detekt configuration exists, and CI has no Android Lint step | `grep -rn 'ktlint\|detekt' android-app`; `.github/workflows/native.yml` |
+| No ktlint or detekt configuration exists. Android Lint runs in CI as a gate since commit `37c099e` (finding AND-007) | `grep -rn 'ktlint\|detekt' android-app`; `.github/workflows/native.yml:155-156` (step `Android Lint (AND-007)`, `./gradlew lintDebug --no-daemon`) |
 
 ### Backend
 
@@ -108,8 +121,8 @@ workspace under `.verify/`; the query scripts are in the sandbox `scripts/` fold
 | Android `assembleRelease` (signed with the debug key locally, because the release keystore exists only in CI secrets) | Passed |
 | Android `testDebugUnitTest` (run again on 2026-12-08) | Passed: 602 tests in `:app` and 29 in `:shared`, 0 failed, 13 skipped. The 13 skipped tests are the Rust parity tests (CI-002) |
 | Android `:shared:testAndroid` | Passed: 29 tests, 0 failed |
-| Android `lintDebug` (run again on 2026-12-08) | Passed: 0 errors, 58 warnings, 23 hints. Before the fixes of 2026-12-08 there were 3 errors (AND-010, AND-011, AND-012) |
-| Android Lint in CI | Not run — CI has no Lint step |
+| Android `lintDebug` (run again on 2026-12-21) | Passed: 0 errors, 24 warnings, 1 hint. On 2026-12-08 it was 0 errors, 58 warnings, 23 hints; before the fixes of that day there were 3 errors (AND-010, AND-011, AND-012) |
+| Android Lint in CI | Runs on every CI run as a gate since `37c099e`: `.github/workflows/native.yml:155-156` runs `./gradlew lintDebug --no-daemon` after the unit tests |
 | Runtime check on a device or emulator | Not done — no device or emulator is available |
 
 The first test attempt could not start: Maven Central refused to download a Robolectric
@@ -267,6 +280,10 @@ and will be reproduced in the audit phase named.
 
 | ID | Severity | Area | File and line | Symptom | Root cause | Status | Fix commit | Verification evidence |
 |---|---|---|---|---|---|---|---|---|
+| SRV-006 | S1 | Service | `service/src/jobs.rs` (`run_reminders`, `plan_reminders`) | One user received 540 copies of the same reservation reminder, one per minute for nine hours (2026-12-19) | The idempotent `PATCH` filter was written as `column.is.null`; PostgREST silently ignores a filter without `=`, so the update matched every time. The planner also did not read the `reminder_*_sent_at` columns, and the two selects returned the same row twice | fixed | Loop 68 | 14 unit and 11 integration tests, among them a test that plans twice and counts one `PATCH` per reminder; `cargo clippy -D warnings` clean |
+| DB-007 | S1 | Database | `supabase/migrations/0053_storage_admin_privileges.sql` | The storage container restarted 13 times on 2026-12-19 02:36–02:41 UTC (`permission denied for table migrations`) | The role `supabase_storage_admin` could not read `storage.migrations`; grants given by hand were not recorded in any migration | fixed | Loop 68 | `has_table_privilege` on the server after the migration; the header of the file lists every grant |
+| INF-007 | S3 | Infrastructure | Server: docker build cache | 13.93 GB of build cache on a 193 GB disk, 11.65 GB of it unused | Repeated image builds never pruned | started | — | `docker builder prune --keep-storage=4GB` was started on 2026-12-21 in the background; the result has not been read |
+| AND-015 | S2 | Android | `core/log/LogStore.kt` | Closing the log writer could write one empty line and leave the writer thread running | The close marker was drained together with a batch of lines and written as if it were a line | fixed | Loop 68 | Unit test `close bos setir yazmir ve yazici thread cixir` |
 | AND-001 | S2 | Android | `core/backend/SupabaseBackend.kt:84-96`; `core/backend/TypingIndicator.kt:66-74` | In a build with a real server address and key, opening a conversation or typing in it could close the app | The typing indicator used the Realtime plugin, which the client never installed; the library throws when the plugin is missing, and the call that creates the channel was outside any error handling | fixed | f72388f | The client installs Realtime and the channel is created inside `runCatching`; `assembleDebug` passes with the change. Not checked on a device |
 | AND-010 | S2 | Android | `android-app/app/src/main/java/az/qoshul/app/MainActivity.kt:105-110` | On devices with Android 7.1 (API level 27) the app closed at launch | The code set a window field that exists only from Android 9 (API level 28), but the version check allowed API level 27 | fixed | 3bc855a | Android Lint no longer reports the error (`lintDebug`, 2026-12-08). Not checked on an API 27 device |
 | AND-014 | S3 | Android | `core/backend/SupabaseReader.kt` (`readOwnProfile`) | The profile screen showed another user's name, photo and details as the own profile, for everyone but the first account | The read of `profiles` used the first row of the answer. The read rule also returns the rows of other visible people | fixed | 3928fb5 | `OwnProfileReadTest` fails without the filter and passes with it (proof runs of 2026-12-08). On the copy of the production structure the read without the filter returned two rows for a new user |
@@ -335,10 +352,16 @@ and will be reproduced in the audit phase named.
 
 ## 6. In-progress work
 
-Exact step: none. The work of this session is complete; section 7 lists what is next.
+Exact step: none in the sandbox. On the server the steps of Loop 68 run in this
+order: daily backup, pull `main`, rebuild the m4 service, remove the 540 duplicate
+reminders (CSV copy first), prune the build cache, apply migration 0053. The
+result of each step is recorded in `docs/LOOP_LOG.md` (Loop 68).
 
 ## 7. Next steps
 
+1. On a real device: install 0.119.0, use the app for a few minutes, send
+   `Download/qoshul_logs.txt` (the log system has unit tests only; it has not run
+   on a device).
 1. The remaining ledger items from S4 to S5 (SEC-001, SEC-002, SEC-003, AND-002,
    AND-003, AND-004 and the rest of the open rows).
 2. Cloudflare R2 for the off-site backups once the owner has an account (INF-002).

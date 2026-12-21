@@ -3999,3 +3999,105 @@ yaşıldır — loop davam şərtləri pozulmur.
 - Android lint: 25 issue — 24 Warning + 1 Hint + 0 Error (lokal lintDebug report: android-app/app/build/reports/lint-results-debug.xml) · SQL lint: OK — 0 xəbərdarlıq (43 fayl, 61 cədvəl, 283 funksiya) · Rust clippy: 0 xəbərdarlıq (CI-də -D warnings — 7af431e yaşılırsa təsdiq)
 - Soyuq başlanğıc / login vaxtı: ölçülmədi — real cihaz tələb olunur
 
+## Loop 68 (2026-12-21) — AUDİT + DİAQNOSTİKA LOG SİSTEMİ (v0.119.0) + SERVER TƏMİZLİĞİ
+
+**Səbəb**: sahib direktivi — „repo və serveri yoxla, problem yarada
+bilən hər şeyi həll et; APK-da proqram istifadə olunarkən olan hər şeyin
+loglarını saxlayan sistem qur; Download qovluğunda `qoshul_logs.txt`
+olsun; sonrakı turda həmin fayl verildikdə bütün problemləri anlamaq
+mümkün olsun“.
+
+**Server auditi (yalnız oxuma, dəyişiklikdən əvvəl):**
+- `/home/ubuntu/Qoshul.az` detached HEAD `7af431e` = origin/main, ağac təmiz;
+  m4 0.21.0 (`ok:true`, supabase/fcm/admin_api CONFIGURED); miqrasiyalar
+  0052-yə qədər tətbiq olunub; disk 28/193 GB; DB 29 MB, 25/100 bağlantı.
+- **`supabase-storage` RestartCount=13**: 2026-12-19 02:36–02:41 UTC
+  crash loop — `permission denied for table migrations`. `supabase_storage_admin`
+  rolu `storage.migrations`-i oxuya bilmirdi; rola əllə verilən qrantlar
+  heç bir miqrasiyada qeyd olunmamışdı (kod + DB uyğunsuzluğu).
+- **Bildiriş spam-i**: 542 bildirişdən 540-u `RESV_REMINDER`, hamısı bir
+  profildə — 2026-12-19 09:00–18:00 UTC hər dəqiqə bir „Rezerv
+  xatırlatması“, hamısı eyni rezervasiya üçün.
+- Docker build cache 13.93 GB (11.65 GB geri qazanıla bilən).
+
+**Düzəlişlər (commit-lər bu loopda main-ə push olunub):**
+1. `service/src/jobs.rs` — rezervasiya xatırlatmasının təkrarı. Kök səbəb
+   üç hissəli idi: (a) idempotent PATCH-in filtrində `sütun.is.null`
+   yazılmışdı — PostgREST `sütun=is.null` gözləyir, `=` olmadan filtr
+   səssizcə ignor edilir və UPDATE hər turda sətirə düşürdü; (b) iki select
+  hər iki sütunu NULL olan eyni sətiri iki dəfə qaytarırdı; (c) planner
+   `reminder_24h_sent_at` / `reminder_2h_sent_at`-ı yoxlamırdı. Düzəliş:
+   `=is.null` + göndərilib-göndərilmədiyi sətirin özündən oxunur + rezerv
+   id-yə görə dedupe + proses ömrü boyu son xətt. Servis 0.21.1; testlər
+   14 vahid + 11 inteqrasiya (fmt, clippy `-D warnings` təmiz).
+2. `supabase/migrations/0053_storage_admin_privileges.sql` — storage
+   privileqləri artıq miqrasiyada qeyd olunur (mövcud cədvəl/sequence/
+   funksiyalara `GRANT ALL`, schema-də `USAGE, CREATE`, default
+   privileqlər `postgres` və `supabase_admin` üçün). İDEMPOTENTDIR: heç nə
+   silinmir, heç kim imtiyazdan məhrum edilmir. `lint_sql.py`: 44 fayl /
+   61 cədvəl / 283 funksiya.
+3. **Tətbiqdə diaqnostika log sistemi — yeni paket `core/log`** (8 fayl,
+   təsvir: `docs/LOGGING.md`). Qeyd olunur: proses başlanğıcı və cihaz/
+   şəbəkə/SQL düzülüşü, həyat dövrü (foreground/background), hər naviqasiya
+   (push/pop/tab, arqa plan), auth addımları (start qərarı, sessiya statusu,
+   profil yükləməsi, onboarded keşi), bütün HTTP sorğu/cavablar (metod,
+   yol, status, müddət, ölçü; Ktor `HttpSend` + `ResponseObserver`),
+   Realtime abunələr, SDK çağırışları, DB/RPC əməliyyatları, JNI yükləmə
+   vəziyyəti, xəta və çökmələr, istifadəçi hərəkəti (düymə/bildiriş).
+   Məxfilik quralı: **STRUKTUR YAZILIR, MƏZMUN YOX** — token, açar, e-poçt,
+   telefon, şifrə, chat/mesaj məzmunu, koordinat `LogRedactor` ilə maskalanır.
+   SAXLANILMA: tətbiq daxili `files/logs/app.log` (3 fayl × 1.5 MB, fırlanma)
+   + **`Download/qoshul_logs.txt`** avtomatik güzgü (API 29+ MediaStore,
+   API ≤ 28 köhnə yol; fona keçəndə və çökmə anında; Ayarlar → „Diaqnostika
+   logları“ düyməsi ilə əl ilə). Yazıcı ayrı thread-dirdir (`qoshul-log`),
+   əsas thread-i bloklamır.
+4. Log sisteminin quraşdırılması zamanı tapılan kiçik problemlər:
+   `SupabaseBackend.kt`-də kod sətirlərindəki əyri dırnaqlar („ “)
+   düzəldildi; `CrashReporter`-in HTTP klienti diaqnostika loquna
+   qoşuldu; `QoshulNative` JNI yüklənmə uğursuzluğu artıq loqda görünür.
+
+**Metrik:**
+- Testlər (lokal, `:app:testDebugUnitTest`): **720 / 0 alınmayan / 13
+  ötürülməz** (71 XML) — əvvəlki 684/0/13 → **+36** (`core/log` testləri:
+  LogFormat 8, LogRateLimiter 5, LogRedactor 10, LogStore 13).
+- Android lint: **0 Error, 24 Warning + 1 Hint** — əvvəlki 24W+1H → **±0**
+  (yeni kod xəbərdarlıq əlavə etmədi; lint-in tapdığı 3 `NewApi` xətası
+  code-review-də düzəldildi: `MediaStore.Downloads` → `@RequiresApi(Q)`,
+  `Matcher.appendReplacement(StringBuilder)` API 34 → `StringBuffer`).
+- SQL lint: OK 44 / 61 / 283 (əvvəlki 43 fayl → +1).
+- Rust (service): fmt, clippy `-D warnings`, test 14 vahid + 11 inteqrasiya.
+- Versiya: `versionCode` 131, `0.119.0`.
+
+**Serverdə icra olunanlar (2026-12-21, 01:37–01:45 UTC; hamısı backup-dan sonra):**
+- Backup: `qoshul-db-20261221-053751.sql.gz` + storage + config arxivi (OK).
+- Repo: `7af431e` → `138e18b` (origin/main), ağac təmiz.
+- m4 yenidən quruldu: `/m4/health` → `version: 0.21.1`, `ok: true`.
+- Spam: **538 sətir silindi** (əvvəlcə CSV backup, 540 sətir:
+  `/home/ubuntu/backups/notifications_resv_reminder_20261221.csv`). Qalan
+  `RESV_REMINDER`: 2026-12-19 09:01 və 2026-12-20 11:30 (qanuni 2 saatlıq);
+  bildiriş cəmi 4. İlk cəhd say yoxlamasında dayandı (pəncərədə 540 yox,
+  539 sətir var idi — 540-cı qanuni xatırlatmadır); heç nə silinmədi,
+  gözləmə düzəldilib yenidən işə salındı.
+- `VACUUM ANALYZE`: OK (DB 32 MB, 25/100 bağlantı).
+- 0053 tətbiq olundu və reyestrə yazıldı; `has_table_privilege` =
+  `true` (`storage.migrations`, `storage.objects`); storage konteyneri işləyir.
+- Qeyd: reyestrdə 0051 və 0052 yox idi (əvvəllər əl ilə tətbiq olunub);
+  runner onları yenidən işə saldı — xətasız (idempotent) — və reyestrə
+  yazdı (üçü də 01:42:27 UTC).
+- Build cache prune (`--keep-storage=4GB`; əvvəl 14.68 GB) fonda
+  başladıldı — nəticəsi oxunmadı.
+
+**CI (main, `138e18b`):** Service və Supabase job-ları uğurlu; **Android
+job-u („Native — test + APK“) UĞURSUZDU** — səbəbi müəyyən edilməyib
+(GitHub API çıxışı limitləndi). Lokalda eynı kodla 720 test və lint keçdi.
+Bu səbəbdən `v0.119.0` release tag-i qoyulmayıb.
+
+**Qalan inventar (sahib tərəfi):**
+0. GitHub Actions-da `138e18b`-in Android job-unun loguna baxmaq və
+   xətanı düzəltmək; yaşıl olanda `v0.119.0` tag-i → release APK
+   (log sistemi olan ilk APK).
+1. Real cihazda log sisteminin yoxlanması: APK quraşdır → bir neçə dəqiqə
+   istifadə → `Download/qoshul_logs.txt`-i göndər.
+2. FCM push (Google service account) və Brevo SMTP — açar gözləntisi.
+3. Gündəlik backup-lar yalnız eyni serverdədir (xarici nüsxə yoxdur).
+
