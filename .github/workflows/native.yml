@@ -78,11 +78,12 @@ jobs:
         # ilk sətirlər ::error:: markeri ilə çap olunur (loq gizli olsa da görünür).
         run: |
           set -o pipefail
-          cargo run -p qoshul-fonts -- --root ../android-app 2>&1 | tee /tmp/font_audit.log
-          rc=${PIPESTATUS[0]}
+          cargo run -p qoshul-fonts -- --root ../android-app > /tmp/font_audit.log 2>&1 || rc=$? || rc=0
+          rc=${rc:-0}
+          cat /tmp/font_audit.log
           if [ "$rc" -ne 0 ]; then
-            ERR=$(grep -m3 'XƏTA' /tmp/font_audit.log | head -3 | tr '\n' ' ' | cut -c1-240)
-            echo "::error::Font AUDİT uğursuz (exit $rc): $ERR"
+            echo "::error::Font AUDİT uğursuz (exit $rc) — tam loq yuxarıdadır"
+            grep -m5 -iE 'xəta|error|panik|missing|çatışmayan|diapazon' /tmp/font_audit.log || true
           fi
           exit "$rc"
 
