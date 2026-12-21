@@ -23,7 +23,7 @@
 | Testlər / lint | `:app:testDebugUnitTest` 720 / 0 alınmayan / 13 ötürülməz; `lintDebug` 0 xəta, 24 xəbərdarlıq, 1 hint; SQL lint 44 fayl |
 | Versiya | 0.119.0 / versionCode 131 |
 | Server (2026-12-21) | m4 0.21.1 running; 538 duplicate reminders deleted (CSV copy first, 2 kept); migration 0053 applied and registered |
-| CI (`main` `138e18b`) | Service and Supabase jobs passed; the Android job failed and the cause is not yet identified, so no release tag was set |
+| CI (`main` `138e18b`) | Service and Supabase jobs passed; the Android job failed in the Font AUDİT gate: string literals in the log code used characters outside the font subset ranges. Fixed in the follow-up commit; after that the tag `v0.119.0` was set |
 
 # Agent state — Qoshul.az
 

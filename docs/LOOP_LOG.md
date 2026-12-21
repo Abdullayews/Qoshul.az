@@ -4088,14 +4088,17 @@ mümkün olsun“.
   başladıldı — nəticəsi oxunmadı.
 
 **CI (main, `138e18b`):** Service və Supabase job-ları uğurlu; **Android
-job-u („Native — test + APK“) UĞURSUZDU** — səbəbi müəyyən edilməyib
-(GitHub API çıxışı limitləndi). Lokalda eynı kodla 720 test və lint keçdi.
-Bu səbəbdən `v0.119.0` release tag-i qoyulmayıb.
+job-u („Native — test + APK“) UĞURSUZDU**. Səbəb sonradan müəyyən edildi:
+„Font AUDİT“ qapısı (rust-core/qoshul-fonts, D-081) mənbə string
+literal-larında subset diapazonundan kənar simvollar görünəndə exit 1 verir;
+loq kodunda istifadə olunan `─ ═ ╔ ╗ ╚ ╝ ✗` bu diapazona düşmürdü —
+yalnız loq FAYLINDA görünən işarələr idi, tətbiqin interfeysində yox, amma
+qapı mənbəni bir bütöv yoxlayır. Düzəliş: həmin simvollar diapazon
+daxilindəki ekvivalentlərlə əvəz olundu (`=====`, `-----`, `+`/`-`);
+LOGGING.md nümunələri yeniləndi. Lokalda eynı kodla 720 test və lint keçdi.
+Bu səbəbdən `v0.119.0` release tag-i ilk növbədə qoyulmamışdı.
 
 **Qalan inventar (sahib tərəfi):**
-0. GitHub Actions-da `138e18b`-in Android job-unun loguna baxmaq və
-   xətanı düzəltmək; yaşıl olanda `v0.119.0` tag-i → release APK
-   (log sistemi olan ilk APK).
 1. Real cihazda log sisteminin yoxlanması: APK quraşdır → bir neçə dəqiqə
    istifadə → `Download/qoshul_logs.txt`-i göndər.
 2. FCM push (Google service account) və Brevo SMTP — açar gözləntisi.

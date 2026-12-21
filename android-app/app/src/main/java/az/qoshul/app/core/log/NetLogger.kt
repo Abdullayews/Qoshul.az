@@ -62,7 +62,7 @@ val NetLogPlugin: ClientPlugin<NetLogConfig> = createClientPlugin("QoshulNetLog"
             val call = execute(request)
             val ms = (System.nanoTime() - start) / 1_000_000
             val status = call.response.status
-            val mark = if (status.isSuccess()) "✓" else "✗"
+            val mark = if (status.isSuccess()) "+" else "-"
             AppLog.net(
                 "$mark [$tag] $method $url → ${status.value} ($ms ms)$bodyDesc",
                 rateKey = "$tag $method $seg ${status.value}",
@@ -72,7 +72,7 @@ val NetLogPlugin: ClientPlugin<NetLogConfig> = createClientPlugin("QoshulNetLog"
             val ms = (System.nanoTime() - start) / 1_000_000
             val kind = if (t is CancellationException) "ləğv edildi" else "XƏTA"
             AppLog.net(
-                "✗ [$tag] $method $url — $kind: ${t.javaClass.simpleName}: ${t.message?.take(200)} ($ms ms)$bodyDesc",
+                "- [$tag] $method $url — $kind: ${t.javaClass.simpleName}: ${t.message?.take(200)} ($ms ms)$bodyDesc",
                 rateKey = "$tag $method $seg err",
             )
             throw t

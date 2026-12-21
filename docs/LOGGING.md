@@ -45,7 +45,7 @@ sətirdə olduğu üçün müqayisə üçün hesab aparmaq lazım gəlmir).
 | `NAV` | Ekrankeçidləri: push/pop/popAll, tab keçidi | `push TourDetail(a1b2c3d4) · stack=2`, `tab → Xəritə (əvvəlki: Ana səhifə)` |
 | `USER` | İstifadəçi əməliyyatı (analitika hadisələrinin güzgüsü) + „Problemi bildir“ anı | `join_event · screen=EventDetail · {"source"="button"}` |
 | `AUTH` | Qeydiyyat/giriş/OTP/Google/çıxış, sessiya statusu, profil yüklənmə qərarı | `start qərarı: status=Authenticated · disk sessiyası=true · phase=SignedIn(onboarded=true)` |
-| `NET` | **Hər HTTP sorğu və cavab** (metod, yol, status, müddət, sorğu/cavab gövdəsi), şəbəkə qoşuldu/kəsildi | `✓ [supabase] POST …/rest/v1/rpc/join_event → 200 (142 ms) istək: {"p_event_id":"…"}` |
+| `NET` | **Hər HTTP sorğu və cavab** (metod, yol, status, müddət, sorğu/cavab gövdəsi), şəbəkə qoşuldu/kəsildi | `+ [supabase] POST …/rest/v1/rpc/join_event → 200 (142 ms) istək: {"p_event_id":"…"}` |
 | `DB` | RPC-lər (funksiya adı + parametr dəsti + OK/XƏTA + müddət), offline keş yazılışı | `rpc → load_taxonomy {p_v: 3} OK (88 ms)` |
 | `RT` | Realtime kanallar (yazır göstəricisi) | `typing kanalı abunə olundu: chat:…` |
 | `SYS` | Sistem hadisələri: yaddaş təzyiqi (trimMemory), yeniləmə yoxlaması, crash report göndərişi | `yeniləmə yoxlaması: son buraxılış v0.119.0 · lokal 0.119.0 · yeniləmə yoxdur` |
@@ -57,7 +57,7 @@ sətirdə olduğu üçün müqayisə üçün hesab aparmaq lazım gəlmir).
 ### Sessiya başlığı (hər açılışda bir dəfə)
 
 ```
-╔════════════ QOSHUL SESSİYA #12 ════════════╗
+======= QOSHUL SESSİYA #12 ===========
 başlanğıc : 2026-12-21 14:02:58.100 +0400
 app       : 0.119.0 (131) debug=false · az.qoshul.app
 android   : 15 (API 35) · qurğusu: Xiaomi 2312DRA50G […
@@ -69,7 +69,7 @@ disk      : 47 GB boş
 quraşdırma: 2026-12-18 09:12 · son yenilənmə 2026-12-21 13:40
 əvvəlki sessiya: ANORMAL bitib (ön planda ikən — çökmə və ya sistem tərəfindən bağlanma)
 analitika sessiyası: 3f9c1a7b2d4e5f60
-╚══════════════════════════════════════════════╝
+==============================================
 ```
 
 `əvvəlki sessiya` sətri çökmə diaqnostikasının açarıdır: `ANORMAL` =
@@ -83,12 +83,12 @@ sətri** yazılır və fayl dərhal Download-a güzgülənir (istifadəçi
 tətbiqi yenidən açmasa belə çökmə faylda qalır):
 
 ```
-╔════════════ ÇÖKMƏ (uncaught) ════════════╗
+======= ÇÖKMƏ (uncaught) =====
 thread: main (id 2)
 java.lang.NullPointerException: …
     at az.qoshul.app.features.…(…)
     …
-── son 120 loq sətri (çökmədən əvvəl) ──
+-- son 120 loq sətri (çökmədən əvvəl) --
 …
 ```
 
@@ -127,9 +127,9 @@ Testlər: `app/src/test/java/az/qoshul/app/core/log/LogRedactorTest.kt`.
 Hər sorğu iki sətir yaradır (sorğu + cavab), xətada bir:
 
 ```
-✓ [supabase] POST https://….supabase.co/rest/v1/rpc/join_event → 200 (142 ms) istək: {"p_event_id":"7f3a…"}
++ [supabase] POST https://….supabase.co/rest/v1/rpc/join_event → 200 (142 ms) istək: {"p_event_id":"7f3a…"}
 ⇠ [supabase] 200 POST join_event cavab: {"ok":true}
-✗ [m4] GET https://…/m4/config — XƏTA: HttpRequestTimeoutException: … (20001 ms)
+- [m4] GET https://…/m4/config — XƏTA: HttpRequestTimeoutException: … (20001 ms)
 ```
 
 - `[etag]` hansı klientdir: `supabase` (PostgREST/Auth/Realtime), `m4`
