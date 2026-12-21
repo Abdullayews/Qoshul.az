@@ -4124,3 +4124,82 @@ GitHub Release-ə yükləyir (D-099).
 
 **Dərs**: yeni kod yazarkən mətn simvolları həmişə qoshul-fonts
 RANGES+EXTRA daxilində seçilməlidir (=, -, →, ·, ₼ təhlükəsizdir).
+### Metrik qeydi — 2026-12-21 05:49 (avtomatik)
+
+- Release: v0.119.0 · APK 17635556 bayt (16.8 MB) · əvvəlki v0.118.0 (16.8 MB) → ± +16 KB
+- CI (main, 870a602): success
+- Testlər (CI artifact, real run): 707 keçən / 0 alınmayan / 13 ötürülməz — 720 ümumi (71 JUnit fayl; @Test grep sayı: 720)
+- Android lint: 25 issue — 24 Warning + 1 Hint + 0 Error (lokal lintDebug report: android-app/app/build/reports/lint-results-debug.xml) · SQL lint: OK — 0 xəbərdarlıq (44 fayl, 61 cədvəl, 283 funksiya) · Rust clippy: 0 xəbərdarlıq (CI-də -D warnings — 870a602 yaşılırsa təsdiq)
+- Soyuq başlanğıc / login vaxtı: ölçülmədi — real cihaz tələb olunur
+
+### Loop 70 — P4 METRİK LOOPU (2026-12-21, cron Job 553775)
+
+**Hazırlıq:** sandbox recycle → repo remote-dan bərpa. Remote main =
+`13d55fc` (Loop 69 docs commit-i), tag `v0.119.0` (`870a602`). Loop 68–69
+bu arada digər sessiyalarda icra olunmuşdu (diaqnostika log sistemi +
+server təmizliyi + CI font audit fix) — loop nömrəsi LOOP_LOG-dan davam
+etdirildi (son qeyd: 69 → bu loop 70). Toolchain sağ qaldı (JDK21 +
+SDK 37.2 + gradle-home `/tmp/my-project/tools/gradle-home`).
+`local.properties` (sdk.dir) recycle-də silinmişdi — yenidən yazıldı.
+loop66/67 skriptləri recycle-də itmişdi — `loop70_chain.sh` yenidən quruldu
+(saxlama yeri: /home/z/my-project/scripts/). `scripts/loop_metrics.sh`
+reponun içində mövcuddur (dəyişmədi).
+
+**P0 statusu (cron qaydası): 4/4 TƏSDİQLİ** — App kodu bu loopda
+DƏYİŞMƏDİ (yalnız LOOP_LOG qeydi + gradle keşindən ölçmə), P0 vəziyyəti
+dəyişməz. Bu loop yalnız ÖLÇMƏ aparır, yeni kod YOX.
+
+**Ölçmə — zəncir 5/5 YAŞIL** (loop70_chain.log, foreground addım-addım,
+`--no-daemon --max-workers=1`): 1-compile → 2-:app:testDebugUnitTest →
+3-:shared:allTests → 4-:app:lintDebug (ilk cəhd 590s timeout — incremental
+resume ilə TƏKRAR, RC=0; Loop 66-dakı eyni tanınmış hal) →
+5-:app:assembleDebug — hamısı RC=0.
+
+### Metrik qeydi — Loop 70 (± əvvəlki loop)
+
+Bazis qeydi: Loop 69 yalnız CI-fix loopu idi, test/lint/APK ölçmədi →
+son ölçülmüş bazis **Loop 68**-dir (bu loopdan öncəki tam metrik qeydi).
+
+- APK (debug, lokal): **61,756,776 B (58.9 MB)** — son ölçülmüş bazis
+  61,707,460 B (Loop 67) → **+49,316 B (+0.08%)**. Artım Loop 68-in
+  `core/log` diaqnostika paketindədir (bu loopda kod dəyişmədi —
+  increment köhnə kodun ölçüsüdür, bu loopun dəyişikliyi deyil).
+- Testlər (lokal zəncir): APP **720 / 0 alınmayan / 13 ötürülməz**
+  (71 XML) — əvvəlki ölçülmüş (Loop 68): 720/0/13 → **±0** ·
+  SHARED **29/0** (eyni). CI artifact (real run, 870a602):
+  **707 keçən / 0 alınmayan / 13 ötürülməz = 720 ümumi** — lokal ilə
+  uyğun.
+- Android lint: **0 Error, 24 Warning + 1 Hint (25 issue)** — əvvəlki
+  25 → **±0** (ID paylanması: CSWH×6, IconLauncherShape×5,
+  ModifierParameter×3, NewerVersionAvailable×2, MonochromeLauncherIcon×2,
+  +7 tək: OldTargetApi, SelectedPhotoAccess, GradleDependency,
+  ChromeOsAbiSupport, AutoboxingStateCreation, IconDuplicates, UseKtx)
+- SQL lint: OK **44 fayl / 61 cədvəl / 283 funksiya** — Loop 68 ilə eyni
+  → **±0** (0 xəbərdarlıq)
+- Release: **v0.119.0 = 17,635,556 B (16.8 MB)** (publish
+  2026-12-21T04:32Z, `Qoshul.az-v0.119.0.apk`) — əvvəlki v0.118.0 =
+  17,618,860 B → **+16,696 B (+0.09%)** (core/log kodu release-ə düşdü;
+  tag Loop 69-da qoyuldu — bazis yenilənməsi bu loopun dəyişikliyi deyil)
+- CI (main): son işləmiş run `870a602` = **success**
+  (2026-12-21T04:11Z, Native). `13d55fc` (yalnız docs commit) üçün run
+  yoxdur; bu loopun pushundan sonra yeni run başlayacaq.
+- Soyuq başlanğıc / login vaxtı: **ölçülmədi — cihaz tələb olunur** (real
+  cihaz/emulator sandboxda yoxdur; uydurma YOX)
+
+**Qaydalar:** push avtorizasiyası sahib tərəfindən (skill §7) — push
+YALNIZ bu LOOP_LOG qeydidir, yeni kod YOX. İstifadəçinin məkanının
+xəritədə təsdiqi hələ yoxdur → funksiya auditindəki „real cihaz təsdiqi"
+maddəsi AÇIQ; loop BAĞLANMIR (cron gündəlik davam edir). İrəliləyiş
+qeydi: Loop 68 (+36 test, log sistemi, server təmizliyi) və Loop 69
+(CI font audit fix, v0.119.0 release) real irəliləyiş idi; bu loop
+ölçmə loopudur — „ardıcıl 2 loop irəliləyişsiz → dayan" şərti
+aktivləşmir (bazis rəqəmləri hamısı stabil, reqressiya YOX).
+
+**Qalan inventar (sahib tərəfi, dəyişməz):**
+1. Real cihazda log sisteminin yoxlanması: APK quraşdır → bir neçə dəqiqə
+   istifadə → `Download/qoshul_logs.txt` göndər (Loop 68 inventarı)
+2. FCM push (Google service account) + Brevo SMTP — xarici açar gözləntisi
+   (kod hazır)
+3. Gündəlik backup-ların xarici nüsxəsi (off-site R2) — sahib hesabı
+4. Sahibin `v0.111.0` paralel xəttinin main-a birləşdirilməsi — sahib qərarı
+
