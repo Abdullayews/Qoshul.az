@@ -4104,3 +4104,23 @@ Bu səbəbdən `v0.119.0` release tag-i ilk növbədə qoyulmamışdı.
 2. FCM push (Google service account) və Brevo SMTP — açar gözləntisi.
 3. Gündəlik backup-lar yalnız eyni serverdədir (xarici nüsxə yoxdur).
 
+
+
+### Loop 69 (2026-12-21) — CI Font AUDİT bərpası + v0.119.0 tag
+
+**Səbəb**: Loop 68-in sonunda Android job-u uğursuz qalmışdı. Səbəb
+üç mərhələdə tapıldı: (1) Font AUDİT qapısı loq kodundaki
+diapazon-xarici blok simvollarını (─ ═ ╔ ╗ ╚ ╝ ✗) rədd etdi —
+subset fontlarda yoxdular; (2) instrumentasiya commit-ində YAML səhvi
+(tr '\n' sətri parçalandı); (3) əsl kök: ⇠ (U+21E0) qlifi heç bir
+subset TTF-də yoxdur (→ U+2192 ilə əvəz edildi). Audit serverdə
+rust:1-bookworm konteynerində yerində yoxlandı: 148 simvol, 5 font,
+hamısı tam map — YEKUN: audit KEÇDİ.
+
+**Nəticələr**: main üçün CI tam yaşıl (Native + Service + Self-host);
+workflow-da Font AUDİT addımı artıq tam loqu CI çıxışına verir (51cd05f);
+v0.119.0 annotated tag qoyuldu, tag build-i APK-nı avtomatik
+GitHub Release-ə yükləyir (D-099).
+
+**Dərs**: yeni kod yazarkən mətn simvolları həmişə qoshul-fonts
+RANGES+EXTRA daxilində seçilməlidir (=, -, →, ·, ₼ təhlükəsizdir).
