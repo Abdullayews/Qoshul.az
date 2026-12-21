@@ -4206,3 +4206,50 @@ aktivləşmir (bazis rəqəmləri hamısı stabil, reqressiya YOX).
 3. Gündəlik backup-ların xarici nüsxəsi (off-site R2) — sahib hesabı
 4. Sahibin `v0.111.0` paralel xəttinin main-a birləşdirilməsi — sahib qərarı
 
+
+
+### Loop 71 (2026-12-21) — AI bərpası + Inter fontu + glassmorphism
+
+**Sahib direktivi**: „Proqram daxilində vahid və sadə, rəsmi işlər üçün
+professional bir font seç... bütün proqramın UI stilini hər tərəfli
+olaraq glassmorphism təməlində yenidən qur. Ai sistemini düzəlt."
+
+**AI sistemi bərpası** (telefon loqu analizindən):
+1. `load_home`/`recommend_events` 400 (42703 column e.category does not
+   exist): canlı DB-də events cədvəli 12/19-da yenidən qurularkən yalnız
+   9 sütunla yaranmışdı (id uuid, starts_at...), funksiyalar isə köhnə
+   21-sütunlu sxemanı sorğulayırdı. 0054 miqrasiyası: 26 ADD COLUMN
+   (category, city, host_profile_id, location_geo, media_urls...) +
+   backup-dan 10 seed tədbir (lat/lng WKB-dən, starts_at tarix+vaxtdan).
+2. `event_participants.event_id` (text) = `events.id` (uuid) tip
+   uyğunsuzluğu → load_home/recommend_events funksiyalarına
+   `e.id::text` cast-ları əlavə edildi.
+3. `my_badges`/`my_venue_ledger` 401 (permission denied):
+   SECURITY DEFINER + search_path təyin edildi.
+4. Tətbiqdə ~60 rpc xətası (ClassCastException: PostgrestResult cannot
+   be cast to JsonElement): supabase-kt 3.9.0 rpc() artıq PostgrestResult
+   qaytarır — QoshulApi.rpc() `decodeAs<JsonElement>()` ilə düzəldildi.
+5. GET /events 400 → 200 (sütunlar bərpa olundu).
+
+**Vahid font — Inter** (SIL OFL 1.1): variable TTF-dan 5 statik instansiya
+(400/500/600/700/800) + subset-lər (AZ ə ğ ş ı İ ₼ tam, Kiril, oxlar).
+RANGES pariteti qorunub; Font AUDİT serverdə rust:1-bookworm
+konteynerində: 148 simvol, 5 font, hamısı TAM map — audit KEÇDİ.
+Fayl adları açılışda saxlanılıb (opensans_*.ttf) → R.font istinadları
+dəyişməz. Type.kt: OpenSans → Inter (5 istifadə faylı keçdi).
+
+**Glassmorphism dizayn sistemi** (Loop 71):
+- Glass.kt yenidən yazıldı: GlassSurface (yarı-şəffaf „buz“ bazası +
+  işıq qradiyenti + spekulyar kənar + 14dp kölgə), GlassCard, GlassSheet
+  (modal, grab-handle), GlassPill, LiquidGlassSurface (intensity rejimləri).
+- Q tokenləri: card yarı-şəffaf (ağ 0xD9FFFFFF, tünd 0xD9141B16, AMOLED
+  0xD90D100E) → 121 .background(Q.card) nöqtəsi avtomatik glass olur;
+  glass 0x38FFFFFF, glassBorder 0x66FFFFFF (spekulyar).
+- DesignSettingsTest gözləntiləri yeni token dəyərlərinə uyğunlaşdırıldı.
+
+**Lokal validasiya**: 720 test 0 xəta / 13 skip; lintDebug yaşıl;
+assembleDebug → 61 MB APK. CI (main b9febb1) → yaşıl; v0.120.0 tag.
+
+**Qeyd**: supabase_migrations.schema_migrations cədvəli canlı DB-də
+yoxdur (runner registry-i silinib) — növbəti miqrasiya turunda bərpa
+olunmalıdır.
