@@ -4181,8 +4181,11 @@ son ölçülmüş bazis **Loop 68**-dir (bu loopdan öncəki tam metrik qeydi).
   17,618,860 B → **+16,696 B (+0.09%)** (core/log kodu release-ə düşdü;
   tag Loop 69-da qoyuldu — bazis yenilənməsi bu loopun dəyişikliyi deyil)
 - CI (main): son işləmiş run `870a602` = **success**
-  (2026-12-21T04:11Z, Native). `13d55fc` (yalnız docs commit) üçün run
-  yoxdur; bu loopun pushundan sonra yeni run başlayacaq.
+  (2026-12-21T04:11Z, Native). `13d55fc` və bu loopun pushu (`8fe8056`)
+  yalnız docs-dur — `native.yml` paths filtri (android-app/supabase/
+  rust-core/service/scripts/infra) docs-dəyişikliyinə CI başlatmır
+  (workflow konfiqurasından təsdiqləndi) → docs-push üçün run YOXDUR,
+  bu gözlənilən davranışdır; son kod-CI vəziyyəti yaşıl qalır.
 - Soyuq başlanğıc / login vaxtı: **ölçülmədi — cihaz tələb olunur** (real
   cihaz/emulator sandboxda yoxdur; uydurma YOX)
 
