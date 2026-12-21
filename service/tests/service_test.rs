@@ -208,14 +208,17 @@ async fn reminders_idempotent_ikinci_tur_gormur() {
     .await;
     assert_eq!(status, axum::http::StatusCode::OK);
     assert!(v.get("reminders_sent").is_some());
-    // İDEMPOTENSİYA: patch çağırışı və yalnız sent_at NULL şərti ilə
+    // İDEMPOTENSİYA: patch çağırışı və yalnız sent_at NULL şərti ilə.
+    // Loop 68: PostgREST `col.is.null`-i (= yoxdur) SƏSSİCƏ iqnor edir —
+    // filtr həmişə `col=is.null` olmalıdır (əvvəlki gözlənti bunun əksini
+    // sübut edirdi: 540 dublikat xatırlatmanın səbəbi).
     let calls = fake.patch_calls.lock().unwrap();
     assert!(
         calls
             .iter()
             .any(|(f, _)| f.starts_with("reservations?id=eq.r1")
-                && (f.contains("reminder_24h_sent_at.is.null")
-                    || f.contains("reminder_2h_sent_at.is.null"))),
+                && (f.contains("reminder_24h_sent_at=is.null")
+                    || f.contains("reminder_2h_sent_at=is.null"))),
         "idempotent filter olmalı: {calls:?}"
     );
 }

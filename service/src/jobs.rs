@@ -53,10 +53,16 @@ fn parse_hhmm(s: &str) -> Option<(u32, u32)> {
 /// tərəfdən tətbiq olunur (idempotensiya sütunu UPDATE-də).
 pub fn plan_reminders(reservations: &[Value], now: DateTime<Utc>) -> Vec<ReminderAction> {
     let mut out = Vec::new();
+    let mut seen = std::collections::HashSet::new();
     for r in reservations {
         let Some(id) = r.get("id").and_then(Value::as_str) else {
             continue;
         };
+        // İki select (24s / 2s) hər iki sütunu NULL olan eyni sətiri İKİ dəfə
+        // qaytarır — hər rezerv yalnız bir dəfə planlanır.
+        if !seen.insert(id.to_string()) {
+            continue;
+        }
         let Some(profile_id) = r.get("profile_id").and_then(Value::as_str) else {
             continue;
         };
@@ -98,8 +104,15 @@ pub fn plan_reminders(reservations: &[Value], now: DateTime<Utc>) -> Vec<Reminde
             let delta = days * 24 * 60 + (minutes_target as i64 - minutes_now as i64);
             (delta / 60, delta)
         };
+        // Göndərilib-göndərilmədiyi SƏTİRİN ÖZÜNDƏN oxunur. Yalnız PATCH
+        // filtrinə etibar etmək kifayət deyil: ikinci select (reminder_2h
+        // hələ NULL) 24s göndərildikdən sonra da sətiri qaytarır və planner
+        // 24s planını hər turda yenidən yaradırdı (Loop 68 insidenti:
+        // bir istifadəçiyə 540 dublikat "Rezerv xatırlatması").
+        let sent_24h = r.get("reminder_24h_sent_at").is_some_and(|v| !v.is_null());
+        let sent_2h = r.get("reminder_2h_sent_at").is_some_and(|v| !v.is_null());
         // 24s: sabahın rezervi, indidən 20-28 saat qalıbsa (bir dəfəlik pəncərə)
-        if (20..=28).contains(&hours_until) {
+        if !sent_24h && (20..=28).contains(&hours_until) {
             out.push(ReminderAction {
                 reservation_id: id.to_string(),
                 profile_id: profile_id.to_string(),
@@ -107,7 +120,7 @@ pub fn plan_reminders(reservations: &[Value], now: DateTime<Utc>) -> Vec<Reminde
             });
         }
         // 2s: bugünkü rezerv, 90-150 dəq qalıb
-        if days == 0 && (90..=150).contains(&mins_until) {
+        if !sent_2h && days == 0 && (90..=150).contains(&mins_until) {
             out.push(ReminderAction {
                 reservation_id: id.to_string(),
                 profile_id: profile_id.to_string(),
@@ -153,15 +166,23 @@ pub async fn run_reminders(
     let plans = plan_reminders(&rows, now);
     let mut sent = 0usize;
     for action in plans {
+        // Proses səviyyəli son xətt: DB qoruması nə olursa olsun eyni
+        // rezerv+növ bu prosesin ömründə ikinci dəfə GETMƏZ.
+        if already_sent(&action.reservation_id, action.kind.notif_type()) {
+            continue;
+        }
         let col = match action.kind {
             ReminderKind::Hours24 => columns::REMINDER_24H,
             ReminderKind::Hours2 => columns::REMINDER_2H,
         };
-        // İDEMPOTENT UPDATE: yalnız NULL-dursa yazılır; təkrar tur boş qayıdır
+        // İDEMPOTENT UPDATE: yalnız NULL-dursa yazılır; təkrar tur boş qayıdır.
+        // Loop 68: filtr `sütun=is.null` olmalıdır — əvvəlki `sütun.is.null`
+        // (= işarəsi olmadan) PostgREST tərəfindən SƏSSİYCƏ İGNOR edilirdi və
+        // UPDATE həmişə sətirə düşürdü.
         let updated = db
             .patch(
                 "reservations",
-                &format!("id=eq.{}&{}.is.null", action.reservation_id, col),
+                &format!("id=eq.{}&{}=is.null", action.reservation_id, col),
                 json!({ col: now.to_rfc3339() }),
             )
             .await
@@ -207,6 +228,19 @@ pub async fn run_reminders(
         }
     }
     Ok(sent)
+}
+
+/// Proses ömrü boyu göndərilmiş reminder açarları (rezerv id + bildiriş
+/// növü). `true` qayıdırsa bu açar artıq göndərilib.
+fn already_sent(reservation_id: &str, notif_type: &'static str) -> bool {
+    static SENT: std::sync::Mutex<Option<std::collections::HashSet<(String, &'static str)>>> =
+        std::sync::Mutex::new(None);
+    let mut guard = match SENT.lock() {
+        Ok(g) => g,
+        Err(poisoned) => poisoned.into_inner(),
+    };
+    let set = guard.get_or_insert_with(std::collections::HashSet::new);
+    !set.insert((reservation_id.to_string(), notif_type))
 }
 
 /// Moderasiya jobu: köhnə OPEN report-lar DISMISSED; >7 günlük PENDING
@@ -356,5 +390,116 @@ mod tests {
             resv("r2", "bad-date", "10:00"),
         ];
         assert!(plan_reminders(&rows, now).is_empty());
+    }
+
+    // ── Loop 68 (2026-12-21): idempotensiya sübutları — bir istifadəçiyə
+    // 540 dublikat "Rezerv xatırlatması" düşmüşdü (PATCH filtrində `=`
+    // işarəsi yox idi + planner göndərilmiş sütunu yoxlamırdı). ──
+
+    use crate::supabase::RestError;
+    use async_trait::async_trait;
+    use std::sync::Mutex as StdMutex;
+
+    #[derive(Default)]
+    struct ReminderDb {
+        rows: Vec<Value>,
+        patch_filters: StdMutex<Vec<String>>,
+        /// Hər PATCH-ə qayıdılacaq nəticə növbəsi (boşdursa = sətir tapıldı).
+        patch_results: StdMutex<Vec<Vec<Value>>>,
+        rpc_names: StdMutex<Vec<String>>,
+    }
+
+    #[async_trait]
+    impl SupabaseRest for ReminderDb {
+        async fn select(&self, table: &str, _query: &str) -> Result<Vec<Value>, RestError> {
+            if table == "reservations" {
+                Ok(self.rows.clone())
+            } else {
+                Ok(vec![])
+            }
+        }
+        async fn patch(
+            &self,
+            _table: &str,
+            filter: &str,
+            body: Value,
+        ) -> Result<Vec<Value>, RestError> {
+            self.patch_filters.lock().unwrap().push(filter.to_string());
+            let mut queue = self.patch_results.lock().unwrap();
+            if queue.is_empty() {
+                Ok(vec![body])
+            } else {
+                Ok(queue.remove(0))
+            }
+        }
+        async fn insert(&self, _table: &str, _body: Value) -> Result<Vec<Value>, RestError> {
+            unimplemented!()
+        }
+        async fn rpc(&self, fn_name: &str, _params: Value) -> Result<Value, RestError> {
+            self.rpc_names.lock().unwrap().push(fn_name.to_string());
+            Ok(json!(false))
+        }
+    }
+
+    fn now_utc() -> DateTime<Utc> {
+        Utc.with_ymd_and_hms(2026, 11, 7, 8, 0, 0).unwrap() // 12:00 AZ
+    }
+
+    /// Sabah 10:00 rezervi → indidən 22 saat → 24s pəncərəsində.
+    fn in_24h_window(id: &str) -> Vec<Value> {
+        vec![resv(id, "2026-11-08", "10:00")]
+    }
+
+    #[test]
+    fn göndərilmiş_24s_yenidən_planlanmır() {
+        let mut r = resv("r-sent", "2026-11-08", "10:00");
+        r["reminder_24h_sent_at"] = json!("2026-11-07T07:00:00Z");
+        assert!(plan_reminders(&[r], now_utc()).is_empty());
+    }
+
+    #[test]
+    fn iki_select_eyni_sətir_bir_plan() {
+        let rows = [in_24h_window("r-dup"), in_24h_window("r-dup")].concat();
+        assert_eq!(plan_reminders(&rows, now_utc()).len(), 1);
+    }
+
+    #[tokio::test]
+    async fn patch_filtr_is_null_sintaksisi() {
+        let db = ReminderDb {
+            rows: in_24h_window("r-filt"),
+            ..Default::default()
+        };
+        let fcm = FcmSender::new("PLACEHOLDER");
+        assert_eq!(run_reminders(&db, &fcm, now_utc()).await.unwrap(), 1);
+        assert_eq!(
+            *db.patch_filters.lock().unwrap(),
+            vec!["id=eq.r-filt&reminder_24h_sent_at=is.null".to_string()]
+        );
+    }
+
+    #[tokio::test]
+    async fn patch_boş_dışırsa_göndərmir() {
+        let db = ReminderDb {
+            rows: in_24h_window("r-empty"),
+            patch_results: StdMutex::new(vec![vec![]]),
+            ..Default::default()
+        };
+        let fcm = FcmSender::new("PLACEHOLDER");
+        assert_eq!(run_reminders(&db, &fcm, now_utc()).await.unwrap(), 0);
+        assert!(db.rpc_names.lock().unwrap().is_empty());
+    }
+
+    #[tokio::test]
+    async fn proses_daxilində_təkrar_getmir() {
+        // DB qoruması işləməsə belə (PATCH həmişə sətir qaytarır) ikinci
+        // tur 0 göndərir və ikinci PATCH-ə qədər getmir.
+        let db = ReminderDb {
+            rows: in_24h_window("r-once"),
+            ..Default::default()
+        };
+        let fcm = FcmSender::new("PLACEHOLDER");
+        assert_eq!(run_reminders(&db, &fcm, now_utc()).await.unwrap(), 1);
+        assert_eq!(run_reminders(&db, &fcm, now_utc()).await.unwrap(), 0);
+        assert_eq!(db.patch_filters.lock().unwrap().len(), 1);
     }
 }

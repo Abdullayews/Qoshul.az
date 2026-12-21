@@ -76,12 +76,11 @@ pub async fn crash_report(
         // YOXDURSA None — sahə row-dan DÜŞÜR (PostgREST null göndərsə
         // DEFAULT now() əvəzinə NOT NULL pozulur → 400).
         match v.get(k) {
-            Some(Value::String(t)) if t.chars().all(|c| c.is_ascii_digit()) && !t.is_empty() => {
-                t.parse::<i64>()
-                    .ok()
-                    .and_then(chrono::DateTime::from_timestamp_millis)
-                    .map(|d| Value::String(d.to_rfc3339()))
-            }
+            Some(Value::String(t)) if t.chars().all(|c| c.is_ascii_digit()) && !t.is_empty() => t
+                .parse::<i64>()
+                .ok()
+                .and_then(chrono::DateTime::from_timestamp_millis)
+                .map(|d| Value::String(d.to_rfc3339())),
             _ => None,
         }
     }
@@ -106,11 +105,7 @@ pub async fn crash_report(
 
     // 3) Insert — service-role (RLS bypass)
     match st.db.insert("crash_reports", row).await {
-        Ok(_) => (
-            StatusCode::CREATED,
-            Json(json!({"ok": true})),
-        )
-            .into_response(),
+        Ok(_) => (StatusCode::CREATED, Json(json!({"ok": true}))).into_response(),
         Err(e) => {
             eprintln!("[crash] DB yazma xətası: {e}");
             (
@@ -136,11 +131,7 @@ mod tests {
 
     #[async_trait]
     impl SupabaseRest for FakeDb {
-        async fn select(
-            &self,
-            _table: &str,
-            _query: &str,
-        ) -> Result<Vec<Value>, RestError> {
+        async fn select(&self, _table: &str, _query: &str) -> Result<Vec<Value>, RestError> {
             unimplemented!()
         }
         async fn patch(
@@ -166,7 +157,9 @@ mod tests {
     async fn insert_row_shape() {
         // Cədvəl sətri formatı: stack_trace + sahələr mövcuddursa
         // insert çağrılır (FakeDb insert-ə assert).
-        let db = FakeDb { inserts: AtomicUsize::new(0) };
+        let db = FakeDb {
+            inserts: AtomicUsize::new(0),
+        };
         let row = json!({"stack_trace": "FATAL", "app_version": "0.118.0"});
         let out = db.insert("crash_reports", row).await.unwrap();
         assert!(out[0].get("stack_trace").is_some());
