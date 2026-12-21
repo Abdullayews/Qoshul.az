@@ -272,11 +272,11 @@ private class DarkNeutrals(
 )
 
 private fun darkNeutrals(amoled: Boolean) = if (amoled) DarkNeutrals(
-    bg = Color(0xFF000000), card = Color(0xD90D100E), muted = Color(0xFF141815),
+    bg = Color(0xFF000000), card = Color(0xF50D100E), muted = Color(0xFF141815),
     mutedFg = Color(0xFF97A79C), border = Color(0xFF222A24),
     shimmerBase = Color(0xFF141815), shimmerHighlight = Color(0xFF1E2420),
 ) else DarkNeutrals(
-    bg = Color(0xFF0B100D), card = Color(0xD9141B16), muted = Color(0xFF1C2620),
+    bg = Color(0xFF0B100D), card = Color(0xF5141B16), muted = Color(0xFF1C2620),
     mutedFg = Color(0xFF9DB0A4), border = Color(0xFF273529),
     shimmerBase = Color(0xFF1C2620), shimmerHighlight = Color(0xFF242F28),
 )
@@ -298,9 +298,8 @@ private fun palette(color: DesignColor, mode: DesignMode): PaletteTokens {
     return if (!dark) {
         PaletteTokens(
             background = Color(0xFFF8FAFC), foreground = Color(0xFF0F172B),
-            // Loop 71 glassmorphism: kart yarı-şəffaf „buz“ (blur görünüşü
-            // GlassSurface qradiyenti ilə tamamlanır)
-            card = Color(0xD9FFFFFF),
+            // Loop 73: kart „buz“ 96% (Q.card token ilə sinxron)
+            card = Color(0xF5FFFFFF),
             primary = b.primary, primaryFg = b.primaryFg, primaryDeep = b.primaryDeep,
             primaryText = b.primaryTextLight,
             secondary = b.secondaryLight, muted = Color(0xFFEEF2F5), mutedFg = Color(0xFF5A6474),

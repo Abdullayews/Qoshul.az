@@ -252,7 +252,7 @@ fun EventsScreen(
                                 profile.setCity(c.name)
                                 search = ""
                             })
-                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
                     ) {
                         Icon(
                             Icons.Filled.LocationOn, null,
@@ -336,7 +336,7 @@ fun EventsScreen(
                         Text(
                             "„$search“ üzrə tur və ya məkan tapılmadı (tədbirlər aşağıda).",
                             style = T.metaSm.copy(color = Q.mutedFg),
-                            modifier = Modifier.padding(vertical = 6.dp),
+                            modifier = Modifier.padding(vertical = 8.dp),
                         )
                     }
                 }
@@ -372,7 +372,7 @@ fun EventsScreen(
                 // siyahı („Yarat“ pariteti); qrup seçilibsə yalnız həmin
                 // qrupun alt kateqoriyaları göstərilir.
                 // §3.4: kateqoriya və alt-kateqoriya arasında eyni ritm (10dp)
-                item(key = "v2SubcatGap") { Spacer(Modifier.height(10.dp)) }
+                item(key = "v2SubcatGap") { Spacer(Modifier.height(12.dp)) }
                 item(key = "eventSubcategory") {
                     StaggerIn(0) {
                         val subOptions = if (category == "Hamısı") profile.dataSource.allCategories
@@ -421,7 +421,7 @@ fun EventsScreen(
                     val total = todayD.lengthOfMonth()
                     val days = (0 until total).map { firstD.plusDays(it.toLong()) }
                     androidx.compose.foundation.lazy.LazyRow(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         // „Bütün“ — lenti sıfırlayır („Hamısı“ DEYİL —
@@ -616,9 +616,9 @@ fun EventsScreen(
                                 }
                             },
                         )
-                        Spacer(Modifier.height(14.dp))
+                        Spacer(Modifier.height(16.dp))
                     }
-                    item { Spacer(Modifier.height(6.dp)) }
+                    item { Spacer(Modifier.height(8.dp)) }
                 }
 
                 item {
@@ -672,7 +672,7 @@ fun EventsScreen(
                             onJoin = { tours.joinTourEco(tour.id) },
                             onLeave = { tours.leaveTourEco(tour.id) },
                         )
-                        Spacer(Modifier.height(14.dp))
+                        Spacer(Modifier.height(16.dp))
                     }
                 }
                 // ═══ V2 (Addım 3, spec „Addım C“): COLD-START FALLBACK ═══
@@ -722,7 +722,7 @@ fun EventsScreen(
                                     }
                                 },
                             )
-                            Spacer(Modifier.height(14.dp))
+                            Spacer(Modifier.height(16.dp))
                         }
                     }
                     val pastHits = st.events
@@ -745,7 +745,7 @@ fun EventsScreen(
                                     .background(Q.card, RoundedCornerShape(Q.rLg.dp))
                                     .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
                                     .pressable(onClick = { detailEvent = e })
-                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                    .padding(horizontal = 16.dp, vertical = 12.dp),
                             ) {
                                 Icon(
                                     Icons.Filled.CheckCircle, null,
@@ -900,7 +900,7 @@ fun EventCard(
                 }
             }
             // — info —
-            Column(Modifier.padding(14.dp)) {
+            Column(Modifier.padding(16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         if (event.category == "Qəhvə") Icons.Filled.LocalCafe else Icons.Filled.Groups,
@@ -911,17 +911,17 @@ fun EventCard(
                     Text(event.category, maxLines = 2, overflow = TextOverflow.Ellipsis,
                         style = T.metaSm.copy(fontWeight = FontWeight.W700, color = if (event.category == "Qəhvə") Q.accentFg else Q.primaryText))
                 }
-                Spacer(Modifier.height(7.dp))
+                Spacer(Modifier.height(8.dp))
                 // 0.96: ad TAM göstərilir (2 sətir limiti + nöqtələr ləğv)
                 Text(event.title, style = T.eventTitle)
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(12.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Filled.LocationOn, null, tint = Q.mutedFg, modifier = Modifier.size(14.dp))
                     Spacer(Modifier.width(6.dp))
                     Text(event.location, maxLines = 2, overflow = TextOverflow.Ellipsis,
                         style = T.meta, modifier = Modifier.weight(1f))
                 }
-                Spacer(Modifier.height(7.dp))
+                Spacer(Modifier.height(8.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Filled.Event, null, tint = Q.mutedFg, modifier = Modifier.size(14.dp))
                     Spacer(Modifier.width(6.dp))
@@ -1101,7 +1101,7 @@ private fun DateStripCell(
                 RoundedCornerShape(14.dp),
             )
             .pressable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 8.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
         Text(
             top,
@@ -1347,7 +1347,7 @@ private fun TourEcoCard(
                     .padding(horizontal = 8.dp, vertical = 4.dp),
             )
         }
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(8.dp))
         Text(tour.title, style = T.body, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.height(4.dp))
         Text(
@@ -1365,7 +1365,7 @@ private fun TourEcoCard(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(12.dp))
         // canlı yer sayğacı + avatar stack + CTA
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(

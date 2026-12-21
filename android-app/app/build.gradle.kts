@@ -287,10 +287,13 @@ dependencies {
     implementation(libs.maplibre.compose.android)
     runtimeOnly(libs.maplibre.compose.runtime.opengl.android)
 
-    // D-107: əsl liquid glass — Kyant0/backdrop 2.0.1 (Apache-2.0; Echo-Music
-    // recipesi: blur+lens+spekulyar kənar; RenderEffect API 31+, aşağıda
-    // fallback solid görünüş — LiquidGlassNav.kt gate)
+    // D-107 → Loop 73: glass dili Haze-ə köçür (chrisbanes/haze 2.3.0,
+    // Apache-2.0; Android 12+ native RuntimeShader, aşağıda qorunan
+    // fallback: tint/alpha/forma). Kyant0/backdrop yalnız LiquidRail
+    // (xəritə pill-i) üçün qalır — GlassSurface/Card/Sheet/Pill artıq Haze.
     implementation(libs.kyant0.backdrop)
+    implementation(libs.haze.core)
+    implementation(libs.haze.glass)
 
     // D-108/D-109: Google Maps SDK — həmişə kompayl olunur (bitrot
     // olmasın), çalışma vaxtı resolveMapBackend (BuildConfig.MAP_BACKEND +

@@ -21,6 +21,12 @@ maplibreCompose = "0.21.0" # MapLibre Compose — vektor xəritə (D-048); FFI n
 # repo1.maven.org/io/github/kyant0/backdrop/2.0.1 (.module: androidJvm AAR +
 # compose 1.12 / kotlin 2.4.20 — bizim BOM 2026.09.00 ilə eyni nəsil)
 kyant0Backdrop = "2.0.2"
+# — Loop 73: Haze 2.3.0 (chrisbanes) — glass sistemi dəyişdirilir: backdrop
+# (Kyant0) → Haze. Sənəd: chrisbanes.github.io/haze (2.3.0, 2026-12-16;
+# API 24+ / compile SDK 37.1+ / CMP 1.13.0 — bizim AGP 9.5.3 + BOM
+# 2026.12.00 uyğun). Glass = refraksiya + dərinlik bluru + Fresnel +
+# spekulyar; Android 12+ native, aşağıda qorunan fallback (tint/alpha/şəkil).
+haze = "2.3.0"
 # — D-108: Google Maps SDK hazırlığı — maps-compose 10.0.0 (Loop 57;
 # yeganə breaking: minSdk 24 — bizim minSdk 24 ✓; .module compose-bom
 # 2026.11.01 çəkir — bizim 2026.12.00 daha yeni, qalib gəlir).
@@ -79,8 +85,12 @@ androidx-compose-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-te
 androidx-compose-ui-test-manifest = { group = "androidx.compose.ui", name = "ui-test-manifest" }
 maplibre-compose-android = { group = "org.maplibre.compose", name = "maplibre-compose-android", version.ref = "maplibreCompose" }
 maplibre-compose-runtime-opengl-android = { group = "org.maplibre.compose", name = "maplibre-compose-runtime-opengl-android", version.ref = "maplibreCompose" }
-# D-107: Compose Multiplatform Liquid Glass effects (Apache-2.0, Kyant0)
+# D-107: Compose Multiplatform Liquid Glass effects (Apache-2.0, Kyant0) —
+# Loop 73: Glass.kt Haze-ə köçür; backdrop yalnız LiquidRail-də qalır.
 kyant0-backdrop = { group = "io.github.kyant0", name = "backdrop", version.ref = "kyant0Backdrop" }
+# Loop 73: Haze glass sistemi (Apache-2.0, Chris Banes)
+haze-core = { group = "dev.chrisbanes.haze", name = "haze", version.ref = "haze" }
+haze-glass = { group = "dev.chrisbanes.haze", name = "haze-glass", version.ref = "haze" }
 # D-108: Google Maps SDK (maps-compose — Play Services xəritə)
 google-maps-compose = { group = "com.google.maps.android", name = "maps-compose", version.ref = "mapsCompose" }
 google-play-services-maps = { group = "com.google.android.gms", name = "play-services-maps", version.ref = "playServicesMaps" }

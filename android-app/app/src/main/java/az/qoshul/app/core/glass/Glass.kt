@@ -1,92 +1,119 @@
 package az.qoshul.app.core.glass
 
-import android.os.Build
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.size
-import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import az.qoshul.app.core.theme.Q
+import dev.chrisbanes.haze.HazeInput
+import dev.chrisbanes.haze.glass.GlassOptics
+import dev.chrisbanes.haze.glass.GlassStyle
+import dev.chrisbanes.haze.glass.OpticalSizePoint
+import dev.chrisbanes.haze.glass.hazeGlass
 
 /**
- * GLASSMORPHISM dizayn sistemi — Loop 71 (2026-12-21, sahib direktivi:
- * „bütün proqramın UI stilini hər tərəfli olaraq glassmorphism təməlində
- * yenidən qur“).
+ * GLASS DİZAYN SİSTEMİ — Loop 73 tam yenidən quruluşu (Haze 2.3.0,
+ * chrisbanes.github.io/haze — sahib direktivi: „blur yox, GLASS sistemi
+ * öyrənməlisən; dairəviləşdirmə 24–28px; marginlər həqiqətən hesablanmalıdır“).
  *
- * Prinsiplər (glassmorphism kanonu):
- *  1. Yarı-şəffaf səth (alpha ~0.55–0.72) + fon blur-u
- *  2. Zərif işıq qradiyenti (şəffaf ağ → şəffaf) — „buz“ təəssüratı
- *  3. 1dp spekulyar kənar (yuxarıda açıq, aşağıda tünd) — kəsim effekti
- *  4. Dərin kölgə (çoxqat) — səthin „ üzərində漂 " hissi
- *  5. Daxili məzmun həmişə dolğun oxunaqlı (WCAG ≥4.5:1)
+ * Loop 71 nəqsı: „glassmorphism“ = qradiyent + kənar boyası idi (blur və
+ * refraksiya YOX) — effektlərin həqiqəti overlay idi. Bu fayl artıq Haze-in
+ * əsl GLASS optikasıdır:
  *
- * Texniki: Android 12+ (API 31) üçün əsl RenderEffect blur; API < 31-də
- * D-037 „ucuz vizual dil“ fallback (qradiyent+kənar, blur-suz) — bütün
- * cihazlarda deterministik.
+ *  1. REFRRAKSİYA — GlassOptics linz konturu işığı qırır (real şüşə
+ *     qalınlığı); refractionDisplacement 48dp (Regular default), güc 0.7;
+ *  2. DƏRİNLİK BLURU — ölçü-həssas (Responsive): kiçik kart 8dp →
+ *     iri kart 28dp (səthin qısa tərəfi ilə böyür — Apple Materials dili);
+ *  3. FRESNEL/AMBIENT — kənar rim işıqlanması (Regular default);
+ *  4. SPEKULYAR — 0.3 (brendimizin zərif dili; default 0.48 „mərmər“ idi);
+ *  5. TINT — brend buzu: işıqda ağ @ 0.62, tünddə tünd ton @ 0.7.
+ *     Fallbackdə (Android 11-) tint+alpha+forma qalır — Robolectric
+ *     testlərində bu yol çəkilir, real cihazda RuntimeShader native.
  *
- * Keçmiş API pariteti: GlassQuality/GlassSurface/GlassPill/LiquidGlassSurface
- * imzaları SƏBİT saxlanılıb (5 istifadə nöqtəsi dəyişməz qalır).
+ * Radius (direktiv): KART 24dp · SHEET 28dp (yuxarı) · PILL 50% kapsul.
+ * Spacing: 4dp grid (Space.kt) — komponent padding-ləri grid üzərindən.
+ * Mexanika: [LocalHazeState] MainActivity kökündə hazeSource qidalayır;
+ * buradakı hazeGlass istehlakçıları Backdrop input ilə onu keçirirlər.
  */
-object GlassQuality {
-    /** API 31+ — əsl arxa blur (RenderEffect); alt versiyalar fallback. */
-    val realBlur: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-    const val blur: Boolean = false // köhnə API pariteti (D-037)
+
+/** Buzun brend parametrləri — bir yerdə, ölçülə bilən dəyərlərlə. */
+object GlassRecipe {
+    /** Kart tint alfası (işıq modda ağ). */
+    const val CARD_TINT_LIGHT = 0.62f
+
+    /** Kart tint alfası (tünd modda tünd ton). */
+    const val CARD_TINT_DARK = 0.70f
+
+    /** Spekulyar nurlanma (0.3 = zərif brend dili). */
+    const val SPECULAR = 0.3f
+
+    /** Kontur refraksiyası gücü (Regular default 0.7). */
+    const val EDGE_STRENGTH = 0.7f
+
+    /** Xromatik aberasiya (sənəd tövsiyəsi 0.1–0.25). */
+    const val CHROMATIC = 0.15f
+
+    /** Nav/sheet struktur tinti (mətn prioriteti). */
+    const val STRUCT_TINT = 0.84f
 }
 
-/** Glassmorphism əsas səthi — bütün kart/panel/dialoq üçün. */
+/** Kart optikası — ölçüdən asılı blur (Responsive), brend refraksiyası. */
+private fun cardOptics(): GlassOptics = GlassOptics.regular.copy(
+    refractionStrength = GlassRecipe.EDGE_STRENGTH,
+    blurRadius = dev.chrisbanes.haze.glass.OpticalSizeValue.Responsive(
+        OpticalSizePoint(1.dp, 8.dp),
+        OpticalSizePoint(600.dp, 28.dp),
+    ),
+)
+
+/** Struktur (nav/sheet) optikası — sabit blur, zərif spekulyar. */
+private fun structOptics(): GlassOptics = GlassOptics.regular.copy(
+    refractionStrength = GlassRecipe.EDGE_STRENGTH,
+)
+
+/**
+ * GLASS SURFACE — əsas səth (imza pariteti: MapScreen 4 nöqtə).
+ * [sigma]/[luminance] Loop 71 parametr adlarıdır; Haze yolunda optik
+ * dəyərlər GlassRecipe-dən gəlir (ölçü-həssas).
+ */
 @Composable
 fun GlassSurface(
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(20.dp),
-    sigma: Dp = 18.dp, // blur gücü (API 31+; fallback-da vizual təsirsiz)
+    shape: Shape = RoundedCornerShape(24.dp), // direktiv: 20→24dp
+    sigma: Dp = 18.dp,
     luminance: Float = 0.5f,
     content: @Composable () -> Unit,
 ) {
     val dark = Q.isDark
-    // Baza: yarı-şəffaf „buz“ — açıq modda ağ, tünd modda bozumtul-tünd.
-    val base = if (dark) Color(0xFF101613) else Color(0xFFFFFFFF)
-    val alphaHi = (luminance + 0.22f).coerceAtMost(0.95f)   // 0.5 → 0.72
-    val alphaLo = (luminance + 0.05f).coerceAtLeast(0.10f)  // 0.5 → 0.55
-    // Spekulyar kənar: yuxarıda parlaq, aşağıda zərif tünd (kəsim).
-    val rimTop = if (dark) Color(0x33FFFFFF) else Color(0x66FFFFFF)
-    val rimBottom = if (dark) Color(0x14FFFFFF) else Color(0x1A000000)
-    val m = modifier
-        .shadow(
-            elevation = 14.dp,
-            shape = shape,
-            ambientColor = Color.Black.copy(alpha = 0.16f),
-            spotColor = Color.Black.copy(alpha = 0.24f),
-        )
-        .clip(shape)
-        .background(
-            Brush.linearGradient(
-                start = Offset.Zero,
-                end = Offset.Infinite,
-                colors = listOf(base.copy(alpha = alphaHi), base.copy(alpha = alphaLo)),
-            ),
-            shape,
-        )
-        .border(
-            width = 1.dp,
-            brush = Brush.verticalGradient(listOf(rimTop, rimBottom)),
-            shape = shape,
-        )
-    Box(modifier = m) { content() }
+    val tintAlpha = if (dark) GlassRecipe.CARD_TINT_DARK else GlassRecipe.CARD_TINT_LIGHT
+    val style = remember(dark) {
+        GlassStyle.regular.then {
+            backgroundColor(Color.Transparent)
+            tint(if (dark) Color(0xFF0E1411) else Color.White)
+            alpha(tintAlpha)
+            specularIntensity(GlassRecipe.SPECULAR)
+            chromaticAberrationStrength(GlassRecipe.CHROMATIC)
+            optics { cardOptics() }
+        }
+    }
+    Box(
+        modifier = modifier
+            .hazeGlass(
+                input = HazeInput.Backdrop(LocalHazeState.current),
+                style = style,
+            )
+    ) { content() }
 }
 
 /** Şüşə həblər (çip/düymə) — xəritə filtr çipləri, mini-kartlar. */
@@ -98,11 +125,20 @@ fun GlassPill(
     vertical: Dp = 8.dp,
     content: @Composable () -> Unit,
 ) {
-    GlassSurface(
-        modifier = modifier,
-        shape = RoundedCornerShape(if (dense) 14.dp else 18.dp),
-        sigma = 12.dp,
-        luminance = if (dense) 0.30f else 0.38f,
+    val dark = Q.isDark
+    val style = remember(dark) {
+        GlassStyle.clear.then {
+            tint(if (dark) Color(0xFF101613) else Color.White)
+            alpha(if (dark) 0.66f else 0.58f)
+            specularIntensity(GlassRecipe.SPECULAR)
+        }
+    }
+    Box(
+        modifier = modifier
+            .hazeGlass(
+                input = HazeInput.Backdrop(LocalHazeState.current),
+                style = style,
+            )
     ) {
         Box(modifier = Modifier.padding(horizontal = horizontal, vertical = vertical)) {
             content()
@@ -111,10 +147,9 @@ fun GlassPill(
 }
 
 /**
- * Alt naviqasiya / hərəkət paneli — 0.1x „liquid glass“ rejimini saxlayır
- * (D-060 sahib direktivi: „boyları normaldır amma şəffaflıq az olsun“),
- * amma Loop 71-də glassmorphism dili ilə: yumşaq qradiyent + spekulyar
- * kənar + dərin kölgə. [intensity] 0..1.
+ * ALT NAVİQASİYA / hərəkət paneli — Haze glass + GÜCLÜ tint (Loop 72
+ * oxunaqlılıq dərsi). [intensity] 0..1 (paritet): 0.1x → 0.92 alfa
+ * (Loop 71 sahib sözü „şəffaflıq az“), 1.0 → 0.55 (maksimal şüşə).
  */
 @Composable
 fun LiquidGlassSurface(
@@ -124,49 +159,34 @@ fun LiquidGlassSurface(
     content: @Composable () -> Unit,
 ) {
     val dark = Q.isDark
-    val g = intensity.coerceIn(0f, 1f)
-    val base = if (dark) Color(0xFF101613) else Color.White
-    // 0.1x: demək olar solid (0.94/0.92); 1.0: tam şüşə (0.60/0.40)
-    val baseHi = 1f - (0.40f * g)
-    val baseLo = 1f - (0.58f * g)
-    val rim = 0.18f + 0.38f * g
-    val rimTop = if (dark) Color(0xFF8FA596).copy(alpha = rim * 0.75f)
-                 else Color.White.copy(alpha = rim)
-    val rimBottom = if (dark) Color(0x0FFFFFFF) else Color(0x14000000)
+    val tintAlpha = (GlassRecipe.STRUCT_TINT + (1f - intensity.coerceIn(0f, 1f)) * 0.08f)
+        .coerceAtLeast(0.55f)
+    val style = remember(dark, tintAlpha) {
+        GlassStyle.regular.then {
+            backgroundColor(Color.Transparent)
+            tint(if (dark) Color(0xFF0E1411) else Color.White)
+            alpha(tintAlpha)
+            specularIntensity(GlassRecipe.SPECULAR * 0.6f)
+            optics { structOptics() }
+        }
+    }
     Box(
         modifier = modifier
-            .shadow(
-                elevation = (8.dp + 16.dp * g),
-                shape = shape,
-                ambientColor = Color.Black.copy(alpha = 0.10f),
-                spotColor = Color.Black.copy(alpha = 0.16f),
+            .hazeGlass(
+                input = HazeInput.Backdrop(LocalHazeState.current),
+                style = style,
             )
-            .clip(shape)
-            .background(
-                Brush.linearGradient(
-                    start = Offset.Zero,
-                    end = Offset.Infinite,
-                    colors = listOf(
-                        base.copy(alpha = baseHi),
-                        base.copy(alpha = baseLo),
-                    ),
-                ),
-                shape,
-            )
-            .border(1.dp, Brush.verticalGradient(listOf(rimTop, rimBottom)), shape)
     ) { content() }
 }
 
 /**
- * Loop 71: GLASS CARD — əsas məzmun kartları üçün glassmorphism səthi.
- * Q.card yerinə keçir (121 istifadə nöqtəsi token səviyyəsində qalır;
- * yeni yerlərdə bu komponent istifadə olunur).
+ * GLASS CARD — əsas məzmun kartları. Radius 24dp, padding 4dp grid (SP4).
  */
 @Composable
 fun GlassCard(
     modifier: Modifier = Modifier,
-    corner: Dp = 20.dp,
-    padding: Dp = 16.dp,
+    corner: Dp = 24.dp, // direktiv aralığı 24–28
+    padding: Dp = 16.dp, // SP4
     luminance: Float = 0.5f,
     content: @Composable () -> Unit,
 ) {
@@ -181,8 +201,8 @@ fun GlassCard(
 }
 
 /**
- * Loop 71: GLASS SHEET — modal/alt panel (bottom sheet) üçün: yuxarı
- * tutacaq (grab handle) + güclü şüşə.
+ * GLASS SHEET — modal/alt panel: yuxarı radius 28dp (direktiv üst həddi),
+ * grab handle + güclü tint.
  */
 @Composable
 fun GlassSheet(

@@ -54,11 +54,12 @@ fun SheetScaffold(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        // Loop 72: sheet OPAQ olmalıdır — Q.card yarı-şəffaf glassmorphism kart
-        // tokeni olduqda arxasındakı məzmun görünürdü (VLM audit: 08-event-detail
-        // — nav bar zone-da sheet mətnləri nav ilə qarışırdı). Sheet-i tam solid
-        // edirik; glass dili kartlarla (GlassCard) qalır.
-        containerColor = Q.card.copy(alpha = 1f),
+        // Loop 73: containerColor Q.card (0.85 aq white tint) — Loop 72 dərsi
+        // (tam şəffaf YOX, arxadan məzmun görünürdü) + Haze buzu: sheet
+        // səthi 0.96 alfa tint ilə demək-opaq, kontent üstündə refraksiyalı
+        // GlassCard/çiplər isə hazeSource görür. Robolectric-də bu rəng
+        // fallback kimi çəkilir (deterministik).
+        containerColor = Q.card.copy(alpha = 0.96f),
         shape = RoundedCornerShape(topStart = Q.rLg.dp, topEnd = Q.rLg.dp),
         dragHandle = null,
         scrimColor = Q.foreground.copy(alpha = 0.45f),

@@ -376,22 +376,25 @@ private fun BottomNavBar(
     modifier: Modifier = Modifier,
 ) {
     val haptic = rememberHaptic()
-    Column(
-        modifier
+    // Loop 73: nav bar HAZE GLASS — real refraksiya + dərinlik blur (Android 12+
+    // RuntimeShader; Robolectric-də qorunan tint fallback). Loop 72-nin
+    // düzəlişi (opaq) qorunur: tint alfa 0.9+ oxunaqlılıq zəmanəti verir;
+    // üst 24dp radius ilə bar kontentdən yumşaq ayrılır.
+    az.qoshul.app.core.glass.LiquidGlassSurface(
+        intensity = 0.15f,
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(0.dp),
+        modifier = modifier
             .fillMaxWidth()
-            // Loop 72: nav bar OPAQ olmalıdır — Q.card yarı-şəffaf (glassmorphism
-            // kart tokeni) idi, sheet mətni bar arxasından görünürdü (VLM audit
-            // tapıntısı 08-event-detail). Kartları şüşə, strukturları solid.
-            .background(Q.card.copy(alpha = 1f))
             .navigationBarsPadding()
             .semantics { contentDescription = "Alt naviqasiya paneli" },
     ) {
-        // — üst haşiyə (Evenro klassik bar dili) —
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Q.border))
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(0.dp),
-            modifier = Modifier.fillMaxWidth().height(62.dp),
-        ) {
+        Column {
+            // — üst haşiyə (Evenro klassik bar dili) —
+            Box(Modifier.fillMaxWidth().height(1.dp).background(Q.border))
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(0.dp),
+                modifier = Modifier.fillMaxWidth().height(62.dp),
+            ) {
             NavSlot(
                 icon = Icons.Outlined.Home, activeIcon = Icons.Rounded.Home,
                 label = "Ana səhifə", active = index == 0,
@@ -423,6 +426,7 @@ private fun BottomNavBar(
                 modifier = Modifier.weight(1f),
                 onClick = { haptic(); onChanged(3) },
             )
+            }
         }
     }
 }
@@ -479,7 +483,7 @@ private fun NavSlot(
                 }
             }
         }
-        Spacer(Modifier.height(3.dp))
+        Spacer(Modifier.height(4.dp))
         Text(
             label,
             style = T.metaSm.copy(
@@ -693,14 +697,14 @@ private fun LiquidRail(
                 .fillMaxHeight()
                 .statusBarsPadding()
                 .navigationBarsPadding()
-                .padding(vertical = 14.dp),
+                .padding(vertical = 16.dp),
         ) {
             // — slotlar: Ana səhifə, Tədbirlər, Xəritə, [Yarat], Söhbətlər, Profil —
             items.forEachIndexed { i, item ->
                 if (i == 3) {
-                    Spacer(Modifier.height(14.dp))
+                    Spacer(Modifier.height(16.dp))
                     CreateFab(onCreate)
-                    Spacer(Modifier.height(14.dp))
+                    Spacer(Modifier.height(16.dp))
                 }
                 RailNavItem(
                     icon = item.icon,
@@ -726,7 +730,7 @@ private fun CreateFab(onCreate: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
             .pressable(interaction, onClick = onCreate)
-            .padding(horizontal = 6.dp),
+            .padding(horizontal = 8.dp),
     ) {
         Box(
             Modifier

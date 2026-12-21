@@ -397,7 +397,7 @@ fun SettingsScreen(auth: AuthEngine, profile: ProfileEngine, people: PeopleEngin
             // §9.5 (Green Campus spec): „Şirkət hesabına keç“ və „Tur
             // şirkəti kimi keç“ düymələri SİLİNDİ.
             item {
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(16.dp))
                 // Loop 65: əl ilə problem bildirmə (crash report kimi qeyd
                 // olunur, növbəti açılışda m4-ə göndərilir).
                 OutlinedButton(
@@ -432,7 +432,7 @@ fun SettingsScreen(auth: AuthEngine, profile: ProfileEngine, people: PeopleEngin
                     Text("Diaqnostika logları", style = T.button)
                 }
                 diagLogMsg?.let { m ->
-                    Spacer(Modifier.height(6.dp))
+                    Spacer(Modifier.height(8.dp))
                     Text(
                         m,
                         style = T.bodyXs,
@@ -490,7 +490,7 @@ fun SettingsScreen(auth: AuthEngine, profile: ProfileEngine, people: PeopleEngin
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .androidxVisRow { profile.setMapVisibility(v); showVisibility = false }
-                                .padding(vertical = 10.dp, horizontal = 4.dp),
+                                .padding(vertical = 12.dp, horizontal = 4.dp),
                         ) {
                             Icon(
                                 if (st.mapVisibility == v) Icons.Filled.RadioButtonChecked
@@ -498,7 +498,7 @@ fun SettingsScreen(auth: AuthEngine, profile: ProfileEngine, people: PeopleEngin
                                 tint = if (st.mapVisibility == v) Q.primaryText else Q.mutedFg,
                                 modifier = Modifier.height(19.dp),
                             )
-                            Spacer(Modifier.padding(6.dp))
+                            Spacer(Modifier.padding(8.dp))
                             Column {
                                 Text(v.label, style = T.bodyBold)
                                 Text(v.hint, style = T.chipXs.copy(color = Q.mutedFg))
@@ -526,7 +526,7 @@ fun SettingsScreen(auth: AuthEngine, profile: ProfileEngine, people: PeopleEngin
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .androidxVisRow { profile.setDesignColor(c); showDesignColor = false }
-                                .padding(vertical = 10.dp, horizontal = 4.dp),
+                                .padding(vertical = 12.dp, horizontal = 4.dp),
                         ) {
                             // nümayiş rəngi (swatch) — seçimin görünən təsdiqi
                             Box(
@@ -570,7 +570,7 @@ fun SettingsScreen(auth: AuthEngine, profile: ProfileEngine, people: PeopleEngin
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .androidxVisRow { profile.setDesignMode(m); showDesignMode = false }
-                                .padding(vertical = 10.dp, horizontal = 4.dp),
+                                .padding(vertical = 12.dp, horizontal = 4.dp),
                         ) {
                             Icon(
                                 // D-123: üç mod — Ağ / Qara / Amoled (tam qara, OLED)
@@ -661,7 +661,7 @@ fun SettingsScreen(auth: AuthEngine, profile: ProfileEngine, people: PeopleEngin
                                 "eyni hesabla e-poçt ilə də daxil ola bilərsən.",
                             style = T.chipXs.copy(color = Q.mutedFg),
                         )
-                        Spacer(Modifier.height(10.dp))
+                        Spacer(Modifier.height(12.dp))
                     }
                     az.qoshul.app.features.auth.QoshulTextField(
                         value = email,
@@ -671,7 +671,7 @@ fun SettingsScreen(auth: AuthEngine, profile: ProfileEngine, people: PeopleEngin
                             keyboardType = androidx.compose.ui.text.input.KeyboardType.Email,
                         ),
                     )
-                    Spacer(Modifier.height(9.dp))
+                    Spacer(Modifier.height(8.dp))
                     Button(
                         onClick = { saveMail() },
                         enabled = !mailBusy && email.isNotBlank(),
@@ -712,7 +712,7 @@ fun SettingsScreen(auth: AuthEngine, profile: ProfileEngine, people: PeopleEngin
                             keyboardType = androidx.compose.ui.text.input.KeyboardType.Password,
                         ),
                     )
-                    Spacer(Modifier.height(9.dp))
+                    Spacer(Modifier.height(8.dp))
                     Button(
                         onClick = { savePassword() },
                         enabled = !mailBusy && newPass.length >= 8,
@@ -757,7 +757,7 @@ fun SettingsScreen(auth: AuthEngine, profile: ProfileEngine, people: PeopleEngin
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .androidxVisRow { profile.setUiLang(code); langOpen = false }
-                                .padding(vertical = 10.dp, horizontal = 4.dp),
+                                .padding(vertical = 12.dp, horizontal = 4.dp),
                         ) {
                             Icon(
                                 if (st.uiLang == code) Icons.Filled.RadioButtonChecked
@@ -765,7 +765,7 @@ fun SettingsScreen(auth: AuthEngine, profile: ProfileEngine, people: PeopleEngin
                                 tint = if (st.uiLang == code) Q.primaryText else Q.mutedFg,
                                 modifier = Modifier.height(19.dp),
                             )
-                            Spacer(Modifier.padding(6.dp))
+                            Spacer(Modifier.padding(8.dp))
                             Text(label, style = T.bodyBold)
                         }
                     }
@@ -858,10 +858,10 @@ private fun RowItem(icon: ImageVector, label: String, value: String,
     valueColor: androidx.compose.ui.graphics.Color = androidx.compose.ui.graphics.Color.Unspecified) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
         Icon(icon, null, tint = Q.mutedFg, modifier = Modifier.height(17.dp))
-        Spacer(Modifier.padding(6.dp))
+        Spacer(Modifier.padding(8.dp))
         Text(label, Modifier.weight(1f),
             style = T.bodyXs)
         Text(value, style = T.bodySm, color = valueColor)
@@ -881,14 +881,14 @@ private fun NavRow(
         modifier = Modifier
             .fillMaxWidth()
             .androidxNavRowTap(enabled, onClick)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
         Icon(icon, null, tint = Q.mutedFg, modifier = Modifier.height(17.dp))
-        Spacer(Modifier.padding(6.dp))
+        Spacer(Modifier.padding(8.dp))
         Column(Modifier.weight(1f)) {
             Text(label, style = T.bodyXs)
             if (subtitle != null) {
-                Spacer(Modifier.height(3.dp))
+                Spacer(Modifier.height(4.dp))
                 Text(subtitle, style = T.chipXs.copy(color = Q.mutedFg))
             }
         }
@@ -906,7 +906,7 @@ private fun SwitchRow(icon: ImageVector, label: String, value: Boolean, onChange
         modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 4.dp),
     ) {
         Icon(icon, null, tint = Q.mutedFg, modifier = Modifier.height(17.dp))
-        Spacer(Modifier.padding(6.dp))
+        Spacer(Modifier.padding(8.dp))
         Text(label, Modifier.weight(1f),
             style = T.bodyXs)
         Switch(
@@ -921,7 +921,7 @@ private fun DividerLine() {
     Box(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 14.dp)
+            .padding(horizontal = 16.dp)
             .height(1.dp)
             .androidxDivider()
     )

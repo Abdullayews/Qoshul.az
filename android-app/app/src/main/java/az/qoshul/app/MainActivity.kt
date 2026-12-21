@@ -48,6 +48,7 @@ import az.qoshul.app.core.ui.NavState
 import az.qoshul.app.core.ui.Route
 import az.qoshul.app.core.ui.rememberNavState
 import az.qoshul.app.core.theme.QoshulTheme
+import dev.chrisbanes.haze.hazeSource
 import az.qoshul.app.features.assistant.AssistantScreen
 import az.qoshul.app.features.auth.AuthScreen
 import az.qoshul.app.features.coupons.CouponsScreen
@@ -134,7 +135,24 @@ class MainActivity : ComponentActivity() {
                 androidx.compose.ui.platform.LocalDensity provides appDensity,
             ) {
                 QoshulTheme {
-                    QoshulApp()
+                    // Loop 73: HAZE KÖKÜ — app məzmunu hazeSource kimi qeyd
+                    // olunur (bütün hazeGlass istehlakçıları bunun üzərində
+                    // refraksiyalı şüşə çəkir; Robolectric-də avtomatik
+                    // tint-fallback). Sənəd pattern-i: „avoid threading
+                    // HazeState through many composables — provide it via
+                    // compositionLocalOf“.
+                    val hazeState = az.qoshul.app.core.glass.rememberQoshulHazeState()
+                    androidx.compose.runtime.CompositionLocalProvider(
+                        az.qoshul.app.core.glass.LocalHazeState provides hazeState,
+                    ) {
+                        Box(
+                            androidx.compose.ui.Modifier
+                                .fillMaxSize()
+                                .hazeSource(hazeState)
+                        ) {
+                            QoshulApp()
+                        }
+                    }
                 }
             }
         }

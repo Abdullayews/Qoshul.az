@@ -75,16 +75,14 @@ class TokenAuditTest {
         val uses = ktLines(features)
             .filter { (_, ln) -> Regex("(GlassPill|GlassSurface|LiquidGlassSurface)\\(").containsMatchIn(ln) }
             .map { it.first to it.second.trim().take(50) }
-        // gözlənti tarixçəsi: D-105 → Loop 21 (9) → Loop 24 (7) → Loop 60 (4).
-        // Loop 60 (sahib direktivi: „alt naviqasiya barı stilini tamamilə
-        // burdakı kimi et“ + Evenro kart dili): LiquidRail klassik ağ panelə
-        // keçdi (şüşə deyil — LiquidGlassSurface ləğv), MatchScreen
-        // Keç/Maraqlıyam GlassPill-ləri kontur/brend pill-lərə keçdi →
-        // qalan 4 çağırış hamısı MapScreen-dədir: filtr paneli (1) +
-        // alt kart (1) + sayğac (1) + GPS status çipi (1).
+        // gözlənti tarixçəsi: D-105 → Loop 21 (9) → Loop 24 (7) → Loop 60 (4)
+        // → Loop 73 (5): nav bar Haze glass-a qayıtdı (sahib direktivi:
+        // „glassmorphism effekti düzgün işləsin“) — AppShell BottomNavBar
+        // LiquidGlassSurface; MapScreen 4 nöqtəsi dəyişməz: filtr paneli +
+        // alt kart + sayğac + GPS status çipi.
         assertEquals(
             "glass səthləri: ${uses.joinToString("; ")}",
-            4,
+            5,
             uses.size,
         )
     }

@@ -192,7 +192,7 @@ fun AxinScreen(
             hint = "Məkan, insan və ya şəhər axtar...",
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 8.dp),
+                .padding(horizontal = 16.dp, vertical = 8.dp),
         )
         PullToRefreshBox(
             isRefreshing = st.refreshing,
@@ -439,13 +439,14 @@ private fun FeedTail(st: FeedRepository.FeedState) {
                 Text("Axının sonuna çatdın", style = T.subtitle)
             st.posts.isEmpty() && !st.loadingFirst -> Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.padding(top = 48.dp),
+                // Loop 73 (VLM): top 48→24dp — böyük səbəbsiz boşluq yaratmırdı
+                modifier = Modifier.padding(top = 24.dp),
             ) {
                 Icon(
                     Icons.Filled.Explore, null,
                     tint = Q.primaryText, modifier = Modifier.size(42.dp),
                 )
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(12.dp))
                 Text("Axın hələ boşdur", style = T.h2)
                 Spacer(Modifier.height(4.dp))
                 Text("İlk paylaşımı sən et — salamını ver!", style = T.subtitle)
@@ -461,7 +462,7 @@ private fun StoriesBar(stories: List<SnapStory>, onOpen: (Int) -> Unit) {
     LazyRow(
         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
-        modifier = Modifier.padding(vertical = 6.dp),
+        modifier = Modifier.padding(vertical = 8.dp),
     ) {
         itemsIndexed(stories, key = { _, s -> s.senderId }) { idx, story ->
             Column(
@@ -556,7 +557,7 @@ private fun PostCard(
     Column(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 14.dp, vertical = 8.dp)
+            .padding(horizontal = 16.dp, vertical = 8.dp)
             .background(Q.card, RoundedCornerShape(22.dp))
             .border(1.dp, Q.border, RoundedCornerShape(22.dp)),
     ) {
@@ -586,7 +587,7 @@ private fun PostCard(
                             style = T.label.copy(color = Q.primaryText, fontWeight = FontWeight.W800),
                             modifier = Modifier
                                 .background(V2Brand.mint, RoundedCornerShape(6.dp))
-                                .padding(horizontal = 5.dp, vertical = 1.dp),
+                                .padding(horizontal = 4.dp, vertical = 1.dp),
                         )
                     }
                 }
@@ -600,7 +601,7 @@ private fun PostCard(
                 style = T.body,
                 maxLines = 6,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(horizontal = 14.dp),
+                modifier = Modifier.padding(horizontal = 16.dp),
             )
         }
         // media — birinci şəkil (çoxşəkilli postlar faza 2-də karusel)
@@ -676,7 +677,7 @@ private fun PostActions(
     val context = androidx.compose.ui.platform.LocalContext.current
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
+        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
     ) {
         IconButton(onClick = onLike) {
             Icon(
@@ -729,7 +730,7 @@ private fun PostActions(
 
 @Composable
 private fun FeedSkeleton() {
-    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         repeat(2) {
             Column(
                 Modifier
@@ -751,7 +752,7 @@ private fun FeedSkeleton() {
                             Modifier.width(120.dp).height(12.dp)
                                 .background(Q.border.copy(alpha = 0.5f), RoundedCornerShape(6.dp)),
                         )
-                        Spacer(Modifier.height(6.dp))
+                        Spacer(Modifier.height(8.dp))
                         Box(
                             Modifier.width(70.dp).height(10.dp)
                                 .background(Q.border.copy(alpha = 0.3f), RoundedCornerShape(5.dp)),
@@ -839,10 +840,10 @@ private fun PartnerOfferCard(
         // discount badge-ini artıq daşıyır; offer çiplərini yalnız discount
         // YOXDURSA göstər (kupon/deal xəbərləri itmir, dublikat yox olur).
         if (offers.isNotEmpty() && venue.discountPercent == 0) {
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(8.dp))
             androidx.compose.foundation.layout.FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 offers.take(2).forEach { o ->
                     Row(
@@ -854,7 +855,7 @@ private fun PartnerOfferCard(
                                 Q.primaryText.copy(alpha = 0.25f),
                                 RoundedCornerShape(8.dp),
                             )
-                            .padding(horizontal = 7.dp, vertical = 4.dp),
+                            .padding(horizontal = 8.dp, vertical = 4.dp),
                     ) {
                         Icon(
                             Icons.Filled.Percent, null,
