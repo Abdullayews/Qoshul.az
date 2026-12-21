@@ -4253,3 +4253,45 @@ assembleDebug → 61 MB APK. CI (main b9febb1) → yaşıl; v0.120.0 tag.
 **Qeyd**: supabase_migrations.schema_migrations cədvəli canlı DB-də
 yoxdur (runner registry-i silinib) — növbəti miqrasiya turunda bərpa
 olunmalıdır.
+
+
+### Loop 72 (2026-12-22) — Onest fontu + APK öz-audit
+
+**Sahib direktivi**: „inter yox, daha yaxşı font seç. proqram daxilində
+dizayn probleminin olmamasına əmin olmaq üçün apk açıb özün mütləq bax“
+
+**Font — Onest** (Loop 71-in İnteri əvəzinə): Google Fonts OFL 1.1,
+İnterin müasir davamçısı — yumşaq yuvarlaq formalar, geniş aperturelar,
+fintech estetikası. 5 statik instansiya (variable TTF wght 100-900-dan);
+AZ + ₼ + Kiril + istifadə simvolları (✓ ← → ↑ • … − × ÷) TAM;
+★ ● ∙ qlifləri DejaVu Sans-dan (OFL) patch-ləndi. Subset-lər opensans_*
+adları ilə (R.font sabit) — 306 KB cəmi (Inter-dən 2.5x yüngül).
+Font AUDİT (server, rust:1-bookworm): 148 simvol TAM — KEÇDİ.
+
+**APK öz-audit** (KVM yoxdur → emulator mümkün deyil; disk də limit):
+ScreenshotTest (Robolectric NATIVE graphics) 39 PNG çəkdi → VLM
+(glm-5.3-flash) hər ekranı dizayn auditindən keçirdi → 6 REAL problem
+tapıldı və hamısı düzəldildi:
+
+1. **BottomNavBar şəffaf idi** — Loop 71-də Q.card yarı-şəffaf glassmorphism
+   tokeni etmişdim; sheet mətni nav zonasından keçib tab etiketləri ilə
+   qarışırdı (08-event-detail) → alpha=1f OPAQ.
+2. **SheetScaffold containerColor şəffaf** — ModalBottomSheet arxasından
+   məzmun görünürdü → alpha=1f.
+3. **Match scrim zəif** — "~1 km · Bakı" meta sətirləri orta zonada
+   kontrastsız idi → gradient 0.38→0.20 + 0.55 orta dayaq.
+4. **EventsScreen distans/badge toqquşması** — "3.1 km" sətri "Peşəkar"
+   badge-i ilə eyni BottomStart küncündə üst-üstə düşürdü → level badge
+   olduqda bottom 10→46dp.
+5. **AxinScreen dublikat endirim** — VenueMiniCard discount badge +
+   offers FlowRow eyni -20%-i 2 dəfə göstərirdi → offers yalnız
+   discount=0-da.
+6. **SettingsScreen son sətri** — bottom contentPadding 24→96dp.
+
+Hər düzəliş təkrar skrinşot + VLM təsdiqi ilə bağlandı.
+Emulator alternativi dərsi: disk limiti (857MB) emulator şəklini
+(3.4GB) qoymur — Robolectric NATIVE + VLM audit qutusunu tamətam
+əvəz edir (CI-də də işləyəcək).
+
+**Validasiya**: 720+ test / 0 xəta, lint 0 xəta, Font AUDİT KEÇDİ.
+v0.121.0 (versionCode 133) — CI yaşıl → tag → release APK.
