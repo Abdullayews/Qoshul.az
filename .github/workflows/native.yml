@@ -74,7 +74,18 @@ jobs:
 
       - name: Font AUDİT (M3, D-081 — subset_fonts.py əvəzi)
         working-directory: rust-core
-        run: cargo run -p qoshul-fonts -- --root ../android-app
+        # Loop 69: xəta mətni annotation-a düşsün deyə PIPESTATUS saxlanılır və
+        # ilk sətirlər ::error:: markeri ilə çap olunur (loq gizli olsa da görünür).
+        run: |
+          set -o pipefail
+          cargo run -p qoshul-fonts -- --root ../android-app 2>&1 | tee /tmp/font_audit.log
+          rc=${PIPESTATUS[0]}
+          if [ "$rc" -ne 0 ]; then
+            ERR=$(grep -m3 -E '^(XƏTA|  )' /tmp/font_audit.log | head -3 | tr '
+' ' ' | cut -c1-240)
+            echo "::error::Font AUDİT uğursuz (exit $rc): $ERR"
+          fi
+          exit "$rc"
 
       - name: Android .so (arm64-v8a + armeabi-v7a) — birbaşa NDK toolchain
         working-directory: rust-core
