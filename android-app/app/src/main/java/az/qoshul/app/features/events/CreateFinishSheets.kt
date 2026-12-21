@@ -90,7 +90,7 @@ import az.qoshul.app.core.motion.PopIn
 import az.qoshul.app.core.motion.scaleTap
 import az.qoshul.app.core.motion.pressable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import az.qoshul.app.core.theme.Inter
+import az.qoshul.app.core.theme.Onest
 import az.qoshul.app.core.theme.T
 import az.qoshul.app.core.ui.AiBox
 import az.qoshul.app.core.ui.EmptyState

@@ -50,7 +50,7 @@ import az.qoshul.app.core.engine.VenueEngine
 import az.qoshul.app.core.theme.Q
 import az.qoshul.app.core.model.Reservation
 import az.qoshul.app.core.model.XpRules
-import az.qoshul.app.core.theme.Inter
+import az.qoshul.app.core.theme.Onest
 import az.qoshul.app.core.theme.T
 import az.qoshul.app.core.ui.EmptyState
 import az.qoshul.app.core.ui.NavState

@@ -834,7 +834,11 @@ private fun PartnerOfferCard(
             imageUrl = venue.imageUrl,
             onClick = onClick,
         )
-        if (offers.isNotEmpty()) {
+        // Loop 72 (VLM audit 02-home): endirim iki dəfə göstərilirdi — kart
+        // şəklinin üstündəki discount badge + bu offers zolağı. VenueMiniCard
+        // discount badge-ini artıq daşıyır; offer çiplərini yalnız discount
+        // YOXDURSA göstər (kupon/deal xəbərləri itmir, dublikat yox olur).
+        if (offers.isNotEmpty() && venue.discountPercent == 0) {
             Spacer(Modifier.height(6.dp))
             androidx.compose.foundation.layout.FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),

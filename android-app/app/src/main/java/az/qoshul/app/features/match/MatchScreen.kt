@@ -408,8 +408,12 @@ private fun CardFace(
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
+                        // Loop 72 (VLM audit): scrim 0.38 → 0.20-dən başlayır —
+                        // "~1 km · Bakı" / "Tələbə · BDÜ" meta sətirləri orta zonada
+                        // da tünd fon alır (əvvəl yalnız aşağı ~62%-də idi).
                         0f to Color.Transparent,
-                        0.38f to Color.Transparent,
+                        0.20f to Color.Transparent,
+                        0.60f to Q.photoShade.copy(alpha = 0.55f),
                         1.0f to Q.photoShade.copy(alpha = 0.92f),
                     )
                 ),

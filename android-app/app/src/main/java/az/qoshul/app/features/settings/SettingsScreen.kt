@@ -92,7 +92,7 @@ import az.qoshul.app.core.theme.Q
 import az.qoshul.app.core.theme.DesignColor
 import az.qoshul.app.core.theme.DesignMode
 import az.qoshul.app.core.model.XpRules
-import az.qoshul.app.core.theme.Inter
+import az.qoshul.app.core.theme.Onest
 import az.qoshul.app.core.theme.T
 import az.qoshul.app.core.ui.NavState
 import az.qoshul.app.core.ui.TermsContent
@@ -262,7 +262,9 @@ fun SettingsScreen(auth: AuthEngine, profile: ProfileEngine, people: PeopleEngin
         LazyColumn(
             modifier = mod.fillMaxSize(),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                start = 20.dp, end = 20.dp, top = 21.dp, bottom = 24.dp
+                // Loop 72 (VLM audit): alt siyahı sonunun kəsilməməsi üçün
+                // bottom 24 → 96dp — son "Dil" sətri cihazda tam görünür
+                start = 20.dp, end = 20.dp, top = 21.dp, bottom = 96.dp
             ),
         ) {
             item { SectionLabel(az.qoshul.app.core.ui.L10n.t("Hesab", "Аккаунт", "Account")) }

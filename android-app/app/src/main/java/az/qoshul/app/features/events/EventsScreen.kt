@@ -100,7 +100,7 @@ import az.qoshul.app.core.motion.Motion
 import az.qoshul.app.core.motion.StaggerIn
 import az.qoshul.app.core.motion.scaleTap
 import az.qoshul.app.core.motion.pressable
-import az.qoshul.app.core.theme.Inter
+import az.qoshul.app.core.theme.Onest
 import az.qoshul.app.core.theme.T
 import az.qoshul.app.core.ui.CommunityBanner
 import az.qoshul.app.core.ui.EmptyState
@@ -880,11 +880,17 @@ fun EventCard(
                     }
                 }
                 if (!event.past) {
+                    // Loop 72 (VLM audit 03-events): "3.1 km" sətri "Peşəkar"
+                    // badge-i ilə eyni BottomStart küncündə üst-üstə düşürdü.
+                    // Level badge (bottom=12) olduqca məsafə onun üstünə çıxır
+                    // (bottom 10→46dp), yoxsa əvvəlki 10dp qalır.
+                    val lvlShown = showLevel && !event.past && lvl != null &&
+                        (lvl == "Peşəkar" || lvl == "Orta" || lvl == "Başlanğıc")
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
                             .align(Alignment.BottomStart)
-                            .padding(start = 12.dp, bottom = 10.dp),
+                            .padding(start = 12.dp, bottom = if (lvlShown) 46.dp else 10.dp),
                     ) {
                         Icon(Icons.Filled.LocationOn, null, tint = Q.photoFg, modifier = Modifier.size(14.dp))
                         Spacer(Modifier.width(4.dp))

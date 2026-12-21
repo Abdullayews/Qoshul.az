@@ -379,7 +379,10 @@ private fun BottomNavBar(
     Column(
         modifier
             .fillMaxWidth()
-            .background(Q.card)
+            // Loop 72: nav bar OPAQ olmalıdır — Q.card yarı-şəffaf (glassmorphism
+            // kart tokeni) idi, sheet mətni bar arxasından görünürdü (VLM audit
+            // tapıntısı 08-event-detail). Kartları şüşə, strukturları solid.
+            .background(Q.card.copy(alpha = 1f))
             .navigationBarsPadding()
             .semantics { contentDescription = "Alt naviqasiya paneli" },
     ) {

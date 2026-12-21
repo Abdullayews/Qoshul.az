@@ -54,7 +54,11 @@ fun SheetScaffold(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = Q.card,
+        // Loop 72: sheet OPAQ olmalıdır — Q.card yarı-şəffaf glassmorphism kart
+        // tokeni olduqda arxasındakı məzmun görünürdü (VLM audit: 08-event-detail
+        // — nav bar zone-da sheet mətnləri nav ilə qarışırdı). Sheet-i tam solid
+        // edirik; glass dili kartlarla (GlassCard) qalır.
+        containerColor = Q.card.copy(alpha = 1f),
         shape = RoundedCornerShape(topStart = Q.rLg.dp, topEnd = Q.rLg.dp),
         dragHandle = null,
         scrimColor = Q.foreground.copy(alpha = 0.45f),

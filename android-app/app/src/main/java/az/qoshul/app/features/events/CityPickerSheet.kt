@@ -31,7 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import az.qoshul.app.core.motion.pressable
 import az.qoshul.app.core.engine.ProfileEngine
-import az.qoshul.app.core.theme.Inter
+import az.qoshul.app.core.theme.Onest
 import az.qoshul.app.core.theme.Q
 import az.qoshul.app.core.theme.T
 import az.qoshul.app.core.ui.SheetScaffold
