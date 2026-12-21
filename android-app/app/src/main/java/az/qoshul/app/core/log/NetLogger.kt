@@ -6,7 +6,7 @@ package az.qoshul.app.core.log
  *
  * Hər HTTP sorğu/cavab loqa düşür:
  *   ✓ [supabase] POST https://…/rest/v1/rpc/join_event → 200 (142 ms) req={"p_event_id":…}
- *   ⇠ [supabase] 200 POST /rest/v1/rpc/join_event cavab: {"ok":true}
+ *   → [supabase] 200 POST /rest/v1/rpc/join_event cavab: {"ok":true}
  *   ✗ [m4] GET https://…/m4/config — HttpRequestTimeoutException: … (20001 ms)
  *
  * Texniki qərar (Ktor 3.6.2 mənbəyindən yoxlanılıb): cavab body-si
@@ -101,7 +101,7 @@ internal object NetLogBody {
             val text = r.bodyAsText()
             if (text.isBlank()) return
             AppLog.net(
-                "⇠ [$tag] ${r.status.value} ${r.request.method.value} " +
+                "→ [$tag] ${r.status.value} ${r.request.method.value} " +
                     "${lastSegment(r.request.url.encodedPath)} cavab: ${LogFormat.clip(text, 1200)}",
                 rateKey = "$tag ${lastSegment(r.request.url.encodedPath)} cavab",
             )

@@ -128,7 +128,7 @@ Hər sorğu iki sətir yaradır (sorğu + cavab), xətada bir:
 
 ```
 + [supabase] POST https://….supabase.co/rest/v1/rpc/join_event → 200 (142 ms) istək: {"p_event_id":"7f3a…"}
-⇠ [supabase] 200 POST join_event cavab: {"ok":true}
+→ [supabase] 200 POST join_event cavab: {"ok":true}
 - [m4] GET https://…/m4/config — XƏTA: HttpRequestTimeoutException: … (20001 ms)
 ```
 
