@@ -4393,3 +4393,33 @@ müsbət hərəkətdir).
 - Android lint: 27 issue — 26 Warning + 1 Hint + 0 Error (lokal lintDebug report: android-app/app/build/reports/lint-results-debug.xml) · SQL lint: OK — 0 xəbərdarlıq (44 fayl, 61 cədvəl, 283 funksiya) · Rust clippy: 0 xəbərdarlıq (CI-də -D warnings — 2a1f002 yaşılırsa təsdiq)
 - Soyuq başlanğıc / login vaxtı: ölçülmədi — real cihaz tələb olunur
 
+
+
+### Loop 73 WIP (2026-12-22) — Haze glass + 4dp grid + DB audit
+
+**Sahib direktivi**: „UI yenidən yaz, database ilə tam əlaqənin
+yaradıldığına əmin ol. hələ də UI tamamilə yaxşılaşdırılmayıb, glassmorphism
+heç bir yerdə düzgün işləmir. https://chrisbanes.github.io/haze — blur yox,
+GLASS sistemi öyrən; dairəviləşdirmə 24-28px; marginlər həqiqətən
+hesablanmalıdır; APK-yı baxaraq yoxla. İşin bitməsinə əmin olmadan dayanma.“
+
+**Edildi (WIP commit f8181c9, bundle: download/loop73_wip.bundle)**:
+- Haze 2.3.0 öyrənilib (sənəd + javap API dəqiqləşdirmə) və quraşdırılıb
+- Glass.kt TAM yenidən yazılıb: hazeGlass (Backdrop input), refraksiya
+  0.7/48dp, ölçü-həssas blur (Responsive 8→28dp), spekulyar 0.3, xromatik
+  0.15, kart radius 24dp, sheet 28dp
+- HazeSnapshot.kt (LocalHazeState) + MainActivity kök hazeSource
+- BottomNavBar Haze glass-a keçdi (0.15x tint — oxunaqlılıq qorunur)
+- Space.kt: 4dp grid + miqrasiya skripti (10→12, 6→8, 14→16...) —
+  Axin/Events/Settings/AppShell ekranları
+- DB audit: app-in 21 cədvəli (19T+2V) + 11 RPC hamısı repo
+  miqrasiyalarında VAR; canlı supabase.qoshul.com sağlam (401=RLS qapalı)
+- 39 skrinşot + VLM audit dövrü (nav bar təsdiqi; empty state 48→24dp)
+
+**Qalan (növbəti tur — LOOP73_DEVAM.md)**: push (SSH açarı recycle-də
+itdi), CI, v0.122.0 release, 2 kiçik VLM qeydi (başlıq ritmi), hesabat
+docx, real cihaz Haze təsdiqi (RuntimeShader API 31+).
+
+**Mühit dərsləri**: köhnü GRADLE_USER_HOME zədələnir (GradleWorkerMain
+ClassNotFound → yeni GRADLE_USER_HOME); maven.apache.org 429 → aliyun
+mirror (settings lokal, commit olunmur); OpticalSizePoint 0dp qadağandır.
