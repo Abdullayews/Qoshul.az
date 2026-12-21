@@ -18,6 +18,7 @@ package az.qoshul.app.core.safety
 import android.content.Intent
 import android.net.Uri
 import az.qoshul.app.BuildConfig
+import az.qoshul.app.core.log.appNetLog
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.request.header
@@ -68,7 +69,10 @@ object UpdateChecker {
     fun checkAsync() {
         CoroutineScope(Dispatchers.IO).launch {
             runCatching {
-                val http = HttpClient()
+                val http = HttpClient {
+                    // Loop 68: GitHub „latest“ sorğusu diaqnostika loqunda
+                    appNetLog("update")
+                }
                 try {
                     val text = http.get(REPO_LATEST) {
                         header("Accept", "application/vnd.github+json")
@@ -88,7 +92,14 @@ object UpdateChecker {
                         }
                     }
                     if (apkUrl.isEmpty()) return@launch
-                    if (isNewer(tagName, BuildConfig.VERSION_NAME)) {
+                    val newer = isNewer(tagName, BuildConfig.VERSION_NAME)
+                    // Loop 68: hansı versiyanın harda olduğunu diaqnostika bilir
+                    az.qoshul.app.core.log.AppLog.sys(
+                        "yeniləmə yoxlaması: son buraxılış $tagName · lokal " +
+                            BuildConfig.VERSION_NAME + " · " +
+                            (if (newer) "yeni versiya VAR" else "yeniləmə yoxdur"),
+                    )
+                    if (newer) {
                         pendingUpdate = UpdateInfo(
                             versionName = tagName.removePrefix("v"),
                             apkUrl = apkUrl,
@@ -100,6 +111,8 @@ object UpdateChecker {
                 } finally {
                     http.close()
                 }
+            }.onFailure {
+                az.qoshul.app.core.log.AppLog.err("yeniləmə yoxlaması uğursuz", it)
             }
         }
     }

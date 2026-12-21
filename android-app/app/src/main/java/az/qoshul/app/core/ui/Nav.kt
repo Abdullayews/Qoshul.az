@@ -133,19 +133,37 @@ class NavState {
     fun push(r: Route) {
         dir = 1
         stack.add(r)
+        // Loop 68: diaqnostika loqu — hansı ekran açıldı
+        az.qoshul.app.core.log.AppLog.nav("push ${routeName(r)} · stack=${stack.size}")
     }
 
     fun pop() {
         if (stack.isNotEmpty()) {
             dir = -1
-            stack.removeAt(stack.size - 1)
+            val removed = stack.removeAt(stack.size - 1)
+            az.qoshul.app.core.log.AppLog.nav(
+                "pop ${routeName(removed)} → ${stack.lastOrNull()?.let(::routeName) ?: "Ana səhifə"} · stack=${stack.size}"
+            )
         }
     }
 
     fun popAll() {
         dir = -1
+        val n = stack.size
         stack.clear()
+        if (n > 0) {
+            az.qoshul.app.core.log.AppLog.nav("popAll · $n ekran bağlanıb → Ana səhifə")
+        }
     }
+}
+
+/** Loq üçün qısa ekran adı: `Ayarlar`, `TourDetail(a1b2c3d4)`. */
+private fun routeName(r: Route): String = when (r) {
+    is Route.TourDetail -> "TourDetail(${r.tourId.take(8)})"
+    is Route.VenueDetail -> "VenueDetail(${r.venueId.take(8)})"
+    is Route.QrScanner -> "QrScanner(${r.purpose})"
+    is Route.ImageEditor -> "ImageEditor(${r.kind})"
+    else -> r::class.simpleName ?: "Route"
 }
 
 @Composable

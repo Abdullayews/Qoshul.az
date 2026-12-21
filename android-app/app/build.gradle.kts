@@ -99,8 +99,13 @@ android {
         // crash yığımı — m4 /m4/crash) + UpdateChecker (GitHub latest
         // release self-update) + Settings „Yeni versiya“ banneri +
         // „Problemi bildir“ düyməsi: versionCode 130, 0.118.0.
-        versionCode = 130
-        versionName = "0.118.0"
+        // Loop 68 (2026-12-21 — sahib direktivi: „proqram istifadə olunarkən
+        // olan hərşeyin loglarını saxla“): tətbiq daxili diaqnostika log
+        // sistemi (core/log: həyat dövrü, naviqasiya, auth, HTTP sorğu/cavab,
+        // RPC, Realtime, SDK, xəta, çökmə + Download/qoshul_logs.txt avtomatik
+        // güzgü + Ayarlar „Diaqnostika logları“): versionCode 131, 0.119.0.
+        versionCode = 131
+        versionName = "0.119.0"
         // D-201 (APK ölçüsü): yalnız EN/AZ kitabxana lokalizasiyaları —
         // resources.arsc-dan onlarla artıq dil kəsilir (app stringləri
         // values/-da sabit Azərbaycan dilidir, toxunulmur).

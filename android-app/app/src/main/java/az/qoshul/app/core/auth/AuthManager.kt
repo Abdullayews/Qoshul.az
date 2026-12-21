@@ -137,6 +137,7 @@ object AuthManager {
         val client = SupabaseBackend.client
         if (client == null) {
             // Konfiqurasiya yoxdur (fork PLACEHOLDER build) → AuthScreen
+            az.qoshul.app.core.log.AppLog.auth("start: Supabase klienti yoxdur → SignedOut")
             stateV.value = AuthUiState(phase = Phase.SignedOut)
             return
         }
@@ -144,9 +145,14 @@ object AuthManager {
         //     keş onboarded=true → ANA MENYU birbaşa (heç bir gözləmə yox).
         val st = client.auth.sessionStatus.value
         if (st is SessionStatus.Authenticated) {
-            stateV.value = AuthUiState(phase = Phase.SignedIn(cachedOnboarded))
+            val cached = cachedOnboarded
+            az.qoshul.app.core.log.AppLog.auth(
+                "start: disk sessiyası hazır → SignedIn(onboarded=$cached) · status=$st",
+            )
+            stateV.value = AuthUiState(phase = Phase.SignedIn(cached))
             return
         }
+        az.qoshul.app.core.log.AppLog.auth("start: disk sessiyası hazır deyil · status=$st → awaitInitialization")
         // (b) D-192 (sahib direktivi: „girişdən sonra kəsdə yazılması,
         //     sonrakı açılışda hesabdan ÇIXMAMASI“): SDK `init()`-i
         //     storage-dən asinxron yükləyir; boş storage-də status
@@ -171,23 +177,31 @@ object AuthManager {
                 }
             } catch (_: Exception) { /* SDK init xətası — aşağıdakı yoxlama öz qərarını verir */ }
             val final = client.auth.sessionStatus.value
-            stateV.value = if (final is SessionStatus.Authenticated) {
-                AuthUiState(phase = Phase.SignedIn(cachedOnboarded))
+            val next = if (final is SessionStatus.Authenticated) {
+                Phase.SignedIn(cachedOnboarded)
             } else if (final is SessionStatus.Initializing &&
                 client.auth.currentSessionOrNull() != null
             ) {
                 // D-192: status hələ `Initializing`-dir, amma diskdən sessiya
                 // GƏLİB (refresh loop-da) — istifadəçini ÇIXARMA (sessiya
                 // var!); engine RPC-ləri SDK auto-refresh-inə güvənir.
-                AuthUiState(phase = Phase.SignedIn(cachedOnboarded))
+                Phase.SignedIn(cachedOnboarded)
             } else {
-                AuthUiState(phase = Phase.SignedOut)
+                Phase.SignedOut
             }
+            // Loop 68: ilk qərar diaqnostika loqunda — „niyə onboarding-ə
+            // düşdü / niyə ana menyu açıldı“ sualının cavabı budur.
+            az.qoshul.app.core.log.AppLog.auth(
+                "start qərarı: status=$final · disk sessiyası=" +
+                    (client.auth.currentSessionOrNull() != null) + " · phase=$next",
+            )
+            stateV.value = AuthUiState(phase = next)
             // D-192: daimi gözətçi — İLK qərardan SONRA gələn real
             // `NotAuthenticated` (server session_missing → clearSession,
             // və ya ayarlardan çıxış) UI-a DƏRHAL çatır; `Initializing`
             // qarışıklığı yoxdur (yalnız qərarlı statuslara baxır).
             client.auth.sessionStatus.collect { s ->
+                az.qoshul.app.core.log.AppLog.auth("sessiya statusu → $s")
                 if (s is SessionStatus.NotAuthenticated) {
                     resetToSignedOut()
                 }
@@ -222,6 +236,10 @@ object AuthManager {
      */
     fun onProfileLoaded(onboarded: Boolean) {
         profileRetries = 0
+        az.qoshul.app.core.log.AppLog.auth(
+            "profil yükləndi · onboarded=$onboarded → " +
+                (if (onboarded) "ana menyu" else "onboarding"),
+        )
         if (onboarded) cachedOnboarded = true
         stateV.value = AuthUiState(phase = Phase.SignedIn(onboarded))
     }
@@ -243,6 +261,10 @@ object AuthManager {
         if (cur is Phase.SignedIn && cur.onboarded == null) {
             if (profileRetries < 3 && sessionAuthenticated()) {
                 profileRetries++
+                az.qoshul.app.core.log.AppLog.auth(
+                    "profil yüklənmədi · ${2000L * profileRetries} ms sonra yenidən cəhd " +
+                        "($profileRetries/3) · phase dəyişmir",
+                )
                 scope.launch {
                     kotlinx.coroutines.delay(2000L * profileRetries)
                     onRetryProfile?.invoke()
@@ -250,6 +272,9 @@ object AuthManager {
                 return // phase DƏYİŞMİR — tematik fon, onboarding YOX
             }
             profileRetries = 0
+            az.qoshul.app.core.log.AppLog.auth(
+                "profil yüklənmədi · cəhdlər bitdi → onboarding fallback (phase=$cur)",
+            )
             stateV.value = AuthUiState(phase = Phase.SignedIn(false))
         }
     }
@@ -272,6 +297,7 @@ object AuthManager {
     /** Engine.signOut / uğursuz girişlər üçün — keş təmizliklə birlikdə. */
     fun resetToSignedOut() {
         cachedOnboarded = null
+        az.qoshul.app.core.log.AppLog.auth("phase → SignedOut")
         stateV.value = AuthUiState(phase = Phase.SignedOut)
     }
 
@@ -280,8 +306,13 @@ object AuthManager {
     private fun onSessionOpened() {
         val cur = SupabaseBackend.client?.auth?.sessionStatus?.value
         val authed = cur is SessionStatus.Authenticated
+        val cached = cachedOnboarded
+        az.qoshul.app.core.log.AppLog.auth(
+            "sessiya açıldı · status=$cur · onboarded keşi=$cached → " +
+                (if (authed) "SignedIn" else "SignedOut"),
+        )
         stateV.value = if (authed) {
-            AuthUiState(phase = Phase.SignedIn(cachedOnboarded))
+            AuthUiState(phase = Phase.SignedIn(cached))
         } else {
             AuthUiState(phase = Phase.SignedOut)
         }

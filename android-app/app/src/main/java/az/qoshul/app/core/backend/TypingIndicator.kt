@@ -137,11 +137,14 @@ object TypingIndicator {
             runCatching { ch.subscribe(blockUntilSubscribed = true) }
                 .onFailure {
                     Safety.onCaught?.invoke("typing:subscribe", it)
+                    // Loop 68: Realtime abunə uğursuzluğu diaqnostikada görünür
+                    az.qoshul.app.core.log.AppLog.rt("typing kanalı abunə olunmadı: $chatKey")
                     // abunə alınmadı — kanal keşdə qalmasın (növbəti açılış
                     // yenidən cəhd etsin; sızıntı yox)
                     channels.remove(chatKey)
                     return // typing göstərilmir (səssiz false)
                 }
+            az.qoshul.app.core.log.AppLog.rt("typing kanalı abunə olundu: $chatKey")
             try {
                 ch.broadcastFlow<Map<String, String>>("typing").collect { payload ->
                     // Loop 25: kanal adı toqquşa bilər (aynı başlıqlı çatlar) —

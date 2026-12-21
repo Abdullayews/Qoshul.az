@@ -45,6 +45,10 @@ object ChatOfflineCache {
                     f.writeText(arr.toString())
                     tmp.delete()
                 }
+                // Loop 68: keş yazılışı (ölçü strukturdur, məzmun loqa düşmür)
+                az.qoshul.app.core.log.AppLog.db("çat offline keşi yazıldı: ${arr.size} söhbət · ${f.length()} bayt")
+            }.onFailure {
+                az.qoshul.app.core.log.AppLog.err("çat offline keşi yazılmadı", it)
             }
         }
     }
@@ -54,8 +58,17 @@ object ChatOfflineCache {
         val f = file ?: return null
         return withContext(Dispatchers.IO) {
             runCatching {
-                if (!f.exists()) return@withContext null
-                Json.parseToJsonElement(f.readText()) as? JsonArray
+                if (!f.exists()) {
+                    az.qoshul.app.core.log.AppLog.db("çat offline keşi: fayl yoxdur (ilk açılış və ya çıxışda silinib)")
+                    return@withContext null
+                }
+                val arr = Json.parseToJsonElement(f.readText()) as? JsonArray
+                az.qoshul.app.core.log.AppLog.db(
+                    if (arr != null) "çat offline keşi oxundu: ${arr.size} söhbət" else "çat offline keşi: format xətası (JsonArray deyil)",
+                )
+                arr
+            }.onFailure {
+                az.qoshul.app.core.log.AppLog.err("çat offline keşi oxunmadı", it)
             }.getOrNull()
         }
     }

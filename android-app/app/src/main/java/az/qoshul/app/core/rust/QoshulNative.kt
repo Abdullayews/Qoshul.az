@@ -27,14 +27,27 @@ object QoshulNative {
         private set
 
     init {
+        val dir = System.getProperty("qoshul.jni.path")
         available = runCatching {
-            val dir = System.getProperty("qoshul.jni.path")
             if (dir != null) {
                 System.load("$dir/libqoshul_jni.so")
             } else {
                 System.loadLibrary("qoshul_jni")
             }
-        }.isSuccess
+        }
+            // Loop 68: JNI kitabxanasının yüklənmə vəziyyəti diaqnostikada
+            // görünür (yüklənməyibsə Kotlin fallback işləyir — bu da qeyd olunur)
+            .onSuccess {
+                az.qoshul.app.core.log.AppLog.jni(
+                    if (dir != null) "libqoshul_jni.so yükləndi (test yolu)" else "libqoshul_jni.so yükləndi (System.loadLibrary)",
+                )
+            }
+            .onFailure {
+                az.qoshul.app.core.log.AppLog.jni(
+                    "libqoshul_jni.so yüklənmədi — Kotlin fallback (XpRules) işləyir",
+                )
+            }
+            .isSuccess
     }
 
     // — ROL F: səviyyə/progress (A4 invariantı Rust proptest ilə sübut) —

@@ -141,6 +141,10 @@ fun AppShell(
     }
     fun switchTab(to: Int) {
         if (to != index) tabBackHistory = (tabBackHistory + index).takeLast(10)
+        // Loop 68: tab keçidi diaqnostika loqunda (əvvəlki → yeni)
+        az.qoshul.app.core.log.AppLog.nav(
+            "tab → ${tabLogName(to)} (əvvəlki: ${tabLogName(index)})",
+        )
         index = to
     }
 
@@ -640,6 +644,16 @@ private fun headerGreeting(hour: Int, firstName: String): String {
     }
     return if (firstName.isBlank()) greet else "$greet, $firstName"
 }
+
+/** Loop 68: tab indeksi → diaqnostika loqunda oxuna bilən ad. */
+private fun tabLogName(i: Int): String =
+    when (i) {
+        0 -> "Ana səhifə"
+        1 -> "Xəritə"
+        2 -> "Söhbətlər"
+        3 -> "Profil"
+        else -> "tab#$i"
+    }
 
 /**
  * LIQUID RAIL — D-102: geniş pəncərələrdə (≥600dp) sol şaquli

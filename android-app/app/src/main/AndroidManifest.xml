@@ -3,6 +3,13 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Loop 68: diaqnostika loqu — şəbəkə vəziyyəti dəyişikliyi (ConnectivityManager
+         callback) və Download/qoshul_logs.txt yazılması (API ≤ 28-də runtime icazə;
+         API 29+ MediaStore ilə icazə tələb etmir) -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="28" />
     <!-- Loop 33 (direktiv 4.2): QR skaner (zxing CaptureActivity) -->
     <uses-permission android:name="android.permission.CAMERA" />
 

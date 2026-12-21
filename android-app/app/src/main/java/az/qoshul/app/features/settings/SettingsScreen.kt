@@ -103,6 +103,50 @@ import az.qoshul.app.features.events.CityPickerSheet
 import az.qoshul.app.features.auth.QoshulTextField
 
 /**
+ * Loop 68: Download/qoshul_logs.txt-ni dərhal yeniləyib paylaşma pəncərəsini
+ * açır (mesenger/e-poçt/flash disk). Yazma IO thread-də; UI-a nəticə mətni
+ * qalır. Heç bir halda exception atmır.
+ */
+private fun writeAndShareDiagLogs(
+    ctx: android.content.Context,
+    onMsg: (String) -> Unit,
+) {
+    az.qoshul.app.core.log.AppLog.user("Ayarlar", "Diaqnostika logları düyməsi")
+    val app = ctx.applicationContext as? android.app.Application
+    if (app == null) {
+        onMsg("Loglar yazıla bilmədi (application konteksti yoxdur)")
+        return
+    }
+    kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
+        val res = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            az.qoshul.app.core.log.LogExport.exportBlocking(app)
+        }
+        when (res) {
+            is az.qoshul.app.core.log.LogExport.Result.Saved -> {
+                az.qoshul.app.core.log.AppLog.sys(
+                    "diaqnostika loqu yazıldı: ${res.displayPath} · ${res.bytes} bayt",
+                )
+                onMsg("Yazıldı: ${res.displayPath} (${res.bytes / 1024} KB) — paylaşma pəncərəsi açılır")
+                runCatching {
+                    ctx.startActivity(
+                        az.qoshul.app.core.log.LogExport.shareIntent(res.uri)
+                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                    )
+                }.onFailure {
+                    onMsg("Fayl yazıldı: ${res.displayPath} (paylaşma pəncərəsi açılmadı — faylı Qovluqlar → Download-dən göndərin)")
+                }
+            }
+            is az.qoshul.app.core.log.LogExport.Result.NeedsPermission ->
+                onMsg("Yazma icazəsi lazımdır (Android 9 və aşağı)")
+            is az.qoshul.app.core.log.LogExport.Result.Failed -> {
+                az.qoshul.app.core.log.AppLog.err("diaqnostika loqu yazıla bilmədi: ${res.reason}")
+                onMsg("Loglar yazıla bilmədi: ${res.reason}")
+            }
+        }
+    }
+}
+
+/**
  * Ayarlar — Flutter settings_screen.dart portu (ROL TAB 5):
  * Hesab / Məxfilik (D-027 3-seçimli) / Bildirişlər / Təhlükəsizlik / sil-çıxış.
  * A1 düzəlişi: "Haqqında" versiyası BuildConfig-dən oxunur.
@@ -142,6 +186,17 @@ fun SettingsScreen(auth: AuthEngine, profile: ProfileEngine, people: PeopleEngin
     var mailMsg by rememberSaveable { mutableStateOf<String?>(null) }
     var mailErr by rememberSaveable { mutableStateOf<String?>(null) }
     val mailScope = rememberCoroutineScope()
+    // Loop 68: „Diaqnostika logları“ nəticə mətni + API ≤ 28 icazə launcher-i
+    var diagLogMsg by rememberSaveable { mutableStateOf<String?>(null) }
+    val diagLogPerm = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (granted) {
+            writeAndShareDiagLogs(signOutCtx) { diagLogMsg = it }
+        } else {
+            diagLogMsg = "Yazma icazəsi verilmədi — loglar Download qovluğuna yazıla bilmədi"
+        }
+    }
 
     // Cari e-poçt + identitet növü (bir dəfə, ekrana girəndə — D-167 portu)
     LaunchedEffect(Unit) {
@@ -354,6 +409,34 @@ fun SettingsScreen(auth: AuthEngine, profile: ProfileEngine, people: PeopleEngin
                     Icon(Icons.Filled.Warning, null, modifier = Modifier.height(16.dp))
                     Spacer(Modifier.padding(4.dp))
                     Text("Problemi bildir", style = T.button)
+                }
+                Spacer(Modifier.height(12.dp))
+                // Loop 68: diaqnostika logları — Download/qoshul_logs.txt-ni
+                // dərhal yeniləyir + paylaşır (API ≤ 28-də əvvəlcə icazə).
+                OutlinedButton(
+                    onClick = {
+                        val app = signOutCtx.applicationContext as? android.app.Application
+                        if (app != null && az.qoshul.app.core.log.LogExport.permissionNeeded(app)) {
+                            diagLogPerm.launch(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                        } else {
+                            writeAndShareDiagLogs(signOutCtx) { diagLogMsg = it }
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    shape = RoundedCornerShape(Q.rPill),
+                ) {
+                    Icon(Icons.Filled.Info, null, modifier = Modifier.height(16.dp))
+                    Spacer(Modifier.padding(4.dp))
+                    Text("Diaqnostika logları", style = T.button)
+                }
+                diagLogMsg?.let { m ->
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        m,
+                        style = T.bodyXs,
+                        color = Q.mutedFg,
+                        modifier = Modifier.padding(horizontal = 4.dp),
+                    )
                 }
                 Spacer(Modifier.height(12.dp))
                 OutlinedButton(

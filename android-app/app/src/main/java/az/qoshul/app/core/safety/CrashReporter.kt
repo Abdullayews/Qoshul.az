@@ -21,6 +21,7 @@ import android.content.Context
 import android.os.Build
 import az.qoshul.app.core.analytics.Analytics
 import az.qoshul.app.core.backend.BackendConfig
+import az.qoshul.app.core.log.appNetLog
 import io.ktor.client.HttpClient
 import io.ktor.client.request.header
 import io.ktor.client.request.post
@@ -72,6 +73,7 @@ object CrashReporter {
         }
         val f = File(dir, "crash-${System.currentTimeMillis()}.json")
         f.writeText(body.toString())
+        az.qoshul.app.core.log.AppLog.sys("crash report faylı yazıldı: ${f.name} · ${e.javaClass.simpleName}")
         // köhnələri kəs (maksimum MAX_FILES saxla)
         dir.listFiles()?.sortedByDescending { it.name }?.drop(MAX_FILES)
             ?.forEach { runCatching { it.delete() } }
@@ -79,6 +81,9 @@ object CrashReporter {
 
     /** İstifadəçi əl ilə bildirirsə („Problemi bildir“) */
     fun reportManual(context: Context, tag: String, throwable: Throwable?) {
+        // Loop 68: istifadəçinin „Problemi bildir“ anı loqda işarələnir —
+        // diaqnostika bu sətrdən əvvəlki hadisələrə baxır.
+        az.qoshul.app.core.log.AppLog.user("Problemi bildir", tag)
         runCatching {
             val dir = File(context.filesDir, "crash").apply { mkdirs() }
             writeReport(dir, Thread.currentThread(), throwable ?: IllegalStateException(tag))
@@ -92,7 +97,10 @@ object CrashReporter {
                 val dir = File(appCtx.filesDir, "crash")
                 val files = dir.listFiles()?.sortedBy { it.name } ?: return@launch
                 if (files.isEmpty()) return@launch
-                val http = HttpClient()
+                val http = HttpClient {
+                    // Loop 68: yükləmə sorğusu diaqnostika loqunda görünür
+                    appNetLog("crash-report")
+                }
                 try {
                     for (f in files) {
                         val jwt = jwtProvider?.invoke()
@@ -101,6 +109,9 @@ object CrashReporter {
                             jwt?.let { header("Authorization", "Bearer $it") }
                             setBody(f.readText())
                         }
+                        az.qoshul.app.core.log.AppLog.sys(
+                            "crash report göndərildi ${f.name} → HTTP ${resp.status.value}"
+                        )
                         if (resp.status == HttpStatusCode.OK ||
                             resp.status == HttpStatusCode.Created
                         ) {

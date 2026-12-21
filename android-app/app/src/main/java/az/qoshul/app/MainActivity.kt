@@ -247,6 +247,14 @@ fun QoshulApp(graph: EngineGraph? = null) {
     val referralCode = remember(linkCtx) {
         val act = linkCtx as? android.app.Activity
         val data = act?.intent?.data
+        // Loop 68: tətbiqi açan intent (deep-link / bildiriş / launcher) loqda
+        if (act != null) {
+            az.qoshul.app.core.log.AppLog.life(
+                "intent: action=${act.intent?.action} · data=" +
+                    az.qoshul.app.core.log.LogFormat.clip(data?.toString() ?: "-", 200) +
+                    " · extras=" + (act.intent?.extras?.keySet()?.joinToString(",") ?: "-"),
+            )
+        }
         if (data?.host == "qoshul.az" && data.pathSegments.firstOrNull() == "r") {
             data.pathSegments.getOrNull(1)?.takeIf { it.isNotBlank() }
         } else null

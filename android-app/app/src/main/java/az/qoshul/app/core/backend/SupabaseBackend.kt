@@ -8,6 +8,10 @@ import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialInterruptedException
 import androidx.credentials.exceptions.NoCredentialException
 import az.qoshul.app.BuildConfig
+import az.qoshul.app.core.log.AppLog
+import az.qoshul.app.core.log.LogFormat
+import az.qoshul.app.core.log.SupabaseLogSink
+import az.qoshul.app.core.log.appNetLog
 import az.qoshul.app.core.safety.Safety
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
@@ -41,6 +45,7 @@ import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.rpc
 import io.github.jan.supabase.realtime.Realtime
 import io.github.jan.supabase.auth.SettingsSessionManager
+import io.github.jan.supabase.logging.LogLevel
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -79,6 +84,9 @@ import java.util.UUID
 object SupabaseBackend {
 
     /** JVM testləri üçün açıq (şəbəkə çağırışı YOXDUR — yalnız konstruksiya). */
+    // Loop 68: httpConfig SDK-nin daxili API-sidir (@SupabaseInternal) —
+    // yalnız NetLog plugin-ini quraşdırmaq üçün açılır; başqa heç nə dəyişmir.
+    @OptIn(io.github.jan.supabase.annotations.SupabaseInternal::class)
     val client: SupabaseClient? = runCatching {
         require(BackendConfig.isConfigured) {
             "Supabase konfiqurasiyası tamamlanmayıb (SUPABASE_URL/ANON_KEY)"
@@ -88,13 +96,22 @@ object SupabaseBackend {
             supabaseKey = BackendConfig.supabaseAnonKey,
         ) {
             requestTimeout = 20.seconds // D-190: supabase-kt #861 — builder property-si (httpConfig HttpTimeout iqnor edilir)
+            // Loop 68: diaqnostika loqu — hər HTTP sorğu/cavab (NetLogger) +
+            // SDK-nin daxili hadisələri (sessiya yüklənməsi, token yenilənməsi).
+            httpConfig { appNetLog("supabase") }
+            defaultLogLevel = LogLevel.DEBUG
+            defaultLoggingFactory = { _ -> SupabaseLogSink }
             install(Auth) {
                 sessionManager = SettingsSessionManager(Settings())
             }
             install(Postgrest)
             // AND-001: "yazır" göstəricisi realtime kanallarından istifadə edir; plugin
             // quraşdırılmayıbsa kitabxana `client.realtime` çağırışında istisna atır.
-            install(Realtime)
+            install(Realtime) {
+                // DEBUG səviyyəsi hər mesajın payload-nı yazır; INFO = qoşulma,
+                // yenidən qoşulma, xəta və xəbərdarlıqlar (typing broadcast sellənməsi yox).
+                logLevel = LogLevel.INFO
+            }
         }
     }.getOrElse {
         if (BackendConfig.isConfigured) {
@@ -128,28 +145,44 @@ object SupabaseBackend {
      * YOX (istifadəçi nə baş verdiyini bilməli idi).
      */
     suspend fun signUp(email: String, password: String, fullName: String?): Boolean {
-        requireClient().auth.signUpWith(Email) {
-            this.email = email
-            this.password = password
-            if (!fullName.isNullOrBlank()) {
-                data = buildJsonObject { put("full_name", fullName) }
+        AppLog.auth("qeydiyyat email=$email ad=${!fullName.isNullOrBlank()}")
+        try {
+            requireClient().auth.signUpWith(Email) {
+                this.email = email
+                this.password = password
+                if (!fullName.isNullOrBlank()) {
+                    data = buildJsonObject { put("full_name", fullName) }
+                }
             }
+        } catch (t: Throwable) {
+            AppLog.auth("qeydiyyat UĞURSUZ: ${LogFormat.throwable(t, 3)}")
+            throw t
         }
         // SessionStatusAuthenticated → dərhal sessiya; NotAuthenticated →
         // e-poçt təsdiqi gözlənilir (autoconfirm off) və ya signup rədd edildi
-        return client?.auth?.sessionStatus?.value is SessionStatus.Authenticated
+        val authed = client?.auth?.sessionStatus?.value is SessionStatus.Authenticated
+        AppLog.auth("qeydiyyat cavabı: sessiya=${if (authed) "açıldı" else "açılmadı (e-poçt təsdiqi gözlənilir)"}")
+        return authed
     }
 
     /** Giriş — email + şifrə. */
     suspend fun signIn(email: String, password: String) {
-        requireClient().auth.signInWith(Email) {
-            this.email = email
-            this.password = password
+        AppLog.auth("giriş email=$email")
+        try {
+            requireClient().auth.signInWith(Email) {
+                this.email = email
+                this.password = password
+            }
+        } catch (t: Throwable) {
+            AppLog.auth("giriş UĞURSUZ: ${LogFormat.throwable(t, 3)}")
+            throw t
         }
+        AppLog.auth("giriş OK · user=${currentUserId()}")
     }
 
     /** 6 rəqəmli email OTP göndər (mövcud hesab üçün; yenisi yaradılmır). */
     suspend fun sendEmailOtp(email: String) {
+        AppLog.auth("OTP göndərildi email=$email")
         requireClient().auth.signInWith(OTP) {
             this.email = email
             createUser = false
@@ -158,6 +191,7 @@ object SupabaseBackend {
 
     /** OTP təsdiqi — Email.EMAIL həm MAGIC_LINK, həm SIGNUP kodlarını əhatə edir. */
     suspend fun verifyOtp(email: String, code: String) {
+        AppLog.auth("OTP təsdiqi email=$email")
         requireClient().auth.verifyEmailOtp(
             type = OtpType.Email.EMAIL, email = email, token = code,
         )
@@ -169,6 +203,7 @@ object SupabaseBackend {
      * təsdiqlənir, sessiya açılır; yeni şifrə [updatePassword] ilə qoyulur.
      */
     suspend fun verifyOtpForRecovery(email: String, code: String) {
+        AppLog.auth("şifrə sıfırlama OTP təsdiqi email=$email")
         requireClient().auth.verifyEmailOtp(
             type = OtpType.Email.RECOVERY, email = email, token = code,
         )
@@ -176,13 +211,15 @@ object SupabaseBackend {
 
     /** Loop 31: e-poçt təsdiq kodunu YENİDƏN göndər (resend, 60s cooldown serverdə). */
     suspend fun resendEmailVerification(email: String) {
+        AppLog.auth("təsdiq kodu yenidən göndərilir email=$email")
         requireClient().auth.resendEmail(
             type = OtpType.Email.EMAIL, email = email,
         )
     }
 
-    /** „Şifrəni unutdum“ — e-poçta yeniləmə linki (SITE_URL-ə yönlənir). */
+    /** „Şifrəni unutdum“ — e-poçta yeniləmə linki (SITE_URL-a yönlənir). */
     suspend fun resetPassword(email: String) {
+        AppLog.auth("şifrə yeniləmə linki email=$email")
         requireClient().auth.resetPasswordForEmail(email)
     }
 
@@ -243,9 +280,11 @@ object SupabaseBackend {
         //   GetCredentialCancellationException → istifadəçi ÖZÜ bağladı →
         //     retry YOX (səssiz qayıt), auto-retry təkrar dialoqu doğur.
         val cm = CredentialManager.create(context)
+        AppLog.auth("Google girişi: Credential Manager açılır (serverClientId var=${serverClientId.isNotBlank()})")
         val result = try {
             cm.getCredential(context = context, request = request)
         } catch (e: NoCredentialException) {
+            AppLog.auth("Google girişi: hesab tapılmadı → „Sign in with Google“ düymə axını")
             val buttonRequest = GetCredentialRequest.Builder()
                 .addCredentialOption(
                     GetSignInWithGoogleOption.Builder(serverClientId)
@@ -256,11 +295,13 @@ object SupabaseBackend {
             cm.getCredential(context = context, request = buttonRequest)
         } catch (e: GetCredentialInterruptedException) {
             // yalnız 1 dəfə — istifadəçi ayarlar səhifəsindən qayıdıb
+            AppLog.auth("Google girişi: kəsildi (ayarlar) → təkrar sınaq")
             cm.getCredential(context = context, request = request)
         }
         val googleIdTokenCredential = GoogleIdTokenCredential
             .createFrom(result.credential.data)
         val googleIdToken = googleIdTokenCredential.idToken
+        AppLog.auth("Google ID token alındı → GoTrue IDToken grant")
 
         // D-190: IDToken grant RETRY (supabase-kt #861 — flaky şəbəkədə
         // HttpRequestTimeoutException). Grant idempotentdir (GoTrue-da
@@ -280,7 +321,11 @@ object SupabaseBackend {
             } catch (e: Exception) {
                 // Biznes xətaları (400/422/401 RestException və s.) —
                 // retry-ilə düzəlməz, yuxarıya buraxılır.
-                if (!isRetryableNetError(e)) throw e
+                if (!isRetryableNetError(e)) {
+                    AppLog.auth("Google IDToken grant XƏTA (biznes): ${LogFormat.throwable(e, 3)}")
+                    throw e
+                }
+                AppLog.auth("Google IDToken grant şəbəkə xətası (cəhd $attempt/3): ${e.javaClass.simpleName}")
                 lastNetErr = e
                 if (attempt < 3) kotlinx.coroutines.delay(500L * attempt)
             }
@@ -429,6 +474,8 @@ object SupabaseBackend {
      * yenə də düzgün hərəkətdir. Google dialoqu zərər görmür.
      */
     suspend fun signOut(context: Context? = null) {
+        val uid = currentUserId()
+        AppLog.auth("çıxış (signOut) · user=$uid")
         client?.auth?.signOut()
         if (context != null) {
             try {
@@ -513,9 +560,15 @@ object SupabaseBackend {
     /** Asinxron RPC — [BackendSync.report] yolunun icrası. */
     fun rpcAsync(scope: CoroutineScope, call: BackendCall) {
         val c = client ?: return
+        val start = System.nanoTime()
+        AppLog.db("rpc → ${call.fn} ${LogFormat.clip(call.params.toString(), 300)}")
         scope.launch {
             runCatching { c.postgrest.rpc(function = call.fn, parameters = call.params) }
+                .onSuccess {
+                    AppLog.db("rpc ← ${call.fn} OK · ${elapsedMs(start)} ms")
+                }
                 .onFailure { t ->
+                    AppLog.err("rpc ← ${call.fn} XƏTA · ${elapsedMs(start)} ms", t)
                     Safety.onCaught?.invoke("sync:${call.fn}", t)
                     lastErrors.value =
                         (listOf("${call.fn}: ${t.message?.take(120)}") + lastErrors.value).take(20)
@@ -536,8 +589,15 @@ object SupabaseBackend {
 
     suspend fun rpcNow(call: BackendCall): Result<JsonElement?> {
         val c = requireClient()
-        return runCatching { c.postgrest.rpc(function = call.fn, parameters = call.params) as JsonElement? }
+        val start = System.nanoTime()
+        return runCatching {
+            c.postgrest.rpc(function = call.fn, parameters = call.params) as JsonElement?
+        }
+            .onSuccess { AppLog.db("rpc ← ${call.fn} OK (sinxron) · ${elapsedMs(start)} ms") }
+            .onFailure { AppLog.err("rpc ← ${call.fn} XƏTA (sinxron)", it) }
     }
+
+    private fun elapsedMs(startNanos: Long): Long = (System.nanoTime() - startNanos) / 1_000_000
 
     // ── Storage (şəkil yükləmə — bucket-ə ÖZ qovluğuna) ──
 
@@ -606,6 +666,8 @@ object SupabaseBackend {
         HttpClient(CIO) {
             // D-190: uzun yükləmələr üçün 60 saniyə (mobil şəbəkə)
             install(io.ktor.client.plugins.HttpTimeout) { requestTimeoutMillis = 60_000 }
+            // Loop 68: hər sorğu/cavab diaqnostika loqunda
+            appNetLog("m4")
         }
     }
 

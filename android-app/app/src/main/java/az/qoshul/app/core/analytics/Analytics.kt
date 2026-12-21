@@ -68,6 +68,14 @@ object Analytics {
         val uid = runCatching { SupabaseBackend.currentUserId() }.getOrNull()
         // anonim (girişdən əvvəl) hadisələr də yığılır — profileId boş gedir
         enqueue(TrackEvent(name, screen, props), uid)
+        // Loop 68: hər izlənən əməliyyat diaqnostika loqunda da var (lokal)
+        az.qoshul.app.core.log.AppLog.user(
+            name,
+            listOfNotNull(
+                if (screen.isNotBlank()) "screen=$screen" else null,
+                if (props.isNotEmpty()) az.qoshul.app.core.log.LogFormat.clip(props.toString(), 300) else null,
+            ).joinToString(" · "),
+        )
     }
 
     /** Reklam hadisələri — qısa yollar (AdsManager-dən). */

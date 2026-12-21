@@ -15,6 +15,8 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
+import az.qoshul.app.core.log.appNetLog
+
 /**
  * D-187 (sahib direktivi: „sistemdə Gemini API məntiqi əlavə et … keyi
  * databasedə saxla“): „Qoşa“ köməkçisinin GEMINI yolu.
@@ -44,6 +46,8 @@ object GeminiClient {
             install(HttpTimeout) {
                 requestTimeoutMillis = TIMEOUT_MS
             }
+            // Loop 68: /ai/chat sorğu-cavab diaqnostika loqunda (mətn maskalı)
+            appNetLog("gemini")
         }
     }
 
@@ -72,7 +76,13 @@ object GeminiClient {
             }
             if (resp.status.isSuccess()) {
                 val el = Json.parseToJsonElement(resp.bodyAsText()).jsonObject
-                (el["reply"] as? JsonPrimitive)?.content ?: ""
+                val reply = (el["reply"] as? JsonPrimitive)?.content ?: ""
+                // Loop 68: cavabın uzunluğu strukturdur, məzmun deyil
+                az.qoshul.app.core.log.AppLog.user(
+                    "Qoşa sualı",
+                    "m4 /ai/chat → HTTP ${resp.status.value} · cavab ${reply.length} simvol",
+                )
+                reply
             } else {
                 if (BackendConfig.isConfigured) {
                     az.qoshul.app.core.safety.Safety.onCaught?.invoke(
