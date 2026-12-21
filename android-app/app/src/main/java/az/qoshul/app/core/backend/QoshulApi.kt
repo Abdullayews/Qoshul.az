@@ -103,7 +103,11 @@ object QoshulApi {
                         ?: return@withTimeout Result.failure<JsonElement>(
                             QoshulApiError.Auth(name, "client yoxdur — giriş tələb olunur"),
                         )
-                    val el = c.postgrest.rpc(function = name, parameters = params) as JsonElement?
+                    // Loop 71 fix: supabase-kt 3.9.0 rpc() PostgrestResult qaytarır —
+                    // köhnə `as JsonElement?` cast ClassCastException verirdi (loqda
+                    // ~60 rpc xətası). decodeAs<JsonElement>() JSON-u düzgün dekodlayır.
+                    val res = c.postgrest.rpc(function = name, parameters = params)
+                    val el: JsonElement = res.decodeAs()
                         ?: return@withTimeout Result.failure<JsonElement>(
                             QoshulApiError.Empty(name),
                         )

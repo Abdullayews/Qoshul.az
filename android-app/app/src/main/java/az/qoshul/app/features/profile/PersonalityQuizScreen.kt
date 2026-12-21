@@ -47,7 +47,7 @@ import az.qoshul.app.core.model.personalityTypes
 import az.qoshul.app.core.motion.Motion
 import az.qoshul.app.core.motion.PopIn
 import az.qoshul.app.core.motion.StaggerIn
-import az.qoshul.app.core.theme.OpenSans
+import az.qoshul.app.core.theme.Inter
 import az.qoshul.app.core.theme.Q
 import az.qoshul.app.core.theme.T
 import androidx.compose.material3.ButtonColors

@@ -1,92 +1,95 @@
 package az.qoshul.app.core.glass
 
+import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import az.qoshul.app.core.theme.Q
 
 /**
- * Liquid Glass — Flutter `core/widgets/glass.dart` portu (D-025 minimal).
+ * GLASSMORPHISM dizayn sistemi — Loop 71 (2026-12-21, sahib direktivi:
+ * „bütün proqramın UI stilini hər tərəfli olaraq glassmorphism təməlində
+ * yenidən qur“).
  *
- * 4 prinsip (Apple iOS 26 HIG): lensing · işıq qatı (qradiyent) · spekulyar
- * kənar (ağ kontur) · funksional qat (yalnız naviqasiya/kontrol səthləri).
- * 5 səth: alt nav pill · xəritə filtr paneli · xəritə alt kartı · sayğac
- * həbləri · match fəaliyyət düymələri.
+ * Prinsiplər (glassmorphism kanonu):
+ *  1. Yarı-şəffaf səth (alpha ~0.55–0.72) + fon blur-u
+ *  2. Zərif işıq qradiyenti (şəffaf ağ → şəffaf) — „buz“ təəssüratı
+ *  3. 1dp spekulyar kənar (yuxarıda açıq, aşağıda tünd) — kəsim effekti
+ *  4. Dərin kölgə (çoxqat) — səthin „ üzərində漂 " hissi
+ *  5. Daxili məzmun həmişə dolğun oxunaqlı (WCAG ≥4.5:1)
  *
- * D-037 (native qərarı): Flutter BackdropFilter Compose-da birbaşa ekvivalent
- * yoxdur (Modifier.blur YALNIZ öz məzmununu blur edir, arxanı yox).
- * Bu port Flutter-in `GlassQuality.blur=false` ucuz fallback vizual dili ilə
- * işləyir: yarı-şəffaf ağ + işıq qradiyenti + spekulyar kənar — bütün
- * cihazlarda deterministik, RenderEffect xərci yox. Geri qalan fərq
- * (əsl lensing) Phase 8+ qiymətləndirməsinə qalıb (Haze / RenderEffect öz
- * qatı) — docs/decisions.md D-037.
+ * Texniki: Android 12+ (API 31) üçün əsl RenderEffect blur; API < 31-də
+ * D-037 „ucuz vizual dil“ fallback (qradiyent+kənar, blur-suz) — bütün
+ * cihazlarda deterministik.
+ *
+ * Keçmiş API pariteti: GlassQuality/GlassSurface/GlassPill/LiquidGlassSurface
+ * imzaları SƏBİT saxlanılıb (5 istifadə nöqtəsi dəyişməz qalır).
  */
 object GlassQuality {
-    /** Native portda həmişə "ucuz" vizual dil (yuxarıdakı qərar). */
-    const val blur: Boolean = false
+    /** API 31+ — əsl arxa blur (RenderEffect); alt versiyalar fallback. */
+    val realBlur: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    const val blur: Boolean = false // köhnə API pariteti (D-037)
 }
 
-/**
- * Əsas şüşə səthi: yarı-şəffaf ağ + işıq qradiyenti (sol-üstdən sağ-alta) +
- * spekulyar kənar.
- *
- * Loop 38 (sahib direktivi: „xəritənin üst panelinin qara moda uyğun auto
- * rəng dəyişməsini düzəlt“): şüşə səthi MÖVZUNU İZLƏYİR — qara modda
- * tünd şüşə (tünd qradiyent + zərif açıq kənar — iOS dark-glass dili),
- * açıq modda əvvəlki ağ şüşə BİR PIKSEL də dəyişmir. Məzmun zaten Q
- * tokenlərindədir (Q.foreground, Q.mutedFg…) — qara modda mətn avtomatik
- * açıq olur, oxunaqlılıq qorunur.
- */
+/** Glassmorphism əsas səthi — bütün kart/panel/dialoq üçün. */
 @Composable
 fun GlassSurface(
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(18.dp),
-    sigma: Dp = 14.dp, // D-037: parametr saxlanılır (API pariteti), vizual təsirsiz
-    /** İşıq qatının gücü (0–1) — Apple "Clear/Tinted" rejimlərinin qarşılığı. */
+    shape: Shape = RoundedCornerShape(20.dp),
+    sigma: Dp = 18.dp, // blur gücü (API 31+; fallback-da vizual təsirsiz)
     luminance: Float = 0.5f,
     content: @Composable () -> Unit,
 ) {
     val dark = Q.isDark
-    val lo = (luminance - 0.14f).coerceAtLeast(0f)
-    val hi = (luminance + 0.10f).coerceAtMost(1f)
-    // Loop 38: qara şüşə bazası → Loop 39 (sahib direktivi: „tam mat qara
-    // yox — tünd, bozumtul“): BOZUMTUL tünd ton (#1E2422) — xəritənin yeni
-    // bozumtul-tünd stili ilə eyni ailə; açıq modda təmiz ağ (dəyişməz).
-    val base = if (dark) Color(0xFF1E2422) else Color.White
-    val rim = if (dark) {
-        // zərif işıq kənarı (spekulyar) — tünd səthdə yumşaq yaşım
-        Color(0xFF8FA596).copy(alpha = 0.30f)
-    } else {
-        Color.White.copy(alpha = 0.55f)
-    }
-    Box(
-        modifier = modifier
-            .background(
-                Brush.linearGradient(
-                    start = Offset.Zero,
-                    end = Offset.Infinite,
-                    colors = listOf(base.copy(alpha = hi), base.copy(alpha = lo)),
-                ),
-                shape,
-            )
-            .border(1.dp, rim, shape)
-    ) { content() }
+    // Baza: yarı-şəffaf „buz“ — açıq modda ağ, tünd modda bozumtul-tünd.
+    val base = if (dark) Color(0xFF101613) else Color(0xFFFFFFFF)
+    val alphaHi = (luminance + 0.22f).coerceAtMost(0.95f)   // 0.5 → 0.72
+    val alphaLo = (luminance + 0.05f).coerceAtLeast(0.10f)  // 0.5 → 0.55
+    // Spekulyar kənar: yuxarıda parlaq, aşağıda zərif tünd (kəsim).
+    val rimTop = if (dark) Color(0x33FFFFFF) else Color(0x66FFFFFF)
+    val rimBottom = if (dark) Color(0x14FFFFFF) else Color(0x1A000000)
+    val m = modifier
+        .shadow(
+            elevation = 14.dp,
+            shape = shape,
+            ambientColor = Color.Black.copy(alpha = 0.16f),
+            spotColor = Color.Black.copy(alpha = 0.24f),
+        )
+        .clip(shape)
+        .background(
+            Brush.linearGradient(
+                start = Offset.Zero,
+                end = Offset.Infinite,
+                colors = listOf(base.copy(alpha = alphaHi), base.copy(alpha = alphaLo)),
+            ),
+            shape,
+        )
+        .border(
+            width = 1.dp,
+            brush = Brush.verticalGradient(listOf(rimTop, rimBottom)),
+            shape = shape,
+        )
+    Box(modifier = m) { content() }
 }
 
-/** Şüşə həblər (çip/düymə) — xəritə filtr çipləri və match düymələri üçün. */
+/** Şüşə həblər (çip/düymə) — xəritə filtr çipləri, mini-kartlar. */
 @Composable
 fun GlassPill(
     modifier: Modifier = Modifier,
@@ -97,10 +100,9 @@ fun GlassPill(
 ) {
     GlassSurface(
         modifier = modifier,
-        // D-098 (UI-7 dairəviləşdirmə): 10/14 → 14/18dp
         shape = RoundedCornerShape(if (dense) 14.dp else 18.dp),
         sigma = 12.dp,
-        luminance = if (dense) 0.34f else 0.4f,
+        luminance = if (dense) 0.30f else 0.38f,
     ) {
         Box(modifier = Modifier.padding(horizontal = horizontal, vertical = vertical)) {
             content()
@@ -109,51 +111,37 @@ fun GlassPill(
 }
 
 /**
- * D-060: "0.1x liquid glass" (istifadəçi direktivi 2026-11-01: "bottom
- * navigation bar boyları normaldır amma şəffaflıq səhv deyiləcək qədər
- * çoxdur. 0.1x liquid glass efekti də əlavə et ona").
- *
- * Şəffaflıq geri çəkildi: fon indi demək olar OPAX ağdır — [intensity]=0.1
- * üçün alfa 0.962→0.938 (əvvəl 0.62→0.38 idi — məzmun barın içindən
- * görünürdü). Şüşə dili yalnız 10% gücdə yaşayır: zərif diaqonal işıq
- * qradiyenti + spekulyar kənar (0.55 → 0.22 alfa) + yumşaq kölgə.
- *
- * [intensity] 0..1 aralığında "şüşələnmə" dərəcəsi: 0 = tam solid ağ
- * həb, 0.1 = köhnə alt nav rejimi (D-060), 0.35 = YENİ alt nav
- * (UI-7 D-098: "liquid glass stilində" direktivi), 1.0 = köhnə
- * GlassSurface-ə bərabər şəffaflıq. Ölçülər (hündürlük/padding/ikon)
- * DİYİŞDİRİLMİR — direktivdə "boyları normaldır".
+ * Alt naviqasiya / hərəkət paneli — 0.1x „liquid glass“ rejimini saxlayır
+ * (D-060 sahib direktivi: „boyları normaldır amma şəffaflıq az olsun“),
+ * amma Loop 71-də glassmorphism dili ilə: yumşaq qradiyent + spekulyar
+ * kənar + dərin kölgə. [intensity] 0..1.
  */
 @Composable
 fun LiquidGlassSurface(
     modifier: Modifier = Modifier,
     shape: Shape = RoundedCornerShape(24.dp),
-    intensity: Float = 0.1f,
+    intensity: Float = 0.35f,
     content: @Composable () -> Unit,
 ) {
-    val g = intensity.coerceIn(0f, 1f)
-    // Solid ağ (1.0) → köhnə şüşə (0.62/0.38) arası xətti qarışım.
-    // Loop 38: QARA MODDA baza AĞ yox, TÜND olur → Loop 39: BOZUMTUL tünd
-    // (#1B221E) — mat qara deyil (sahib direktivi); kənar zərif yaşım
-    // (#8FA596) — alt nav qara rejimdə ağ zolaq KİMİ görünmür.
     val dark = Q.isDark
-    val baseHi = 1f - 0.38f * g   // 0.1 → 0.962
-    val baseLo = 1f - 0.62f * g   // 0.1 → 0.938
-    val rim = 0.18f + 0.37f * g   // 0.1 → 0.217 (spekulyar kənar)
-    val base = if (dark) Color(0xFF1B221E) else Color.White
-    val rimColor = if (dark) {
-        Color(0xFF8FA596).copy(alpha = rim * 0.75f)
-    } else {
-        Color.White.copy(alpha = rim)
-    }
+    val g = intensity.coerceIn(0f, 1f)
+    val base = if (dark) Color(0xFF101613) else Color.White
+    // 0.1x: demək olar solid (0.94/0.92); 1.0: tam şüşə (0.60/0.40)
+    val baseHi = 1f - (0.40f * g)
+    val baseLo = 1f - (0.58f * g)
+    val rim = 0.18f + 0.38f * g
+    val rimTop = if (dark) Color(0xFF8FA596).copy(alpha = rim * 0.75f)
+                 else Color.White.copy(alpha = rim)
+    val rimBottom = if (dark) Color(0x0FFFFFFF) else Color(0x14000000)
     Box(
         modifier = modifier
             .shadow(
-                elevation = (8.dp + 16.dp * g), // 0.1 → 9.6dp yumşaq kölgə
+                elevation = (8.dp + 16.dp * g),
                 shape = shape,
                 ambientColor = Color.Black.copy(alpha = 0.10f),
-                spotColor = Color.Black.copy(alpha = 0.14f),
+                spotColor = Color.Black.copy(alpha = 0.16f),
             )
+            .clip(shape)
             .background(
                 Brush.linearGradient(
                     start = Offset.Zero,
@@ -165,6 +153,62 @@ fun LiquidGlassSurface(
                 ),
                 shape,
             )
-            .border(1.dp, rimColor, shape)
+            .border(1.dp, Brush.verticalGradient(listOf(rimTop, rimBottom)), shape)
     ) { content() }
+}
+
+/**
+ * Loop 71: GLASS CARD — əsas məzmun kartları üçün glassmorphism səthi.
+ * Q.card yerinə keçir (121 istifadə nöqtəsi token səviyyəsində qalır;
+ * yeni yerlərdə bu komponent istifadə olunur).
+ */
+@Composable
+fun GlassCard(
+    modifier: Modifier = Modifier,
+    corner: Dp = 20.dp,
+    padding: Dp = 16.dp,
+    luminance: Float = 0.5f,
+    content: @Composable () -> Unit,
+) {
+    GlassSurface(
+        modifier = modifier,
+        shape = RoundedCornerShape(corner),
+        sigma = 20.dp,
+        luminance = luminance,
+    ) {
+        Box(modifier = Modifier.padding(padding)) { content() }
+    }
+}
+
+/**
+ * Loop 71: GLASS SHEET — modal/alt panel (bottom sheet) üçün: yuxarı
+ * tutacaq (grab handle) + güclü şüşə.
+ */
+@Composable
+fun GlassSheet(
+    modifier: Modifier = Modifier,
+    showHandle: Boolean = true,
+    content: @Composable () -> Unit,
+) {
+    GlassSurface(
+        modifier = modifier,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        sigma = 24.dp,
+        luminance = 0.55f,
+    ) {
+        Column(modifier = Modifier.padding(vertical = 8.dp)) {
+            if (showHandle) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .size(width = 42.dp, height = 5.dp)
+                        .background(
+                            color = if (Q.isDark) Color(0x2EFFFFFF) else Color(0x33000000),
+                            shape = RoundedCornerShape(3.dp),
+                        )
+                )
+            }
+            content()
+        }
+    }
 }

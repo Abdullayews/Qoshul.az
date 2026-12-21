@@ -93,7 +93,7 @@ import az.qoshul.app.core.model.XpRules
 import az.qoshul.app.core.motion.Motion
 import az.qoshul.app.core.motion.PopIn
 import az.qoshul.app.core.motion.pressable
-import az.qoshul.app.core.theme.OpenSans
+import az.qoshul.app.core.theme.Inter
 import az.qoshul.app.core.theme.T
 import az.qoshul.app.core.ui.CategoryChip
 import az.qoshul.app.core.ui.CommunityBanner

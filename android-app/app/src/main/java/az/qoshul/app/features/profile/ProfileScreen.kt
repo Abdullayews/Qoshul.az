@@ -1232,7 +1232,7 @@ private fun WalletPanel(
             modifier = Modifier.fillMaxWidth(),
         ) {
             StatCount(eventCount, "Tədbir")
-            // D-185 (P3.2): giriş seriyası — • U+2022 OpenSans-da EXTRADIR
+            // D-185 (P3.2): giriş seriyası — • U+2022 Inter-da EXTRADIR
             Stat("• $loginStreak", "Giriş seriyası (gün)")
         }
         Spacer(Modifier.height(12.dp))

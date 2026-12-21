@@ -106,7 +106,7 @@ import az.qoshul.app.core.theme.T
 import az.qoshul.app.core.motion.Motion
 import az.qoshul.app.core.motion.countUpAsState
 import az.qoshul.app.core.motion.scaleTap
-import az.qoshul.app.core.theme.OpenSans
+import az.qoshul.app.core.theme.Inter
 
 // ═══════════════════ Şəkil açarları → res ═══════════════════
 

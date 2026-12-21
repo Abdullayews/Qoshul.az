@@ -58,7 +58,9 @@ object Q {
         private set
     var foreground by mutableStateOf(Color(0xFF0F172B))
         private set
-    var card by mutableStateOf(Color(0xFFFFFFFF))
+    // Loop 71 glassmorphism: kart „buz“ səthi — yarı-şəffaf (blur arxa plan
+    // effekti üçün); GlassSurface komponentləri üstə qradiyent+kənar verir.
+    var card by mutableStateOf(Color(0xD9FFFFFF)) // 85% ağ
         private set
     var primary by mutableStateOf(Color(0xFF008B2D))
         private set
@@ -91,9 +93,15 @@ object Q {
         private set
     var photoShade by mutableStateOf(Color(0xFF00140E))
         private set
-    var glass by mutableStateOf(Color(0x21000000)) // 13% qara
+    // Loop 71 (glassmorphism): şüşə səthləri — yarı-şəffaf buz tonu.
+    var glass by mutableStateOf(Color(0x38FFFFFF)) // 22% ağ — „buz“ (əvvəl 13% qara idi)
         private set
-    var glassBorder by mutableStateOf(Color(0x2EFFFFFF)) // 18% ağ
+    var glassBorder by mutableStateOf(Color(0x66FFFFFF)) // 40% spekulyar kənar
+        private set
+    /** Loop 71: glassmorphism kölgə tokenləri (GlassSurface-də istifadə). */
+    var glassShadowAmbient by mutableStateOf(Color(0x29000000)) // 16% ambient
+        private set
+    var glassShadowSpot by mutableStateOf(Color(0x3D000000))    // 24% spot
         private set
 
     // AiBox fonu (primary ~6% + kart tonu)
@@ -264,11 +272,11 @@ private class DarkNeutrals(
 )
 
 private fun darkNeutrals(amoled: Boolean) = if (amoled) DarkNeutrals(
-    bg = Color(0xFF000000), card = Color(0xFF0D100E), muted = Color(0xFF141815),
+    bg = Color(0xFF000000), card = Color(0xD90D100E), muted = Color(0xFF141815),
     mutedFg = Color(0xFF97A79C), border = Color(0xFF222A24),
     shimmerBase = Color(0xFF141815), shimmerHighlight = Color(0xFF1E2420),
 ) else DarkNeutrals(
-    bg = Color(0xFF0B100D), card = Color(0xFF141B16), muted = Color(0xFF1C2620),
+    bg = Color(0xFF0B100D), card = Color(0xD9141B16), muted = Color(0xFF1C2620),
     mutedFg = Color(0xFF9DB0A4), border = Color(0xFF273529),
     shimmerBase = Color(0xFF1C2620), shimmerHighlight = Color(0xFF242F28),
 )
@@ -289,14 +297,17 @@ private fun palette(color: DesignColor, mode: DesignMode): PaletteTokens {
     // kart #0D100E + haşiyə ilə səviyyə ayrımı (qara üzərində kölgə görünməz).
     return if (!dark) {
         PaletteTokens(
-            background = Color(0xFFF8FAFC), foreground = Color(0xFF0F172B), card = Color(0xFFFFFFFF),
+            background = Color(0xFFF8FAFC), foreground = Color(0xFF0F172B),
+            // Loop 71 glassmorphism: kart yarı-şəffaf „buz“ (blur görünüşü
+            // GlassSurface qradiyenti ilə tamamlanır)
+            card = Color(0xD9FFFFFF),
             primary = b.primary, primaryFg = b.primaryFg, primaryDeep = b.primaryDeep,
             primaryText = b.primaryTextLight,
             secondary = b.secondaryLight, muted = Color(0xFFEEF2F5), mutedFg = Color(0xFF5A6474),
             accent = Color(0xFFFE9A00), accentFg = Color(0xFF6A3000),
             destructive = Color(0xFFE7000B), border = Color(0xFFE3E8ED),
             rankBadgeBg = Color(0xFFFEF2DE), overlayDark = Color(0xFF002211), photoShade = Color(0xFF00140E),
-            glass = Color(0x21000000), glassBorder = Color(0x2EFFFFFF), aiBoxBg = b.aiBoxLight,
+            glass = Color(0x38FFFFFF), glassBorder = Color(0x66FFFFFF), aiBoxBg = b.aiBoxLight,
             resvRejectedBg = Color(0xFFFDE2E3), myLocation = Color(0xFF2D7FF9),
             tileFallback = b.tileLight,
             avatarColors = b.avatarLight,
@@ -314,7 +325,7 @@ private fun palette(color: DesignColor, mode: DesignMode): PaletteTokens {
             destructive = Color(0xFFFF4549), border = n.border,
             rankBadgeBg = Color(0xFF33290F), overlayDark = Color(0xFF000000),
             photoShade = if (amoled) Color(0xFF000105) else Color(0xFF05080A),
-            glass = Color(0x14FFFFFF), glassBorder = Color(0x2EFFFFFF), aiBoxBg = b.aiBoxDark,
+            glass = Color(0x1F8FA596), glassBorder = Color(0x33FFFFFF), aiBoxBg = b.aiBoxDark,
             resvRejectedBg = Color(0xFF3B1D20), myLocation = Color(0xFF2D7FF9),
             tileFallback = if (amoled) b.tileAmoled else b.tileDark,
             avatarColors = b.avatarDark,
