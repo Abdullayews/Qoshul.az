@@ -81,8 +81,7 @@ jobs:
           cargo run -p qoshul-fonts -- --root ../android-app 2>&1 | tee /tmp/font_audit.log
           rc=${PIPESTATUS[0]}
           if [ "$rc" -ne 0 ]; then
-            ERR=$(grep -m3 -E '^(XƏTA|  )' /tmp/font_audit.log | head -3 | tr '
-' ' ' | cut -c1-240)
+            ERR=$(grep -m3 'XƏTA' /tmp/font_audit.log | head -3 | tr '\n' ' ' | cut -c1-240)
             echo "::error::Font AUDİT uğursuz (exit $rc): $ERR"
           fi
           exit "$rc"
