@@ -4479,3 +4479,39 @@ və şifrə hissələrinin marginləri səhvdir, şifrə ilə eyni olmalıdır�
 
 **Push**: commit VPS-də hazır — GitHub token recycle-də itdi (Loop 73-ün
 mühit dərsi təkrarlandı); token gələndə push → CI → Release v0.123.0.
+
+### Loop 75 (2026-12-22) — APPLE HİG SİSTEM DİZAYNI YENİDƏNQURMASI
+
+**Sahib direktivi**: „bunu push etdikdən sonra başla UI tərəfini tam
+yenidən yaratmağa. işə başlamadan əvvəl apple sistem dizaynını araşdır,
+tam ona uyğun olduğunu təsdiqləmək üçün open source mənbələrdən kod
+nümunəsi al vəya kopyala“.
+
+**Araşdırma (kod nümunələri — hamısı Apache-2.0, raw fayllardan oxunub)**:
+- compose-cupertino (alexzhirkevich) — CupertinoColors.kt rəng tokenləri,
+  Typography.kt (iOS Text Scale), Shapes.kt (4/8/12/16/24), nav 49dp,
+  top bar 44dp, TextField 26dp/2dp border;
+- haze-glass 2.3.0 (chrisbanes) — GlassStyle.regular defaultları;
+- compose-hig (ienground, 2026-12-15 aktiv) + Kyant0/AndroidLiquidGlass.
+
+**Tətbiq olunan HİG dəyişiklikləri (token səviyyəsində — 30+ ekran
+avtomatik yenidən boyanır)**:
+1. TİPOQRAFİYA (Type.kt): hero 34/41 (largeTitle), h1 28/34 (title1),
+   h2 22/28 (title2), h3 17/22 (headline), body 17/22, bodySm 15/20
+   (subhead), meta 12/16 (caption1), metaSm 11/13 (caption2),
+   eventTitle 16/21 (callout), titleLg 20/25 (title3), stat 28 (title1).
+2. RƏNGLƏR (Color.kt): background #F2F2F7 (systemGroupedBackground),
+   card #FFFFFF opaq (secondaryGroupedBackground), muted #E5E5EA (gray5),
+   mutedFg #8E8E93 (systemGray), border 0x493C3C43 (separator 29%),
+   destructive #FF3B30 (systemRed). TÜND: bg #1C1C1E, card #2C2C2E,
+   separator 0x99545458 (60%), destructive #FF453A, foreground #FFFFFF.
+3. RADIUS (Q): rMd 10→12, rLg 20→16, rMap/rAiBox 22/20→16 (HIG Shapes).
+4. NAV BAR: 62dp → 49dp (iOS tab bar), ikon 23→24dp, AiFab 86→73dp.
+5. AUTH (AuthScreen): sahələr 44dp iOS form sətri, fill konteyner
+   (Q.muted + 12dp radius), underline LƏĞV (CupertinoTextField dili).
+6. Testlər: DesignSettingsTest HIG dəyərlərinə (F2F2F7/1C1C1E/2C2C2E).
+   Versiya: 0.124.0 / 136.
+
+**Qəbul qaydası**: Onest fontu qalır (SIL OFL, İnter/SF bənzəri açıq
+qramatika; SF Pro-nun Apple müəllif hüquqları buna icazə vermir).
+

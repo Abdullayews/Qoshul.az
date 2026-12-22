@@ -394,7 +394,9 @@ private fun BottomNavBar(
             Box(Modifier.fillMaxWidth().height(1.dp).background(Q.border))
             Row(
                 horizontalArrangement = Arrangement.spacedBy(0.dp),
-                modifier = Modifier.fillMaxWidth().height(62.dp),
+                // Loop 75 — HIG: iOS tab bar hündürlüyü 49dp (mənbə:
+                // compose-cupertino CupertinoNavigationBar.kt Height = 49.dp).
+                modifier = Modifier.fillMaxWidth().height(49.dp),
             ) {
             NavSlot(
                 icon = Icons.Outlined.Home, activeIcon = Icons.Rounded.Home,
@@ -467,7 +469,7 @@ private fun NavSlot(
                 if (active) activeIcon else icon, label,
                 tint = tint,
                 modifier = Modifier
-                    .size(23.dp)
+                    .size(24.dp)
                     .graphicsLayer { translationY = dip.toPx() },
             )
             if (badge) {
@@ -527,8 +529,8 @@ private fun AiFab(
             Modifier
                 .padding(end = 16.dp)
                 .navigationBarsPadding()
-                // nav bar zone-unun üstü (62dp bar + 12dp)
-                .padding(bottom = 86.dp)
+                // nav bar zone-unun üstü (49dp HIG bar + 12dp + 12dp)
+                .padding(bottom = 73.dp)
                 .pressable(interaction, onClick = onClick)
                 .size(54.dp)
                 .shadow(

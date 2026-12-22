@@ -487,14 +487,18 @@ private fun QoshulAuthField(
     Column(modifier = modifier.fillMaxWidth()) {
         Text(label, style = T.label.copy(color = Q.foreground))
         Spacer(Modifier.height(6.dp))
-        // Loop 74 (direktiv: „mail və şifrə hissələrinin marginləri səhvdir,
-        // şifrə ilə eyni olmalıdır“): hər iki sahə EYNİ hündürlükdədir (36dp
-        // mətn zonası) — göz ikonu IconButton-un default 48dp touch target-i
-        // şifrə sahəsini hündürlüşdürüp alt-xətti itələyirdi (e-poçtda ikon
-        // yoxdur → fərqli yüksəklik/margin təsiri). Artıq hər ikisi bərabərdir.
+        // Loop 75 — iOS HİG FORM DİLİ (mənbə: compose-cupertino
+        // CupertinoTextField.kt + CupertinoSectionDefaults.kt, Apache-2.0):
+        // sətir 44dp (UIKit form row), fon fill (Q.muted — systemGray6 dil),
+        // radius 12dp (HIG medium). Underline LƏĞV — iOS-da form sahələri
+        // dolğu fill konteynerdə gəlir. Loop 74 bərabərlik qorunur.
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.height(36.dp),
+            modifier = Modifier
+                .height(44.dp)
+                .fillMaxWidth()
+                .background(Q.muted, RoundedCornerShape(Q.rMd))
+                .padding(horizontal = 16.dp),
         ) {
             BasicTextField(
                 value = value,
@@ -531,7 +535,7 @@ private fun QoshulAuthField(
             if (passwordToggle) {
                 IconButton(
                     onClick = { visible = !visible },
-                    modifier = Modifier.size(36.dp),
+                    modifier = Modifier.size(44.dp),
                 ) {
                     Icon(
                         if (visible) Icons.Filled.VisibilityOff
@@ -543,13 +547,8 @@ private fun QoshulAuthField(
                 }
             }
         }
-        // — alt-xətt (underline) — vəziyyət rəngi ilə
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(1.5.dp)
-                .background(if (focused) Q.primary else Q.border)
-        )
+        // Loop 75: underline silindi — HIG fill konteyner (üstə) onu əvəz
+        // edir; fokus vəziyyəti placeholder rəngi + kursor ilə ötürülür.
     }
 }
 

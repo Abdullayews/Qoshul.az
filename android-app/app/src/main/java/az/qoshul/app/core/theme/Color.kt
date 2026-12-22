@@ -187,12 +187,15 @@ object Q {
     // D-098 (UI-7, direktif 2026-11-08: "proqram daxili detalları
     // dairəviləşdir"): bütün radiuslar bir pillə yumşaldıldı —
     // rSm 4→8, rMd 6→10, rLg 16→20, rXl 20→24, rMap 18→22, rAiBox 16→20.
+    // Loop 75 — HIG Shapes (compose-cupertino Shapes.kt, Apache-2.0):
+    // extraSmall 4 · small 8 · medium 12 · large 16 · extraLarge 24.
+    // rSm=8 (small), rMd=12 (medium), rLg=16 (large), rXl=24 (xl).
     const val rSm = 8.0
-    const val rMd = 10.0
-    const val rLg = 20.0
+    const val rMd = 12.0
+    const val rLg = 16.0
     const val rXl = 24.0
-    const val rMap = 22.0
-    const val rAiBox = 20.0
+    const val rMap = 16.0
+    const val rAiBox = 16.0
 
     /** Kapsul radiusu (PERCENT, dp deyil!) — `RoundedCornerShape(Q.rPill)`
      * hər hündürlükdə tam-yuvarlaq (kapsul) forma verir: düymələr, çiplər. */
@@ -265,20 +268,23 @@ private fun brandSet(color: DesignColor) = when (color) {
     )
 }
 
-/** Qara/AMOLED mod neytralları (D-123) — qara #121212 dili vs tam-qara AMOLED. */
+/** Qara/AMOLED mod neytralları — Loop 75: iOS HİG tünd dili (mənbə:
+ * compose-cupertino CupertinoColors.kt: dark systemGray6 #1C1C1E, dark
+ * systemGray5 #2C2C2E, separator #545458@60%). AMOLED tam-qara qalır
+ * (OLED söndürmə — HIG-in raise-bərabər #000). */
 private class DarkNeutrals(
     val bg: Color, val card: Color, val muted: Color, val mutedFg: Color,
     val border: Color, val shimmerBase: Color, val shimmerHighlight: Color,
 )
 
 private fun darkNeutrals(amoled: Boolean) = if (amoled) DarkNeutrals(
-    bg = Color(0xFF000000), card = Color(0xF50D100E), muted = Color(0xFF141815),
-    mutedFg = Color(0xFF97A79C), border = Color(0xFF222A24),
-    shimmerBase = Color(0xFF141815), shimmerHighlight = Color(0xFF1E2420),
+    bg = Color(0xFF000000), card = Color(0xFF1C1C1E), muted = Color(0xFF2C2C2E),
+    mutedFg = Color(0xFF8E8E93), border = Color(0x99545458),
+    shimmerBase = Color(0xFF2C2C2E), shimmerHighlight = Color(0xFF3A3A3C),
 ) else DarkNeutrals(
-    bg = Color(0xFF0B100D), card = Color(0xF5141B16), muted = Color(0xFF1C2620),
-    mutedFg = Color(0xFF9DB0A4), border = Color(0xFF273529),
-    shimmerBase = Color(0xFF1C2620), shimmerHighlight = Color(0xFF242F28),
+    bg = Color(0xFF1C1C1E), card = Color(0xFF2C2C2E), muted = Color(0xFF2C2C2E),
+    mutedFg = Color(0xFF8E8E93), border = Color(0x99545458),
+    shimmerBase = Color(0xFF2C2C2E), shimmerHighlight = Color(0xFF3A3A3C),
 )
 
 /**
@@ -297,14 +303,21 @@ private fun palette(color: DesignColor, mode: DesignMode): PaletteTokens {
     // kart #0D100E + haşiyə ilə səviyyə ayrımı (qara üzərində kölgə görünməz).
     return if (!dark) {
         PaletteTokens(
-            background = Color(0xFFF8FAFC), foreground = Color(0xFF0F172B),
-            // Loop 73: kart „buz“ 96% (Q.card token ilə sinxron)
-            card = Color(0xF5FFFFFF),
+            // Loop 75 — APPLE HİG NEYTRALLARI (mənbə: compose-cupertino
+            // CupertinoColors.kt, Apache-2.0 — iOS systemGroupedBackground
+            // #F2F2F7, secondarySystemGroupedBackground #FFFFFF, separator
+            // #3C3C43@29%, systemFill #787880@36%):
+            //   background = systemGroupedBackground;
+            //   card = secondarySystemGroupedBackground (OPAQ — 0xF5 buz deyil);
+            //   border = separator (0x493C3C43 = #3C3C43 @ 29%);
+            //   muted = systemGray6 @ HIG fill; mutedFg = systemGray.
+            background = Color(0xFFF2F2F7), foreground = Color(0xFF000000),
+            card = Color(0xFFFFFFFF),
             primary = b.primary, primaryFg = b.primaryFg, primaryDeep = b.primaryDeep,
             primaryText = b.primaryTextLight,
-            secondary = b.secondaryLight, muted = Color(0xFFEEF2F5), mutedFg = Color(0xFF5A6474),
+            secondary = b.secondaryLight, muted = Color(0xFFE5E5EA), mutedFg = Color(0xFF8E8E93),
             accent = Color(0xFFFE9A00), accentFg = Color(0xFF6A3000),
-            destructive = Color(0xFFE7000B), border = Color(0xFFE3E8ED),
+            destructive = Color(0xFFFF3B30), border = Color(0x493C3C43),
             rankBadgeBg = Color(0xFFFEF2DE), overlayDark = Color(0xFF002211), photoShade = Color(0xFF00140E),
             glass = Color(0x38FFFFFF), glassBorder = Color(0x66FFFFFF), aiBoxBg = b.aiBoxLight,
             resvRejectedBg = Color(0xFFFDE2E3), myLocation = Color(0xFF2D7FF9),
@@ -315,13 +328,13 @@ private fun palette(color: DesignColor, mode: DesignMode): PaletteTokens {
     } else {
         val n = darkNeutrals(amoled)
         PaletteTokens(
-            background = n.bg, foreground = Color(0xFFEDF4EF), card = n.card,
+            background = n.bg, foreground = Color(0xFFFFFFFF), card = n.card,
             primary = b.primary, primaryFg = b.primaryFg, primaryDeep = b.primaryDeep,
             primaryText = b.primaryTextDark,
             secondary = b.secondaryDark, muted = n.muted, mutedFg = n.mutedFg,
             accent = Color(0xFFFE9A00), accentFg = Color(0xFF6A3000),
-            // qara səthlərdə parlaq qırmızı (D-118 #FF4549 — 5.2:1; #E7000B 3.7:1 idi)
-            destructive = Color(0xFFFF4549), border = n.border,
+            // HIG dark systemRed #FF453A (D-118 kontrast 5.2:1 qorunur)
+            destructive = Color(0xFFFF453A), border = n.border,
             rankBadgeBg = Color(0xFF33290F), overlayDark = Color(0xFF000000),
             photoShade = if (amoled) Color(0xFF000105) else Color(0xFF05080A),
             glass = Color(0x1F8FA596), glassBorder = Color(0x33FFFFFF), aiBoxBg = b.aiBoxDark,

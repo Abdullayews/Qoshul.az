@@ -34,22 +34,35 @@ val Onest = FontFamily(
 )
 
 object T {
-    val hero = TextStyle(fontFamily = Onest, fontSize = 27.sp, fontWeight = FontWeight.W800, lineHeight = 35.sp)
-    val h1 = TextStyle(fontFamily = Onest, fontSize = 24.sp, fontWeight = FontWeight.W800, lineHeight = 32.sp)
-    val h2 = TextStyle(fontFamily = Onest, fontSize = 19.sp, fontWeight = FontWeight.W800, lineHeight = 27.sp)
-    val h3 = TextStyle(fontFamily = Onest, fontSize = 13.sp, fontWeight = FontWeight.W800, lineHeight = 20.sp)
-    val eventTitle = TextStyle(fontFamily = Onest, fontSize = 16.sp, fontWeight = FontWeight.W800, lineHeight = 24.sp)
-    val personName = TextStyle(fontFamily = Onest, fontSize = 15.sp, fontWeight = FontWeight.W800, lineHeight = 21.sp)
+    // Loop 75 — APPLE HIG TİPOQRAFİYA ŞKALASI (sahib direktivi 2026-12-22:
+    // „UI-nu tam Apple sistem dizaynına uyğun yenidən yarat; open-source
+    // kod nümunəsindən təsdiqlə“). Mənbə: compose-cupertino
+    // (Apache-2.0, github.com/alexzhirkevich/compose-cupertino) Typography.kt
+    // — iOS HIG Text Scale-in birebir portu:
+    //   largeTitle 34/41 · title1 28/34 · title2 22/28 · title3 20/25 ·
+    //   headline 17/22 · body 17/22 · callout 16/21 · subhead 15/20 ·
+    //   footnote 13/18 · caption1 12/16 · caption2 11/13.
+    // Köhnə Qoshul ölçüləri (27/24/19/13.5...) Flutter miqyası idi — HIG-də
+    // mətn böyükdür, amma sıx kartlar üçün compact törəmələr saxlanılır.
+    val hero = TextStyle(fontFamily = Onest, fontSize = 34.sp, fontWeight = FontWeight.W700, lineHeight = 41.sp)
+    val h1 = TextStyle(fontFamily = Onest, fontSize = 28.sp, fontWeight = FontWeight.W700, lineHeight = 34.sp)
+    val h2 = TextStyle(fontFamily = Onest, fontSize = 22.sp, fontWeight = FontWeight.W700, lineHeight = 28.sp)
+    val h3 = TextStyle(fontFamily = Onest, fontSize = 17.sp, fontWeight = FontWeight.W600, lineHeight = 22.sp)
+    // HIG callout 16/21 (eventTitle), subhead 15/20 W600 (personName)
+    val eventTitle = TextStyle(fontFamily = Onest, fontSize = 16.sp, fontWeight = FontWeight.W700, lineHeight = 21.sp)
+    val personName = TextStyle(fontFamily = Onest, fontSize = 15.sp, fontWeight = FontWeight.W600, lineHeight = 20.sp)
     // D-118: rəng daşıyan stillər GETTER-prop-dur — TextStyle bir dəfəlik
     // donmasın; Q.apply (dizayn seçimi) dəyəşəndə hər oxunuş təzə rəng qaytarır.
     val subtitle: TextStyle
-        get() = TextStyle(fontFamily = Onest, fontSize = 13.sp, fontWeight = FontWeight.W400, lineHeight = 22.sp, color = Q.mutedFg)
-    val body = TextStyle(fontFamily = Onest, fontSize = 13.5.sp, lineHeight = 23.sp)
-    val bodySm = TextStyle(fontFamily = Onest, fontSize = 12.5.sp, lineHeight = 20.sp)
+        get() = TextStyle(fontFamily = Onest, fontSize = 13.sp, fontWeight = FontWeight.W400, lineHeight = 18.sp, color = Q.mutedFg)
+    // HIG: body 17/22, subhead 15/20 (bodySm = subhead rolunda)
+    val body = TextStyle(fontFamily = Onest, fontSize = 17.sp, lineHeight = 22.sp)
+    val bodySm = TextStyle(fontFamily = Onest, fontSize = 15.sp, lineHeight = 20.sp)
+    // HIG: caption1 12/16, caption2 11/13
     val meta: TextStyle
-        get() = TextStyle(fontFamily = Onest, fontSize = 12.sp, lineHeight = 18.sp, color = Q.mutedFg)
+        get() = TextStyle(fontFamily = Onest, fontSize = 12.sp, lineHeight = 16.sp, color = Q.mutedFg)
     val metaSm: TextStyle
-        get() = TextStyle(fontFamily = Onest, fontSize = 10.5.sp, lineHeight = 16.sp, color = Q.mutedFg)
+        get() = TextStyle(fontFamily = Onest, fontSize = 11.sp, lineHeight = 13.sp, color = Q.mutedFg)
     val category: TextStyle
         get() = TextStyle(fontFamily = Onest, fontSize = 10.5.sp, fontWeight = FontWeight.W700, color = Q.primaryText)
     val chip: TextStyle
@@ -60,21 +73,25 @@ object T {
     val button = TextStyle(fontFamily = Onest, fontSize = 15.sp, fontWeight = FontWeight.W700)
     val label = TextStyle(fontFamily = Onest, fontSize = 12.sp, fontWeight = FontWeight.W600)
     val input = TextStyle(fontFamily = Onest, fontSize = 13.5.sp, fontWeight = FontWeight.W400)
-    val stat = TextStyle(fontFamily = Onest, fontSize = 22.sp, fontWeight = FontWeight.W800)
+    // HIG title1 28 (stat — böyük rəqəmlər), statSm = title3 20
+    val stat = TextStyle(fontFamily = Onest, fontSize = 28.sp, fontWeight = FontWeight.W700)
 
     // U3.2 (UI-07): audit-in ən çox təkrarlanan inline kombinasiyaları üçün
     // tokenlər (141 inline TextStyle → T.*; ölçülər YALNIZ tokenlərdən — QAYDA U1).
     // Harmoniya qeydləri: 17→18 (titleLg), 14/14.5→15 (personName), 11→10.5/11.5.
-    val bodyXs = TextStyle(fontFamily = Onest, fontSize = 12.sp, lineHeight = 18.sp)            // W400
-    val metaBold = TextStyle(fontFamily = Onest, fontSize = 12.sp, fontWeight = FontWeight.W700, lineHeight = 18.sp)
-    val chipXs = TextStyle(fontFamily = Onest, fontSize = 11.5.sp, lineHeight = 17.sp)          // W400
-    val bodySmBold = TextStyle(fontFamily = Onest, fontSize = 12.5.sp, fontWeight = FontWeight.W700, lineHeight = 20.sp)
-    val bodySmSemi = TextStyle(fontFamily = Onest, fontSize = 12.5.sp, fontWeight = FontWeight.W600, lineHeight = 20.sp)
-    val bodySmW = TextStyle(fontFamily = Onest, fontSize = 12.5.sp, fontWeight = FontWeight.W800, lineHeight = 20.sp)
-    val bodyBold = TextStyle(fontFamily = Onest, fontSize = 13.sp, fontWeight = FontWeight.W700, lineHeight = 22.sp)
-    val bodySemi = TextStyle(fontFamily = Onest, fontSize = 13.sp, fontWeight = FontWeight.W600, lineHeight = 22.sp)
-    val titleLg = TextStyle(fontFamily = Onest, fontSize = 18.sp, fontWeight = FontWeight.W800, lineHeight = 26.sp)
-    val statSm = TextStyle(fontFamily = Onest, fontSize = 20.sp, fontWeight = FontWeight.W800, lineHeight = 28.sp)
+    // HIG harmonizə: footnote 13/18 seriyası — bodyXs 12→13 (footnote),
+    // chipXs 11.5→11 (caption2), bodyBold/Semi 13/22 (footnote-bold)
+    val bodyXs = TextStyle(fontFamily = Onest, fontSize = 13.sp, lineHeight = 18.sp)            // W400
+    val metaBold = TextStyle(fontFamily = Onest, fontSize = 12.sp, fontWeight = FontWeight.W700, lineHeight = 16.sp)
+    val chipXs = TextStyle(fontFamily = Onest, fontSize = 11.sp, lineHeight = 13.sp)          // W400
+    val bodySmBold = TextStyle(fontFamily = Onest, fontSize = 15.sp, fontWeight = FontWeight.W700, lineHeight = 20.sp)
+    val bodySmSemi = TextStyle(fontFamily = Onest, fontSize = 15.sp, fontWeight = FontWeight.W600, lineHeight = 20.sp)
+    val bodySmW = TextStyle(fontFamily = Onest, fontSize = 15.sp, fontWeight = FontWeight.W800, lineHeight = 20.sp)
+    val bodyBold = TextStyle(fontFamily = Onest, fontSize = 13.sp, fontWeight = FontWeight.W700, lineHeight = 18.sp)
+    val bodySemi = TextStyle(fontFamily = Onest, fontSize = 13.sp, fontWeight = FontWeight.W600, lineHeight = 18.sp)
+    // HIG title3 20/25 (titleLg)
+    val titleLg = TextStyle(fontFamily = Onest, fontSize = 20.sp, fontWeight = FontWeight.W700, lineHeight = 25.sp)
+    val statSm = TextStyle(fontFamily = Onest, fontSize = 20.sp, fontWeight = FontWeight.W700, lineHeight = 25.sp)
     /** Badge (UI-25): minimum oxunulmaz hədd 10.5sp — 8.5/9sp buraya harmonizə olunur. */
     val badge = TextStyle(fontFamily = Onest, fontSize = 10.5.sp, fontWeight = FontWeight.W800, lineHeight = 15.sp)
 

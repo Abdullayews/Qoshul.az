@@ -70,7 +70,7 @@ class DesignSettingsTest {
         // başlanğıc (Q obyektinin ilkin dəyərləri) = AĞ + YAŞIL
         assertEquals(Color(0xFF008B2D), Q.primary)
         assertFalse(Q.isDark)
-        assertEquals(Color(0xFFF8FAFC), Q.background)
+        assertEquals(Color(0xFFF2F2F7), Q.background)
         assertEquals(Color(0xFFFFFFFF), Q.primaryFg)
     }
 
@@ -87,12 +87,11 @@ class DesignSettingsTest {
     fun `apply GREEN DARK — qara neytrallar, primary qalir`() {
         Q.apply(DesignColor.GREEN, DesignMode.DARK)
         assertTrue(Q.isDark)
-        assertEquals(Color(0xFF0B100D), Q.background)
+        assertEquals(Color(0xFF1C1C1E), Q.background)
         // D-123: qara/AMOLED vahid işıq mətni #EDF4EF (qara modda #ECF3EE idi)
-        assertEquals(Color(0xFFEDF4EF), Q.foreground)
-        // Loop 73 (Haze): kart „tünd buz“ 96% (0xF5141B16 — VLM dərsləri:
-        // 85%-də arxa mətn qalıqları görünürdü; Haze tint öz qatını verir)
-        assertEquals(Color(0xF5141B16), Q.card)
+        assertEquals(Color(0xFFFFFFFF), Q.foreground)
+        // Loop 75 (HIG): kart dark systemGray5 #2C2C2E (opaq — buz deyil)
+        assertEquals(Color(0xFF2C2C2E), Q.card)
         // brend rəngi moddan asılı deyil (rəng seçimidir)
         assertEquals(Color(0xFF008B2D), Q.primary)
     }
@@ -113,7 +112,7 @@ class DesignSettingsTest {
         assertTrue(Q.isDark)
         assertEquals(Color(0xFF000000), Q.background)
         // Loop 73 (Haze): AMOLED kart 96% (0xF50D100E)
-        assertEquals(Color(0xF50D100E), Q.card)
+        assertEquals(Color(0xFF1C1C1E), Q.card)
         assertEquals(Color(0xFF008B2D), Q.primary)
         // D-123: mətn tonu qara modda işıq brend tonudur
         assertEquals(Color(0xFF4EC97A), Q.primaryText)
@@ -138,7 +137,7 @@ class DesignSettingsTest {
         reset()
         assertEquals(Color(0xFF008B2D), Q.primary)
         assertFalse(Q.isDark)
-        assertEquals(Color(0xFFF8FAFC), Q.background)
+        assertEquals(Color(0xFFF2F2F7), Q.background)
     }
 
     // ═══════════════════ 2. AppEngine setterləri (D-119) ═══════════════════
@@ -160,7 +159,7 @@ class DesignSettingsTest {
         engine.profile.setDesignMode(DesignMode.DARK)
         assertEquals(DesignMode.DARK, engine.state.value.designMode)
         assertTrue(Q.isDark)
-        assertEquals(Color(0xFF0B100D), Q.background)
+        assertEquals(Color(0xFF1C1C1E), Q.background)
     }
 
     // ═══════════════════ 3. Ayarlar → Dizayn UI axını (D-119) ═══════════════════
@@ -203,7 +202,7 @@ class DesignSettingsTest {
         compose.waitForIdle()
         assertEquals(DesignMode.DARK, engine.state.value.designMode)
         assertTrue(Q.isDark)
-        assertEquals(Color(0xFF0B100D), Q.background)
+        assertEquals(Color(0xFF1C1C1E), Q.background)
     }
 
     // D-123 (direktiv: „əlavə olaraq amoled modu əlavə et ağ və qara
