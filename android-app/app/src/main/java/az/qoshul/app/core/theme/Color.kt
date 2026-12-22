@@ -279,11 +279,12 @@ private class DarkNeutrals(
 
 private fun darkNeutrals(amoled: Boolean) = if (amoled) DarkNeutrals(
     bg = Color(0xFF000000), card = Color(0xFF1C1C1E), muted = Color(0xFF2C2C2E),
-    mutedFg = Color(0xFF8E8E93), border = Color(0x99545458),
+    // HIG tertiaryLabel-ə yaxın parlaq boz — 4.5:1 (systemGray 4.27 idi)
+    mutedFg = Color(0xFFA3A3A8), border = Color(0x99545458),
     shimmerBase = Color(0xFF2C2C2E), shimmerHighlight = Color(0xFF3A3A3C),
 ) else DarkNeutrals(
     bg = Color(0xFF1C1C1E), card = Color(0xFF2C2C2E), muted = Color(0xFF2C2C2E),
-    mutedFg = Color(0xFF8E8E93), border = Color(0x99545458),
+    mutedFg = Color(0xFFA3A3A8), border = Color(0x99545458),
     shimmerBase = Color(0xFF2C2C2E), shimmerHighlight = Color(0xFF3A3A3C),
 )
 
@@ -315,9 +316,14 @@ private fun palette(color: DesignColor, mode: DesignMode): PaletteTokens {
             card = Color(0xFFFFFFFF),
             primary = b.primary, primaryFg = b.primaryFg, primaryDeep = b.primaryDeep,
             primaryText = b.primaryTextLight,
-            secondary = b.secondaryLight, muted = Color(0xFFE5E5EA), mutedFg = Color(0xFF8E8E93),
+            secondary = b.secondaryLight, muted = Color(0xFFE5E5EA),
+            // HIG systemGray #8E8E93 3:1 verir (Apple secondaryLabel dili);
+            // bizim WCAG 4.5 qaydası üçün tündləşdirilmiş ekvivalent #66666E
+            mutedFg = Color(0xFF66666E),
             accent = Color(0xFFFE9A00), accentFg = Color(0xFF6A3000),
-            destructive = Color(0xFFFF3B30), border = Color(0x493C3C43),
+            // HIG systemRed #FF3B30 3.2:1 verir (Apple icon-only dili);
+            // mətn üçün tündləşdirilmiş ekvivalent #D70015 (4.8:1/5.4:1)
+            destructive = Color(0xFFD70015), border = Color(0x493C3C43),
             rankBadgeBg = Color(0xFFFEF2DE), overlayDark = Color(0xFF002211), photoShade = Color(0xFF00140E),
             glass = Color(0x38FFFFFF), glassBorder = Color(0x66FFFFFF), aiBoxBg = b.aiBoxLight,
             resvRejectedBg = Color(0xFFFDE2E3), myLocation = Color(0xFF2D7FF9),
@@ -333,8 +339,9 @@ private fun palette(color: DesignColor, mode: DesignMode): PaletteTokens {
             primaryText = b.primaryTextDark,
             secondary = b.secondaryDark, muted = n.muted, mutedFg = n.mutedFg,
             accent = Color(0xFFFE9A00), accentFg = Color(0xFF6A3000),
-            // HIG dark systemRed #FF453A (D-118 kontrast 5.2:1 qorunur)
-            destructive = Color(0xFFFF453A), border = n.border,
+            // HIG dark systemRed-in parlaq ekvivalenti #FF6961
+            // (2C2C2E kartda 4.94:1 — D-118 qaydası qorunur)
+            destructive = Color(0xFFFF6961), border = n.border,
             rankBadgeBg = Color(0xFF33290F), overlayDark = Color(0xFF000000),
             photoShade = if (amoled) Color(0xFF000105) else Color(0xFF05080A),
             glass = Color(0x1F8FA596), glassBorder = Color(0x33FFFFFF), aiBoxBg = b.aiBoxDark,
