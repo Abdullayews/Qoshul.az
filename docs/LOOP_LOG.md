@@ -4423,3 +4423,35 @@ docx, real cihaz Haze təsdiqi (RuntimeShader API 31+).
 **Mühit dərsləri**: köhnü GRADLE_USER_HOME zədələnir (GradleWorkerMain
 ClassNotFound → yeni GRADLE_USER_HOME); maven.apache.org 429 → aliyun
 mirror (settings lokal, commit olunmur); OpticalSizePoint 0dp qadağandır.
+
+### Loop 73 FINAL (2026-12-22) — Haze glass + 4dp grid + Rust m4 audit
+
+**Sahib direktivi (2 hissə)**: (1) UI yenidən yaz — glassmorphism Haze ilə
+(blur yox, GLASS), radius 24-28px, marginlər həqiqətən hesablanmalıdır;
+DB əlaqə təsdiqi. (2) Rust kodunu araşdır, serverdən yoxla, eyni Rust
+kodla ping at — serverə nəsə gedir mi.
+
+**Hissə 1 — UI (3 commit: 7e7534a1 + 3ea8991c + 9adbccf0)**:
+- Haze 2.3.0 (chrisbanes/haze) quraşdırıldı; Glass.kt TAM yenidən yazıldı:
+  hazeGlass (Backdrop input), refraksiya 0.7/48dp, ölçü-həssas blur
+  (Responsive 8→28dp), spekulyar 0.3, xromatik 0.15; kart 24dp/sheet 28dp.
+- MainActivity kök hazeSource + LocalHazeState; nav bar Haze glass.
+- 4dp grid (Space.kt + miqrasiya): 5→4, 6/7→8, 9→8, 10→12, 14→16...
+- VLM qeydləri düzəldildi: bölmə başlıqlarından əvvəl VAHİD 24dp;
+  axtarış-boş 48→24dp; empty state 48→24dp.
+- DB audit: 21 cədvəl (19T+2V) + 11 RPC hamısı repo miqrasiyalarında VAR.
+
+**Hissə 2 — Rust m4 audit (hesabat: download/RUST_M4_AUDIT_2026-12-22.md)**:
+- Kod oxundu (2177 sətir): ai_chat/auth/supabase/jobs/lib/main/fcm/crash —
+  bloklayan səhev YOX; idempotensiya üçlü-qoruma düzgün.
+- Eyni Rust stacklə (reqwest 0.13.5 + tokio 1.54.1 — m4 ilə eyni) ping:
+  /m4/health 200, /m4/config 200, rpc/load_app_content 200, ai/chat 401
+  (JWT tələb — düzgün). SERVERƏ HƏR ŞEY GEDİR.
+- 403-lərin səbəbi: Envoy RBAC /m4/ və /rest/v1/ üçün apikey başlığı
+  tələb edir (D-155) — açarla 200.
+- ƏSAS TAPINTI: push_tokens cədvəli BOŞDUR (0 sətir) — app-də Firebase
+  Messaging SDK YOXDUR → FCM push-ları cihaza çatmır (server tərəfi
+  hazırdır, reminder joblar idempotent işləyir — 24h=4, 2h=5 göndərilib,
+  notifications 2 yazı). Bu app tərəfin tapıntısıdır (Loop 74 üçün).
+
+**Release**: v0.122.0 (versionCode 134) — CI run #540 işlədi.
