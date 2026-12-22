@@ -497,7 +497,7 @@ private fun QoshulAuthField(
             modifier = Modifier
                 .height(44.dp)
                 .fillMaxWidth()
-                .background(Q.muted, RoundedCornerShape(Q.rMd))
+                .background(Q.muted, RoundedCornerShape(Q.rMd.dp))
                 .padding(horizontal = 16.dp),
         ) {
             BasicTextField(
