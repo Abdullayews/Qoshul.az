@@ -4515,3 +4515,11 @@ avtomatik yenidən boyanır)**:
 **Qəbul qaydası**: Onest fontu qalır (SIL OFL, İnter/SF bənzəri açıq
 qramatika; SF Pro-nun Apple müəllif hüquqları buna icazə vermir).
 
+
+**Yekun**: CI yaşıl (720 test, 1 CI-fix: RoundedCornerShape Double→Dp;
+WCAG tonları — Apple systemGray/systemRed 3:1 verir, bizim D-123 qaydası
+4.5:1 üçün HIG-ə yaxın ekvivalentlər: light mutedFg #66666E, light
+destructive #D70015, dark mutedFg #A3A3A8, dark destructive #FF6961 —
+21 cütlük hamısı ≥4.5:1). **Release v0.124.0** (17,527,320 B) —
+tag v0.124.0, asset Qoshul.az-v0.124.0.apk.
+
