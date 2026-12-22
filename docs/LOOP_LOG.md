@@ -4295,3 +4295,101 @@ Emulator alternativi dərsi: disk limiti (857MB) emulator şəklini
 
 **Validasiya**: 720+ test / 0 xəta, lint 0 xəta, Font AUDİT KEÇDİ.
 v0.121.0 (versionCode 133) — CI yaşıl → tag → release APK.
+### Loop 73 — P4 METRİK LOOPU (2026-12-22, cron Job 553775)
+
+**Hazırlıq:** sandbox recycle → repo remote-dan bərpa. Remote main =
+`aeb2439` = tag `v0.121.0` (versionCode 133 / 0.121.0). Loop 71–72 bu
+arada digər sessiyalarda icra olunmuşdu (AI bərpası + Inter→Onest fontu +
+glassmorphism + VLM APK öz-audit) — loop nömrəsi LOOP_LOG-dan davam
+etdirildi (son qeyd: 72 → bu loop 73). Toolchain sağ qaldı (JDK21 +
+SDK 37.2 + gradle-home). `local.properties` recycle-də silinmişdi —
+yenidən yazıldı. loop70 skriptləri recycle-də itmişdi —
+`loop73_chain.sh` / `loop73_metrics.py` yenidən quruldu.
+`scripts/loop_metrics.sh` reponun içində mövcuddur (dəyişmədi).
+
+**P0 statusu (cron qaydası): 4/4 TƏSDİQLİ** — App kodu bu loopda
+DƏYİŞMƏDİ (yalnız LOOP_LOG qeydi + gradle keşindən ölçmə), P0 vəziyyəti
+dəyişməz. Bu loop yalnız ÖLÇMƏ aparır, yeni kod YOX.
+
+**Ölçmə — zəncir 5/5 YAŞIL** (loop73_chain.log, foreground addım-addım,
+`--no-daemon --max-workers=1`): 1-compile → 2-:app:testDebugUnitTest →
+3-:shared:allTests → 4-:app:lintDebug (ilk cəhd 590s timeout —
+incremental resume ilə TƏKRAR, RC=0; Loop 66/70-dəki eyni tanınmış hal)
+→ 5-:app:assembleDebug — hamısı RC=0.
+
+### Metrik qeydi — Loop 73 (± əvvəlki loop)
+
+Bazis qeydi: Loop 72 tam rəqəm cədvəli yazmadı („720+ test / 0 xəta, lint
+0 xəta" — keyfiyyət təsdiqi) → dəqiq son rəqəm bazisi **Loop 70**-dir;
+Loop 72-nin təsdiqi bu rəqəmlərlə uyğundur.
+
+- APK (debug, lokal): **61,517,100 B (58.7 MB)** — dəqiq bazis
+  61,756,776 B (Loop 70) → **−239,676 B (−0.39%)**. Azalma Loop 72-in
+  Onest fontu (306 KB — Inter-dən 2.5x yüngül) + UI düzəlişlərindədir
+  (bu loopda kod dəyişmədi — increment köhnə kodun ölçüsüdür).
+- Testlər (lokal zəncir): APP **720 / 0 alınmayan / 13 ötürülməz**
+  (71 XML) — dəqiq bazis (Loop 70): 720/0/13 → **±0** · SHARED **29/0**
+  (eyni). Loop 72-in „720+ / 0 xəta" təsdiqi ilə uyğundur.
+- Android lint: **0 Error, 26 Warning + 1 Hint (27 issue)** — dəqiq bazis
+  (Loop 70): 24W+1H → **+2 Warning**. Artım GradleDependency:
+  `media3-exoplayer` və `media3-ui` 1.11.1 → 1.11.2 (2 artefakt —
+  Loop 71/72-də media3 asılılığı daxil oldu). Qalanlar dəyişməz:
+  CSWH×6, IconLauncherShape×5, ModifierParameter×3, NewerVersionAvailable×2
+  (maplibre 0.22.0, ktor 3.6.3 — DEFER), MonochromeLauncherIcon×2,
+  activity-compose 1.13.1 (DEFER), +5 tək.
+- SQL lint: OK **44 fayl / 61 cədvəl / 283 funksiya** — rəqəm ±0, AMMA
+  aşağıda REAL SÜRÜŞMƏ TAPINTISI var.
+- Release: **v0.121.0 = 17,391,236 B (16.6 MB)** (publish
+  2026-12-21T21:04Z, `Qoshul.az-v0.121.0.apk`) — əvvəlki v0.120.0 =
+  17,595,472 B → **−204,236 B (−1.16%)** (Onest fontu). (Aralıq:
+  v0.120.0 Inter dövrü idi — v0.119.0-dan −40,084 B.) Bu loop yeni
+  tag YOXDUR.
+- CI (aeb2439 = v0.121.0 = HEAD): **4/4 success** — Native (test+APK),
+  Service (axum), Self-host Supabase, Release D-099 — hamısı yaşıl.
+- Soyuq başlanğıc / login vaxtı: **ölçülmədi — cihaz tələb olunur**
+  (real cihaz/emulator sandboxda yoxdur; uydurma YOX)
+
+**⚠️ YENİ TAPINTI — repo↔DB sürüşməsi (Loop 71-dən qalan, bu loopda
+təsdiqləndi):**
+1. `0054` miqrasiya faylı (events: 26 ADD COLUMN + backup-dan 10 seed
+   tədbir) canlı DB-də tətbiq olunub AMMA repoda YOXDUR — son repo faylı
+   0053, `git log -- supabase/migrations/` = `138e18b`, fayl axtarışı
+   boş qayıdır. Nəticə: repodan təzə DB qurulsa `load_home` /
+   `recommend_events` yenə 400 verər (42703 column does not exist).
+   Düzəliş SAHİB tərəfində olmalıdır: serverdəki 0054-in dəqiq məzmununu
+   repoya əlavə etmək (SSH/DB çıxışı lazımdır; sandboxda açar yoxdur —
+   məzmunu uydurmaq OLMAZ).
+2. Loop 71-in qeydi hələ açıqdır: `supabase_migrations.schema_migrations`
+   reyestr cədvəli canlı DB-də yoxdur — növbəti miqrasiya turunda
+   bərpa olunmalıdır.
+
+**Qaydalar:** push avtorizasiyası sahib tərəfindən (skill §7) — push
+YALNIZ bu LOOP_LOG qeydidir, yeni kod YOX. İstifadəçinin məkanının
+xəritədə təsdiqi hələ yoxdur → funksiya auditindəki „real cihaz təsdiqi"
+maddəsi AÇIQ; loop BAĞLANMIR (cron gündəlik davam edir). İrəliləyiş
+qeydi: Loop 71 (AI bərpası, 0054 canlı düzəliş, Inter+glassmorphism) və
+Loop 72 (Onest fontu + 6 REAL UI fix + VLM audit + v0.121.0 release)
+real irəliləyiş idi; bu loop ölçmə loopudur — „ardıcıl 2 loop
+irəliləyişsiz → dayan" şərti aktivləşmir (APK −0.39% yüngüllük də
+müsbət hərəkətdir).
+
+**Qalan inventar (sahib tərəfi; +1 yeni):**
+1. **YENİ**: 0054 faylını repoya bərpa et (sahib, SSH/DB çıxışı ilə —
+   serverdəki dəqiq məzmun köçürülməlidir) + schema_migrations reyestrini
+   bərpa et
+2. Real cihazda log sistemi + Loop 72-in 6 UI düzəlişinin vizual
+   yoxlanması: APK (v0.121.0) quraşdır → istifadə et →
+   `Download/qoshul_logs.txt` göndər
+3. FCM push (Google service account) + Brevo SMTP — xarici açar gözləntisi
+   (kod hazır)
+4. Gündəlik backup-ların xarici nüsxəsi (off-site R2) — sahib hesabı
+5. Sahibin `v0.111.0` paralel xəttinin main-a birləşdirilməsi — sahib qərarı
+
+### Metrik qeydi — 2026-12-22 05:41 (avtomatik)
+
+- Release: v0.121.0 · APK 17391236 bayt (16.6 MB) · əvvəlki v0.120.0 (16.8 MB) → ± -199 KB
+- CI (main, 2a1f002): success
+- Testlər (CI artifact, real run): 707 keçən / 0 alınmayan / 13 ötürülməz — 720 ümumi (71 JUnit fayl; @Test grep sayı: 720)
+- Android lint: 27 issue — 26 Warning + 1 Hint + 0 Error (lokal lintDebug report: android-app/app/build/reports/lint-results-debug.xml) · SQL lint: OK — 0 xəbərdarlıq (44 fayl, 61 cədvəl, 283 funksiya) · Rust clippy: 0 xəbərdarlıq (CI-də -D warnings — 2a1f002 yaşılırsa təsdiq)
+- Soyuq başlanğıc / login vaxtı: ölçülmədi — real cihaz tələb olunur
+
