@@ -90,8 +90,9 @@ class DesignSettingsTest {
         assertEquals(Color(0xFF0B100D), Q.background)
         // D-123: qara/AMOLED vahid işıq mətni #EDF4EF (qara modda #ECF3EE idi)
         assertEquals(Color(0xFFEDF4EF), Q.foreground)
-        // Loop 71 glassmorphism: kart yarı-şəffaf „tünd buz“ (0xD9141B16)
-        assertEquals(Color(0xD9141B16), Q.card)
+        // Loop 73 (Haze): kart „tünd buz“ 96% (0xF5141B16 — VLM dərsləri:
+        // 85%-də arxa mətn qalıqları görünürdü; Haze tint öz qatını verir)
+        assertEquals(Color(0xF5141B16), Q.card)
         // brend rəngi moddan asılı deyil (rəng seçimidir)
         assertEquals(Color(0xFF008B2D), Q.primary)
     }
@@ -111,8 +112,8 @@ class DesignSettingsTest {
         Q.apply(DesignColor.GREEN, DesignMode.AMOLED)
         assertTrue(Q.isDark)
         assertEquals(Color(0xFF000000), Q.background)
-        // Loop 71 glassmorphism: AMOLED kart yarı-şəffaf (0xD90D100E)
-        assertEquals(Color(0xD90D100E), Q.card)
+        // Loop 73 (Haze): AMOLED kart 96% (0xF50D100E)
+        assertEquals(Color(0xF50D100E), Q.card)
         assertEquals(Color(0xFF008B2D), Q.primary)
         // D-123: mətn tonu qara modda işıq brend tonudur
         assertEquals(Color(0xFF4EC97A), Q.primaryText)
