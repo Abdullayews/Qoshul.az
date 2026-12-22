@@ -221,7 +221,7 @@ fun AxinScreen(
                                 style = T.subtitle,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(vertical = 48.dp),
+                                    .padding(vertical = 24.dp),
                                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                             )
                         }
@@ -270,6 +270,9 @@ fun AxinScreen(
                 // rejimdə (axtarış boş) göstərilir; real backend datası. ══
                 if (people != null && venue != null && search.isEmpty()) {
                     item(key = "homePartnersHeading") {
+                        // Loop 73 (VLM ritm): hər bölmə başlığından əvvəl VAHİD
+                        // 24dp fasilə — əvvəl bölmələr arası 32/40px qeyri-bərabər idi
+                        Spacer(Modifier.height(24.dp))
                         Box(Modifier.padding(horizontal = 20.dp)) {
                             SectionHeading(
                                 title = "Partnyor endirimləri", icon = Icons.Filled.Storefront,
@@ -310,6 +313,8 @@ fun AxinScreen(
                     }
 
                     item(key = "homePeopleHeading") {
+                        // Loop 73 (VLM ritm): eyni 24dp vahid bölmə fəsli
+                        Spacer(Modifier.height(24.dp))
                         Box(Modifier.padding(horizontal = 20.dp)) {
                             SectionHeading(
                                 title = "Sənə uyğun insanlar", icon = Icons.Filled.FavoriteBorder,
