@@ -376,19 +376,20 @@ private fun BottomNavBar(
     modifier: Modifier = Modifier,
 ) {
     val haptic = rememberHaptic()
-    // Loop 73: nav bar HAZE GLASS — real refraksiya + dərinlik blur (Android 12+
-    // RuntimeShader; Robolectric-də qorunan tint fallback). Loop 72-nin
-    // düzəlişi (opaq) qorunur: tint alfa 0.9+ oxunaqlılıq zəmanəti verir;
-    // üst 24dp radius ilə bar kontentdən yumşaq ayrılır.
-    az.qoshul.app.core.glass.LiquidGlassSurface(
-        intensity = 0.15f,
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(0.dp),
-        modifier = modifier
+    // Loop 74 (direktiv 2026-12-22: „navigation var, adicə arxa planı şəffaf
+    // olub, başqa heç nə — tam yenidən düzəlməlidir“): Loop 73 Haze qatı
+    // GERİ ÇƏKİLİR — bar TAM OPAQ olur. Naviqasiya məntiqi sağlamdır
+    // (5 slot, badge, scroll gizlət/göstər), yalnız səth görünüşü pozulub:
+    // hazeGlass tint-i bəzi cihazlarda tam çəkmir → bar „arxa planı şəffaf“
+    // görünür. Loop 72-nin sübut olunmuş dili geri: Q.card (0xF5FFFFFF) +
+    // üst 1dp haçiyə — hər cihazda dəyişməz, mətn oxunaqlılığı zəmanətlidir.
+    Column(
+        modifier
             .fillMaxWidth()
+            .background(Q.card)
             .navigationBarsPadding()
             .semantics { contentDescription = "Alt naviqasiya paneli" },
     ) {
-        Column {
             // — üst haşiyə (Evenro klassik bar dili) —
             Box(Modifier.fillMaxWidth().height(1.dp).background(Q.border))
             Row(
@@ -426,7 +427,6 @@ private fun BottomNavBar(
                 modifier = Modifier.weight(1f),
                 onClick = { haptic(); onChanged(3) },
             )
-            }
         }
     }
 }

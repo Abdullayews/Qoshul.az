@@ -106,8 +106,8 @@ android {
         // güzgü + Ayarlar „Diaqnostika logları“): versionCode 131, 0.119.0.
         // Loop 72 (Onest fontu + APK öz-audit): versionCode 133, 0.121.0.
         // Loop 73 (Haze glass + 4dp grid + DB audit): versionCode 134, 0.122.0.
-        versionCode = 134
-        versionName = "0.122.0"
+        versionCode = 135
+        versionName = "0.123.0"
         // D-201 (APK ölçüsü): yalnız EN/AZ kitabxana lokalizasiyaları —
         // resources.arsc-dan onlarla artıq dil kəsilir (app stringləri
         // values/-da sabit Azərbaycan dilidir, toxunulmur).

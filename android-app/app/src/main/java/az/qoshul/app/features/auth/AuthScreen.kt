@@ -487,7 +487,15 @@ private fun QoshulAuthField(
     Column(modifier = modifier.fillMaxWidth()) {
         Text(label, style = T.label.copy(color = Q.foreground))
         Spacer(Modifier.height(6.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        // Loop 74 (direktiv: „mail və şifrə hissələrinin marginləri səhvdir,
+        // şifrə ilə eyni olmalıdır“): hər iki sahə EYNİ hündürlükdədir (36dp
+        // mətn zonası) — göz ikonu IconButton-un default 48dp touch target-i
+        // şifrə sahəsini hündürlüşdürüp alt-xətti itələyirdi (e-poçtda ikon
+        // yoxdur → fərqli yüksəklik/margin təsiri). Artıq hər ikisi bərabərdir.
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.height(36.dp),
+        ) {
             BasicTextField(
                 value = value,
                 onValueChange = onValueChange,
@@ -515,9 +523,16 @@ private fun QoshulAuthField(
                     }
                 },
             )
-            // D-191: göz ikonu — basanda şifrə görünür/gizlənir
+            // D-191: göz ikonu — basanda şifrə görünür/gizlənir.
+            // Loop 74: IconButton default 48dp touch target-i 36dp sahə
+            // zonasına sığmır — 36dp ölçü + minimum toxunma padding-i ilə
+            // (Material min touch 48dp kənara uzanır, sahə hündürlüyü
+            // pozulmur; minimumUnspecifiedPadding).
             if (passwordToggle) {
-                IconButton(onClick = { visible = !visible }) {
+                IconButton(
+                    onClick = { visible = !visible },
+                    modifier = Modifier.size(36.dp),
+                ) {
                     Icon(
                         if (visible) Icons.Filled.VisibilityOff
                         else Icons.Filled.Visibility,

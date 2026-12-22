@@ -78,13 +78,19 @@ object V2Brand {
 @Composable
 fun QoshulSplash(modifier: Modifier = Modifier) {
     // ── bir dəfəlik giriş: pop + mətn stagger ──
+    // Loop 74 (direktiv 2026-12-22: „girişdə olan qoşul animasiyası çox
+    // uzundur, onu ləğv et, onun əvəzinə animasiya veriləcək“): uzun
+    // stagger (60+420 + 220+360 + 520+360 ≈ 1220ms) LƏĞV — əvəzində
+    // QISA və təbii giriş: maskot pop 240ms + wordmark/slogan üst-üstə
+    // (paralel) 300ms → TAM GİRİŞ 540ms-də bitir. Sahnə (aurora, maskot
+    // dueti, şüar) olduğu kimi qalır — yalnız giriş sürətlənir.
     val pop = remember { Animatable(0.6f) }
     val wordmark = remember { Animatable(0f) }
     val slogan = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
-        pop.animateTo(1f, tween(420, delayMillis = 60, easing = Motion.enter))
-        wordmark.animateTo(1f, tween(360, delayMillis = 220, easing = Motion.ease))
-        slogan.animateTo(1f, tween(360, delayMillis = 520, easing = Motion.ease))
+        pop.animateTo(1f, tween(240, easing = Motion.enter))
+        wordmark.animateTo(1f, tween(300, delayMillis = 120, easing = Motion.ease))
+        slogan.animateTo(1f, tween(300, delayMillis = 240, easing = Motion.ease))
     }
 
     // ── sonsuz ambians: aurora + neşər + parıltı fazası ──
