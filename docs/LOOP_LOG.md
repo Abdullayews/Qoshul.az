@@ -4455,3 +4455,27 @@ kodla ping at — serverə nəsə gedir mi.
   notifications 2 yazı). Bu app tərəfin tapıntısıdır (Loop 74 üçün).
 
 **Release**: v0.122.0 (versionCode 134) — CI run #540 işlədi.
+
+### Loop 74 (2026-12-22) — Naviqasiya fonu + Auth bərabərliyi + Qısa giriş animasiyası
+
+**Sahib direktivi (3 hissə)**: (1) „navigation var, adicə arxa planı şəffaf
+olub, başqa heç nə — tam yenidən düzəlməlidir“; (2) „giriş hissəsində mail
+və şifrə hissələrinin marginləri səhvdir, şifrə ilə eyni olmalıdır“;
+(3) „girişdə olan qoşul animasiyası çox uzundur, onu ləğv et, onun
+əvəzinə animasiya veriləcək“.
+
+**Düzəlişlər (commit e89cdc9 + test fix)**:
+- Nav bar: Loop 73 Haze glass qatı GERİ ÇƏKİLDİ — bar tam opaq Q.card
+  (0xF5FFFFFF) + üst 1dp haçiyə (Loop 72-nin sübut olunmuş dili).
+  hazeGlass tint bəzi cihazlarda tam çəkmir → bar „arxa planı şəffaf“
+  görünürdü. Naviqasiya məntiqi (5 slot, badge, scroll hide/show)
+  dəyişməz. TokenAuditTest glass sayı 5→4.
+- Auth: e-poçt və şifrə sahələri eyni 36dp hündürlükdə — göz ikonu
+  IconButton default 48dp touch target şifrə sahəsini hündürləşdirib
+  alt-xətti itələyirdi (e-poçtda ikon yoxdur → margin fərqi).
+- Splash: uzun stagger (~1220ms) ləğv — pop 240ms + paralel mətn
+  300ms = tam giriş 540ms. Sahnə (aurora, maskot dueti, şüar) qalır.
+- Versiya: 0.123.0 / versionCode 135.
+
+**Push**: commit VPS-də hazır — GitHub token recycle-də itdi (Loop 73-ün
+mühit dərsi təkrarlandı); token gələndə push → CI → Release v0.123.0.
