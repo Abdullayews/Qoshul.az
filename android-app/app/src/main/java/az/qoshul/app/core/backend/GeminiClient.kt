@@ -151,7 +151,7 @@ object GeminiClient {
                     ok = okFlag,
                     conversationId = s64("conversation_id"),
                     messageId = n64("message_id"),
-                    error = s64("error").ifEmpty { if (!okFlag) "M4_SEND_REJECTED" else null },
+                    error = s64("error").ifEmpty { if (!okFlag) "M4_SEND_REJECTED" else "" },
                 )
             } else {
                 if (BackendConfig.isConfigured) {

@@ -85,7 +85,7 @@ fun AssistantScreen(engine: AssistantEngine, nav: NavState, onOpenCreate: () -> 
     )
 
     // Loop 77 (sahib direktivi): Qoşa birbaşa salamlaşır — chat boş
-    dursa da AI özü ilk mesajı yazır („Salam, X!“). Yalnız bir dəfə.
+    // dursa da AI özü ilk mesajı yazır („Salam, X!“). Yalnız bir dəfə.
     LaunchedEffect(Unit) { engine.greetQosha() }
 
     // Son AI cavabından təklif çıxar
