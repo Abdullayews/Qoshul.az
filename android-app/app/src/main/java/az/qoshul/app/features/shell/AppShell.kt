@@ -84,7 +84,6 @@ import az.qoshul.app.core.glass.isLiquidGlassAvailable
 import az.qoshul.app.core.glass.liquidGlassNavBar
 import az.qoshul.app.core.glass.navFallbackPalette
 import az.qoshul.app.core.glass.navGlassPalette
-import az.qoshul.app.core.glass.rememberLayerBackdrop
 import az.qoshul.app.core.ui.floatingtabbar.FloatingTabBar
 import az.qoshul.app.core.ui.floatingtabbar.FloatingTabBarDefaults
 import az.qoshul.app.core.ui.floatingtabbar.FloatingTabBarInlineBehavior
