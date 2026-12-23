@@ -105,6 +105,7 @@ fn used_codepoints(roots: &[PathBuf]) -> BTreeSet<u32> {
     }
     // escape/newline artefaktları
     used.remove(&0x0A);
+    used.remove(&0x0D);
     used.remove(&0x5C);
     used
 }
