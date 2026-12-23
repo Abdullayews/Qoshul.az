@@ -125,7 +125,7 @@ private fun BalanceCard(
             .padding(horizontal = 16.dp, vertical = 14.dp),
     ) {
         Text("Qoşul Coin balansın", style = T.chipXs.copy(color = Q.mutedFg, fontWeight = FontWeight.W600))
-        Spacer(Modifier.height(3.dp))
+        Spacer(Modifier.height(4.dp))
         Text("$coinShown", style = T.stat.copy(fontWeight = FontWeight.W800))
         Spacer(Modifier.height(8.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {

@@ -2,11 +2,9 @@ package az.qoshul.app.core.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
-import az.qoshul.app.R
 
 /**
  * T tipografiya tokenləri — Flutter `T` sinifinin portu (D-035 mobil şkalası).
@@ -25,13 +23,9 @@ import az.qoshul.app.R
  *
  * Ölçü tokenləri dəyişməz (QAYDA U1).
  */
-val Onest = FontFamily(
-    Font(R.font.opensans_regular, FontWeight.W400),
-    Font(R.font.opensans_medium, FontWeight.W500),
-    Font(R.font.opensans_semibold, FontWeight.W600),
-    Font(R.font.opensans_bold, FontWeight.W700),
-    Font(R.font.opensans_extrabold, FontWeight.W800),
-)
+// HIG: platform system font (Android: Roboto). SF Pro may not be bundled.
+// The name is kept so that existing imports do not change.
+val Onest: FontFamily = FontFamily.Default
 
 object T {
     // Loop 75 — APPLE HIG TİPOQRAFİYA ŞKALASI (sahib direktivi 2026-12-22:
@@ -66,15 +60,15 @@ object T {
     val category: TextStyle
         get() = TextStyle(fontFamily = Onest, fontSize = 10.5.sp, fontWeight = FontWeight.W700, color = Q.primaryText)
     val chip: TextStyle
-        get() = TextStyle(fontFamily = Onest, fontSize = 11.5.sp, fontWeight = FontWeight.W500, color = Q.mutedFg)
+        get() = TextStyle(fontFamily = Onest, fontSize = 13.sp, fontWeight = FontWeight.W500, color = Q.mutedFg)
     val chipActive: TextStyle
-        get() = TextStyle(fontFamily = Onest, fontSize = 11.5.sp, fontWeight = FontWeight.W700, color = Q.primaryFg)
+        get() = TextStyle(fontFamily = Onest, fontSize = 13.sp, fontWeight = FontWeight.W600, color = Q.primaryFg)
     // D-058: 13sp/W600 → 15sp/W700 — reference app düymə etiketi (16px/600) miqyası
-    val button = TextStyle(fontFamily = Onest, fontSize = 15.sp, fontWeight = FontWeight.W700)
-    val label = TextStyle(fontFamily = Onest, fontSize = 12.sp, fontWeight = FontWeight.W600)
-    val input = TextStyle(fontFamily = Onest, fontSize = 13.5.sp, fontWeight = FontWeight.W400)
+    val button = TextStyle(fontFamily = Onest, fontSize = 17.sp, fontWeight = FontWeight.W600)
+    val label = TextStyle(fontFamily = Onest, fontSize = 12.sp, fontWeight = FontWeight.W600, fontFeatureSettings = "tnum")
+    val input = TextStyle(fontFamily = Onest, fontSize = 17.sp, fontWeight = FontWeight.W400)
     // HIG title1 28 (stat — böyük rəqəmlər), statSm = title3 20
-    val stat = TextStyle(fontFamily = Onest, fontSize = 28.sp, fontWeight = FontWeight.W700)
+    val stat = TextStyle(fontFamily = Onest, fontSize = 28.sp, fontWeight = FontWeight.W700, fontFeatureSettings = "tnum")
 
     // U3.2 (UI-07): audit-in ən çox təkrarlanan inline kombinasiyaları üçün
     // tokenlər (141 inline TextStyle → T.*; ölçülər YALNIZ tokenlərdən — QAYDA U1).
@@ -91,7 +85,7 @@ object T {
     val bodySemi = TextStyle(fontFamily = Onest, fontSize = 13.sp, fontWeight = FontWeight.W600, lineHeight = 18.sp)
     // HIG title3 20/25 (titleLg)
     val titleLg = TextStyle(fontFamily = Onest, fontSize = 20.sp, fontWeight = FontWeight.W700, lineHeight = 25.sp)
-    val statSm = TextStyle(fontFamily = Onest, fontSize = 20.sp, fontWeight = FontWeight.W700, lineHeight = 25.sp)
+    val statSm = TextStyle(fontFamily = Onest, fontSize = 20.sp, fontWeight = FontWeight.W700, lineHeight = 25.sp, fontFeatureSettings = "tnum")
     /** Badge (UI-25): minimum oxunulmaz hədd 10.5sp — 8.5/9sp buraya harmonizə olunur. */
     val badge = TextStyle(fontFamily = Onest, fontSize = 10.5.sp, fontWeight = FontWeight.W800, lineHeight = 15.sp)
 

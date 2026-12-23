@@ -89,7 +89,7 @@ fun SearchDropDown(
 
     Column(modifier) {
         Text(label, style = T.label)
-        Spacer(Modifier.height(7.dp))
+        Spacer(Modifier.height(8.dp))
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
@@ -259,7 +259,7 @@ fun MultiSearchDropDown(
     var open by remember { mutableStateOf(false) }
     Column(modifier) {
         Text(label, style = T.label)
-        Spacer(Modifier.height(7.dp))
+        Spacer(Modifier.height(8.dp))
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
@@ -431,13 +431,13 @@ private fun SearchFieldPill(
                     .fillMaxWidth()
                     .background(Q.card, RoundedCornerShape(Q.rPill))
                     .border(1.dp, Q.border, RoundedCornerShape(Q.rPill))
-                    .padding(horizontal = 14.dp, vertical = 11.dp),
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
             ) {
                 Icon(
                     Icons.Filled.Search, null,
                     tint = Q.mutedFg, modifier = Modifier.size(17.dp),
                 )
-                Spacer(Modifier.width(9.dp))
+                Spacer(Modifier.width(8.dp))
                 Box(Modifier.weight(1f)) {
                     if (query.isEmpty()) {
                         Text(searchHint, style = T.input.copy(color = Q.mutedFg))

@@ -266,7 +266,7 @@ private fun ApplyForm(engine: AdminEngine, onSent: () -> Unit, onOpenWorker: () 
                             )
                             .androidxTierBorder(sel)
                             .pressable(onClick = { priceTier = tier })
-                            .padding(horizontal = 14.dp, vertical = 7.dp),
+                            .padding(horizontal = 14.dp, vertical = 8.dp),
                     )
                 }
             }
@@ -495,7 +495,6 @@ private fun ApplyStatusView(engine: AdminEngine, app: az.qoshul.app.core.model.A
             Modifier
                 .fillMaxWidth()
                 .background(Q.card, RoundedCornerShape(Q.rLg.dp))
-                .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
                 .padding(16.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {

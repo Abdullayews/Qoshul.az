@@ -1,5 +1,7 @@
 package az.qoshul.app.features.settings
 
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.heightIn
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.background
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -337,7 +339,7 @@ fun SettingsScreen(auth: AuthEngine, profile: ProfileEngine, people: PeopleEngin
                     "Məkan və tədbir məsafələri dəqiq koordinatlardan hesablanır. " +
                         "Kimin səni xəritədə görə biləcəyi „Xəritədə görünmə“ ayarı ilə idarə olunur.",
                     style = T.chipXs.copy(color = Q.mutedFg),
-                    modifier = Modifier.padding(bottom = 6.dp),
+                    modifier = Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp),
                 )
             }
             item { SectionLabel(az.qoshul.app.core.ui.L10n.t("Dizayn", "Оформление", "Design")) }
@@ -837,20 +839,22 @@ fun SettingsScreen(auth: AuthEngine, profile: ProfileEngine, people: PeopleEngin
 
 @Composable
 private fun SectionLabel(title: String) {
-    // D-063: bölmə başlığı üstü 6→16dp — kart qrupları arası tənəffüs
-    // (vizual audit: "very little top margin — groups feel cramped")
-    Text(title, style = T.bodySmBold.copy(color = Q.mutedFg),
-        modifier = Modifier.padding(start = 4.dp, bottom = 8.dp, top = 16.dp))
+    Text(title, style = T.bodyXs.copy(color = Q.mutedFg),
+        modifier = Modifier.padding(start = 16.dp, bottom = 8.dp, top = 24.dp))
 }
 
 @Composable
 private fun SettingsCard(content: @Composable () -> Unit) {
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .padding(bottom = 14.dp)
-            .androidxSettingsCard()
-    ) { content() }
+    Column(Modifier.fillMaxWidth().androidxSettingsCard()) { content() }
+}
+
+@Composable
+private fun IconTile(icon: ImageVector) {
+    Box(
+        Modifier.size(30.dp).background(Q.primary, RoundedCornerShape(7.dp)),
+        contentAlignment = Alignment.Center,
+    ) { Icon(icon, null, tint = Q.primaryFg, modifier = Modifier.size(18.dp)) }
+    Spacer(Modifier.width(12.dp))
 }
 
 @Composable
@@ -858,13 +862,11 @@ private fun RowItem(icon: ImageVector, label: String, value: String,
     valueColor: androidx.compose.ui.graphics.Color = androidx.compose.ui.graphics.Color.Unspecified) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
-        Icon(icon, null, tint = Q.mutedFg, modifier = Modifier.height(17.dp))
-        Spacer(Modifier.padding(8.dp))
-        Text(label, Modifier.weight(1f),
-            style = T.bodyXs)
-        Text(value, style = T.bodySm, color = valueColor)
+        IconTile(icon)
+        Text(label, Modifier.weight(1f), style = T.body)
+        Text(value, style = T.body.copy(color = Q.mutedFg), color = valueColor)
     }
 }
 
@@ -881,21 +883,16 @@ private fun NavRow(
         modifier = Modifier
             .fillMaxWidth()
             .androidxNavRowTap(enabled, onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
-        Icon(icon, null, tint = Q.mutedFg, modifier = Modifier.height(17.dp))
-        Spacer(Modifier.padding(8.dp))
+        IconTile(icon)
         Column(Modifier.weight(1f)) {
-            Text(label, style = T.bodyXs)
-            if (subtitle != null) {
-                Spacer(Modifier.height(4.dp))
-                Text(subtitle, style = T.chipXs.copy(color = Q.mutedFg))
-            }
+            Text(label, style = T.body)
+            if (subtitle != null) Text(subtitle, style = T.bodyXs.copy(color = Q.mutedFg))
         }
-        if (value != null) Text(value, style = T.bodySm)
-        // U1.6 (UI-40): chevron yalnız HƏRƏKƏTİ olan sətirdə — ölü (ripple-yalnız)
-        // sətirlər „basıla bilən“ kimi görünməsin.
-        if (enabled && onClick != null) Icon(Icons.Filled.ChevronRight, null, tint = Q.mutedFg, modifier = Modifier.height(18.dp))
+        if (value != null) Text(value, style = T.body.copy(color = Q.mutedFg), color = valueColor)
+        if (enabled && onClick != null) Icon(Icons.Filled.ChevronRight, null, tint = Q.mutedFg, modifier = Modifier.size(20.dp))
     }
 }
 
@@ -903,12 +900,10 @@ private fun NavRow(
 private fun SwitchRow(icon: ImageVector, label: String, value: Boolean, onChanged: (Boolean) -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 4.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = 16.dp, end = 12.dp),
     ) {
-        Icon(icon, null, tint = Q.mutedFg, modifier = Modifier.height(17.dp))
-        Spacer(Modifier.padding(8.dp))
-        Text(label, Modifier.weight(1f),
-            style = T.bodyXs)
+        IconTile(icon)
+        Text(label, Modifier.weight(1f), style = T.body)
         Switch(
             checked = value, onCheckedChange = onChanged,
             colors = SwitchDefaults.colors(checkedTrackColor = Q.primaryText),
@@ -918,19 +913,11 @@ private fun SwitchRow(icon: ImageVector, label: String, value: Boolean, onChange
 
 @Composable
 private fun DividerLine() {
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp)
-            .height(1.dp)
-            .androidxDivider()
-    )
+    Box(Modifier.fillMaxWidth().padding(start = 58.dp).height(0.5.dp).androidxDivider())
 }
 
 private fun Modifier.androidxSettingsCard(): Modifier = this.then(
-    Modifier
-        .background(Q.card, RoundedCornerShape(Q.rLg.dp))
-        .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
+    Modifier.background(Q.card, RoundedCornerShape(12.dp))
 )
 
 // U1.6 (UI-40): onClick nullable — null olduqda sətir kliklənmir, ripple YOX

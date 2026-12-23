@@ -204,7 +204,7 @@ fun ProfileEditScreen(engine: ProfileEngine, nav: NavState) {
                         modifier = Modifier.fillMaxSize().clip(CircleShape),
                     )
                 }
-                Spacer(Modifier.height(9.dp))
+                Spacer(Modifier.height(8.dp))
                 androidx.compose.material3.OutlinedButton(
                     onClick = {
                         photoPicker.launch(
@@ -220,11 +220,11 @@ fun ProfileEditScreen(engine: ProfileEngine, nav: NavState) {
                             modifier = Modifier.size(15.dp),
                             strokeWidth = 2.dp,
                         )
-                        Spacer(Modifier.width(7.dp))
+                        Spacer(Modifier.width(8.dp))
                         Text("Yüklənir…")
                     } else {
                         Icon(Icons.Filled.PhotoCamera, null, modifier = Modifier.size(17.dp))
-                        Spacer(Modifier.width(7.dp))
+                        Spacer(Modifier.width(8.dp))
                         Text("Profil şəkli seçin")
                     }
                 }
@@ -262,14 +262,14 @@ fun ProfileEditScreen(engine: ProfileEngine, nav: NavState) {
                 enabled = !photoUploading,
             ) {
                 Icon(Icons.Filled.PhotoCamera, null, modifier = Modifier.size(17.dp))
-                Spacer(Modifier.width(7.dp))
+                Spacer(Modifier.width(8.dp))
                 Text("Örtük şəkli seçin")
             }
             Spacer(Modifier.height(18.dp))
             // — profil şəkli: alternativ brend avatarları (yükləmə üstündə) —
             if (az.qoshul.app.core.backend.BackendConfig.photoUploadEnabled) {
                 Text("Və ya hazır avatar seç", style = T.label)
-                Spacer(Modifier.height(9.dp))
+                Spacer(Modifier.height(8.dp))
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier.fillMaxWidth(),
@@ -285,7 +285,7 @@ fun ProfileEditScreen(engine: ProfileEngine, nav: NavState) {
                                 .androidxAvatarPick(interaction, sel) {
                                     avatar = key
                                 }
-                                .padding(vertical = 9.dp),
+                                .padding(vertical = 8.dp),
                         ) {
                             Image(
                                 painter = imagePaint(key),
@@ -306,7 +306,7 @@ fun ProfileEditScreen(engine: ProfileEngine, nav: NavState) {
                                         Icons.Filled.CheckCircle, null,
                                         tint = Q.primaryText, modifier = Modifier.size(13.dp),
                                     )
-                                    Spacer(Modifier.width(3.dp))
+                                    Spacer(Modifier.width(4.dp))
                                 }
                                 Text(
                                     label,
@@ -331,7 +331,7 @@ fun ProfileEditScreen(engine: ProfileEngine, nav: NavState) {
                 "Profil başlığının fonu — kart üzündə də görünür.",
                 style = T.chipXs.copy(color = Q.mutedFg),
             )
-            Spacer(Modifier.height(9.dp))
+            Spacer(Modifier.height(8.dp))
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier
@@ -373,11 +373,11 @@ fun ProfileEditScreen(engine: ProfileEngine, nav: NavState) {
             // — ad / soyad —
             Spacer(Modifier.height(10.dp))
             Text("Ad", style = T.label)
-            Spacer(Modifier.height(7.dp))
+            Spacer(Modifier.height(8.dp))
             QoshulTextField(value = first, onValueChange = { if (it.length <= 30) first = it },
                 hint = "Adın")
             Text("Soyad", style = T.label)
-            Spacer(Modifier.height(7.dp))
+            Spacer(Modifier.height(8.dp))
             QoshulTextField(value = last, onValueChange = { if (it.length <= 30) last = it },
                 hint = "Soyadın")
 
@@ -386,7 +386,7 @@ fun ProfileEditScreen(engine: ProfileEngine, nav: NavState) {
             // profiles.bio-da saxlanılır (save_profile p_bio, 0014). ═══
             Spacer(Modifier.height(14.dp))
             Text("Bio", style = T.label)
-            Spacer(Modifier.height(7.dp))
+            Spacer(Modifier.height(8.dp))
             // §7.4/§9.1 (Green Campus spec): bio limiti 280 simvol YOX —
             // 80 SÖLDÜR; sayağ sağ-altda; izah mətni SİL; input eyni yumru
             // ağ kart üslubunda (kvadrat blok YOX).
@@ -426,7 +426,7 @@ fun ProfileEditScreen(engine: ProfileEngine, nav: NavState) {
                 "Profil şəklinin üstündə görünən niyyət etiketi.",
                 style = T.chipXs.copy(color = Q.mutedFg),
             )
-            Spacer(Modifier.height(9.dp))
+            Spacer(Modifier.height(8.dp))
             androidx.compose.foundation.layout.FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -493,19 +493,19 @@ fun ProfileEditScreen(engine: ProfileEngine, nav: NavState) {
                 "Profilində kliklənən çiplər kimi görünür — yalnız adını yaz.",
                 style = T.chipXs.copy(color = Q.mutedFg),
             )
-            Spacer(Modifier.height(9.dp))
+            Spacer(Modifier.height(8.dp))
             QoshulTextField(
                 value = ig,
                 onValueChange = { ig = it.trimStart('@').take(40) },
                 hint = "Instagram adı (məs: aysel.i)",
             )
-            Spacer(Modifier.height(9.dp))
+            Spacer(Modifier.height(8.dp))
             QoshulTextField(
                 value = tt,
                 onValueChange = { tt = it.trimStart('@').take(40) },
                 hint = "TikTok adı",
             )
-            Spacer(Modifier.height(9.dp))
+            Spacer(Modifier.height(8.dp))
             QoshulTextField(
                 value = tg,
                 onValueChange = { tg = it.trimStart('@').take(40) },
@@ -520,7 +520,7 @@ fun ProfileEditScreen(engine: ProfileEngine, nav: NavState) {
                 androidx.compose.runtime.mutableStateOf(st.username)
             }
             Text("İstifadəçi adı", style = T.label)
-            Spacer(Modifier.height(7.dp))
+            Spacer(Modifier.height(8.dp))
             QoshulTextField(
                 value = username,
                 onValueChange = { u ->
@@ -582,7 +582,7 @@ fun ProfileEditScreen(engine: ProfileEngine, nav: NavState) {
             // — 0014 (Loop 27): BOY / ÇƏKİ — Information bloku —
             Spacer(Modifier.height(22.dp))
             Text("Boy (sm)", style = T.label)
-            Spacer(Modifier.height(7.dp))
+            Spacer(Modifier.height(8.dp))
             QoshulTextField(
                 value = heightText,
                 onValueChange = { if (it.all(Char::isDigit) && it.length <= 3) heightText = it },
@@ -598,7 +598,7 @@ fun ProfileEditScreen(engine: ProfileEngine, nav: NavState) {
                 )
             }
             Text("Çəki (kq)", style = T.label)
-            Spacer(Modifier.height(7.dp))
+            Spacer(Modifier.height(8.dp))
             QoshulTextField(
                 value = weightText,
                 onValueChange = { if (it.all(Char::isDigit) && it.length <= 3) weightText = it },
@@ -644,7 +644,7 @@ fun ProfileEditScreen(engine: ProfileEngine, nav: NavState) {
                 }
             } else {
                 Text("Büdcə — öz aralığın (AZN)", style = T.label)
-                Spacer(Modifier.height(7.dp))
+                Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     QoshulTextField(
                         value = budgetMin,
@@ -693,7 +693,7 @@ fun ProfileEditScreen(engine: ProfileEngine, nav: NavState) {
                 "Bilənlər və öyrəndiklərin — hər dilə səviyyə qeyd et.",
                 style = T.chipXs.copy(color = Q.mutedFg),
             )
-            Spacer(Modifier.height(9.dp))
+            Spacer(Modifier.height(8.dp))
             // cari seçilmiş dillər — çip kimi, "+" ilə əlavə
             // Loop 37 (direktiv 3.1 — „etiketlərin ekran kənarına çıxması və
             // „+ Əlavə et“ düyməsinin yoxa çıxması“): düz Row LƏĞV — FLEXBOX
@@ -731,7 +731,6 @@ fun ProfileEditScreen(engine: ProfileEngine, nav: NavState) {
                     modifier = Modifier
                         .clickable { addLangOpen = true }
                         .background(Q.card, RoundedCornerShape(Q.rPill.dp))
-                        .border(1.dp, Q.border, RoundedCornerShape(Q.rPill.dp))
                         .padding(horizontal = 12.dp, vertical = 8.dp),
                 ) {
                     Icon(Icons.Filled.Add, "Dil əlavə et", tint = Q.primaryText,

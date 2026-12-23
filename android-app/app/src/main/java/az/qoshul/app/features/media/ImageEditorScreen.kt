@@ -252,7 +252,7 @@ fun ImageEditorScreen(
                                     modifier = Modifier.size(14.dp), strokeWidth = 2.dp,
                                     color = Q.primaryFg,
                                 )
-                                Spacer(Modifier.width(7.dp))
+                                Spacer(Modifier.width(8.dp))
                                 Text("Kayd edilir…")
                             } else Text("Kayd et")
                         }

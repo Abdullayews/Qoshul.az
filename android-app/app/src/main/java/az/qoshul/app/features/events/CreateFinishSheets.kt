@@ -452,7 +452,7 @@ fun CreateEventSheet(
                 Column {
                     Text("AI köməkçisi: fikrini qısa yaz",
                         style = T.bodySmSemi)
-                    Spacer(Modifier.height(7.dp))
+                    Spacer(Modifier.height(8.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Filled.AutoFixHigh, null, tint = Q.primaryText, modifier = Modifier.size(14.dp))
                         Spacer(Modifier.width(6.dp))
@@ -633,7 +633,6 @@ fun CreateEventSheet(
                     Modifier
                         .fillMaxWidth()
                         .background(Q.card, RoundedCornerShape(Q.rLg.dp))
-                        .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
                         .padding(16.dp),
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -732,7 +731,7 @@ fun CreateEventSheet(
                             if (venueSuggestions.isNotEmpty()) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Icon(Icons.Filled.NearMe, null, tint = Q.mutedFg, modifier = Modifier.size(13.dp))
-                                    Spacer(Modifier.width(5.dp))
+                                    Spacer(Modifier.width(4.dp))
                                     Text(
                                         "Ən yaxın tərəfdaş məkanlar ($category) — toxun: yazmaq lazım deyil",
                                         style = T.chipXs.copy(color = Q.mutedFg),
@@ -823,7 +822,7 @@ fun CreateEventSheet(
                                     RoundedCornerShape(Q.rPill),
                                 )
                                 .pressable(onClick = { durationMin = mins })
-                                .padding(horizontal = 10.dp, vertical = 7.dp),
+                                .padding(horizontal = 10.dp, vertical = 8.dp),
                         )
                     }
                 }
@@ -981,7 +980,7 @@ private fun FormLine(label: String, content: @Composable () -> Unit) {
     // etiket→sahə 7dp qalır (vizual audit qaydası: "cramped text stacking" yox)
     Column(Modifier.padding(top = 12.dp)) {
         Text(label, style = T.label)
-        Spacer(Modifier.height(7.dp))
+        Spacer(Modifier.height(8.dp))
         content()
     }
 }
@@ -1002,7 +1001,6 @@ private fun VenueSuggestRow(
         modifier = Modifier
             .fillMaxWidth()
             .background(Q.card, RoundedCornerShape(12.dp))
-            .border(1.dp, Q.border, RoundedCornerShape(12.dp))
             .pressable(onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 8.dp),
     ) {
@@ -1023,7 +1021,7 @@ private fun VenueSuggestRow(
         if (d != null) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Filled.NearMe, null, tint = Q.mutedFg, modifier = Modifier.size(12.dp))
-                Spacer(Modifier.width(3.dp))
+                Spacer(Modifier.width(4.dp))
                 Text(formatDistanceKm(d), style = T.meta)
             }
         }
@@ -1051,10 +1049,10 @@ private fun PickerFieldTrigger(
             .scaleTap(interaction)
             .androidxPickerFieldTap(interaction, onClick)
             .androidxDropdownBg()
-            .padding(horizontal = 12.dp, vertical = 13.dp),
+            .padding(horizontal = 12.dp, vertical = 12.dp),
     ) {
         Icon(icon, null, tint = Q.mutedFg, modifier = Modifier.size(17.dp))
-        Spacer(Modifier.width(9.dp))
+        Spacer(Modifier.width(8.dp))
         Text(value, style = T.input, modifier = Modifier.weight(1f))
         Icon(
             Icons.Filled.ExpandMore, "seç",
@@ -1102,7 +1100,7 @@ fun DropdownLine(
                 .androidxDropdownClick {
                     host.toggle(key, options.map { PickOption(it) }, selected, onSelect)
                 }
-                .padding(horizontal = 12.dp, vertical = 13.dp),
+                .padding(horizontal = 12.dp, vertical = 12.dp),
         ) {
             Text(
                 selected.ifEmpty { "Seç" }, style = T.input,
@@ -1121,7 +1119,6 @@ private fun Modifier.androidxDropdownBg(): Modifier = this.then(
     Modifier
         // D-058: input sahəsi — reference 16px radius
         .background(Q.card, RoundedCornerShape(16.dp))
-        .border(1.dp, Q.border, RoundedCornerShape(16.dp))
 )
 
 private fun Modifier.androidxDropdownClick(onClick: () -> Unit): Modifier =
@@ -1295,12 +1292,12 @@ fun FinishActivitySheet(
                             .padding(12.dp)
                     ) {
                         XpRow("Sən (təşkilatçı)", "+${XpRules.ORGANIZER_XP} Qoşul Coin", Icons.Filled.WorkspacePremium)
-                        Spacer(Modifier.height(5.dp))
+                        Spacer(Modifier.height(4.dp))
                         XpRow("Taq edilən ${tagged.value.size} iştirakçı",
                             "+${tagged.value.size * XpRules.TAGGED_PARTICIPANT_XP} Qoşul Coin", Icons.Filled.Groups)
-                        Spacer(Modifier.height(7.dp))
+                        Spacer(Modifier.height(8.dp))
                         Box(Modifier.fillMaxWidth().height(1.dp).androidxFooterDivider())
-                        Spacer(Modifier.height(7.dp))
+                        Spacer(Modifier.height(8.dp))
                         XpRow("Cəmi paylanacaq",
                             "+${XpRules.ORGANIZER_XP + tagged.value.size * XpRules.TAGGED_PARTICIPANT_XP} Qoşul Coin",
                             Icons.Filled.Toll)

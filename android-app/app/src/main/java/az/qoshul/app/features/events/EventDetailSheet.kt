@@ -233,10 +233,10 @@ fun EventDetailSheet(
                         .align(Alignment.BottomStart)
                         .padding(8.dp)
                         .background(Q.card.copy(alpha = 0.92f), RoundedCornerShape(Q.rPill))
-                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
                 ) {
                     Icon(Icons.Filled.Event, null, tint = Q.primaryText, modifier = Modifier.size(12.dp))
-                    Spacer(Modifier.width(5.dp))
+                    Spacer(Modifier.width(4.dp))
                     Text(event.category, style = T.chipXs.copy(color = Q.primaryText))
                 }
                 // səhifə göstəricisi (N-dən M)
@@ -248,7 +248,7 @@ fun EventDetailSheet(
                             .align(Alignment.BottomEnd)
                             .padding(8.dp)
                             .background(Q.primary.copy(alpha = 0.85f), RoundedCornerShape(8.dp))
-                            .padding(horizontal = 7.dp, vertical = 3.dp),
+                            .padding(horizontal = 8.dp, vertical = 4.dp),
                     )
                 }
             }
@@ -294,7 +294,7 @@ fun EventDetailSheet(
                     Icons.Filled.AddPhotoAlternate,
                     null, modifier = Modifier.size(17.dp),
                 )
-                Spacer(Modifier.width(7.dp))
+                Spacer(Modifier.width(8.dp))
                 androidx.compose.material3.Text("Tədbir şəkli yüklə")
             }
             Spacer(Modifier.height(16.dp))
@@ -477,7 +477,7 @@ fun EventDetailSheet(
                             modifier = Modifier
                                 .size(28.dp)
                                 .androidxTapStar { rating = n }
-                                .padding(3.dp),
+                                .padding(4.dp),
                         )
                     }
                 }
@@ -714,7 +714,7 @@ private fun FactsGrid(e: QoshulEvent) {
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
                             .weight(1f)
-                            .padding(vertical = 5.dp),
+                            .padding(vertical = 4.dp),
                     ) {
                         Icon(icon, null, tint = Q.mutedFg, modifier = Modifier.size(12.dp))
                         Spacer(Modifier.width(6.dp))
@@ -753,7 +753,6 @@ private fun V2InfoCard(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier
             .background(Q.card, RoundedCornerShape(Q.rMd.dp))
-            .border(1.dp, Q.border, RoundedCornerShape(Q.rMd.dp))
             .padding(vertical = 10.dp, horizontal = 6.dp),
     ) {
         Icon(icon, null, tint = Q.primaryText, modifier = Modifier.size(16.dp))

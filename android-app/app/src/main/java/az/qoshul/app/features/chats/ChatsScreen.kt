@@ -495,7 +495,7 @@ private fun SearchField(value: String, onValueChange: (String) -> Unit) {
             .fillMaxWidth()
             .padding(top = 4.dp)
             .background(Q.muted, RoundedCornerShape(Q.rPill.dp))
-            .padding(horizontal = 14.dp, vertical = 11.dp),
+            .padding(horizontal = 14.dp, vertical = 12.dp),
     ) {
         Icon(Icons.Filled.Search, null, tint = Q.mutedFg, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(8.dp))
@@ -583,7 +583,7 @@ private fun ConversationRow(
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        title, style = T.body.copy(fontWeight = FontWeight.W700),
+                        title, style = T.body.copy(fontWeight = FontWeight.W600),
                         maxLines = 1, overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false),
                     )
@@ -628,7 +628,7 @@ private fun ConversationRow(
             Modifier
                 .padding(start = 68.dp)
                 .fillMaxWidth()
-                .height(1.dp)
+                .height(0.5.dp)
                 .background(Q.border)
         )
     }
@@ -649,7 +649,6 @@ private fun RequestCard(
             .fillMaxWidth()
             .padding(top = 10.dp)
             .background(Q.card, RoundedCornerShape(16.dp))
-            .border(1.dp, Q.border, RoundedCornerShape(16.dp))
             .padding(horizontal = 12.dp, vertical = 10.dp),
     ) {
         if (photo.isNotBlank()) {
@@ -791,7 +790,7 @@ private fun ChatRoom(
                 if (typing) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         TypingDots(color = Q.primaryText, size = 3.5f)
-                        Spacer(Modifier.width(5.dp))
+                        Spacer(Modifier.width(4.dp))
                         Text("yazır...", style = T.metaSm.copy(color = Q.primaryText))
                     }
                 } else {
@@ -926,7 +925,7 @@ private fun ChatRoom(
                                     }
                                 }
                                 .background(Q.secondary, RoundedCornerShape(Q.rPill))
-                                .padding(horizontal = 16.dp, vertical = 9.dp),
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
                         )
                     }
                 }
@@ -1059,7 +1058,7 @@ private fun MessageBubble(m: ChatMsg, isLastMine: Boolean) {
             Text(
                 m.senderName,
                 style = T.metaSm.copy(fontWeight = FontWeight.W700, color = Q.primaryText),
-                modifier = Modifier.padding(start = 14.dp, bottom = 3.dp),
+                modifier = Modifier.padding(start = 14.dp, bottom = 4.dp),
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }
@@ -1070,10 +1069,10 @@ private fun MessageBubble(m: ChatMsg, isLastMine: Boolean) {
                 .background(
                     if (m.mine) Q.primary else Q.muted,
                     RoundedCornerShape(
-                        topStart = 16.dp, topEnd = 16.dp,
-                        bottomStart = 16.dp,
+                        topStart = 18.dp, topEnd = 18.dp,
+                        bottomStart = if (m.mine) 18.dp else 6.dp,
                         // „quyruq“ küncü — göndərən tərəfdə (Evenro dili)
-                        bottomEnd = if (m.mine) 6.dp else 16.dp,
+                        bottomEnd = if (m.mine) 6.dp else 18.dp,
                     ),
                 )
                 .padding(horizontal = 14.dp, vertical = 10.dp),
@@ -1081,7 +1080,7 @@ private fun MessageBubble(m: ChatMsg, isLastMine: Boolean) {
         if (m.mine && isLastMine) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(top = 3.dp, end = 4.dp),
+                modifier = Modifier.padding(top = 4.dp, end = 4.dp),
             ) {
                 when (m.state) {
                     MsgState.PENDING -> {
@@ -1089,7 +1088,7 @@ private fun MessageBubble(m: ChatMsg, isLastMine: Boolean) {
                             Icons.Filled.Schedule, "göndərilir",
                             tint = Q.mutedFg, modifier = Modifier.size(12.dp),
                         )
-                        Spacer(Modifier.width(3.dp))
+                        Spacer(Modifier.width(4.dp))
                         Text("göndərilir", style = T.metaSm.copy(color = Q.mutedFg))
                     }
                     MsgState.FAILED -> {
@@ -1097,7 +1096,7 @@ private fun MessageBubble(m: ChatMsg, isLastMine: Boolean) {
                             Icons.Filled.Close, "göndərilmədi",
                             tint = Q.destructive, modifier = Modifier.size(12.dp),
                         )
-                        Spacer(Modifier.width(3.dp))
+                        Spacer(Modifier.width(4.dp))
                         Text("göndərilmədi", style = T.metaSm.copy(color = Q.destructive))
                     }
                     MsgState.SENT -> {
@@ -1105,7 +1104,7 @@ private fun MessageBubble(m: ChatMsg, isLastMine: Boolean) {
                             Icons.Filled.DoneAll, "göndərildi",
                             tint = Q.mutedFg, modifier = Modifier.size(13.dp),
                         )
-                        Spacer(Modifier.width(3.dp))
+                        Spacer(Modifier.width(4.dp))
                         Text("göndərildi", style = T.metaSm.copy(color = Q.mutedFg))
                     }
                 }
@@ -1126,7 +1125,7 @@ private fun DaySeparator(label: String) {
             style = T.metaSm.copy(fontWeight = FontWeight.W600, color = Q.mutedFg),
             modifier = Modifier
                 .background(Q.muted, RoundedCornerShape(Q.rPill))
-                .padding(horizontal = 14.dp, vertical = 5.dp),
+                .padding(horizontal = 14.dp, vertical = 4.dp),
         )
     }
 }
@@ -1267,7 +1266,7 @@ private fun GroupField(
         modifier = Modifier
             .fillMaxWidth()
             .background(Q.muted, RoundedCornerShape(Q.rMd.dp))
-            .padding(horizontal = 16.dp, vertical = 13.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         decorationBox = { inner ->
             Box {
                 if (value.isEmpty()) {
@@ -1297,21 +1296,16 @@ private fun ChatTabPill(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
         modifier = modifier
-            .height(38.dp)
+            .height(44.dp)
             .pressable(onClick = onClick)
             .background(
-                if (active) Q.primary else Q.card,
-                RoundedCornerShape(Q.rPill),
-            )
-            .border(
-                1.dp,
-                if (active) Q.primary else Q.border,
+                if (active) Q.primary else Q.muted,
                 RoundedCornerShape(Q.rPill),
             ),
     ) {
         Text(
             label,
-            style = T.chipXs.copy(
+            style = T.bodySm.copy(
                 color = if (active) Q.primaryFg else Q.mutedFg,
                 fontWeight = if (active) FontWeight.W800 else FontWeight.W600,
             ),

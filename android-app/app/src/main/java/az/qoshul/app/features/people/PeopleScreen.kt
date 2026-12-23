@@ -551,7 +551,6 @@ private fun PeopleCardFace(
                 ambientColor = Q.overlayDark.copy(alpha = 0.10f),
                 spotColor = Q.overlayDark.copy(alpha = 0.14f))
             .background(Q.card, RoundedCornerShape(Q.rXl.dp))
-            .border(1.dp, Q.border, RoundedCornerShape(Q.rXl.dp))
     ) {
         // Real istifadəçi fotosu (storage URL); boşdursa paket fallback
         AvatarImage(
@@ -577,7 +576,7 @@ private fun PeopleCardFace(
                     .padding(12.dp)
                     .background(Q.photoShade.copy(alpha = 0.55f), RoundedCornerShape(Q.rPill))
                     .border(1.dp, Q.photoShade.copy(alpha = 0.7f), RoundedCornerShape(Q.rPill))
-                    .padding(horizontal = 11.dp, vertical = 5.dp),
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
             ) {
                 Text(
                     "%${card.matchPercent} uyğunluq",
@@ -595,7 +594,7 @@ private fun PeopleCardFace(
                     .padding(start = 18.dp, top = 34.dp)
                     .graphicsLayer { rotationZ = -10f }
                     .border(2.5.dp, Q.primaryText, RoundedCornerShape(Q.rPill))
-                    .padding(horizontal = 12.dp, vertical = 5.dp),
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
             )
         } else if (dragX < -12f) {
             Text(
@@ -606,7 +605,7 @@ private fun PeopleCardFace(
                     .padding(end = 18.dp, top = 34.dp)
                     .graphicsLayer { rotationZ = 10f }
                     .border(2.5.dp, Q.destructive, RoundedCornerShape(Q.rPill))
-                    .padding(horizontal = 12.dp, vertical = 5.dp),
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
             )
         }
         if (showInfo) {
@@ -633,13 +632,13 @@ private fun PeopleCardFace(
                         )
                     }
                 }
-                Spacer(Modifier.height(5.dp))
+                Spacer(Modifier.height(4.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         Icons.Filled.LocationOn, null,
                         tint = Q.photoFg.copy(alpha = 0.7f), modifier = Modifier.size(11.dp),
                     )
-                    Spacer(Modifier.width(3.dp))
+                    Spacer(Modifier.width(4.dp))
                     Text(
                         buildString {
                             append(card.city.ifBlank { "—" })
@@ -679,7 +678,7 @@ private fun PeopleCardFace(
                                         1.dp, Q.primary.copy(alpha = 0.65f),
                                         RoundedCornerShape(Q.rPill),
                                     )
-                                    .padding(horizontal = 10.dp, vertical = 5.dp),
+                                    .padding(horizontal = 10.dp, vertical = 4.dp),
                             )
                         }
                     }

@@ -66,7 +66,7 @@ fun SafetyScreen(nav: NavState) {
                     Spacer(Modifier.padding(6.dp))
                     Column {
                         Text(title, style = T.bodyBold)
-                        Spacer(Modifier.height(5.dp))
+                        Spacer(Modifier.height(4.dp))
                         Text(text, style = T.bodySm.copy(color = Q.mutedFg))
                     }
                 }

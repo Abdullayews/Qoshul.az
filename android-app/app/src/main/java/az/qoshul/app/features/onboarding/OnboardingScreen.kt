@@ -237,7 +237,7 @@ private fun WelcomeStep(onNext: () -> Unit) {
                 )
                 Box(
                     Modifier
-                        .padding(horizontal = 3.dp)
+                        .padding(horizontal = 4.dp)
                         .width(w)
                         .height(6.dp)
                         .background(
@@ -399,7 +399,7 @@ internal fun ProfileStep(engine: ProfileEngine, onNext: () -> Unit) {
                                     .align(Alignment.BottomEnd)
                                     .size(26.dp)
                                     .background(Q.background, CircleShape)
-                                    .padding(3.dp),
+                                    .padding(4.dp),
                             )
                         }
                         Spacer(Modifier.height(8.dp))
@@ -521,7 +521,6 @@ internal fun ProfileStep(engine: ProfileEngine, onNext: () -> Unit) {
 /** Faza II: tək „Profil şəkli” yükləmə qutusu — kart üslublu çərçivə. */
 private fun Modifier.androidxPhotoBox(): Modifier = this
     .background(Q.card, RoundedCornerShape(Q.rLg.dp))
-    .border(1.4.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
 
 /** Faza I: consent cümləsində „oxudum” LİNKİ üçün annotation teqi. */
 private const val TERMS_LINK_TAG = "TERMS"
@@ -550,11 +549,10 @@ private fun GenderChip(label: String, icon: ImageVector, active: Boolean, onClic
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
-            .height(36.dp)
-            .background(if (active) Q.primary else Q.card, RoundedCornerShape(Q.rMd.dp))
-            .border(1.dp, if (active) Q.primaryText else Q.border, RoundedCornerShape(Q.rMd.dp))
+            .height(44.dp)
+            .background(if (active) Q.primary else Q.muted, RoundedCornerShape(Q.rMd.dp))
             .pressable(onClick = onClick)
-            .padding(horizontal = 13.dp),
+            .padding(horizontal = 12.dp),
     ) {
         Icon(icon, null, tint = if (active) Q.primaryFg else Q.mutedFg, modifier = Modifier.size(14.5.dp))
         Spacer(Modifier.width(6.dp))
@@ -628,7 +626,7 @@ private fun InterestsStep(engine: ProfileEngine, onNext: () -> Unit) {
                         // D-074: limitsiz — maksimum hədd yoxdur
                         selected.value = if (isSel) selected.value - c else selected.value + c
                     }
-                    .padding(horizontal = 14.dp, vertical = 13.dp),
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
             ) {
                 Icon(icons[c] ?: Icons.Filled.Explore, null,
                     tint = if (isSel) Q.primaryText else Q.mutedFg, modifier = Modifier.size(19.dp))
@@ -755,7 +753,6 @@ internal fun PermissionsStep(engine: ProfileEngine) {
             Modifier
                 .fillMaxWidth()
                 .background(Q.card, RoundedCornerShape(Q.rLg.dp))
-                .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
                 .padding(14.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -765,7 +762,7 @@ internal fun PermissionsStep(engine: ProfileEngine) {
             }
             Spacer(Modifier.height(8.dp))
             az.qoshul.app.core.ui.termsSummaryLines().forEach { line ->
-                Row(Modifier.padding(vertical = 3.dp)) {
+                Row(Modifier.padding(vertical = 4.dp)) {
                     Text("•  ", style = T.chipXs.copy(color = Q.primaryText))
                     Text(line, style = T.chipXs.copy(color = Q.mutedFg))
                 }
@@ -1177,7 +1174,7 @@ private fun IntentBadgeStep(engine: ProfileEngine, onNext: () -> Unit) {
                                 RoundedCornerShape(Q.rLg.dp),
                             )
                             .clickable { picked = if (sel) "" else option }
-                            .padding(horizontal = 14.dp, vertical = 13.dp),
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
                     ) {
                         Icon(
                             Icons.Filled.Flag, null,
@@ -1247,7 +1244,7 @@ private fun GoalsStep(engine: ProfileEngine, onNext: () -> Unit) {
                             )
                             .border(1.dp, if (g in selected) Q.primaryText else Q.border, RoundedCornerShape(Q.rLg.dp))
                             .clickable { selected = if (g in selected) selected - g else selected + g }
-                            .padding(horizontal = 14.dp, vertical = 13.dp),
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
                     ) {
                         Icon(Icons.Filled.EmojiEvents, null,
                             tint = if (g in selected) Q.primaryText else Q.mutedFg, modifier = Modifier.size(18.dp))
@@ -1344,7 +1341,6 @@ internal fun PersonalityStep(engine: ProfileEngine, onNext: () -> Unit) {
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
                         .background(Q.card, RoundedCornerShape(Q.rLg.dp))
-                        .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
                         .padding(horizontal = 14.dp, vertical = 12.dp),
                 ) {
                     Icon(Icons.Filled.Psychology, null, tint = Q.primaryText, modifier = Modifier.size(18.dp))
@@ -1400,7 +1396,6 @@ internal fun PersonalityStep(engine: ProfileEngine, onNext: () -> Unit) {
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp)
                         .background(Q.card, RoundedCornerShape(Q.rLg.dp))
-                        .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
                         .padding(horizontal = 14.dp, vertical = 12.dp),
                 ) {
                     Text(traitLabels[tr] ?: tr, style = T.body, modifier = Modifier.weight(1f))

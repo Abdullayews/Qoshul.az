@@ -305,7 +305,6 @@ fun ProfileScreen(
                             Q.card.copy(alpha = 0.92f),
                             RoundedCornerShape(26.dp),
                         )
-                        .border(1.dp, Q.border, RoundedCornerShape(26.dp))
                         .padding(horizontal = 14.dp, vertical = 14.dp),
                 ) {
                     // V0.98: XP HALQASI — avatar ətrafında animasiyalı
@@ -331,7 +330,7 @@ fun ProfileScreen(
                         DynamicStatusRow(st)
                         // ── V2 (Addım 1): MƏQSƏD NİŞANI (niyyət həbi) ──
                         if (st.intentBadge.isNotBlank()) {
-                            Spacer(Modifier.height(7.dp))
+                            Spacer(Modifier.height(8.dp))
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier
@@ -343,14 +342,14 @@ fun ProfileScreen(
                                         1.dp, az.qoshul.app.core.ui.V2Brand.emerald,
                                         RoundedCornerShape(Q.rPill),
                                     )
-                                    .padding(horizontal = 10.dp, vertical = 5.dp),
+                                    .padding(horizontal = 10.dp, vertical = 4.dp),
                             ) {
                                 Icon(
                                     Icons.Filled.Flag, null,
                                     tint = az.qoshul.app.core.ui.V2Brand.emerald,
                                     modifier = Modifier.size(12.dp),
                                 )
-                                Spacer(Modifier.width(5.dp))
+                                Spacer(Modifier.width(4.dp))
                                 Text(
                                     st.intentBadge,
                                     style = T.chipXs.copy(
@@ -360,7 +359,7 @@ fun ProfileScreen(
                                 )
                             }
                         }
-                        Spacer(Modifier.height(7.dp))
+                        Spacer(Modifier.height(8.dp))
                         // şəhər · status · təhsil/iş (D-207)
                         Text(
                             st.city + " · " + venue.statusLabel(st.status) +
@@ -386,7 +385,6 @@ fun ProfileScreen(
                         Modifier
                             .fillMaxWidth()
                             .background(Q.card, RoundedCornerShape(Q.rLg.dp))
-                            .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
                             .padding(16.dp),
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -431,7 +429,6 @@ fun ProfileScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier
                                     .background(Q.card, RoundedCornerShape(Q.rPill))
-                                    .border(1.dp, Q.border, RoundedCornerShape(Q.rPill))
                                     .pressable(onClick = {
                                         openLink(
                                             st.socialLinks.instagram,
@@ -458,7 +455,6 @@ fun ProfileScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier
                                     .background(Q.card, RoundedCornerShape(Q.rPill))
-                                    .border(1.dp, Q.border, RoundedCornerShape(Q.rPill))
                                     .pressable(onClick = {
                                         openLink(
                                             st.socialLinks.tiktok,
@@ -484,7 +480,6 @@ fun ProfileScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier
                                     .background(Q.card, RoundedCornerShape(Q.rPill))
-                                    .border(1.dp, Q.border, RoundedCornerShape(Q.rPill))
                                     .pressable(onClick = {
                                         openLink(
                                             st.socialLinks.telegram,
@@ -700,7 +695,6 @@ fun ProfileScreen(
                             Modifier
                                 .fillMaxWidth()
                                 .background(Q.card, RoundedCornerShape(Q.rLg.dp))
-                                .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
                                 .padding(14.dp),
                         ) {
                             if (post.contentText.isNotBlank()) {
@@ -734,7 +728,6 @@ fun ProfileScreen(
                             Modifier
                                 .fillMaxWidth()
                                 .background(Q.card, RoundedCornerShape(Q.rLg.dp))
-                                .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
                                 .padding(14.dp),
                         ) {
                             Text(reply.body, style = T.bodySm)
@@ -886,7 +879,7 @@ private fun StatusPill(icon: androidx.compose.ui.graphics.vector.ImageVector, te
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .background(Q.secondary, RoundedCornerShape(Q.rPill))
-            .padding(horizontal = 9.dp, vertical = 6.dp),
+            .padding(horizontal = 8.dp, vertical = 6.dp),
     ) {
         Icon(icon, null, tint = Q.primaryText, modifier = Modifier.size(12.dp))
         Spacer(Modifier.width(4.dp))
@@ -960,7 +953,6 @@ private fun InterestTags(interests: List<String>, onManage: () -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             modifier = Modifier
                 .background(Q.card, RoundedCornerShape(10.dp))
-                .border(1.dp, Q.border, RoundedCornerShape(10.dp))
                 .padding(horizontal = 10.dp, vertical = 6.dp),
         ) {
             Icon(Icons.Filled.Info, "Maraqları idarə et", tint = Q.primaryText, modifier = Modifier.size(12.dp))
@@ -1047,7 +1039,7 @@ private fun InterestManageSheet(
                                     else current + interest,
                                 )
                             })
-                            .padding(horizontal = 10.dp, vertical = 7.dp),
+                            .padding(horizontal = 10.dp, vertical = 8.dp),
                     ) {
                         if (selected) {
                             Icon(
@@ -1115,7 +1107,6 @@ private fun InfoPanel(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(Q.card, RoundedCornerShape(Q.rMd.dp))
-                .border(1.dp, Q.border, RoundedCornerShape(Q.rMd.dp))
                 .padding(horizontal = 16.dp, vertical = 16.dp),
         ) {
             Box(
@@ -1173,7 +1164,6 @@ private fun InfoCardCell(cell: InfoCell, modifier: Modifier = Modifier) {
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .background(Q.card, RoundedCornerShape(Q.rMd.dp))
-            .border(1.dp, Q.border, RoundedCornerShape(Q.rMd.dp))
             .padding(12.dp),
     ) {
         Box(
@@ -1216,7 +1206,6 @@ private fun WalletPanel(
         Modifier
             .fillMaxWidth()
             .background(Q.card, RoundedCornerShape(Q.rLg.dp))
-            .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
             .padding(vertical = 14.dp),
     ) {
         Row(
@@ -1418,7 +1407,6 @@ private fun PersonRow(
         modifier = Modifier
             .fillMaxWidth()
             .background(Q.card, RoundedCornerShape(Q.rLg.dp))
-            .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
             .padding(horizontal = 12.dp, vertical = 10.dp),
     ) {
         AvatarImage(
@@ -1488,7 +1476,6 @@ private fun InviteSheet(
                             .fillMaxWidth()
                             .padding(bottom = 8.dp)
                             .background(Q.card, RoundedCornerShape(Q.rLg.dp))
-                            .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
                             .pressable(onClick = { onInvite(ev) })
                             .padding(horizontal = 12.dp, vertical = 10.dp),
                     ) {
@@ -1521,7 +1508,7 @@ private fun StatCount(value: Int, label: String) {
     val shown = countUpAsState(value)
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text("$shown", style = T.stat, maxLines = 1)
-        Spacer(Modifier.height(3.dp))
+        Spacer(Modifier.height(4.dp))
         // Loop 33 (direktiv 3.4): daşan mətn düzəlişi — etiket sığmayan
         // hallarda ellipsis (sıxışma yox)
         Text(label, style = T.meta, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -1532,7 +1519,7 @@ private fun StatCount(value: Int, label: String) {
 private fun Stat(value: String, label: String) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(value, style = T.stat, maxLines = 1)
-        Spacer(Modifier.height(3.dp))
+        Spacer(Modifier.height(4.dp))
         Text(label, style = T.meta, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
@@ -1547,7 +1534,7 @@ private fun QuickCard(
         modifier = modifier
             .androidxQuickBg()
             .pressable(onClick = onClick)
-            .padding(13.dp),
+            .padding(12.dp),
     ) {
         Icon(icon, null, tint = Q.primaryText, modifier = Modifier.size(19.dp))
         Spacer(Modifier.width(10.dp))
@@ -1581,7 +1568,6 @@ private fun PersonalityResultCard(
         Modifier
             .fillMaxWidth()
             .background(Q.card, RoundedCornerShape(Q.rLg.dp))
-            .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
             .padding(16.dp),
     ) {
         // 1) başlıq sətri
@@ -1820,7 +1806,6 @@ private fun Modifier.androidxClipCircle(): Modifier =
 private fun Modifier.androidxQuickBg(): Modifier = this.then(
     Modifier
         .background(Q.card, RoundedCornerShape(Q.rLg.dp))
-        .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
 )
 
 

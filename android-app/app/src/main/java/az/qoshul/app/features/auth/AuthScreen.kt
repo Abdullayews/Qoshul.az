@@ -560,7 +560,7 @@ private fun QoshulAuthField(
 private fun ChecklistRow(text: String, done: Boolean) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.padding(vertical = 3.dp),
+        modifier = Modifier.padding(vertical = 4.dp),
     ) {
         Icon(
             if (done) Icons.Filled.CheckCircle else Icons.Filled.Cancel,

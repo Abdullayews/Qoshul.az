@@ -171,7 +171,7 @@ private fun AccountCard(
                     .androidxAcctIconBg(),
                 contentAlignment = Alignment.Center,
             ) { Icon(Icons.Filled.Storefront, null, tint = Q.primaryText, modifier = Modifier.size(19.dp)) }
-            Spacer(Modifier.width(11.dp))
+            Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(account.venueName, style = T.h3)
                 Spacer(Modifier.height(2.dp))
@@ -194,7 +194,7 @@ private fun AccountCard(
                 Text("Hərəkət yoxdur — tədbir keçir, Qoşul Coin qazan.", style = T.chipXs.copy(color = Q.mutedFg))
             } else {
                 account.recentLedger.take(4).forEach { e ->
-                    Row(Modifier.padding(bottom = 7.dp)) {
+                    Row(Modifier.padding(bottom = 8.dp)) {
                         Icon(
                             if (e.grant) Icons.Filled.AddCircle else Icons.Filled.RemoveCircle, null,
                             tint = if (e.grant) Q.primaryText else Q.destructive,
@@ -308,10 +308,10 @@ private fun DynamicQrSection(account: VenueXpAccount, engine: VenueEngine) {
                     .scaleTap(interaction)
                     .androidxRefreshTap(interaction) { engine.regenerateXpCard(account.venueId) }
                     .androidxRefreshBg()
-                    .padding(horizontal = 12.dp, vertical = 7.dp),
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
             ) {
                 Icon(Icons.Filled.Refresh, null, tint = Q.primaryFg, modifier = Modifier.size(13.dp))
-                Spacer(Modifier.width(5.dp))
+                Spacer(Modifier.width(4.dp))
                 Text("Yenilə", style = T.button.copy(color = Q.primaryFg))
             }
         }

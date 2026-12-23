@@ -134,7 +134,6 @@ fun TourDetailScreen(events: EventsEngine, tours: TourEngine, admin: AdminEngine
                     Modifier
                         .fillMaxWidth()
                         .background(Q.card, RoundedCornerShape(Q.rLg.dp))
-                        .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
                         .padding(14.dp),
                 ) {
                     InfoRow(Icons.Filled.Schedule, "${tour.startDate} · başlama ${tour.time}")
@@ -159,7 +158,6 @@ fun TourDetailScreen(events: EventsEngine, tours: TourEngine, admin: AdminEngine
                         Modifier
                             .fillMaxWidth()
                             .background(Q.card, RoundedCornerShape(Q.rLg.dp))
-                            .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
                             .padding(14.dp),
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -242,7 +240,6 @@ fun TourDetailScreen(events: EventsEngine, tours: TourEngine, admin: AdminEngine
                         Modifier
                             .fillMaxWidth()
                             .background(Q.card, RoundedCornerShape(Q.rLg.dp))
-                            .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
                             .padding(14.dp),
                     ) {
                         opPosts.take(3).forEachIndexed { i, p ->
@@ -324,7 +321,6 @@ fun TourDetailScreen(events: EventsEngine, tours: TourEngine, admin: AdminEngine
                     Modifier
                         .fillMaxWidth()
                         .background(Q.card, RoundedCornerShape(Q.rLg.dp))
-                        .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
                         .padding(14.dp),
                 ) {
                     ContactRow(Icons.Filled.Call, "Zəng et — ${tour.phone}") {
@@ -412,7 +408,6 @@ private fun StageRow(
             .fillMaxWidth()
             .padding(top = 10.dp)
             .background(Q.card, RoundedCornerShape(Q.rLg.dp))
-            .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
             .padding(14.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -503,7 +498,7 @@ private fun StatusChip(text: String, color: androidx.compose.ui.graphics.Color) 
         Modifier
             .background(color.copy(alpha = 0.12f), RoundedCornerShape(Q.rPill))
             .border(1.dp, color.copy(alpha = 0.45f), RoundedCornerShape(Q.rPill))
-            .padding(horizontal = 10.dp, vertical = 5.dp),
+            .padding(horizontal = 10.dp, vertical = 4.dp),
     ) {
         Text(text, style = T.metaSm.copy(color = color, fontWeight = FontWeight.W800))
     }
@@ -604,7 +599,7 @@ private fun RouteTimeline(stops: List<az.qoshul.app.core.model.TourStop>) {
                             style = T.metaSm.copy(color = Q.mutedFg),
                         )
                     }
-                    Spacer(Modifier.height(3.dp))
+                    Spacer(Modifier.height(4.dp))
                     Text(
                         s.name,
                         style = T.bodySm.copy(color = Q.foreground, fontWeight = FontWeight.W700),

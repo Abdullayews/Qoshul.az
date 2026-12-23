@@ -247,7 +247,7 @@ private fun QuizResult(
                 Spacer(Modifier.height(18.dp))
                 // — trait zolaqları (ProfileScreen TraitBars pariteti) —
                 result.traits.forEach { (trait, pct) ->
-                    Column(Modifier.padding(vertical = 7.dp)) {
+                    Column(Modifier.padding(vertical = 8.dp)) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text(traitLabels[trait] ?: trait, style = T.meta.copy(fontWeight = FontWeight.W700))
                             Text("$pct%", style = T.meta.copy(color = Q.primaryText, fontWeight = FontWeight.W800))

@@ -244,7 +244,7 @@ fun SelectBoxTrigger(
                     if (open) Q.primaryText else Q.border,
                     RoundedCornerShape(Q.rMd.dp),
                 )
-                .padding(horizontal = 13.dp, vertical = 12.dp),
+                .padding(horizontal = 12.dp, vertical = 12.dp),
         ) {
             if (icon != null) {
                 Icon2(
@@ -450,7 +450,7 @@ fun PickerPanel(
                                 size = 19.dp,
                             )
                         }
-                        Spacer(Modifier.width(11.dp))
+                        Spacer(Modifier.width(12.dp))
                     }
                     Column(Modifier.weight(1f)) {
                         Text(

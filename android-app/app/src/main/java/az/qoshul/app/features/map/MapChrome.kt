@@ -80,8 +80,8 @@ private fun ZoomPill(icon: ImageVector, desc: String, onClick: () -> Unit) {
     Box(
         Modifier
             .background(Q.card, RoundedCornerShape(Q.rPill))
-            .border(1.dp, Q.border, RoundedCornerShape(Q.rPill))
-            .padding(7.dp)
+            .border(0.5.dp, Q.border, RoundedCornerShape(Q.rPill))
+            .padding(2.dp)
     ) {
         // U1.3 (UI-04): 48dp toxunma hədəfi — IconButton davranışı, ripple YOX
         Box(

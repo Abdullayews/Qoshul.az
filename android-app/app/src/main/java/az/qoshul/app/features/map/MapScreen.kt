@@ -590,11 +590,11 @@ fun MapScreen(profile: ProfileEngine, events: EventsEngine, people: PeopleEngine
                                 // D-206: çoxseçimli — çip aktivliyi dəst üzvlüyüdür
                                 layer in layers,
                             ) { layers = toggleLayer(layers, layer) }
-                            Spacer(Modifier.width(7.dp))
+                            Spacer(Modifier.width(8.dp))
                         }
                     }
                 }
-                Spacer(Modifier.height(9.dp))
+                Spacer(Modifier.height(8.dp))
                 // D-110: iki sürüşən filtr zolağı → iki SELECTOR BOX (etiketli
                 // qutu; panellər PickHostOverlay-də — root Box-da, aşağıda)
                 Row {
@@ -641,30 +641,30 @@ fun MapScreen(profile: ProfileEngine, events: EventsEngine, people: PeopleEngine
                         )
                     }
                 }
-                Spacer(Modifier.height(9.dp))
+                Spacer(Modifier.height(8.dp))
                 Row {
                     GlassFilterChip("indi açıqdır", Icons.Filled.Schedule, openNow) { openNow = !openNow }
-                    Spacer(Modifier.width(7.dp))
+                    Spacer(Modifier.width(8.dp))
                     GlassFilterChip("endirimi var", Icons.Filled.Percent, withDiscount) { withDiscount = !withDiscount }
                 }
                 // ═══ V2 (Addım 8): AŞAĞI İDARƏETMƏ SİYAHISI — Hamını gör /
                 // Yalnız dostlarım + „Məni hamıya göstər“ (mapVisibility) ═══
-                Spacer(Modifier.height(9.dp))
+                Spacer(Modifier.height(8.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     GlassFilterChip("Hamını gör", Icons.Filled.Public, peopleFilter == 0) {
                         peopleFilter = 0
                     }
-                    Spacer(Modifier.width(7.dp))
+                    Spacer(Modifier.width(8.dp))
                     GlassFilterChip(
                         "Yalnız onlayn", Icons.Filled.Circle,
                         peopleFilter == 1,
                     ) { peopleFilter = if (peopleFilter == 1) 0 else 1 }
-                    Spacer(Modifier.width(7.dp))
+                    Spacer(Modifier.width(8.dp))
                     GlassFilterChip(
                         "Yalnız dostlarım", Icons.Filled.Group,
                         peopleFilter == 2,
                     ) { peopleFilter = if (peopleFilter == 2) 0 else 2 }
-                    Spacer(Modifier.width(7.dp))
+                    Spacer(Modifier.width(8.dp))
                     GlassFilterChip(
                         "Məni hamıya göstər", Icons.Filled.Visibility,
                         st.mapVisibility == az.qoshul.app.core.model.MapVisibility.EVERYONE,
@@ -726,7 +726,7 @@ fun MapScreen(profile: ProfileEngine, events: EventsEngine, people: PeopleEngine
                         RoundedCornerShape(Q.rPill),
                     )
                     .border(1.dp, if (Q.isDark) androidx.compose.ui.graphics.Color.Transparent else Q.border, RoundedCornerShape(Q.rPill))
-                    .padding(horizontal = 9.dp, vertical = 6.dp),
+                    .padding(horizontal = 8.dp, vertical = 6.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
@@ -734,7 +734,7 @@ fun MapScreen(profile: ProfileEngine, events: EventsEngine, people: PeopleEngine
                         else Icons.Filled.VisibilityOff, null,
                         tint = if (Q.isDark) Q.photoFg else Q.foreground, modifier = Modifier.size(12.dp),
                     )
-                    Spacer(Modifier.width(5.dp))
+                    Spacer(Modifier.width(4.dp))
                     Text(
                         if (st.mapVisibility == MapVisibility.FRIENDS) "Yalnız dostlar görünür" else "Gizli rejim",
                         style = T.badge.copy(
@@ -819,14 +819,14 @@ private fun BottomCardContent(
                         Spacer(Modifier.height(4.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Filled.Star, null, tint = Q.accent, modifier = Modifier.size(12.dp))
-                            Spacer(Modifier.width(3.dp))
+                            Spacer(Modifier.width(4.dp))
                             Text(String.format(java.util.Locale.US, "%.1f · %s", v.rating, v.priceRange), style = T.meta)
                             if (v.hasDiscount) {
                                 Spacer(Modifier.width(6.dp))
                                 Text("-${v.discountPercent}%", style = T.chipXs.copy(fontWeight = FontWeight.W800, color = Q.accentFg))
                             }
                         }
-                        Spacer(Modifier.height(3.dp))
+                        Spacer(Modifier.height(4.dp))
                         Text(v.address, style = T.metaSm)
                     }
                 }
@@ -880,7 +880,7 @@ private fun BottomCardContent(
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text("${p.firstName}, ${p.age}", style = T.glassText(size = 14))
-                        Spacer(Modifier.height(3.dp))
+                        Spacer(Modifier.height(4.dp))
                         // §0 DATA RULE: fake „50% uyğunluq“ (match=50
                         // placeholder idi) SİL; məsafə YALNIZ real GPS
                         // hesabından gələndə göstərilir (-1 = gizli).
@@ -924,10 +924,10 @@ private fun GlassFilterChip(label: String, icon: androidx.compose.ui.graphics.ve
             .pressable(interaction, onClick = onClick)
             .height(31.dp)
             .androidxChipBg(active)
-            .padding(horizontal = 11.dp),
+            .padding(horizontal = 12.dp),
     ) {
         Icon(icon, null, tint = if (active) Q.primaryFg else Q.foreground, modifier = Modifier.size(14.dp))
-        Spacer(Modifier.width(5.dp))
+        Spacer(Modifier.width(4.dp))
         Text(label, style = T.chipXs.copy(fontWeight = if (active) FontWeight.W700 else FontWeight.W500, color = if (active) Q.primaryFg else Q.foreground))
     }
 }

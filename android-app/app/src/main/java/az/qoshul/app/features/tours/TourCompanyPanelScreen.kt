@@ -307,7 +307,6 @@ private fun OperatorStatusView(engine: TourEngine, op: TourOperator) {
             Modifier
                 .fillMaxWidth()
                 .background(Q.card, RoundedCornerShape(Q.rLg.dp))
-                .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
                 .padding(16.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -554,7 +553,6 @@ private fun ToursTab(engine: TourEngine) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(Q.card, RoundedCornerShape(Q.rLg.dp))
-                        .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
                         .padding(16.dp),
                 )
             }
@@ -565,7 +563,6 @@ private fun ToursTab(engine: TourEngine) {
                         .fillMaxWidth()
                         .padding(top = 12.dp)
                         .background(Q.card, RoundedCornerShape(Q.rLg.dp))
-                        .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
                         .padding(14.dp),
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -747,7 +744,7 @@ private fun CreateTourTab(engine: TourEngine) {
                         modifier = Modifier
                             .size(30.dp)
                             .clickable { stopDrafts.removeAt(si) }
-                            .padding(5.dp),
+                            .padding(4.dp),
                     )
                 }
             }
@@ -876,7 +873,6 @@ private fun ApplicationsTab(engine: EventsEngine) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(Q.card, RoundedCornerShape(Q.rLg.dp))
-                        .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
                         .padding(16.dp),
                 )
             }
@@ -887,7 +883,6 @@ private fun ApplicationsTab(engine: EventsEngine) {
                         .fillMaxWidth()
                         .padding(top = 12.dp)
                         .background(Q.card, RoundedCornerShape(Q.rLg.dp))
-                        .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
                         .padding(14.dp),
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1045,7 +1040,6 @@ private fun OperatorProfileTab(tour: TourEngine, admin: AdminEngine) {
                 Modifier
                     .fillMaxWidth()
                     .background(Q.card, RoundedCornerShape(Q.rLg.dp))
-                    .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
                     .padding(14.dp),
             ) {
                 Text("Cover şəkli", style = T.label)
@@ -1087,7 +1081,7 @@ private fun OperatorProfileTab(tour: TourEngine, admin: AdminEngine) {
                     if (coverBusy) {
                         androidx.compose.material3.CircularProgressIndicator(
                             modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
-                        Spacer(Modifier.width(7.dp))
+                        Spacer(Modifier.width(8.dp))
                         Text("Yüklənir…", style = T.button)
                     } else {
                         Text("Cover şəkli yüklə", style = T.button)
@@ -1152,7 +1146,6 @@ private fun OperatorProfileTab(tour: TourEngine, admin: AdminEngine) {
                 Modifier
                     .fillMaxWidth()
                     .background(Q.card, RoundedCornerShape(Q.rLg.dp))
-                    .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
                     .padding(12.dp),
             ) {
                 androidx.compose.material3.OutlinedTextField(
@@ -1209,7 +1202,6 @@ private fun StatusPostCard(p: az.qoshul.app.core.model.BusinessStatusPost) {
             .fillMaxWidth()
             .padding(top = 10.dp)
             .background(Q.card, RoundedCornerShape(Q.rLg.dp))
-            .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
             .padding(14.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1392,7 +1384,7 @@ private fun SmallAction(label: String, enabled: Boolean = true, onClick: () -> U
                 RoundedCornerShape(Q.rPill),
             )
             .clickable(enabled = enabled) { onClick() }
-            .padding(horizontal = 10.dp, vertical = 5.dp),
+            .padding(horizontal = 10.dp, vertical = 4.dp),
     ) {
         Text(
             label,
@@ -1409,7 +1401,6 @@ private fun StatCard(title: String, value: String, modifier: Modifier = Modifier
     Column(
         modifier
             .background(Q.card, RoundedCornerShape(Q.rLg.dp))
-            .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
             .padding(14.dp),
     ) {
         Text(title, style = T.metaSm.copy(color = Q.mutedFg, fontWeight = FontWeight.W600))

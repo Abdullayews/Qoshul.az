@@ -253,7 +253,7 @@ fun SnapViewerOverlay(
                             modifier = Modifier.fillMaxSize(),
                         )
                     }
-                    Spacer(Modifier.width(9.dp))
+                    Spacer(Modifier.width(8.dp))
                     Column {
                         Text(
                             snap.senderName.ifBlank { "Dost" },
@@ -310,7 +310,7 @@ fun SnapViewerOverlay(
                     reactionEmojis.take(3).forEach { emoji ->
                         Box(
                             Modifier
-                                .padding(end = 7.dp)
+                                .padding(end = 8.dp)
                                 .size(34.dp)
                                 .background(Color(0x26FFFFFF), CircleShape)
                                 .border(1.dp, Color(0x40FFFFFF), CircleShape)
@@ -349,7 +349,7 @@ fun SnapViewerOverlay(
                             },
                         )
                     }
-                    Spacer(Modifier.width(9.dp))
+                    Spacer(Modifier.width(8.dp))
                     // — IG göndər oxu: brend dairə —
                     Box(
                         Modifier

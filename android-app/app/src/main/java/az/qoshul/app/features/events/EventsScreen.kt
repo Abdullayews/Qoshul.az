@@ -1,5 +1,7 @@
 package az.qoshul.app.features.events
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.background
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.border
@@ -743,7 +745,6 @@ fun EventsScreen(
                                     .fillMaxWidth()
                                     .padding(bottom = 10.dp)
                                     .background(Q.card, RoundedCornerShape(Q.rLg.dp))
-                                    .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
                                     .pressable(onClick = { detailEvent = e })
                                     .padding(horizontal = 16.dp, vertical = 12.dp),
                             ) {
@@ -826,17 +827,18 @@ fun EventCard(
             Modifier
                 .fillMaxWidth()
                 .androidxCardTap(interaction, onOpen)
+                .clip(RoundedCornerShape(20.dp))
                 .androidxCardBg()
         ) {
             // — şəkil + nişanlar —
-            Box(Modifier.fillMaxWidth().height(156.dp)) {
+            Box(Modifier.fillMaxWidth().height(180.dp)) {
                 Image(
                     painter = imagePaint(event.image), contentDescription = event.title,
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxWidth().height(156.dp),
+                    modifier = Modifier.fillMaxWidth().height(180.dp),
                 )
                 Box(
-                    Modifier.fillMaxWidth().height(156.dp).androidxShade(),
+                    Modifier.fillMaxWidth().height(180.dp).androidxShade(),
                 )
                 if (event.past) {
                     WhiteBadge(Icons.Filled.Event, "Keçib", Modifier.padding(start = 12.dp, top = 12.dp))
@@ -913,7 +915,7 @@ fun EventCard(
                 }
                 Spacer(Modifier.height(8.dp))
                 // 0.96: ad TAM göstərilir (2 sətir limiti + nöqtələr ləğv)
-                Text(event.title, style = T.eventTitle)
+                Text(event.title, style = T.titleLg)
                 Spacer(Modifier.height(12.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Filled.LocationOn, null, tint = Q.mutedFg, modifier = Modifier.size(14.dp))
@@ -928,16 +930,9 @@ fun EventCard(
                     Text("${event.date}, ${event.time}", style = T.meta)
                 }
                 // — footer —
-                Box(
-                    Modifier
-                        .padding(top = 12.dp)
-                        .fillMaxWidth()
-                        .height(1.dp)
-                        .androidxFooterBorder()
-                )
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(top = 12.dp),
+                    modifier = Modifier.padding(top = 16.dp),
                 ) {
                     // V2 (Addım 5): CANLI yer sayğacı + qoşulmuş iştirakçıların
                     // dairəvi avatar stack-i („+N“) — real simalar social proof.
@@ -968,14 +963,14 @@ fun EventCard(
                                             color = Q.primaryText,
                                             fontWeight = androidx.compose.ui.text.font.FontWeight.W700,
                                         ),
-                                        modifier = Modifier.padding(start = 5.dp),
+                                        modifier = Modifier.padding(start = 4.dp),
                                     )
                                 }
                                 Spacer(Modifier.width(8.dp))
                             }
                         } else {
                             Icon(Icons.Filled.Groups, null, tint = Q.mutedFg, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(5.dp))
+                            Spacer(Modifier.width(4.dp))
                         }
                         Text(
                             "${event.participants}/${event.capacity} yer" +
@@ -1010,7 +1005,7 @@ private fun JoinButton(event: QoshulEvent, joined: Boolean, pending: Boolean, on
         onClick = onJoin,
         enabled = b.enabled,
         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp),
-        modifier = Modifier.height(38.dp), // A5: məzmun 34px + toxunma hədəfi
+        modifier = Modifier.height(44.dp),
         shape = RoundedCornerShape(Q.rPill),
         colors = ButtonDefaults.buttonColors(
             containerColor = if (b.secondary) Q.secondary else Q.primary,
@@ -1023,7 +1018,7 @@ private fun JoinButton(event: QoshulEvent, joined: Boolean, pending: Boolean, on
             Icon(it, null, modifier = Modifier.size(14.dp))
             Spacer(Modifier.width(4.dp))
         }
-        Text(b.label, style = T.chipXs.copy(fontWeight = FontWeight.W600))
+        Text(b.label, style = T.bodySmSemi)
     }
 }
 
@@ -1053,8 +1048,7 @@ private fun Modifier.androidxCardTap(interaction: MutableInteractionSource, onOp
 
 private fun Modifier.androidxCardBg(): Modifier = this.then(
     Modifier
-        .background(Q.card, RoundedCornerShape(Q.rLg.dp))
-        .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
+        .background(Q.card, RoundedCornerShape(20.dp))
 )
 
 private fun Modifier.androidxShade(): Modifier = this.then(
@@ -1065,9 +1059,6 @@ private fun Modifier.androidxShade(): Modifier = this.then(
         )
     )
 )
-
-private fun Modifier.androidxFooterBorder(): Modifier =
-    this.then(Modifier.background(Q.border))
 
 private fun Modifier.androidxMinTouch(onClick: () -> Unit): Modifier = this.then(
     Modifier.pressable(onClick = onClick)
@@ -1093,11 +1084,6 @@ private fun DateStripCell(
         modifier = Modifier
             .background(
                 if (active) Q.primary else Q.card,
-                RoundedCornerShape(14.dp),
-            )
-            .border(
-                1.dp,
-                if (active) Q.primary else Q.border,
                 RoundedCornerShape(14.dp),
             )
             .pressable(onClick = onClick)
@@ -1136,15 +1122,11 @@ private fun FilterPill(
             .scaleTap(interaction)
             .pressable(interaction, onClick = onClick)
             .background(
-                if (active) Q.secondary else Q.card,
+                if (active) Q.secondary else Q.muted,
                 RoundedCornerShape(Q.rPill),
             )
-            .border(
-                1.dp,
-                if (active) Q.primary else Q.border,
-                RoundedCornerShape(Q.rPill),
-            )
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .heightIn(min = 44.dp)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
     ) {
         Icon(
             icon, null,
@@ -1199,7 +1181,6 @@ private fun TourResultCard(
             .fillMaxWidth()
             .pressable(onClick = onClick)
             .background(Q.card, RoundedCornerShape(Q.rLg.dp))
-            .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
             .padding(12.dp),
     ) {
         Box(
@@ -1261,7 +1242,6 @@ private fun VenueResultCard(
             .fillMaxWidth()
             .pressable(onClick = onClick)
             .background(Q.card, RoundedCornerShape(Q.rLg.dp))
-            .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
             .padding(12.dp),
     ) {
         Box(
@@ -1327,7 +1307,6 @@ private fun TourEcoCard(
         Modifier
             .fillMaxWidth()
             .background(Q.card, RoundedCornerShape(Q.rLg.dp))
-            .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
             .padding(16.dp),
     ) {
         // marşrut həbi + müddət

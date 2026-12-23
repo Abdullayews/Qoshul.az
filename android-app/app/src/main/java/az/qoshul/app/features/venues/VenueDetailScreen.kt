@@ -178,7 +178,7 @@ fun VenueDetailScreen(events: EventsEngine, venues: VenueEngine, admin: AdminEng
                         style = T.bodySmW.copy(color = Q.accentFg),
                         modifier = Modifier
                             .background(Q.rankBadgeBg, RoundedCornerShape(Q.rMd.dp))
-                            .padding(horizontal = 10.dp, vertical = 7.dp),
+                            .padding(horizontal = 10.dp, vertical = 8.dp),
                     )
                 }
             }
@@ -227,7 +227,7 @@ fun VenueDetailScreen(events: EventsEngine, venues: VenueEngine, admin: AdminEng
                             androidx.compose.foundation.shape.RoundedCornerShape(Q.rPill),
                         )
                         .androidxPartnerBorder()
-                        .padding(horizontal = 8.dp, vertical = 3.dp),
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
                 )
             }
             Spacer(Modifier.height(14.dp))
@@ -741,7 +741,7 @@ fun ReserveSheet(engine: VenueEngine, venue: Partner, onDismiss: () -> Unit) {
                 }
                 3 -> {
                     Text("Qeyd (istəyə bağlı)", style = T.label)
-                    Spacer(Modifier.height(7.dp))
+                    Spacer(Modifier.height(8.dp))
                     QoshulTextField(value = note,
                         onValueChange = { if (it.length <= 200) note = it },
                         maxLines = 2, hint = "Ad günü, pəncərə kənarı və s.")
@@ -842,7 +842,7 @@ private fun SectionTitle(text: String) {
 
 @Composable
 private fun FactRow(text: String) {
-    Row(Modifier.padding(vertical = 5.dp)) {
+    Row(Modifier.padding(vertical = 4.dp)) {
         Icon(Icons.Filled.Check, null, tint = Q.primaryText, modifier = Modifier.size(13.dp))
         Spacer(Modifier.width(8.dp))
         Text(text, style = T.bodySm)
@@ -857,7 +857,7 @@ private fun CouponTile(code: String?, label: String, active: Boolean, onClick: (
             .fillMaxWidth()
             .padding(bottom = 8.dp)
             .androidxCouponTile(active, onClick)
-            .padding(horizontal = 12.dp, vertical = 11.dp),
+            .padding(horizontal = 12.dp, vertical = 12.dp),
     ) {
         Icon(
             if (active) Icons.Filled.CheckCircle else Icons.Filled.Percent, null,

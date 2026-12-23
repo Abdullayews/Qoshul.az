@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -295,13 +296,7 @@ fun SectionHeading(
             .padding(top = 4.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-            if (icon != null) {
-                Icon(icon, null, tint = Q.primaryText, modifier = Modifier.size(19.dp))
-                Spacer(Modifier.width(7.dp))
-            }
-            Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = T.h2)
-        }
+        Text(title, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, style = T.h2)
         trailing?.invoke()
     }
 }
@@ -313,11 +308,12 @@ fun SectionLink(text: String, icon: ImageVector? = null, onClick: (() -> Unit)? 
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .scaleTap(interaction)
-            .clickable(interactionSource = interaction, indication = null) { onClick?.invoke() },
+            .clickable(interactionSource = interaction, indication = null) { onClick?.invoke() }
+            .defaultMinSize(minWidth = 44.dp, minHeight = 44.dp),
     ) {
         if (icon != null) {
             Icon(icon, null, tint = Q.primaryText, modifier = Modifier.size(13.dp))
-            Spacer(Modifier.width(3.dp))
+            Spacer(Modifier.width(4.dp))
         }
         Text(text, style = T.chipXs.copy(fontWeight = FontWeight.W600, color = Q.primaryText))
     }
@@ -331,7 +327,7 @@ fun RankBadge(label: String) {
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .background(Q.rankBadgeBg, RoundedCornerShape(Q.rPill))
-            .padding(horizontal = 10.dp, vertical = 7.dp),
+            .padding(horizontal = 10.dp, vertical = 8.dp),
     ) {
         Icon(Icons.Filled.EmojiEvents, null, tint = Q.accentFg, modifier = Modifier.size(13.5.dp))
         Spacer(Modifier.width(4.dp))
@@ -393,25 +389,28 @@ fun Segmented(labels: List<String>, active: Int, onChanged: (Int) -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(top = 16.dp, bottom = 22.dp)
-            .background(Color.Transparent, RoundedCornerShape(Q.rPill))
-            .padding(4.dp)
+            .padding(top = 16.dp, bottom = 16.dp)
+            .background(Q.muted, RoundedCornerShape(10.dp))
+            .padding(2.dp)
     ) {
         labels.forEachIndexed { i, label ->
             val isActive = i == active
             Box(
                 Modifier
                     .weight(1f)
-                    .height(38.dp)
-                    .background(if (isActive) Q.card else Color.Transparent, RoundedCornerShape(Q.rPill))
+                    .height(44.dp)
+                    .background(
+                        if (!isActive) Color.Transparent else if (Q.isDark) Q.border else Q.card,
+                        RoundedCornerShape(8.dp),
+                    )
                     .clickable { onChanged(i) },
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     label, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    style = T.chipXs.copy(
+                    style = T.bodyXs.copy(
                         fontWeight = if (isActive) FontWeight.W700 else FontWeight.W500,
-                        color = if (isActive) Q.primaryText else Q.mutedFg),
+                        color = Q.foreground),
                 )
             }
         }
@@ -446,11 +445,11 @@ fun SearchBarField(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(50.dp)
-                    .background(Q.card, RoundedCornerShape(16.dp))
+                    .background(Q.muted, RoundedCornerShape(12.dp))
                     .border(
-                        1.4.dp.takeIf { focused } ?: 1.dp,
-                        if (focused) Q.primaryText else Q.border,
-                        RoundedCornerShape(16.dp),
+                        1.dp,
+                        if (focused) Q.primaryText else Color.Transparent,
+                        RoundedCornerShape(12.dp),
                     )
                     .padding(horizontal = 14.dp),
             ) {
@@ -481,24 +480,14 @@ fun CategoryChip(
     onClick: () -> Unit,
 ) {
     val interaction = remember { MutableInteractionSource() }
-    val scale by animateFloatAsState(
-        targetValue = if (active) 1.05f else 1f,
-        animationSpec = tween(Motion.D2, easing = if (active) Motion.enter else Motion.ease),
-        label = "chipScale",
-    )
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .scaleTap(interaction)
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
-            .scale(scale)
-            .height(36.dp)
+            .height(44.dp)
             .background(
-                if (active) Q.primary else Q.card,
-                RoundedCornerShape(Q.rPill),
-            )
-            .border(
-                1.dp, if (active) Q.primaryText else Q.border,
+                if (active) Q.primary else Q.muted,
                 RoundedCornerShape(Q.rPill),
             )
             .padding(horizontal = 14.dp),
@@ -531,7 +520,7 @@ fun CommunityBanner(
             }
             .background(Q.secondary)
             .border(1.dp, Color.Transparent)
-            .padding(horizontal = 18.dp, vertical = 17.dp),
+            .padding(horizontal = 18.dp, vertical = 16.dp),
     ) {
         // Sol yaşıl zolaq (web border-left: 3px primary)
         Box(
@@ -540,7 +529,7 @@ fun CommunityBanner(
                 .height(44.dp)
                 .background(Q.primary)
         ) { }
-        Spacer(Modifier.width(13.dp))
+        Spacer(Modifier.width(12.dp))
         Box(
             Modifier
                 .size(40.dp)
@@ -549,7 +538,7 @@ fun CommunityBanner(
         ) {
             Icon(icon, null, tint = Q.primaryText, modifier = Modifier.size(19.dp))
         }
-        Spacer(Modifier.width(13.dp))
+        Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(title, style = T.personName)
             Spacer(Modifier.height(4.dp))
@@ -679,7 +668,7 @@ fun FormFieldX(
 ) {
     // D-063: 4dp-grid — forma sahələri arası 16dp, etiket→sahə 8dp
     Column(Modifier.padding(top = 16.dp)) {
-        Text(label, style = T.label)
+        Text(label, style = T.bodyXs.copy(color = Q.mutedFg))
         Spacer(Modifier.height(8.dp))
         content()
         if (hint != null) {
@@ -724,13 +713,13 @@ fun ChatBubble(sender: String, body: String, mine: Boolean, status: String? = nu
                     if (mine) Q.secondary else Q.muted,
                     RoundedCornerShape(Q.rLg.dp),
                 )
-                .padding(horizontal = 14.dp, vertical = 11.dp)
+                .padding(horizontal = 14.dp, vertical = 12.dp)
         ) {
             Text(sender, style = T.metaSm.copy(fontWeight = FontWeight.W700, color = Q.primaryText))
-            Spacer(Modifier.height(3.dp))
+            Spacer(Modifier.height(4.dp))
             Text(body, style = T.body)
             if (mine && status != null) {
-                Spacer(Modifier.height(3.dp))
+                Spacer(Modifier.height(4.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         if (status == "oxundu") Icons.Filled.DoneAll else Icons.Filled.Done,
@@ -738,7 +727,7 @@ fun ChatBubble(sender: String, body: String, mine: Boolean, status: String? = nu
                         tint = if (status == "oxundu") Q.primaryText else Q.mutedFg,
                         modifier = Modifier.size(12.dp),
                     )
-                    Spacer(Modifier.width(3.dp))
+                    Spacer(Modifier.width(4.dp))
                     Text(status, style = T.metaSm)
                 }
             }
@@ -756,7 +745,7 @@ fun LiveBadge(text: String) {
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .background(Q.photoShade.copy(alpha = 0.6f), RoundedCornerShape(Q.rPill))
-            .padding(horizontal = 9.dp, vertical = 5.dp),
+            .padding(horizontal = 8.dp, vertical = 4.dp),
     ) {
         // D-057: yaşıl canlı nöqtə (əvvəl narıncı idi, Feed inline nüsxəsi yaşıl)
         Box(Modifier.size(5.dp).background(Q.primary, CircleShape))
@@ -893,17 +882,17 @@ fun VenueMiniCard(
                     modifier = Modifier
                         .padding(8.dp)
                         .background(Q.rankBadgeBg, RoundedCornerShape(Q.rPill))
-                        .padding(horizontal = 9.dp, vertical = 4.dp),
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
                 )
             }
         }
         // D-063: məlumat bloku 11→12dp (şəkil full-bleed qalır)
         Column(Modifier.padding(12.dp)) {
             Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = T.personName)
-            Spacer(Modifier.height(5.dp))
+            Spacer(Modifier.height(4.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Filled.Star, null, tint = Q.accent, modifier = Modifier.size(12.5.dp))
-                Spacer(Modifier.width(3.dp))
+                Spacer(Modifier.width(4.dp))
                 Text(String.format(java.util.Locale.US, "%.1f", rating), style = T.chipXs.copy(fontWeight = FontWeight.W600))
                 Spacer(Modifier.width(6.dp))
                 Text(
@@ -920,7 +909,7 @@ fun VenueMiniCard(
                         Icons.Filled.NearMe, null,
                         tint = Q.mutedFg, modifier = Modifier.size(12.dp),
                     )
-                    Spacer(Modifier.width(3.dp))
+                    Spacer(Modifier.width(4.dp))
                     Text(distanceLabel, style = T.meta)
                 }
             }
@@ -1008,7 +997,7 @@ fun PersonMiniCard(
         }
         Spacer(Modifier.height(10.dp))
         Text("$name, $age", maxLines = 1, overflow = TextOverflow.Ellipsis, style = T.bodySmW)
-        Spacer(Modifier.height(3.dp))
+        Spacer(Modifier.height(4.dp))
         Text(distanceLabel, style = T.meta)
     }
 }
@@ -1058,7 +1047,7 @@ fun OfferCard(
                         style = T.category,
                         modifier = Modifier
                             .background(Q.secondary, RoundedCornerShape(Q.rPill))
-                            .padding(horizontal = 8.dp, vertical = 3.dp),
+                            .padding(horizontal = 8.dp, vertical = 4.dp),
                     )
                 }
             }
@@ -1155,7 +1144,7 @@ fun QRDropDown(
     val menuOptions = if (allowEmpty) listOf("") + options else options
     androidx.compose.foundation.layout.Column(modifier) {
         Text(label, style = T.label)
-        Spacer(Modifier.height(7.dp))
+        Spacer(Modifier.height(8.dp))
         ExposedDropdownMenuBox(
             expanded = expanded,
             onExpandedChange = { expanded = it },

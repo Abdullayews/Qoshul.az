@@ -498,6 +498,6 @@ private fun SnapAudChip(label: String, active: Boolean, enabled: Boolean = true,
                 RoundedCornerShape(Q.rPill),
             )
             .clickable(enabled = enabled, onClick = onPick)
-            .padding(horizontal = 12.dp, vertical = 7.dp),
+            .padding(horizontal = 12.dp, vertical = 8.dp),
     )
 }

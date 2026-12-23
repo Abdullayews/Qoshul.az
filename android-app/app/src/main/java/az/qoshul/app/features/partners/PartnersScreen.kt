@@ -297,7 +297,7 @@ fun PartnerCard(
             // kart heç vaxt çökmür, endirim sətri sadəcə gizlənir)
             val deal = p.deal
             if (deal != null) {
-                Spacer(Modifier.height(15.dp))
+                Spacer(Modifier.height(16.dp))
                 Row(
                     Modifier
                         .fillMaxWidth()
@@ -432,7 +432,7 @@ fun BusinessModeSheet(venue: VenueEngine, xp: XpEngine, onDismiss: () -> Unit) {
                                 Modifier.size(36.dp).background(Q.primary, CircleShape),
                                 contentAlignment = Alignment.Center,
                             ) { Icon(Icons.Filled.Person, null, tint = Q.primaryFg, modifier = Modifier.size(18.dp)) }
-                            Spacer(Modifier.width(11.dp))
+                            Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
                                 Text("${st.profileName}",
                                     style = T.h3)
@@ -504,7 +504,7 @@ fun BusinessModeSheet(venue: VenueEngine, xp: XpEngine, onDismiss: () -> Unit) {
                         Modifier
                             .fillMaxWidth()
                             .androidxPreviewBg(p.ok)
-                            .padding(13.dp)
+                            .padding(12.dp)
                     ) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text("Endirim", style = T.bodySmBold)
@@ -513,7 +513,7 @@ fun BusinessModeSheet(venue: VenueEngine, xp: XpEngine, onDismiss: () -> Unit) {
                                 style = T.personName.copy(fontWeight = FontWeight.W800, color = if (p.ok) Q.primaryText else Q.destructive),
                             )
                         }
-                        Spacer(Modifier.height(5.dp))
+                        Spacer(Modifier.height(4.dp))
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text("Müştəri ödəyir", style = T.bodySm.copy(color = Q.mutedFg))
                             Text(

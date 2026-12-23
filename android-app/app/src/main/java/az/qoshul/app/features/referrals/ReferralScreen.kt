@@ -222,7 +222,7 @@ private fun ReferralLinkCard(l: ReferralLink, onShare: () -> Unit) {
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 5.dp),
+                        .padding(vertical = 4.dp),
                 ) {
                     Icon(
                         if (c.status == "CONFIRMED") Icons.Filled.CheckCircle

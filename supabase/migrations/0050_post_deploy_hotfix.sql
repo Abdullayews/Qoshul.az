@@ -19,4 +19,9 @@ GRANT SELECT ON public.app_content TO anon, authenticated;
 
 -- taxonomy(): sahibin xəttinin funksiyası — PostgREST anon/authenticated
 -- üçün icra hüququ (0049 SECURITY DEFINER düzəlişinin tamamlayıcısı)
-GRANT EXECUTE ON FUNCTION public.taxonomy() TO anon, authenticated;
+-- Guard: no migration creates taxonomy(), so a fresh install must not fail here.
+DO $$ BEGIN
+  IF to_regprocedure('public.taxonomy()') IS NOT NULL THEN
+    GRANT EXECUTE ON FUNCTION public.taxonomy() TO anon, authenticated;
+  END IF;
+END $$;

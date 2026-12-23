@@ -123,7 +123,7 @@ fun NotificationsScreen(engine: NotificationEngine, nav: NavState) {
                                     if (n.read) m
                                     else m.clickable { engine.markNotificationRead(n.id) }
                                 }
-                                .padding(13.dp)
+                                .padding(12.dp)
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(notifIcon(n.type), null, tint = Q.primaryText,

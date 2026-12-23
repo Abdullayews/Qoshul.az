@@ -1,6 +1,7 @@
 package az.qoshul.app.core.theme
 
 import android.app.Activity
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.material3.darkColorScheme
@@ -41,6 +42,9 @@ private fun qoshulColors() = if (Q.isDark) {
         outlineVariant = Q.border,
         background = Q.background,
         onBackground = Q.foreground,
+        surfaceContainer = Q.card,
+        surfaceContainerLow = Q.card,
+        surfaceContainerHigh = Q.card,
     )
 } else {
     lightColorScheme(
@@ -60,6 +64,9 @@ private fun qoshulColors() = if (Q.isDark) {
         outlineVariant = Q.border,
         background = Q.background,
         onBackground = Q.foreground,
+        surfaceContainer = Q.card,
+        surfaceContainerLow = Q.card,
+        surfaceContainerHigh = Q.card,
     )
 }
 
@@ -116,6 +123,11 @@ fun QoshulTheme(content: @Composable () -> Unit) {
         MaterialTheme(
             colorScheme = qoshulColors(),
             typography = qoshulTypography(),
+            // HIG shapes: text fields and menus 10dp, dialogs 14dp
+            shapes = androidx.compose.material3.Shapes(
+                extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
+                extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+            ),
             content = content,
         )
     }

@@ -615,7 +615,7 @@ private fun Header(
                     Box(
                         Modifier
                             .align(Alignment.TopEnd)
-                            .padding(top = 7.dp, end = 7.dp)
+                            .padding(top = 8.dp, end = 8.dp)
                     ) {
                         PopIn {
                             Text(

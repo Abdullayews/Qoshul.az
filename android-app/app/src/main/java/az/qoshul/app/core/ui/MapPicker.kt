@@ -172,7 +172,7 @@ private fun OsmLocationPicker(lat: Double, lng: Double, onPick: (Double, Double)
             Icons.Filled.LocationOn, null,
             tint = Q.primaryText, modifier = Modifier.size(15.dp),
         )
-        Spacer(Modifier.width(7.dp))
+        Spacer(Modifier.width(8.dp))
         Text("Mərkəzə pin qoy", style = T.button)
     }
     Spacer(Modifier.height(4.dp))

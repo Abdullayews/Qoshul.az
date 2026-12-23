@@ -129,8 +129,7 @@ fun MyCouponsScreen(engine: QrEngine, nav: NavState) {
                         modifier = Modifier
                             .fillMaxWidth()
                             .background(Q.card, RoundedCornerShape(Q.rLg.dp))
-                            .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
-                            .padding(horizontal = 14.dp, vertical = 11.dp),
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
                     ) {
                         Icon(
                             Icons.Filled.Storefront, null,
@@ -272,11 +271,10 @@ private fun CoinBalanceCard(
         Modifier
             .fillMaxWidth()
             .background(Q.card, RoundedCornerShape(Q.rLg.dp))
-            .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
             .padding(horizontal = 16.dp, vertical = 14.dp),
     ) {
         Text("Qoşul Coin balansın", style = T.chipXs.copy(color = Q.mutedFg, fontWeight = FontWeight.W600))
-        Spacer(Modifier.height(3.dp))
+        Spacer(Modifier.height(4.dp))
         Text("$coinShown", style = T.stat.copy(fontWeight = FontWeight.W800))
         Spacer(Modifier.height(4.dp))
         Text("Səviyyə: $rank · səviyyə üçün istifadə olunur, xərclənmir", style = T.meta)
@@ -299,7 +297,6 @@ private fun LedgerRow(e: XpLedgerEntry) {
         modifier = Modifier
             .fillMaxWidth()
             .background(Q.card, RoundedCornerShape(Q.rLg.dp))
-            .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
             .padding(horizontal = 14.dp, vertical = 10.dp),
     ) {
         Icon(
@@ -378,7 +375,7 @@ private fun MyCouponCard(
                     .pressable(onClick = onToggle),
             ) {
                 Text(coupon.label, style = T.bodySm.copy(fontWeight = FontWeight.W800), maxLines = 1)
-                Spacer(Modifier.height(3.dp))
+                Spacer(Modifier.height(4.dp))
                 Text(
                     // §8.4: daxili kod gizlədilir
                     coupon.venueName,

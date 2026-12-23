@@ -563,8 +563,7 @@ private fun PostCard(
         Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp)
-            .background(Q.card, RoundedCornerShape(22.dp))
-            .border(1.dp, Q.border, RoundedCornerShape(22.dp)),
+            .background(Q.card, RoundedCornerShape(22.dp)),
     ) {
         // müəllif sətri
         Row(
@@ -740,8 +739,7 @@ private fun FeedSkeleton() {
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .background(Q.muted, RoundedCornerShape(22.dp))
-                    .border(1.dp, Q.border, RoundedCornerShape(22.dp)),
+                    .background(Q.muted, RoundedCornerShape(22.dp)),
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -866,7 +864,7 @@ private fun PartnerOfferCard(
                             Icons.Filled.Percent, null,
                             tint = Q.primaryText, modifier = Modifier.height(11.dp),
                         )
-                        Spacer(Modifier.width(3.dp))
+                        Spacer(Modifier.width(4.dp))
                         Text(
                             if (o.percent > 0) "−${o.percent}%"
                             else if (o.autoByLevel) "${o.label} · səviyyə"

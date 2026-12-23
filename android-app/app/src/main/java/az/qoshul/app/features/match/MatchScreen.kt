@@ -238,7 +238,7 @@ fun MatchScreen(engine: PeopleEngine, venue: VenueEngine, nav: NavState, onOpenC
                     az.qoshul.app.core.model.safetyTips.forEach { (title, text) ->
                         Column(Modifier.padding(bottom = 10.dp)) {
                             Text(title, style = T.metaBold)
-                            Spacer(Modifier.height(3.dp))
+                            Spacer(Modifier.height(4.dp))
                             Text(text, style = T.bodySm.copy(color = Q.mutedFg))
                         }
                     }
@@ -395,7 +395,6 @@ private fun CardFace(
                 ambientColor = Q.overlayDark.copy(alpha = 0.10f),
                 spotColor = Q.overlayDark.copy(alpha = 0.14f))
             .background(Q.card, RoundedCornerShape(Q.rXl.dp))
-            .border(1.dp, Q.border, RoundedCornerShape(Q.rXl.dp))
     ) {
         Image(
             painter = imagePaint(person.image), contentDescription = person.fullName,
@@ -426,7 +425,7 @@ private fun CardFace(
                     .padding(12.dp)
                     .background(Q.photoShade.copy(alpha = 0.55f), RoundedCornerShape(Q.rPill))
                     .border(1.dp, Q.photoShade.copy(alpha = 0.7f), RoundedCornerShape(Q.rPill))
-                    .padding(horizontal = 10.dp, vertical = 5.dp),
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
             ) {
                 Text("${person.match}% uyğunluq",
                     style = T.badge.copy(fontWeight = FontWeight.W600, color = Q.photoFg))
@@ -457,7 +456,7 @@ private fun CardFace(
                     .padding(start = 18.dp, top = 34.dp)
                     .graphicsLayer { rotationZ = -10f }
                     .border(2.5.dp, Q.primaryText, RoundedCornerShape(Q.rPill))
-                    .padding(horizontal = 10.dp, vertical = 5.dp),
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
             )
         } else if (dragX < -12f) {
             Text(
@@ -468,7 +467,7 @@ private fun CardFace(
                     .padding(end = 18.dp, top = 34.dp)
                     .graphicsLayer { rotationZ = 10f }
                     .border(2.5.dp, Q.destructive, RoundedCornerShape(Q.rPill))
-                    .padding(horizontal = 10.dp, vertical = 5.dp),
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
             )
         }
         // — məlumat + fəaliyyətlər —
@@ -483,7 +482,7 @@ private fun CardFace(
             Spacer(Modifier.height(4.dp))
             Row {
                 Icon(Icons.Filled.LocationOn, null, tint = Q.photoFg.copy(alpha = 0.7f), modifier = Modifier.size(11.dp))
-                Spacer(Modifier.width(3.dp))
+                Spacer(Modifier.width(4.dp))
                 Text(
                     (if (st.showDistance) "${person.distanceLabel} · ${person.city}" else person.city) +
                         "    ${venue.statusLabel(person.status)} · ${person.org}",
@@ -512,7 +511,7 @@ private fun CardFace(
                                     if (isShared) Q.primary.copy(alpha = 0.65f) else Q.glassBorder,
                                     RoundedCornerShape(Q.rPill),
                                 )
-                                .padding(horizontal = 9.dp, vertical = 5.dp),
+                                .padding(horizontal = 8.dp, vertical = 4.dp),
                         )
                     }
                 }

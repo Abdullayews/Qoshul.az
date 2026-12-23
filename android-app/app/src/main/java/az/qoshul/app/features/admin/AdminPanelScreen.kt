@@ -276,7 +276,6 @@ private fun ReservationsTab(engine: AdminEngine) {
                         .fillMaxWidth()
                         .padding(top = 12.dp)
                         .background(Q.card, RoundedCornerShape(Q.rLg.dp))
-                        .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
                         .padding(14.dp),
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -471,7 +470,6 @@ private fun ZonesTab(engine: AdminEngine) {
                         .fillMaxWidth()
                         .padding(top = 12.dp)
                         .background(Q.card, RoundedCornerShape(Q.rLg.dp))
-                        .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
                         .padding(14.dp),
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -754,7 +752,6 @@ private fun OffersTab(engine: AdminEngine) {
                         .fillMaxWidth()
                         .padding(top = 12.dp)
                         .background(Q.card, RoundedCornerShape(Q.rLg.dp))
-                        .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
                         .padding(14.dp),
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -912,11 +909,10 @@ private fun CouponCoinTab(engine: AdminEngine) {
                         Modifier
                             .fillMaxWidth()
                             .background(Q.card, RoundedCornerShape(Q.rLg.dp))
-                            .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
                             .padding(14.dp),
                     ) {
                         Text(c.label, style = T.bodySm.copy(fontWeight = FontWeight.W800))
-                        Spacer(Modifier.height(3.dp))
+                        Spacer(Modifier.height(4.dp))
                         Text(
                             "${c.venueName} · ${c.code}\n" +
                                 "Status: ${c.statusLabel(engine.now())}",
@@ -1001,7 +997,6 @@ private fun CouponCoinTab(engine: AdminEngine) {
                         .fillMaxWidth()
                         .padding(top = 12.dp)
                         .background(Q.card, RoundedCornerShape(Q.rLg.dp))
-                        .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
                         .padding(14.dp),
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1027,7 +1022,6 @@ private fun CouponCoinTab(engine: AdminEngine) {
                 Modifier
                     .fillMaxWidth()
                     .background(Q.card, RoundedCornerShape(Q.rLg.dp))
-                    .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
                     .padding(14.dp),
             ) {
                 if (venueAccount == null) {
@@ -1153,7 +1147,7 @@ private fun ProfileMediaTab(engine: AdminEngine) {
                 if (coverBusy) {
                     androidx.compose.material3.CircularProgressIndicator(
                         modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
-                    Spacer(Modifier.width(7.dp))
+                    Spacer(Modifier.width(8.dp))
                     Text("Yüklənir…", style = T.button)
                 } else {
                     Text("Cover şəkli yüklə", style = T.button)
@@ -1324,7 +1318,6 @@ private fun VenueStatusTab(engine: AdminEngine) {
                 Modifier
                     .fillMaxWidth()
                     .background(Q.card, RoundedCornerShape(Q.rLg.dp))
-                    .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
                     .padding(12.dp),
             ) {
                 androidx.compose.material3.OutlinedTextField(
@@ -1372,7 +1365,6 @@ private fun VenueStatusTab(engine: AdminEngine) {
                         .fillMaxWidth()
                         .padding(top = 10.dp)
                         .background(Q.card, RoundedCornerShape(Q.rLg.dp))
-                        .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
                         .padding(14.dp),
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1486,7 +1478,6 @@ private fun StatCard(title: String, value: String, modifier: Modifier = Modifier
     Column(
         modifier
             .background(Q.card, RoundedCornerShape(Q.rLg.dp))
-            .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
             .padding(14.dp),
     ) {
         Text(title, style = T.chipXs.copy(color = Q.mutedFg, fontWeight = FontWeight.W600))
@@ -1519,7 +1510,6 @@ private fun SettingsTab(profile: ProfileEngine, venue: VenueEngine, xp: XpEngine
                 Modifier
                     .fillMaxWidth()
                     .background(Q.card, RoundedCornerShape(Q.rLg.dp))
-                    .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
                     .padding(14.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1541,7 +1531,6 @@ private fun SettingsTab(profile: ProfileEngine, venue: VenueEngine, xp: XpEngine
                 Modifier
                     .fillMaxWidth()
                     .background(Q.card, RoundedCornerShape(Q.rLg.dp))
-                    .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
                     .padding(14.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1568,7 +1557,6 @@ private fun SettingsTab(profile: ProfileEngine, venue: VenueEngine, xp: XpEngine
                 Modifier
                     .fillMaxWidth()
                     .background(Q.card, RoundedCornerShape(Q.rLg.dp))
-                    .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
                     .padding(14.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1694,7 +1682,6 @@ private fun QPicker(label: String, options: List<String>, onPick: (Int) -> Unit)
             Modifier
                 .fillMaxWidth()
                 .background(Q.card, RoundedCornerShape(Q.rPill))
-                .border(1.dp, Q.border, RoundedCornerShape(Q.rPill))
                 .clickable { expanded = true }
                 .padding(horizontal = 14.dp, vertical = 12.dp),
         ) {
@@ -1733,7 +1720,7 @@ private fun SmallAction(label: String, enabled: Boolean, onClick: () -> Unit) {
                 RoundedCornerShape(Q.rPill),
             )
             .clickable(enabled = enabled) { onClick() }
-            .padding(horizontal = 10.dp, vertical = 5.dp),
+            .padding(horizontal = 10.dp, vertical = 4.dp),
     ) {
         Text(
             label,

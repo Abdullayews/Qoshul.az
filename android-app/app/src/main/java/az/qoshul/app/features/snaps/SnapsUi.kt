@@ -309,7 +309,7 @@ private fun NoteAudChip(label: String, active: Boolean, onPick: () -> Unit) {
                 RoundedCornerShape(Q.rPill),
             )
             .clickable(onClick = onPick)
-            .padding(horizontal = 12.dp, vertical = 7.dp),
+            .padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
         Text(
             label,
