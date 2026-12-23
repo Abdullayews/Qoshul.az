@@ -4545,3 +4545,38 @@ files.zip → Qoshul_az_ui_v2 (429 fayl sinxron):
 CI yaşıl (son run). **Release v0.125.0** (17,340,172 B, sha256
 fa05a4766ff1…) — tag v0.125.0, asset Qoshul.az-v0.125.0.apk.
 
+
+### Loop 77 (2026-12-23) — 5 DİREKTİV + server təmizliyi (0.126.0/138)
+
+**Direktivlər**: (1) profildə Məlumatlar altına kupon/rezerv/XP/tapşırıq
+sətirləri + yer dəyişmə; (2) navbarı liquid glass-a qaytar; (3) mesaj
+göndərmə üçün öz serverdə xüsusi sistem; (4) chat margin soldan-sağa
+mini; (5) Qoşa AI „Salam X“ + tövsiyələr yalnız ilkdə; serveri yenidən
+proqramla + userləri sil.
+
+**TAMAM EDİLDİ**:
+1. ProfileScreen: InfoActionRow sətirləri (Kuponlarım/Rezervlərim/XP
+   kartım · Coin/Tapşırıqlar) şəhər/dillər altında; köhnə QuickCard +
+   Tapşırıq düymə blokları silindi (9e7bf06).
+2. Liquid glass navbar (D-107 bərpası): FloatingTabBar + LocalAppBackdrop
+   + liquidGlassNavBar(percent 50); LiquidRail LiquidGlassSurface 0.35;
+   BottomNavBar komponenti silindi.
+3. M4 /chat/send — öz serverdə xüsusi mesaj sistemi: JWT GoTrue-da
+   doğrulanır; chat_send RPC rpc_user_ctx (istifadəçi JWT konteksti —
+   auth.uid() dolu) ilə; klient: GeminiClient.chatSend + ChatEngine
+   M4-birincil/RPC-fallback. e2e sübut: ok=true, mesaj DB-də.
+4. Chat margin: MessageBubble/ChatBubble widthIn(300dp) (0.8f sabit eni
+   yox), LazyColumn padding 16→10dp — soldan-sağa mini margin.
+5. Qoşa AI: greetQosha() „Salam, X!“ (firstNameV); „İlk mesajı sən yaz“
+   başlığı ləğv; tövsiyə chip-ləri yalnız salamdan əvvəl görünür.
+
+**SERVER**: M4 rebuild (chat/send aktiv, /health OK); 48 user silindi
+(auth.users=public.users=profiles=0); e2e signup+chat sübut, test
+userləri təmizləndi.
+
+**QALAN (Loop 78 üçün)**: 720 JVM testdən 14-ü köhnə navbar dizaynına
+bağlı gözləntilərdir (AdaptiveShellTest, AiFabVisibilityTest,
+ScreenshotTest, TokenAuditTest glass-sayı, V2Step8Audit 5-slot,
+UiSmokeTest, SettingsBackTabTest) — tətbiq kodu sağlamdır, testlər
+Loop 75 klassik bar dili yoxlayır → liquid glass dili ilə yenilənməli.
+
