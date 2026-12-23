@@ -4523,3 +4523,25 @@ destructive #D70015, dark mutedFg #A3A3A8, dark destructive #FF6961 —
 21 cütlük hamısı ≥4.5:1). **Release v0.124.0** (17,527,320 B) —
 tag v0.124.0, asset Qoshul.az-v0.124.0.apk.
 
+
+### Loop 76 (2026-12-23) — SAHİBİN YENİ SOURCE-U (HIG UI v2) + v0.125.0
+
+**Direktiv**: „source kodun yenilənmiş halıdır, proje tam bizə aid olduğu
+için bu halını push edib action yaradıb apk da əlavə et“.
+
+files.zip → Qoshul_az_ui_v2 (429 fayl sinxron):
+- Theme.kt: HIG Shapes (field/menu 10dp, dialog 14dp) +
+  surfaceContainer=Q.card bağları;
+- 40 əsas UI faylı yeniləndi (Auth, Axin, Map, Snaps, Profile, Events,
+  Settings, Chats, Onboarding...) + 0050_post_deploy_hotfix.sql
+  (app_content GRANT + taxonomy() EXECUTE hotfix).
+
+**Windows-mənşəli sinxronun CI tapıntıları (3 fix, cəmi 54bec80)**:
+1. Font audit: U+000D (LogFormat.kt '\r' char-literal) escape
+   artefaktı kimi çıxarıldı (0x0A qaydası ilə eyni);
+2. 14 .sh + gradlew icra bitləri (100644→100755);
+3. CRLF→LF: gradlew 'bash\r' 126, .sh 'Permission denied' 127.
+
+CI yaşıl (son run). **Release v0.125.0** (17,340,172 B, sha256
+fa05a4766ff1…) — tag v0.125.0, asset Qoshul.az-v0.125.0.apk.
+
