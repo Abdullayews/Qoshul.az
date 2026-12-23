@@ -18,7 +18,8 @@ pub mod admin;
 pub mod ai_chat;
 pub mod auth;
 pub mod config;
-pub mod crash;
+pub mod chat_send;
+mod crash;
 pub mod fcm;
 pub mod jobs;
 pub mod mail;
@@ -109,6 +110,10 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         // D-187 (sahib direktivi: Gemini API məntiqi): „Qoşa“ proksi —
         // açar ai_api_keys cədvəlində (yalnız M4 oxuyur), JWT qorumalı.
         .route("/ai/chat", post(ai_chat::ai_chat))
+        // Loop 77 (sahib direktivi): „mesaj göndərmə sistemi üçün bizim
+        // serverdə xüsusi bir sistem yarat“ — JWT GoTrue-da doğrulanır,
+        // chat_send RPC service-role ilə (qaydalar serverdə qalır)
+        .route("/chat/send", post(chat_send::chat_send))
         // Loop 65: crash report qəbulu (anonim + JWT-lı; app-in
         // növbəti-açılış yükləmə axını) — DB-yə yazır.
         .route("/crash", post(crash::crash_report))

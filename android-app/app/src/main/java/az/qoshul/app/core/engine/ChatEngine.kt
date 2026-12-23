@@ -386,9 +386,22 @@ class ChatEngine internal constructor(c: QoshulCore) : EngineBase(c) {
         emit()
         val s = scope ?: return
         s.launch {
-            // Loop 38: ChatBackend.send — uuid qapısı + total try (xəta
-            // kallerə çatmır; FAILED state aşağıda qoyulur).
-            val res = runCatching {
+            // Loop 77 (sahib direktivi: „mesaj göndərmə sistemi üçün
+            // bizim serverdə xüsusi bir sistem yarat“): BİRİNCİL yol
+            // M4 POST /chat/send (JWT GoTrue-da doğrulanır, chat_send
+            // RPC service-role kontekstində). M4 çatmırsa/502 →
+            // birbaşa Supabase RPC (Loop 38 yolu) qalır — çift yol,
+            // mesaj heç vaxt itmir.
+            val viaM4 = runCatching {
+                az.qoshul.app.core.backend.GeminiClient.chatSend(
+                    kind = kind,
+                    body = t,
+                    eventId = conv.eventId,
+                    recipientId = conv.otherId,
+                    groupId = conv.groupId,
+                )
+            }.getOrNull()
+            val res = viaM4 ?: runCatching {
                 az.qoshul.app.core.backend.ChatBackend.send(
                     kind = kind,
                     body = t,

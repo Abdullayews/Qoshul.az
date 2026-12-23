@@ -84,6 +84,10 @@ fun AssistantScreen(engine: AssistantEngine, nav: NavState, onOpenCreate: () -> 
         "Şənbə üçün tədbir fikri ver",
     )
 
+    // Loop 77 (sahib direktivi): Qoşa birbaşa salamlaşır — chat boş
+    dursa da AI özü ilk mesajı yazır („Salam, X!“). Yalnız bir dəfə.
+    LaunchedEffect(Unit) { engine.greetQosha() }
+
     // Son AI cavabından təklif çıxar
     var proposal by remember { mutableStateOf<az.qoshul.app.core.model.EventProposal?>(null) }
     LaunchedEffect(st.assistantMsgs.size, st.assistantBusy) {
@@ -106,26 +110,17 @@ fun AssistantScreen(engine: AssistantEngine, nav: NavState, onOpenCreate: () -> 
             ) {
                 if (st.assistantMsgs.isEmpty()) {
                     item {
-                        // D-132 (direktiv 2026-11-11: „boş chatda ilk mesajı
-                        // sən yaz bölməsini ortala — hazırda soldadır“):
-                        // təklif bloku soldan mərkəzə keçir + „İlk mesajı sən
-                        // yaz“ başlığı (bütün sütun mərkəzə düzülür).
+                        // Loop 77 (sahib direktivi): „İlk mesajı sən yaz“
+                        // başlığı LƏĞV — Qoşa özü salamlaşır (greetQosha).
+                        // Tövsiyə chip-ləri YALNIZ salamdan ƏVVƏL görünür:
+                        // greet işə düşən kimi assistantMsgs dolur → bu blok
+                        // yox olur, chip-lər AI cavabından sonra təkrarlanmır.
                         Column(
                             Modifier
                                 .fillMaxWidth()
                                 .padding(top = 24.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            Text(
-                                "İlk mesajı sən yaz",
-                                style = T.h3.copy(color = Q.foreground),
-                            )
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                "Qoşa sənin üçün tədbir tapır, fikir verir və yaratma sheetini açır.",
-                                style = T.meta.copy(color = Q.mutedFg),
-                            )
-                            Spacer(Modifier.height(14.dp))
                             suggestions.forEach { s ->
                                 OutlinedButton(
                                     onClick = { engine.sendAssistant(s) },

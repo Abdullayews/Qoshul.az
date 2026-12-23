@@ -36,6 +36,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -71,6 +72,20 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+// Loop 77 — liquid glass nav (D-107 bərpası):
+import az.qoshul.app.core.glass.LiquidGlassSurface
+import az.qoshul.app.core.glass.LocalAppBackdrop
+import az.qoshul.app.core.glass.NavPalette
+import az.qoshul.app.core.glass.isLiquidGlassAvailable
+import az.qoshul.app.core.glass.liquidGlassNavBar
+import az.qoshul.app.core.glass.navFallbackPalette
+import az.qoshul.app.core.glass.navGlassPalette
+import az.qoshul.app.core.glass.rememberLayerBackdrop
+import az.qoshul.app.core.ui.floatingtabbar.FloatingTabBar
+import az.qoshul.app.core.ui.floatingtabbar.FloatingTabBarDefaults
+import az.qoshul.app.core.ui.floatingtabbar.FloatingTabBarInlineBehavior
+import az.qoshul.app.core.ui.floatingtabbar.FloatingTabBarScrollConnection
+import az.qoshul.app.core.ui.floatingtabbar.rememberFloatingTabBarScrollConnection
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -183,26 +198,16 @@ fun AppShell(
         }
     }
 
-    // ── Loop 60: SCROLL KEÇİDİ (Loop 28 dili — gizlət/göstər) ──
-    // Aşağı scroll → navHidden=true (nav + başlıq yuxarı çıxır), yuxarı
-    // scroll → qayıdır. 14dp hədd (D-098 tuningi); istiqamət dəyişəndə
-    // akkumulyator sıfırlanır. Söhbətlər tabında nav onsuz da gizlidir.
-    val scrollAccum = remember { mutableStateOf(0f) }
-    val navScroll = remember {
-        object : NestedScrollConnection {
-            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                val dy = available.y
-                if (dy < 0f) { // aşağı sürüşmə (məzmun yuxarı axır)
-                    scrollAccum.value += -dy
-                    if (scrollAccum.value > 42f && !navHidden && index != 2) navHidden = true
-                } else {
-                    scrollAccum.value = 0f
-                    if (navHidden) navHidden = false
-                }
-                return Offset.Zero
-            }
-        }
-    }
+    // ── Loop 77: LIQUID GLASS SCROLL DİLİ (D-105/D-107 bərpası) ──
+    // Aşağı delta = YIĞ (inline pill kənar həblərə), yuxarı delta = AÇ
+    // (expanded vahid pill) — bar HƏMİŞƏ görünür, yalnız forma dəyişir
+    // (iOS 26 dili). 14dp hədd — D-098 tuningi mirası. navHidden (Söhbətlər
+    // immersivliyi + başlıq gizlənməsi) ayrıca qalır.
+    val navScroll = rememberFloatingTabBarScrollConnection(
+        initialIsInline = false,
+        scrollThreshold = 14.dp,
+        inlineBehavior = FloatingTabBarInlineBehavior.OnScrollDown,
+    )
 
     // D-098/7: Söhbətlər = immersiv (nav gizli, həmişə); çıxışda nav
     // AÇIQ vəziyyətdə qayıdır (wasChats keçidi proses ölümündən bərpa olunur).
@@ -211,6 +216,8 @@ fun AppShell(
             navHidden = true; wasChats = true
         } else if (wasChats) {
             navHidden = false
+            // D-107: çıxışda nav AÇIQ (expanded pill) qayıdır — yığılmış yox
+            navScroll.expand()
             wasChats = false
         }
     }
@@ -242,6 +249,17 @@ fun AppShell(
     // zəngi + Söhbətlər slotu nöqtəsi eyni mənbəyi paylaşır
     val st by eng.state.collectAsStateWithLifecycle()
 
+    // — Loop 77 / D-107: app backdrop — şüşə pill-ın nümunə götürdüyü
+    // qat. Yalnız Compact məzmun qutusu qeydə alınır (rail rejimində
+    // glass istehlakçı yoxdur). Qeydə alma qutu çəkməsindən SONRA
+    // baş verir (LayerBackdropNode.draw) — bar özünü nümunə ala bilməz
+    // (overlay Row-dan KƏNARDA qurulur).
+    val appBackdrop = rememberLayerBackdrop {
+        drawRect(Q.background)
+        drawContent()
+    }
+
+    CompositionLocalProvider(LocalAppBackdrop provides appBackdrop) {
     Row(Modifier.fillMaxSize().background(Q.background)) {
         // — D-102: şaquli rail (yalnız geniş pəncərələrdə) —
         if (rail) {
@@ -329,25 +347,22 @@ fun AppShell(
         }
     }
 
-    // ── LOOP 60: KLASSİK ALT NAV BAR — tam-en ağ bar + üst haşiyə ──
-    // (yalnız Compact; rail rejimində ikinci naviqasiya ola bilməz)
+    // ── Loop 77: LIQUID GLASS ALT NAV BAR (D-107 bərpası — sahib
+    // direktivi: „navigation barını update 90larda olan liquid glass
+    // sisteminə geri qayıt“). Yalnız Compact; rail rejimində ikinci
+    // naviqasiya ola bilməz. Yerləşmə dili D-105/D-106: AÇIQ = vahid
+    // pill (5 slot + Yarat action), YIĞILMIŞ = kənar həblər. ──
     if (!rail) {
-        AnimatedVisibility(
-            visible = !navHidden,
-            enter = fadeIn(tween(180, easing = Motion.ease)) +
-                slideInVertically(tween(200, easing = Motion.ease)) { it },
-            exit = fadeOut(tween(140)) +
-                slideOutVertically(tween(200, easing = Motion.ease)) { it },
-            modifier = Modifier.fillMaxSize(),
-        ) {
-            Box(Modifier.fillMaxSize()) {
-                BottomNavBar(
-                    index = index,
-                    unread = st.unreadCount,
-                    onChanged = { switchTab(it) },
-                    modifier = Modifier.align(Alignment.BottomCenter),
-                )
-            }
+        Box(Modifier.fillMaxSize()) {
+            FloatingNav(
+                index = index,
+                hidden = navHidden,
+                connection = navScroll,
+                unread = st.unreadCount,
+                onChanged = { switchTab(it) },
+                onCreate = onOpenCreate,
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
         }
     }
     // — D-111/D-130: AI FAB — nav barın üstündə sağda; Xəritə (1) və
@@ -360,150 +375,189 @@ fun AppShell(
             modifier = Modifier.align(Alignment.BottomEnd),
         )
     }
+    } // Row (Loop 77: məzmun sütunu + rail)
+    } // CompositionLocalProvider (Loop 77/D-107: LocalAppBackdrop)
 }
 
 /**
- * LOOP 60 ALT NAV BAR — klassik bottom bar (şəkillərdəki dil):
- * tam-en Q.card fon + üst 1dp haşiyə; 5 bərabər slot; AKTİV = filled
- * ikon + primaryText + W700 etiket, QEYRİ-AKTİV = outlined ikon +
- * mutedFg + W500 etiket; Söhbətlər slotunda oxunmamış nöqtə.
+ * Loop 77 — LIQUID GLASS ALT NAV (D-107 „əsl liquid glass nav bar“
+ * bərpası; sahib direktivi: „navigation barını update 90larda olan
+ * liquid glass sisteminə geri qayıt“). Yerləşmə dili D-105/D-106:
+ *  - AÇIQ (expanded): VAHİD PILL — Ana səhifə · Tədbirlər · Xəritə ·
+ *    Yarat (action) · Profil + Söhbətlər dairəsi həbin sağ ucunda;
+ *    seçili slotun arxasında Q.secondary kapsul sürüşür (spring).
+ *  - YIĞILMIŞ (inline): [Ana səhifə həbi SOL KƏNARDA] [Söhbətlər
+ *    dairəsi SAĞ KƏNARDA] — mərkəzdə klaster YOX.
+ *  - GÖRÜNÜŞ (D-107 Echo-Music liquid glass): API 31+ + backdrop →
+ *    şəffaf fon + liquidGlassNavBar(percent 50) effect (şüşə özü
+ *    çəkir: vibrancy ×1.5, blur 8dp, lens 24dp+aberasiya, Shadow.
+ *    Default glass pipeline-dan); API <31 → D-103 solid fallback
+ *    (Q.card fon, primary/mutedFg, Q.secondary kapsul).
  */
 @Composable
-private fun BottomNavBar(
+private fun FloatingNav(
     index: Int,
+    hidden: Boolean,
+    connection: FloatingTabBarScrollConnection,
     unread: Int,
     onChanged: (Int) -> Unit,
+    onCreate: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val haptic = rememberHaptic()
-    // Loop 74 (direktiv 2026-12-22: „navigation var, adicə arxa planı şəffaf
-    // olub, başqa heç nə — tam yenidən düzəlməlidir“): Loop 73 Haze qatı
-    // GERİ ÇƏKİLİR — bar TAM OPAQ olur. Naviqasiya məntiqi sağlamdır
-    // (5 slot, badge, scroll gizlət/göstər), yalnız səth görünüşü pozulub:
-    // hazeGlass tint-i bəzi cihazlarda tam çəkmir → bar „arxa planı şəffaf“
-    // görünür. Loop 72-nin sübut olunmuş dili geri: Q.card (0xF5FFFFFF) +
-    // üst 1dp haçiyə — hər cihazda dəyişməz, mətn oxunaqlılığı zəmanətlidir.
-    Column(
-        modifier
-            .fillMaxWidth()
-            .background(Q.card)
-            .navigationBarsPadding()
-            .semantics { contentDescription = "Alt naviqasiya paneli" },
+    // D-107: glass gate — backdrop təmin olunubsa və cihaz dəstəkləyirsə
+    val glassOn = isLiquidGlassAvailable() && LocalAppBackdrop.current != null
+    val pal = if (glassOn) navGlassPalette() else navFallbackPalette()
+    AnimatedVisibility(
+        visible = !hidden,
+        modifier = modifier,
+        enter = fadeIn(tween(200, easing = Motion.ease)) +
+            slideInVertically(
+                spring(stiffness = Spring.StiffnessMediumLow, dampingRatio = 0.85f),
+            ) { it / 2 },
+        exit = fadeOut(tween(160)) +
+            slideOutVertically(tween(220, easing = Motion.ease)) { it },
     ) {
-            // — üst haşiyə (Evenro klassik bar dili) —
-            Box(Modifier.fillMaxWidth().height(1.dp).background(Q.border))
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(0.dp),
-                // Loop 75 — HIG: iOS tab bar hündürlüyü 49dp (mənbə:
-                // compose-cupertino CupertinoNavigationBar.kt Height = 49.dp).
-                modifier = Modifier.fillMaxWidth().height(49.dp),
-            ) {
-            NavSlot(
-                icon = Icons.Outlined.Home, activeIcon = Icons.Rounded.Home,
-                label = "Ana səhifə", active = index == 0,
-                modifier = Modifier.weight(1f),
-                onClick = { haptic(); onChanged(0) },
-            )
-            NavSlot(
-                icon = Icons.Outlined.Event, activeIcon = Icons.Rounded.Event,
-                label = "Tədbirlər", active = index == 4,
-                modifier = Modifier.weight(1f),
-                onClick = { haptic(); onChanged(4) },
-            )
-            NavSlot(
-                icon = Icons.Outlined.Map, activeIcon = Icons.Rounded.Map,
-                label = "Xəritə", active = index == 1,
-                modifier = Modifier.weight(1f),
-                onClick = { haptic(); onChanged(1) },
-            )
-            NavSlot(
-                icon = Icons.Outlined.ChatBubble, activeIcon = Icons.Rounded.ChatBubble,
-                label = "Söhbətlər", active = index == 2,
-                badge = unread > 0,
-                modifier = Modifier.weight(1f),
-                onClick = { haptic(); onChanged(2) },
-            )
-            NavSlot(
-                icon = Icons.Outlined.Person, activeIcon = Icons.Rounded.Person,
-                label = "Profil", active = index == 3,
-                modifier = Modifier.weight(1f),
-                onClick = { haptic(); onChanged(3) },
-            )
-        }
-    }
-}
-
-/** Bir nav slotu — ikon + etiket, aktiv/qeyri-aktiv keçidlə. */
-@Composable
-private fun NavSlot(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    activeIcon: androidx.compose.ui.graphics.vector.ImageVector,
-    label: String,
-    active: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    badge: Boolean = false,
-) {
-    val tint by animateColorAsState(
-        targetValue = if (active) Q.primaryText else Q.mutedFg,
-        animationSpec = tween(Motion.D2), label = "navSlotTint",
-    )
-    val dip by animateDpAsState(
-        targetValue = if (active) 1.dp else 0.dp,
-        animationSpec = spring(
-            dampingRatio = Motion.dipDamping,
-            stiffness = Motion.dipStiffness,
-        ),
-        label = "navSlotDip",
-    )
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-        modifier = modifier
-            .fillMaxHeight()
-            .pressable(onClick = onClick)
-            .semantics { contentDescription = label },
-    ) {
-        Box {
-            Icon(
-                if (active) activeIcon else icon, label,
-                tint = tint,
-                modifier = Modifier
-                    .size(24.dp)
-                    .graphicsLayer { translationY = dip.toPx() },
-            )
-            if (badge) {
-                PopIn {
-                    Box(
-                        Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(top = 1.dp, end = 1.dp)
-                            .size(9.dp)
-                            .background(Q.primary, CircleShape)
-                            .border(1.dp, Q.card, CircleShape)
-                    )
-                }
-            }
-        }
-        Spacer(Modifier.height(4.dp))
-        Text(
-            label,
-            style = T.metaSm.copy(
-                fontWeight = if (active) FontWeight.W700 else FontWeight.W500,
-                color = tint,
+        FloatingTabBar(
+            selectedTabKey = index,
+            scrollConnection = connection,
+            // D-107: glass rejimi — şəffaf fon + effect modifier;
+            // solid fallback D-103 dilində qalır
+            colors = FloatingTabBarDefaults.colors(
+                backgroundColor = if (glassOn) Color.Transparent else Q.card,
+                accessoryBackgroundColor = if (glassOn) Color.Transparent else Q.card,
+                selectedIndicatorColor = pal.indicator,
             ),
-            maxLines = 1,
-        )
+            tabBarContentModifier =
+                if (glassOn) Modifier.liquidGlassNavBar(RoundedCornerShape(percent = 50))
+                else Modifier,
+            shapes = FloatingTabBarDefaults.shapes(
+                tabBarShape = RoundedCornerShape(100),
+                tabShape = RoundedCornerShape(100),
+                standaloneTabShape = CircleShape,
+                accessoryShape = RoundedCornerShape(100),
+            ),
+            sizes = FloatingTabBarDefaults.sizes(
+                tabBarContentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp),
+                tabInlineContentPadding = PaddingValues(12.dp),
+                tabExpandedContentPadding = PaddingValues(horizontal = 2.dp, vertical = 4.dp),
+                componentSpacing = 8.dp,
+                tabSpacing = 0.dp,
+            ),
+            elevations = FloatingTabBarDefaults.elevations(
+                // D-107: glass rejimində Compose kölgəsi sıfır — yumşaq
+                // kölgəni Shadow.Default (glass pipeline) verir
+                inlineElevation = if (glassOn) 0.dp else 6.dp,
+                expandedElevation = if (glassOn) 0.dp else 10.dp,
+            ),
+            modifier = Modifier
+                .padding(horizontal = 8.dp)
+                .padding(bottom = 10.dp)
+                .navigationBarsPadding()
+                .semantics { contentDescription = "Alt naviqasiya paneli" },
+        ) {
+            // — həb: Ana səhifə · Tədbirlər · Xəritə · Yarat · Profil —
+            tab(
+                key = 0,
+                title = { NavLabel("Ana səhifə", index == 0, pal) },
+                icon = { NavIcon(Icons.Outlined.Home, Icons.Rounded.Home, index == 0, "Ana səhifə", pal) },
+                onClick = { onChanged(0) },
+            )
+            tab(
+                key = 4,
+                title = { NavLabel("Tədbirlər", index == 4, pal) },
+                icon = { NavIcon(Icons.Outlined.Event, Icons.Rounded.Event, index == 4, "Tədbirlər", pal) },
+                onClick = { onChanged(4) },
+            )
+            tab(
+                key = 1,
+                title = { NavLabel("Xəritə", index == 1, pal) },
+                icon = { NavIcon(Icons.Outlined.Map, Icons.Rounded.Map, index == 1, "Xəritə", pal) },
+                onClick = { onChanged(1) },
+            )
+            tab(
+                // action-slot: seçim DƏYİŞMİR (D-088 „selectable=false“ dili)
+                key = "create",
+                title = { NavLabel("Yarat", false, pal) },
+                icon = { NavIcon(Icons.Filled.Add, Icons.Filled.Add, false, "Yarat", pal) },
+                onClick = onCreate,
+            )
+            tab(
+                key = 3,
+                title = { NavLabel("Profil", index == 3, pal) },
+                icon = { NavIcon(Icons.Outlined.Person, Icons.Rounded.Person, index == 3, "Profil", pal) },
+                onClick = { onChanged(3) },
+            )
+            // — standalone dairə: Söhbətlər — AÇIQ: həbin içində sağda;
+            // YIĞILMIŞ: sağ kənar düyməsi (D-106 dilindən)
+            standaloneTab(
+                key = 2,
+                icon = {
+                    val tint by animateColorAsState(
+                        targetValue = if (index == 2) pal.selected else pal.unselected,
+                        animationSpec = tween(Motion.D2), label = "chatTint",
+                    )
+                    Box {
+                        Icon(
+                            if (index == 2) Icons.Rounded.ChatBubble else Icons.Outlined.ChatBubble,
+                            "Söhbətlər", tint = tint,
+                            modifier = Modifier.size(22.dp),
+                        )
+                        if (unread > 0) {
+                            // nöqtə dili: dairə clip-i daxilində qalır
+                            PopIn {
+                                Box(
+                                    Modifier
+                                        .align(Alignment.TopEnd)
+                                        .size(9.dp)
+                                        .background(Q.accent, CircleShape)
+                                        .border(1.dp, Q.card, CircleShape)
+                                )
+                            }
+                        }
+                    }
+                },
+                onClick = { onChanged(2) },
+            )
+        }
     }
 }
 
 /**
- * D-111: AI üzən düyməsi — 54dp dairə, nav barın üstündə sağda.
- * D-130: brend qradiyenti (primary→primaryDeep) + primaryFg ikon.
- * D-121: pressable (pressScale + haptik + indication=null).
- * D-122: GİRİŞ 220ms gecikir — tab keçidinin 2-ci fazası bitəndən
- * sonra pop edir; keçid animasiyaları ilə iç-içə girmir.
+ * D-105: həb etiketi — D-103 rəng dili (aktiv primary/W700, qeyri-aktiv
+ * mutedFg/W500); D-107: [pal] glass monoxromu və ya fallback dili.
  */
+@Composable
+private fun NavLabel(label: String, active: Boolean, pal: NavPalette) {
+    Text(
+        label,
+        style = T.metaSm.copy(
+            fontWeight = if (active) FontWeight.W700 else FontWeight.W500,
+            color = if (active) pal.selected else pal.unselected,
+        ),
+        maxLines = 1,
+    )
+}
+
+/** D-105: həb ikonu — aktiv/qeyri-aktiv variant + rəng keçidi (tween D2); D-107: [pal]. */
+@Composable
+private fun NavIcon(
+    inactive: androidx.compose.ui.graphics.vector.ImageVector,
+    active: androidx.compose.ui.graphics.vector.ImageVector,
+    isActive: Boolean,
+    desc: String,
+    pal: NavPalette,
+) {
+    val tint by animateColorAsState(
+        targetValue = if (isActive) pal.selected else pal.unselected,
+        animationSpec = tween(Motion.D2), label = "navTint",
+    )
+    Icon(
+        if (isActive) active else inactive,
+        desc,
+        tint = tint,
+        modifier = Modifier.size(20.dp),
+    )
+}
 @Composable
 private fun AiFab(
     visible: Boolean,
@@ -685,13 +739,26 @@ private fun LiquidRail(
         RailItem(Icons.Outlined.Person, Icons.Rounded.Person, "Profil", 3),
     )
 
+    // Loop 77/D-102: D-107 dili geri — rail LIQUID GLASS səthidir
+    // (0.35 intensity, yuvarlaq sağ kənarl 30dp; API <31 → fallback
+    // fon Glass.kt daxilində təmin olunur)
+    LiquidGlassSurface(
+        modifier = Modifier
+            .fillMaxHeight()
+            .width(84.dp)
+            .semantics { contentDescription = "Yan naviqasiya paneli" },
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(
+            topEnd = 30.dp, bottomEnd = 30.dp
+        ),
+        intensity = 0.35f,
+    ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
             .fillMaxHeight()
-            .width(84.dp)
-            .background(Q.card)
-            .semantics { contentDescription = "Yan naviqasiya paneli" },
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .padding(vertical = 14.dp),
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -719,6 +786,7 @@ private fun LiquidRail(
             }
         }
     }
+    } // LiquidGlassSurface (Loop 77: rail şüşə səthi)
 }
 
 /**

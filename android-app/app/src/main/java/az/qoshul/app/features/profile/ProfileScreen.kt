@@ -3,6 +3,7 @@ package az.qoshul.app.features.profile
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.Canvas
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -552,6 +553,9 @@ fun ProfileScreen(
                 // V2 (Addım 1): Boy/Çəki ƏSAS VİTRİNDƏN ÇIXARILDI —
                 // yerinə Bio + Məqsəd Nişanı + sosial linklər gəldi
                 // (dəyərlər redaktorda qalır, burada göstərilmir).
+                val tasksDoneCount = taskDefs.count { t ->
+                    st.awardedKeys.any { k: String -> k.startsWith(t.awardKey) }
+                }
                 InfoPanel(
                     heightCm = null,
                     weightKg = null,
@@ -559,6 +563,15 @@ fun ProfileScreen(
                     university = st.university,
                     city = st.city,
                     languages = st.languages,
+                    couponsActive = st.coupons.count { it.isActive(profile.now()) }, // A2: vahid clock
+                    reservations = st.reservations.size,
+                    xpCoin = st.discountXpTotal,
+                    tasksDone = tasksDoneCount,
+                    tasksTotal = taskDefs.size,
+                    onCoupons = { nav.push(Route.MyCoupons) },
+                    onReservations = { nav.push(Route.Reservations) },
+                    onXpCard = { nav.push(Route.XpCard) },
+                    onTasks = { nav.push(Route.TaskCenter) },
                 )
             }
         }
@@ -745,71 +758,13 @@ fun ProfileScreen(
                 Box(Modifier.padding(horizontal = 20.dp)) { FriendsTab(people, chat) }
             }
         }
-        // ── 5) ALT PANEL: rezervlər / kuponlar / Qoşul Coin (Loop 33,
-        // direktiv 3.4: vizual iyerarxiya + daşan mətn düzəlişi) ──
-        item {
-            Spacer(Modifier.height(20.dp))
-            Box(Modifier.padding(horizontal = 20.dp)) {
-                Row {
-                    QuickCard(icon = Icons.Filled.TableRestaurant, title = "Rezervlərim",
-                        value = "${st.reservations.size}", modifier = Modifier.weight(1f),
-                        onClick = { nav.push(Route.Reservations) })
-                    Spacer(Modifier.width(10.dp))
-                    QuickCard(icon = Icons.Filled.ConfirmationNumber, title = "Kuponlarım",
-                        value = "${st.coupons.count { it.isActive(profile.now()) }}", modifier = Modifier.weight(1f), // A2: vahid clock
-                        onClick = { nav.push(Route.Coupons) })
-                    Spacer(Modifier.width(10.dp))
-                    QuickCard(icon = Icons.Filled.QrCode, title = "XP kartım",
-                        value = "${st.discountXpTotal} Coin", modifier = Modifier.weight(1f),
-                        onClick = { nav.push(Route.XpCard) })
-                }
-            }
-        }
-        // Tapşırıqlar Mərkəzi + Kuponlarım — Loop 27 (qazanım sayı ilə)
-        // + Loop 28 (direktiv 3.1): „Kuponlarım“ düyməsi Tapşırıqlar
-        // Mərkəzinin BİRBAŞA yanında — Coin-ləri və kuponları idarə et
-        item {
-            Spacer(Modifier.height(12.dp))
-            Box(Modifier.padding(horizontal = 20.dp)) {
-                val taskDone = taskDefs.count { t ->
-                    st.awardedKeys.any { k: String -> k.startsWith(t.awardKey) }
-                }
-                val activeCoupons = st.coupons.count { it.isActive(profile.now()) }
-                Row(Modifier.fillMaxWidth()) {
-                OutlinedButton(
-                    onClick = { nav.push(Route.TaskCenter) },
-                    modifier = Modifier.weight(1f).height(46.dp),
-                    shape = RoundedCornerShape(Q.rPill),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Q.border),
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        containerColor = Q.card, contentColor = Q.foreground),
-                ) {
-                    Icon(Icons.Filled.TaskAlt, null, modifier = Modifier.height(18.dp), tint = Q.primaryText)
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        "Tapşırıqlar · $taskDone/${taskDefs.size}",
-                        style = T.button, maxLines = 1,
-                    )
-                }
-                Spacer(Modifier.width(10.dp))
-                OutlinedButton(
-                    onClick = { nav.push(Route.MyCoupons) },
-                    modifier = Modifier.weight(1f).height(46.dp),
-                    shape = RoundedCornerShape(Q.rPill),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Q.border),
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        containerColor = Q.card, contentColor = Q.foreground),
-                ) {
-                    Icon(Icons.Filled.ConfirmationNumber, null, modifier = Modifier.height(18.dp), tint = Q.primaryText)
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        "Kuponlarım · $activeCoupons",
-                        style = T.button, maxLines = 1,
-                    )
-                }
-            }
-            }
-        }
+        // ── 5) ALT PANEL — Loop 77 DÜZƏLİŞİ: köhnə QuickCard üçlüsü
+        // SİLİNDİ (yer dəyişmə) — Rezervlərim/Kuponlarım/XP kartım
+        // sətirləri artıq „Məlumatlar“ blokunda (şəhər/dillər altında)
+        // InfoActionRow kimi dayanıb; eyni kliklər, eyni routlar. ──
+        // Tapşırıq/Kupon düymə cütlüyü — Loop 77: SİLİNDİ (Məlumatlar
+        // blokunda InfoActionRow kimi dayanıb; $taskDone/$taskDefs.size
+        // və aktiv kupon sayı orada göstərilir).
         // §7.7 (Green Campus spec): Görüşlər/Paylaşımlar/Cavablar/Dostlar
         // (böyük statistika kartı) PROFİLİN SONUNA köçürüldü — məlumat
         // bölməsinin ÜSTÜNƏ YOX (əvvəl orada idi).
@@ -1098,6 +1053,17 @@ private fun InfoPanel(
     university: String,
     city: String,
     languages: List<String>,
+    // Loop 77 (sahib direktivi): şəhər/dillər altında balaca idarə
+    // sətirləri — kupon/rezerv/XP-Coin/tapşırıq sayları
+    couponsActive: Int,
+    reservations: Int,
+    xpCoin: Int,
+    tasksDone: Int,
+    tasksTotal: Int,
+    onCoupons: () -> Unit,
+    onReservations: () -> Unit,
+    onXpCard: () -> Unit,
+    onTasks: () -> Unit,
 ) {
     val anyShown = heightCm != null || weightKg != null || workField.isNotBlank() ||
         university.isNotBlank() || city.isNotBlank() || languages.isNotEmpty()
@@ -1148,6 +1114,49 @@ private fun InfoPanel(
                 cells.forEach { c -> InfoCardCell(c, modifier = Modifier.weight(1f)) }
             }
         }
+        // Loop 77: şəhər/dillər SIRASINDAN dərhal sonra — idarə sətirləri
+        Spacer(Modifier.height(10.dp))
+        InfoActionRow(Icons.Filled.ConfirmationNumber, "Kuponlarım", "$couponsActive", onCoupons)
+        Spacer(Modifier.height(6.dp))
+        InfoActionRow(Icons.Filled.TableRestaurant, "Rezervlərim", "$reservations", onReservations)
+        Spacer(Modifier.height(6.dp))
+        InfoActionRow(Icons.Filled.QrCode, "XP kartım", "$xpCoin Coin", onXpCard)
+        Spacer(Modifier.height(6.dp))
+        InfoActionRow(Icons.Filled.TaskAlt, "Tapşırıqlar", "$tasksDone/$tasksTotal", onTasks)
+    }
+}
+
+
+/**
+ * Loop 77 (sahib direktivi): „Məlumatlar“ blokunda şəhər/dillər altında
+ * balaca idarə sətri — ikon + başlıq sağda dəyər; tam-en toxunma.
+ */
+@Composable
+private fun InfoActionRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    value: String,
+    onClick: () -> Unit,
+) {
+    val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(
+                interactionSource = interaction, indication = null,
+                onClick = onClick,
+            )
+            .background(Q.secondary, RoundedCornerShape(Q.rMd.dp))
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+    ) {
+        Icon(icon, null, tint = Q.primaryText, modifier = Modifier.size(16.dp))
+        Spacer(Modifier.width(10.dp))
+        Text(title, style = T.bodySm.copy(color = Q.foreground), modifier = Modifier.weight(1f))
+        Text(
+            value,
+            style = T.bodySm.copy(fontWeight = FontWeight.W700, color = Q.primaryText),
+        )
     }
 }
 

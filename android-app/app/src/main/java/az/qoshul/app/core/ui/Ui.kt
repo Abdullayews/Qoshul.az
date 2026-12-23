@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -708,7 +709,8 @@ fun ChatBubble(sender: String, body: String, mine: Boolean, status: String? = nu
     ) {
         Column(
             Modifier
-                .fillMaxWidth(0.8f)
+                // Loop 77: mini margin — sabit 0.8f eni yox, maks 300dp
+                .widthIn(max = 300.dp)
                 .background(
                     if (mine) Q.secondary else Q.muted,
                     RoundedCornerShape(Q.rLg.dp),

@@ -43,6 +43,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -880,7 +881,8 @@ private fun ChatRoom(
             } else {
                 LazyColumn(
                     state = listState,
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+                    // Loop 77: mini margin — 16→10dp (soldan-sağa vahid)
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
                 ) {
                     itemsIndexed(messages, key = { _, m -> m.id }) { i, m ->
                         // Gün ayırıcısı — tarix dəyişəndə.
@@ -1050,7 +1052,11 @@ private fun ChatRoom(
 private fun MessageBubble(m: ChatMsg, isLastMine: Boolean) {
     Column(
         Modifier
-            .fillMaxWidth(0.8f)
+            // Loop 77 (sahib direktivi): balonlar soldan-sağa MINİ margin
+            // ilə — 0.8f sabit eni mərkəzə çəkilmiş görünüş verirdi (sağ
+            // tərəfdə artıq boşluq). İndi balon məzmun eninə görə ölçülür,
+            // sağ boşluq yalnız mətn qədərdir.
+            .widthIn(max = 300.dp)
             .padding(top = 6.dp),
         horizontalAlignment = if (m.mine) Alignment.End else Alignment.Start,
     ) {

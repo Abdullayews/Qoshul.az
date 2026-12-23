@@ -97,6 +97,20 @@ class AssistantEngine internal constructor(c: QoshulCore) : EngineBase(c) {
 
     // ═════════════════════════ Assistant (server axını, D-175) ═════════════════════════
 
+
+    /**
+     * Loop 77 (sahib direktivi: „qoşa ai ilk olaraq salam x şəxsi deməlidir“):
+     * Qoşa birbaşa „Salam, X!“ ilə başlayır — ilk mesajı istifadəçi YAZMIR.
+     * Yalnız bir dəfə (boş chatda) göndərilir; ad boşdursa „Salam!“.
+     */
+    fun greetQosha() {
+        if (assistantMsgsV.isNotEmpty() || assistantBusyV) return
+        val name = c.firstNameV.trim().replaceFirstChar { it.uppercase() }
+        val hello = if (name.isBlank()) "Salam! Sənə necə kömək edə bilərəm?"
+            else "Salam, $name! Nə kəşf edək bu gün?"
+        assistantMsgsV.add(ChatMessage("Qoşa", hello))
+        emit()
+    }
     /**
      * D-175 (ikinci dalğa): „Qoşa“ köməkçisi — cavab SERVERDƏN gəlir.
      * D-187 (sahib direktivi: „sistemdə Gemini API məntiqi əlavə et“):

@@ -29,6 +29,14 @@ pub trait SupabaseRest: Send + Sync {
     async fn patch(&self, table: &str, filter: &str, body: Value) -> Result<Vec<Value>, RestError>;
     async fn insert(&self, table: &str, body: Value) -> Result<Vec<Value>, RestError>;
     async fn rpc(&self, fn_name: &str, params: Value) -> Result<Value, RestError>;
+    /// Loop 77: RPC İSTİFADƏÇİ JWT kontekstində (chat_send üçün) —
+    /// auth.uid() dolu olsun deyə; default impl service-role ctx verir
+    /// (override SupabaseClient-də).
+    async fn rpc_user_ctx(&self, fn_name: &str, params: Value, jwt: &str)
+        -> Result<Value, RestError> {
+        let _ = jwt;
+        self.rpc(fn_name, params).await
+    }
 }
 
 pub struct SupabaseClient {
@@ -61,6 +69,39 @@ impl SupabaseClient {
 
 #[async_trait]
 impl SupabaseRest for SupabaseClient {
+    /// Loop 77: chat_send user JWT-li — PostgREST Authorization: Bearer <jwt>
+    /// (service-role deyil): RPC daxilində auth.uid() istifadəçiyə bağlı olur,
+    /// chat_send öz qaydalarını (rate limit, spam qapısı) istifadəçi üzərində
+    /// tətbiq edir. JWT artıq GoTrue-da doğrulanıb (handler-də get_user).
+    async fn rpc_user_ctx(&self, fn_name: &str, params: Value, jwt: &str)
+        -> Result<Value, RestError> {
+        let url = format!("{}/rpc/{}", self.base, fn_name);
+        let mut h = reqwest::header::HeaderMap::new();
+        if let Ok(k) = reqwest::header::HeaderValue::from_str(&self.service_key) {
+            h.insert("apikey", k);
+        }
+        let bearer = format!("Bearer {jwt}");
+        if let Ok(b) = reqwest::header::HeaderValue::from_str(&bearer) {
+            h.insert("authorization", b);
+        }
+        let ct = reqwest::header::HeaderValue::from_static("application/json");
+        h.insert("content-type", ct);
+        let resp = self
+            .http
+            .post(&url)
+            .headers(h)
+            .json(&params)
+            .send()
+            .await
+            .map_err(|e| RestError::Http(e.to_string()))?;
+        if !resp.status().is_success() {
+            return Err(RestError::Http(format!("{} → rpc {fn_name}", resp.status())));
+        }
+        resp.json::<Value>()
+            .await
+            .map_err(|e| RestError::Decode(e.to_string()))
+    }
+
     async fn select(&self, table: &str, query: &str) -> Result<Vec<Value>, RestError> {
         let url = format!("{}/{}?{}", self.base, table, query);
         let resp = self

@@ -104,4 +104,72 @@ object GeminiClient {
             ""
         }
     }
+
+    /**
+     * Loop 77 (sahib direktivi: „mesaj göndərmə sistemi üçün bizim
+     * serverdə xüsusi bir sistem yarat“): M4 `POST /chat/send` —
+     * öz serverdə mesaj göndərmə yolu. JWT GoTrue-da doğrulanır,
+     * chat_send RPC service-role ilə çağırılır (rate-limit/spam/blok
+     * qapıları SERVERDƏ). ChatEngine bunu birincil yol kimi işlədir,
+     * M4 çatmırsa birbaşa Supabase RPC fallback qalır (çift yol).
+     *
+     * @return ChatSendResult; xətada null (çağıran fallback RPC-yə düşür)
+     */
+    suspend fun chatSend(
+        kind: String,
+        body: String,
+        eventId: String? = null,
+        recipientId: String? = null,
+        groupId: String? = null,
+    ): az.qoshul.app.core.backend.ChatSendResult? {
+        val token = SupabaseBackend.client?.auth?.currentAccessTokenOrNull()
+            ?: return null
+        return try {
+            val resp = http.post(BackendConfig.m4Url + "/chat/send") {
+                header("Authorization", "Bearer $token")
+                header("apikey", BackendConfig.supabaseAnonKey)
+                header("Content-Type", "application/json")
+                setBody(
+                    Json.encodeToString(
+                        kotlinx.serialization.serializer(),
+                        buildJsonObject {
+                            put("kind", kind)
+                            put("body", body)
+                            eventId?.let { put("event_id", it) }
+                            recipientId?.let { put("recipient_id", it) }
+                            groupId?.let { put("group_id", it) }
+                        },
+                    ),
+                )
+            }
+            if (resp.status.isSuccess()) {
+                val el = Json.parseToJsonElement(resp.bodyAsText()).jsonObject
+                fun s64(k: String) = (el[k] as? JsonPrimitive)?.content ?: ""
+                fun n64(k: String) = (el[k] as? JsonPrimitive)?.content?.toLongOrNull() ?: 0L
+                val okFlag = s64("ok") == "true"
+                ChatSendResult(
+                    ok = okFlag,
+                    conversationId = s64("conversation_id"),
+                    messageId = n64("message_id"),
+                    error = s64("error").ifEmpty { if (!okFlag) "M4_SEND_REJECTED" else null },
+                )
+            } else {
+                if (BackendConfig.isConfigured) {
+                    az.qoshul.app.core.safety.Safety.onCaught?.invoke(
+                        "chat-send",
+                        IllegalStateException("M4 /chat/send HTTP ${resp.status.value}"),
+                    )
+                }
+                null
+            }
+        } catch (ce: kotlinx.coroutines.CancellationException) {
+            // AND-003 pariteti: ləğv = xəta deyil
+            throw ce
+        } catch (t: Throwable) {
+            if (BackendConfig.isConfigured) {
+                az.qoshul.app.core.safety.Safety.onCaught?.invoke("chat-send", t)
+            }
+            null
+        }
+    }
 }
