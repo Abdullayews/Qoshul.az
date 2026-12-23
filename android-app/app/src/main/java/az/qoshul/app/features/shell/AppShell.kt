@@ -347,7 +347,6 @@ fun AppShell(
                         else -> ProfileScreen(eng.profile, eng.events, eng.people, eng.chat, eng.venue, eng.notif, eng.ecosystem, eng.qr, eng.sync, nav, onFinishActivity, onOpenChat)
                     }
                 }
-            }
         }
     }
 
