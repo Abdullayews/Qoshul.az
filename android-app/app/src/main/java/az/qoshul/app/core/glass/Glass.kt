@@ -11,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.composed
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
@@ -177,6 +178,41 @@ fun LiquidGlassSurface(
                 style = style,
             )
     ) { content() }
+}
+
+
+/**
+ * Loop 78 (sahib direktivi: „proqramda ümumi olaraq bütün hissələrdə
+ * glassmorphism teması ilə yazıldığına əmin ol“): MODIFIER səviyyəli
+ * glass kart səthi. `.background(Q.card, shape)` → `.glassCard(shape)`
+ * bir-sətirlik keçidlə bütün əsas kartlar (Ui primitivləri, profil,
+ * tədbirlər, söhbət, onboarding) Loop 71/72 glassmorphism dilinə qayıdır:
+ * hazeGlass blur + GlassRecipe tint (işıq 0.92 alfa — Loop 72 oxunaqlıq
+ * dərsi: arxadan məzmun görünür, amma mətn kontrastı qorunur).
+ *
+ * Robolectric/API<31: Haze sönülü → fallback Q.card rəngi çəkilir
+ * (SheetScaffold konteyner dili ilə paritet — deterministik test rəngi).
+ */
+fun Modifier.glassCard(
+    shape: Shape,
+    intensity: Float = 0.35f,
+): Modifier = composed {
+    val dark = Q.isDark
+    val tintAlpha = (GlassRecipe.STRUCT_TINT +
+        (1f - intensity.coerceIn(0f, 1f)) * 0.08f).coerceAtLeast(0.55f)
+    val style = remember(dark, tintAlpha) {
+        GlassStyle.regular.then {
+            backgroundColor(Color.Transparent)
+            tint(if (dark) Color(0xFF0E1411) else Color.White)
+            alpha(tintAlpha)
+            specularIntensity(GlassRecipe.SPECULAR * 0.6f)
+            optics { cardOptics() }
+        }
+    }
+    this.hazeGlass(
+        input = HazeInput.Backdrop(LocalHazeState.current),
+        style = style,
+    ).clip(shape)
 }
 
 /**

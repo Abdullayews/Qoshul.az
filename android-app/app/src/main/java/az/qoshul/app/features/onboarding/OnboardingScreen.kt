@@ -91,6 +91,7 @@ import androidx.compose.ui.text.withStyle
 import az.qoshul.app.core.engine.ProfileEngine
 import az.qoshul.app.core.engine.VenueEngine
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import az.qoshul.app.core.glass.glassCard
 import az.qoshul.app.core.theme.Q
 import az.qoshul.app.core.model.XpRules
 import az.qoshul.app.core.model.LocalDate
@@ -520,7 +521,7 @@ internal fun ProfileStep(engine: ProfileEngine, onNext: () -> Unit) {
 
 /** Faza II: tək „Profil şəkli” yükləmə qutusu — kart üslublu çərçivə. */
 private fun Modifier.androidxPhotoBox(): Modifier = this
-    .background(Q.card, RoundedCornerShape(Q.rLg.dp))
+    .glassCard(RoundedCornerShape(Q.rLg.dp))
 
 /** Faza I: consent cümləsində „oxudum” LİNKİ üçün annotation teqi. */
 private const val TERMS_LINK_TAG = "TERMS"
@@ -752,7 +753,7 @@ internal fun PermissionsStep(engine: ProfileEngine) {
         Column(
             Modifier
                 .fillMaxWidth()
-                .background(Q.card, RoundedCornerShape(Q.rLg.dp))
+                .glassCard(RoundedCornerShape(Q.rLg.dp))
                 .padding(14.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -852,7 +853,7 @@ private fun PermCard(
         Modifier
             .fillMaxWidth()
             .padding(bottom = 12.dp)
-            .background(Q.card, RoundedCornerShape(Q.rLg.dp))
+            .glassCard(RoundedCornerShape(Q.rLg.dp))
             .border(
                 1.4.dp.takeIf { granted } ?: 1.dp,
                 if (granted) Q.primaryText else Q.border,
@@ -1340,7 +1341,7 @@ internal fun PersonalityStep(engine: ProfileEngine, onNext: () -> Unit) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
-                        .background(Q.card, RoundedCornerShape(Q.rLg.dp))
+                        .glassCard(RoundedCornerShape(Q.rLg.dp))
                         .padding(horizontal = 14.dp, vertical = 12.dp),
                 ) {
                     Icon(Icons.Filled.Psychology, null, tint = Q.primaryText, modifier = Modifier.size(18.dp))
@@ -1395,7 +1396,7 @@ internal fun PersonalityStep(engine: ProfileEngine, onNext: () -> Unit) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp)
-                        .background(Q.card, RoundedCornerShape(Q.rLg.dp))
+                        .glassCard(RoundedCornerShape(Q.rLg.dp))
                         .padding(horizontal = 14.dp, vertical = 12.dp),
                 ) {
                     Text(traitLabels[tr] ?: tr, style = T.body, modifier = Modifier.weight(1f))

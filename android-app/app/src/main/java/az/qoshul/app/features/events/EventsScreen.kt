@@ -95,6 +95,7 @@ import az.qoshul.app.core.engine.ProfileEngine
 import az.qoshul.app.core.engine.QrEngine
 import az.qoshul.app.core.engine.TourEngine
 import az.qoshul.app.core.engine.VenueEngine
+import az.qoshul.app.core.glass.glassCard
 import az.qoshul.app.core.theme.Q
 import az.qoshul.app.core.model.QoshulEvent
 import az.qoshul.app.core.model.XpRules
@@ -749,7 +750,7 @@ fun EventsScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(bottom = 10.dp)
-                                    .background(Q.card, RoundedCornerShape(Q.rLg.dp))
+                                    .glassCard(RoundedCornerShape(Q.rLg.dp))
                                     .pressable(onClick = { detailEvent = e })
                                     .padding(horizontal = 16.dp, vertical = 12.dp),
                             ) {
@@ -1033,7 +1034,7 @@ private fun WhiteBadge(icon: ImageVector, label: String, modifier: Modifier = Mo
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
-            .background(Q.card, RoundedCornerShape(9.dp))
+            .glassCard(RoundedCornerShape(9.dp))
             .padding(horizontal = 8.dp, vertical = 5.5.dp),
     ) {
         Icon(icon, null, tint = Q.primaryText, modifier = Modifier.size(14.dp))
@@ -1053,7 +1054,7 @@ private fun Modifier.androidxCardTap(interaction: MutableInteractionSource, onOp
 
 private fun Modifier.androidxCardBg(): Modifier = this.then(
     Modifier
-        .background(Q.card, RoundedCornerShape(20.dp))
+        .glassCard(RoundedCornerShape(20.dp))
 )
 
 private fun Modifier.androidxShade(): Modifier = this.then(
@@ -1185,7 +1186,7 @@ private fun TourResultCard(
         modifier = Modifier
             .fillMaxWidth()
             .pressable(onClick = onClick)
-            .background(Q.card, RoundedCornerShape(Q.rLg.dp))
+            .glassCard(RoundedCornerShape(Q.rLg.dp))
             .padding(12.dp),
     ) {
         Box(
@@ -1246,7 +1247,7 @@ private fun VenueResultCard(
         modifier = Modifier
             .fillMaxWidth()
             .pressable(onClick = onClick)
-            .background(Q.card, RoundedCornerShape(Q.rLg.dp))
+            .glassCard(RoundedCornerShape(Q.rLg.dp))
             .padding(12.dp),
     ) {
         Box(
@@ -1311,7 +1312,7 @@ private fun TourEcoCard(
     Column(
         Modifier
             .fillMaxWidth()
-            .background(Q.card, RoundedCornerShape(Q.rLg.dp))
+            .glassCard(RoundedCornerShape(Q.rLg.dp))
             .padding(16.dp),
     ) {
         // marşrut həbi + müddət

@@ -57,6 +57,7 @@ import az.qoshul.app.core.engine.TourEngine
 import az.qoshul.app.core.model.Tour
 import az.qoshul.app.core.model.TourStageKind
 import az.qoshul.app.core.model.reportReasons
+import az.qoshul.app.core.glass.glassCard
 import az.qoshul.app.core.theme.Q
 import az.qoshul.app.core.theme.T
 import az.qoshul.app.core.ui.EmptyState
@@ -133,7 +134,7 @@ fun TourDetailScreen(events: EventsEngine, tours: TourEngine, admin: AdminEngine
                 Column(
                     Modifier
                         .fillMaxWidth()
-                        .background(Q.card, RoundedCornerShape(Q.rLg.dp))
+                        .glassCard(RoundedCornerShape(Q.rLg.dp))
                         .padding(14.dp),
                 ) {
                     InfoRow(Icons.Filled.Schedule, "${tour.startDate} · başlama ${tour.time}")
@@ -157,7 +158,7 @@ fun TourDetailScreen(events: EventsEngine, tours: TourEngine, admin: AdminEngine
                     Column(
                         Modifier
                             .fillMaxWidth()
-                            .background(Q.card, RoundedCornerShape(Q.rLg.dp))
+                            .glassCard(RoundedCornerShape(Q.rLg.dp))
                             .padding(14.dp),
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -239,7 +240,7 @@ fun TourDetailScreen(events: EventsEngine, tours: TourEngine, admin: AdminEngine
                     Column(
                         Modifier
                             .fillMaxWidth()
-                            .background(Q.card, RoundedCornerShape(Q.rLg.dp))
+                            .glassCard(RoundedCornerShape(Q.rLg.dp))
                             .padding(14.dp),
                     ) {
                         opPosts.take(3).forEachIndexed { i, p ->
@@ -320,7 +321,7 @@ fun TourDetailScreen(events: EventsEngine, tours: TourEngine, admin: AdminEngine
                 Column(
                     Modifier
                         .fillMaxWidth()
-                        .background(Q.card, RoundedCornerShape(Q.rLg.dp))
+                        .glassCard(RoundedCornerShape(Q.rLg.dp))
                         .padding(14.dp),
                 ) {
                     ContactRow(Icons.Filled.Call, "Zəng et — ${tour.phone}") {
@@ -407,7 +408,7 @@ private fun StageRow(
         Modifier
             .fillMaxWidth()
             .padding(top = 10.dp)
-            .background(Q.card, RoundedCornerShape(Q.rLg.dp))
+            .glassCard(RoundedCornerShape(Q.rLg.dp))
             .padding(14.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {

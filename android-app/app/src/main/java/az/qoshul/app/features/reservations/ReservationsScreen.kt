@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import az.qoshul.app.core.motion.pressable
 import az.qoshul.app.core.engine.VenueEngine
+import az.qoshul.app.core.glass.glassCard
 import az.qoshul.app.core.theme.Q
 import az.qoshul.app.core.model.Reservation
 import az.qoshul.app.core.model.XpRules
@@ -252,7 +253,7 @@ fun ReservationsScreen(engine: VenueEngine, nav: NavState) {
 
 private fun Modifier.androidxResvCard(): Modifier = this.then(
     Modifier
-        .background(Q.card, RoundedCornerShape(Q.rLg.dp))
+        .glassCard(RoundedCornerShape(Q.rLg.dp))
         .androidxResvBorder()
 )
 
@@ -264,5 +265,5 @@ private fun Modifier.androidxResvBorder(): Modifier = this.then(
 )
 
 private fun Modifier.androidxResvImg(): Modifier = this.then(
-    Modifier.background(Q.card, RoundedCornerShape(Q.rMd.dp))
+    Modifier.glassCard(RoundedCornerShape(Q.rMd.dp))
 )

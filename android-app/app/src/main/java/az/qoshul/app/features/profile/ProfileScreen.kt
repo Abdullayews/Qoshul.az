@@ -108,6 +108,7 @@ import az.qoshul.app.core.model.taskDefs
 import az.qoshul.app.core.motion.PopIn
 import az.qoshul.app.core.motion.countUpAsState
 import az.qoshul.app.core.motion.pressable
+import az.qoshul.app.core.glass.glassCard
 import az.qoshul.app.core.theme.Q
 import az.qoshul.app.core.theme.T
 import az.qoshul.app.core.ui.AvatarImage
@@ -385,7 +386,7 @@ fun ProfileScreen(
                     Column(
                         Modifier
                             .fillMaxWidth()
-                            .background(Q.card, RoundedCornerShape(Q.rLg.dp))
+                            .glassCard(RoundedCornerShape(Q.rLg.dp))
                             .padding(16.dp),
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -429,7 +430,7 @@ fun ProfileScreen(
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier
-                                    .background(Q.card, RoundedCornerShape(Q.rPill))
+                                    .glassCard(RoundedCornerShape(Q.rPill))
                                     .pressable(onClick = {
                                         openLink(
                                             st.socialLinks.instagram,
@@ -455,7 +456,7 @@ fun ProfileScreen(
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier
-                                    .background(Q.card, RoundedCornerShape(Q.rPill))
+                                    .glassCard(RoundedCornerShape(Q.rPill))
                                     .pressable(onClick = {
                                         openLink(
                                             st.socialLinks.tiktok,
@@ -480,7 +481,7 @@ fun ProfileScreen(
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier
-                                    .background(Q.card, RoundedCornerShape(Q.rPill))
+                                    .glassCard(RoundedCornerShape(Q.rPill))
                                     .pressable(onClick = {
                                         openLink(
                                             st.socialLinks.telegram,
@@ -707,7 +708,7 @@ fun ProfileScreen(
                         Column(
                             Modifier
                                 .fillMaxWidth()
-                                .background(Q.card, RoundedCornerShape(Q.rLg.dp))
+                                .glassCard(RoundedCornerShape(Q.rLg.dp))
                                 .padding(14.dp),
                         ) {
                             if (post.contentText.isNotBlank()) {
@@ -740,7 +741,7 @@ fun ProfileScreen(
                         Column(
                             Modifier
                                 .fillMaxWidth()
-                                .background(Q.card, RoundedCornerShape(Q.rLg.dp))
+                                .glassCard(RoundedCornerShape(Q.rLg.dp))
                                 .padding(14.dp),
                         ) {
                             Text(reply.body, style = T.bodySm)
@@ -885,7 +886,7 @@ private fun InterestTags(interests: List<String>, onManage: () -> Unit) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
-                    .background(Q.card, RoundedCornerShape(10.dp))
+                    .glassCard(RoundedCornerShape(10.dp))
                     .border(1.dp, Q.primary, RoundedCornerShape(10.dp))
                     .pressable(onClick = { expanded = !expanded })
                     .padding(horizontal = 10.dp, vertical = 6.dp),
@@ -907,7 +908,7 @@ private fun InterestTags(interests: List<String>, onManage: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             modifier = Modifier
-                .background(Q.card, RoundedCornerShape(10.dp))
+                .glassCard(RoundedCornerShape(10.dp))
                 .padding(horizontal = 10.dp, vertical = 6.dp),
         ) {
             Icon(Icons.Filled.Info, "Maraqları idarə et", tint = Q.primaryText, modifier = Modifier.size(12.dp))
@@ -1072,7 +1073,7 @@ private fun InfoPanel(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Q.card, RoundedCornerShape(Q.rMd.dp))
+                .glassCard(RoundedCornerShape(Q.rMd.dp))
                 .padding(horizontal = 16.dp, vertical = 16.dp),
         ) {
             Box(
@@ -1172,7 +1173,7 @@ private fun InfoCardCell(cell: InfoCell, modifier: Modifier = Modifier) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
-            .background(Q.card, RoundedCornerShape(Q.rMd.dp))
+            .glassCard(RoundedCornerShape(Q.rMd.dp))
             .padding(12.dp),
     ) {
         Box(
@@ -1214,7 +1215,7 @@ private fun WalletPanel(
     Column(
         Modifier
             .fillMaxWidth()
-            .background(Q.card, RoundedCornerShape(Q.rLg.dp))
+            .glassCard(RoundedCornerShape(Q.rLg.dp))
             .padding(vertical = 14.dp),
     ) {
         Row(
@@ -1415,7 +1416,7 @@ private fun PersonRow(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .background(Q.card, RoundedCornerShape(Q.rLg.dp))
+            .glassCard(RoundedCornerShape(Q.rLg.dp))
             .padding(horizontal = 12.dp, vertical = 10.dp),
     ) {
         AvatarImage(
@@ -1484,7 +1485,7 @@ private fun InviteSheet(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(bottom = 8.dp)
-                            .background(Q.card, RoundedCornerShape(Q.rLg.dp))
+                            .glassCard(RoundedCornerShape(Q.rLg.dp))
                             .pressable(onClick = { onInvite(ev) })
                             .padding(horizontal = 12.dp, vertical = 10.dp),
                     ) {
@@ -1576,7 +1577,7 @@ private fun PersonalityResultCard(
     Column(
         Modifier
             .fillMaxWidth()
-            .background(Q.card, RoundedCornerShape(Q.rLg.dp))
+            .glassCard(RoundedCornerShape(Q.rLg.dp))
             .padding(16.dp),
     ) {
         // 1) başlıq sətri
@@ -1814,7 +1815,7 @@ private fun Modifier.androidxClipCircle(): Modifier =
 
 private fun Modifier.androidxQuickBg(): Modifier = this.then(
     Modifier
-        .background(Q.card, RoundedCornerShape(Q.rLg.dp))
+        .glassCard(RoundedCornerShape(Q.rLg.dp))
 )
 
 

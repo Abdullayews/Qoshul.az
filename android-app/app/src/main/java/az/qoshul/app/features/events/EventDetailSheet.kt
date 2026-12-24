@@ -69,6 +69,7 @@ import az.qoshul.app.core.engine.EcosystemEngine
 import az.qoshul.app.core.engine.EventsEngine
 import az.qoshul.app.core.engine.NotificationEngine
 import az.qoshul.app.core.engine.QrEngine
+import az.qoshul.app.core.glass.glassCard
 import az.qoshul.app.core.theme.Q
 import az.qoshul.app.core.model.QoshulEvent
 import az.qoshul.app.core.model.XpRules
@@ -682,7 +683,7 @@ private fun Modifier.androidxTapStar(onClick: () -> Unit): Modifier =
     this.then(Modifier.pressable(onClick = onClick))
 
 private fun Modifier.androidxDetailClip(): Modifier =
-    this.then(Modifier.background(Q.card, RoundedCornerShape(Q.rMd.dp)))
+    this.then(Modifier.glassCard(RoundedCornerShape(Q.rMd.dp)))
 
 /** Facts grid — 2 sütunlu fakt kartı. */
 @Composable
@@ -730,7 +731,7 @@ private fun FactsGrid(e: QoshulEvent) {
 
 private fun Modifier.androidxFactsBorder(): Modifier = this.then(
     Modifier
-        .background(Q.card, RoundedCornerShape(Q.rLg.dp))
+        .glassCard(RoundedCornerShape(Q.rLg.dp))
         .androidxFactsBorderStroke()
 )
 
@@ -752,7 +753,7 @@ private fun V2InfoCard(
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier
-            .background(Q.card, RoundedCornerShape(Q.rMd.dp))
+            .glassCard(RoundedCornerShape(Q.rMd.dp))
             .padding(vertical = 10.dp, horizontal = 6.dp),
     ) {
         Icon(icon, null, tint = Q.primaryText, modifier = Modifier.size(16.dp))

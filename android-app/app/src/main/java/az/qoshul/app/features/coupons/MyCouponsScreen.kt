@@ -47,6 +47,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import az.qoshul.app.core.engine.QrEngine
 import az.qoshul.app.core.model.XpLedgerEntry
 import az.qoshul.app.core.motion.countUpAsState
+import az.qoshul.app.core.glass.glassCard
 import az.qoshul.app.core.theme.Q
 import az.qoshul.app.core.theme.T
 import az.qoshul.app.core.ui.EmptyState
@@ -128,7 +129,7 @@ fun MyCouponsScreen(engine: QrEngine, nav: NavState) {
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(Q.card, RoundedCornerShape(Q.rLg.dp))
+                            .glassCard(RoundedCornerShape(Q.rLg.dp))
                             .padding(horizontal = 14.dp, vertical = 12.dp),
                     ) {
                         Icon(
@@ -270,7 +271,7 @@ private fun CoinBalanceCard(
     Column(
         Modifier
             .fillMaxWidth()
-            .background(Q.card, RoundedCornerShape(Q.rLg.dp))
+            .glassCard(RoundedCornerShape(Q.rLg.dp))
             .padding(horizontal = 16.dp, vertical = 14.dp),
     ) {
         Text("Qoşul Coin balansın", style = T.chipXs.copy(color = Q.mutedFg, fontWeight = FontWeight.W600))
@@ -296,7 +297,7 @@ private fun LedgerRow(e: XpLedgerEntry) {
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .background(Q.card, RoundedCornerShape(Q.rLg.dp))
+            .glassCard(RoundedCornerShape(Q.rLg.dp))
             .padding(horizontal = 14.dp, vertical = 10.dp),
     ) {
         Icon(

@@ -76,6 +76,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import az.qoshul.app.core.motion.Motion
+import az.qoshul.app.core.glass.glassCard
 import az.qoshul.app.core.theme.Q
 import az.qoshul.app.core.theme.T
 import az.qoshul.app.core.ui.AvatarImage
@@ -563,7 +564,7 @@ private fun PostCard(
         Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp)
-            .background(Q.card, RoundedCornerShape(22.dp)),
+            .glassCard(RoundedCornerShape(22.dp)),
     ) {
         // müəllif sətri
         Row(

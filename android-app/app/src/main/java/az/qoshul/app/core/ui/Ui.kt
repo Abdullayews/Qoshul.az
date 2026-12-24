@@ -101,6 +101,7 @@ import androidx.compose.ui.unit.sp
 import az.qoshul.app.core.data.RemoteContent
 import az.qoshul.app.R
 import az.qoshul.app.core.model.BadgeDef
+import az.qoshul.app.core.glass.glassCard
 import az.qoshul.app.core.theme.Q
 import az.qoshul.app.core.model.ResvStatus
 import az.qoshul.app.core.model.XpRules
@@ -867,8 +868,9 @@ fun VenueMiniCard(
             .clickable(interactionSource = interaction, indication = null, enabled = onClick != null) {
                 onClick?.invoke()
             }
-            .shadow(3.dp, RoundedCornerShape(Q.rLg.dp))
-            .background(Q.card, RoundedCornerShape(Q.rLg.dp))
+            // Loop 78: glass səth — ayrıca shadow YOX (Haze öz
+            // dərinliyini verir; ikitərtibli kölgə Loop 71-də ləğv edilib)
+            .glassCard(RoundedCornerShape(Q.rLg.dp))
             .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
     ) {
         Box(Modifier.fillMaxWidth().height(98.dp)) {
@@ -970,8 +972,9 @@ fun PersonMiniCard(
             .clickable(interactionSource = interaction, indication = null, enabled = onClick != null) {
                 onClick?.invoke()
             }
-            .shadow(3.dp, RoundedCornerShape(Q.rLg.dp))
-            .background(Q.card, RoundedCornerShape(Q.rLg.dp))
+            // Loop 78: glass səth — ayrıca shadow YOX (Haze öz
+            // dərinliyini verir; ikitərtibli kölgə Loop 71-də ləğv edilib)
+            .glassCard(RoundedCornerShape(Q.rLg.dp))
             .border(1.dp, Q.border, RoundedCornerShape(Q.rLg.dp))
             // D-063: mini kart daxili 11→12dp (vahid mini-kart padding-i)
             .padding(12.dp),
@@ -1015,8 +1018,9 @@ fun OfferCard(
         modifier = Modifier
             .fillMaxWidth()
             .padding(bottom = 12.dp)
-            .shadow(3.dp, RoundedCornerShape(Q.rLg.dp))
-            .background(Q.card, RoundedCornerShape(Q.rLg.dp))
+            // Loop 78: glass səth — ayrıca shadow YOX (Haze öz
+            // dərinliyini verir; ikitərtibli kölgə Loop 71-də ləğv edilib)
+            .glassCard(RoundedCornerShape(Q.rLg.dp))
             .border(
                 1.dp, if (unlocked) Q.border else Q.muted,
                 RoundedCornerShape(Q.rLg.dp),

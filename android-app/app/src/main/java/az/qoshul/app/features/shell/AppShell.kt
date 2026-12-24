@@ -554,7 +554,9 @@ private fun NavLabel(label: String, active: Boolean, pal: NavPalette) {
     )
 }
 
-/** D-105: həb ikonu — aktiv/qeyri-aktiv variant + rəng keçidi (tween D2); D-107: [pal]. */
+/** D-105: həb ikonu — aktiv/qeyri-aktiv variant + rəng keçidi (tween D2); D-107: [pal].
+ * Loop 78: hər slot üçün sabit contentDescription — yığılmış (inline)
+ * halda NavLabel gizlənir; testlər/a11y CD ilə slotu tapır. */
 @Composable
 private fun NavIcon(
     inactive: androidx.compose.ui.graphics.vector.ImageVector,
@@ -562,6 +564,7 @@ private fun NavIcon(
     isActive: Boolean,
     desc: String,
     pal: NavPalette,
+    modifier: Modifier = Modifier,
 ) {
     val tint by animateColorAsState(
         targetValue = if (isActive) pal.selected else pal.unselected,
@@ -571,7 +574,10 @@ private fun NavIcon(
         if (isActive) active else inactive,
         desc,
         tint = tint,
-        modifier = Modifier.size(20.dp),
+        // Loop 78: desc onsuz da Icon-un contentDescription-ıdır —
+        // əlavə semantics dublikat node yaradır; yığılmış həb ikonu
+        // slotu a11y/testlərə CD ilə təqdim edir
+        modifier = modifier.size(20.dp),
     )
 }
 @Composable

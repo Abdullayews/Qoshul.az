@@ -119,6 +119,7 @@ import az.qoshul.app.core.model.reportReasons
 import az.qoshul.app.core.motion.StaggerIn
 import az.qoshul.app.core.motion.TypingDots
 import az.qoshul.app.core.motion.pressable
+import az.qoshul.app.core.glass.glassCard
 import az.qoshul.app.core.theme.Q
 import az.qoshul.app.core.theme.T
 import az.qoshul.app.core.ui.AvatarImage
@@ -649,7 +650,7 @@ private fun RequestCard(
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 10.dp)
-            .background(Q.card, RoundedCornerShape(16.dp))
+            .glassCard(RoundedCornerShape(16.dp))
             .padding(horizontal = 12.dp, vertical = 10.dp),
     ) {
         if (photo.isNotBlank()) {

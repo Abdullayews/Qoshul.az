@@ -88,6 +88,7 @@ import az.qoshul.app.core.engine.VenueEngine
 import az.qoshul.app.core.model.Partner
 import az.qoshul.app.core.model.ADMIN_VENUE_ID
 import az.qoshul.app.core.model.AdminZoneStatus
+import az.qoshul.app.core.glass.glassCard
 import az.qoshul.app.core.theme.Q
 import az.qoshul.app.core.model.XpRules
 import az.qoshul.app.core.motion.Motion
@@ -880,7 +881,7 @@ private fun Modifier.androidxVenueShade(): Modifier = this.then(
 
 private fun Modifier.androidxInfoCard(): Modifier = this.then(
     Modifier
-        .background(Q.card, RoundedCornerShape(Q.rLg.dp))
+        .glassCard(RoundedCornerShape(Q.rLg.dp))
         .androidxInfoBorder()
 )
 
@@ -890,7 +891,7 @@ private fun Modifier.androidxInfoBorder(): Modifier = this.then(
 
 private fun Modifier.androidxReviewCard(): Modifier = this.then(
     Modifier
-        .background(Q.card, RoundedCornerShape(Q.rLg.dp))
+        .glassCard(RoundedCornerShape(Q.rLg.dp))
         .androidxReviewBorder()
 )
 
@@ -900,7 +901,7 @@ private fun Modifier.androidxReviewBorder(): Modifier = this.then(
 
 private fun Modifier.androidxResultCard(): Modifier = this.then(
     Modifier
-        .background(Q.card, RoundedCornerShape(Q.rLg.dp))
+        .glassCard(RoundedCornerShape(Q.rLg.dp))
         .androidxResultBorder()
 )
 

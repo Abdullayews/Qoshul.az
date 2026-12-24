@@ -81,6 +81,7 @@ import az.qoshul.app.core.engine.TourEngine
 import az.qoshul.app.core.engine.VenueEngine
 import az.qoshul.app.core.location.QoshulLocation
 import az.qoshul.app.core.model.ActivityXpResult
+import az.qoshul.app.core.glass.glassCard
 import az.qoshul.app.core.theme.Q
 import az.qoshul.app.core.model.QoshulEvent
 import az.qoshul.app.core.model.XpRules
@@ -483,7 +484,7 @@ fun CreateEventSheet(
                             Box(
                                 Modifier
                                     .size(72.dp)
-                                    .background(Q.card, RoundedCornerShape(Q.rMd.dp))
+                                    .glassCard(RoundedCornerShape(Q.rMd.dp))
                                     .border(1.dp, Q.border, RoundedCornerShape(Q.rMd.dp)),
                             ) {
                                 VenueImage(
@@ -632,7 +633,7 @@ fun CreateEventSheet(
                 Column(
                     Modifier
                         .fillMaxWidth()
-                        .background(Q.card, RoundedCornerShape(Q.rLg.dp))
+                        .glassCard(RoundedCornerShape(Q.rLg.dp))
                         .padding(16.dp),
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1000,7 +1001,7 @@ private fun VenueSuggestRow(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .background(Q.card, RoundedCornerShape(12.dp))
+            .glassCard(RoundedCornerShape(12.dp))
             .pressable(onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 8.dp),
     ) {
@@ -1118,7 +1119,7 @@ fun DropdownLine(
 private fun Modifier.androidxDropdownBg(): Modifier = this.then(
     Modifier
         // D-058: input sahəsi — reference 16px radius
-        .background(Q.card, RoundedCornerShape(16.dp))
+        .glassCard(RoundedCornerShape(16.dp))
 )
 
 private fun Modifier.androidxDropdownClick(onClick: () -> Unit): Modifier =
