@@ -4580,3 +4580,85 @@ ScreenshotTest, TokenAuditTest glass-sayı, V2Step8Audit 5-slot,
 UiSmokeTest, SettingsBackTabTest) — tətbiq kodu sağlamdır, testlər
 Loop 75 klassik bar dili yoxlayır → liquid glass dili ilə yenilənməli.
 
+
+### Loop 78 (2026-12-24) — 4 REAL İQ REQRESSİYA DÜZƏLİŞİ + liquid glass test dili (0.126.0/138)
+
+**Direktiv** (Loop 77 «QALAN»): 14 UI test gözləntisi köhnə (Loop 75
+klassik bar) dilindən liquid glass dilinə keçirilməli. Loop 78
+araşdırması göstərdi: testlərin 12-i YENİ İQ reqressiyalarını tuturdu —
+tətbiq kodu sağlam DEYİL idi. Testlər dili ilə yanaşı, 4 REAL app
+düzəlişi edildi.
+
+**TAPINTI METODU** (Robolectric NATIVE semantika probe + PNG çəkiliş —
+sandbox vizual inspeksiyası): keçici ProbeShellSemanticsTest bütün
+AppShell vəziyyətlərində (412dp expanded / events overlay / map filter)
+semantika ağacını çap etdi və probe-home.png / probe-events-overlay.png /
+probe-map-filter.png çəkdi. PNG-lərdə: məzmun QATI TAM BOŞ (yalnız nav
+bar), FAB kənarda 0-genişlik, nav-da Söhbətlər slotu YOXDUR. Probe
+commit olunmadı (diaqnostik alət, Loop 72 Robolectric+VLM praktikası).
+
+**4 REAL APP DÜZƏLİŞİ**:
+1. **D-131 — BOŞ EKRANLAR (ən ağırı)**: Loop 77-in Row quruluşunda
+   FloatingNav və AI FAB Box-ları greedy qeyri-weighted Row-uşaqları idi
+   (fillMaxSize) — Row ölçmə sırası üzündən weighted məzmun Column-ını
+   0 genişliyə sıxırdı → BÜTÜN ekranlar (home/events/map/...) real
+   qurğularda da boş render olunurdu, yalnız nav bar görünürdü.
+   Düzəliş: məzmun Row-u üst Box-a sarılandı; overlay-lər Row-dan
+   KƏNARA, üst Box-un qardaşlarına köçürüldü (Compose overlay idiomu).
+2. **D-122 diriləmə — donmuş nav ikonları**: AppShell FloatingTabBar-a
+   `contentKey = index` verilməmişdi (Loop 60 həlli Loop 77-də itmişdi) —
+   vendored lib scope-u remember(contentKey) ilə dondurur → tab ikonları
+   İLK kompozisiyada qalırdı: Ana səhifə ikonu həmişə yaşıl, seçilən
+   tabın ikonu həmişə boz (kapsul düzgün slotda). Düzəliş: contentKey =
+   index (PNG sübut: probe-home-da ikon dili donmuşdu).
+3. **D-133 — Söhbətlər nav-dan əlçatmaz**: FloatingTabBarScope
+   standaloneTab-i AYRI saxlayır, tabs siyahısına daxil etmir → geniş
+   pill-də (ExpandedBar hasTabGroup budağı) Söhbətlər dairəsi HƏÇ
+   RENDER OLUNMURDU → chat-ə nav-dan giriş yox idi (semantika probe:
+   5 slot, Söhbətlər 0 node). Düzəliş: ExpandedTabs-də in-pill
+   standalone slot bərpa olundu (D-106 vahid pill, sağ uc; 58×58 dairə,
+   „standaloneTab“ sharedElement morfu ilə).
+4. **D-132 — EventsScreen boş siyahı**: v2 sinxronunda LazyColumn-un
+   Modifier.fillMaxSize() modifieri itmişdi → ölçüsüz siyahı 0 genişlik
+   (ekran tam boş). Düzəliş: AxinScreen naxışı ilə fillMaxSize əlavə
+   olundu. MapScreen-in boşluğu D-131-dən idi (kök səbəb eyni).
+
+**TEST DİLİ YENİLƏNMƏLƏRİ (2 audit)**:
+- TokenAuditTest: glass sayı 4→5 (Loop 77 D-107: LiquidRail
+  LiquidGlassSurface geniş pəncərə dilində 5-ci icazəli səth).
+- V2Step8AuditTest: NavSlot(label=…) klassik dil → NavLabel/NavIcon +
+  standaloneTab + pill action-slot (key = "create", D-088) dili;
+  AddCircleOutline başlıq tələbi qorundu.
+
+**VERİFİKASİYA**: zəncir 5/5 RC=0 (compile → app-test → shared-test →
+lint → assembleDebug; lint bu dəfə yenidənsiz keçdi). App testləri
+720/0 (14 fail → 0) + 13 skip; Shared 29/0. Keçici mirror
+(settings.gradle.kts Aliyun — Maven Central 429 workaround) commit-dən
+ƏVVƏL geri qaytarıldı, repo-da yoxdur.
+
+### Metrik qeydi — Loop 78 (± əvvəlki loop)
+- Testlər (APP): **720 total / 0 fail / 13 skip** (Loop 77: 720/14 fail —
+  **−14 fail**, ±0 total; Loop 73: 720/0).
+- Testlər (SHARED): **29 / 0 / 0** (dəyişməz).
+- Lint: **0 Error / 32 Warning** (Loop 73: 0E/26W+1H=27) — +5W v2 owner
+  source (Loop 76/77) sinxronundan: UnusedResources+5, IconLauncherShape,
+  MonochromeLauncherIcon, ChromeOsAbiSupport və s.; heç bir P0-aidi.
+- Debug APK: **62,279,968 B (59.4 MB)** (Loop 73: 61,517,100 B —
+  +762,868 B: v2 HIG UI + liquid glass nav + Onest, Loop 76/77 artımı
+  Loop 78-də ±0 — düzəlişlər yalnız modifier/struktur, resurs yox).
+- Release: v0.125.0 = 17,340,172 B (son tag; Loop 77-in 0.126.0-i hələ
+  tag/deploy olunmayıb — sahib qərarı).
+- SQL lint: 44 fayl / 61 cədvəl / 283 funksiya (dəyişməz; **0054
+  repo↔DB drift Loop 73-dən açıq qalır — owner SSH/DB lazım**).
+- CI: HEAD 098780a check-runs boş (docs-only push — native.yml paths
+  filter, gözlənilən); Loop 78 code-push CI-ni başladacaq.
+- Soyuq başlanğıc / login vaxtı: **ölçülmədi — cihaz tələb olunur**
+  (sandbox-da real cihaz/emulator yoxdur; uydurma YOX).
+### Metrik qeydi — 2026-12-24 06:21 (avtomatik)
+
+- Release: v0.125.0 · APK 17340172 bayt (16.5 MB) · əvvəlki v0.124.0 (16.7 MB) → ± -183 KB
+- CI (main, 9e7bf06): failure
+- Testlər (CI artifact, real run): 693 keçən / 14 alınmayan / 13 ötürülməz — 720 ümumi (71 JUnit fayl; @Test grep sayı: 720)
+- Android lint: 32 issue — 32 Warning + 0 Hint + 0 Error (lokal lintDebug report: android-app/app/build/reports/lint-results-debug.xml) · SQL lint: OK — 0 xəbərdarlıq (44 fayl, 61 cədvəl, 283 funksiya) · Rust clippy: ölçülmədi (səbəb: son CI run failure — -D warnings təsdiqi yoxdur)
+- Soyuq başlanğıc / login vaxtı: ölçülmədi — real cihaz tələb olunur
+

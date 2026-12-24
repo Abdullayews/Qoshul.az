@@ -215,7 +215,12 @@ fun EventsScreen(
     // ritm bottom-10dp-də qorunub).
     Box(Modifier.fillMaxSize().pickHost(pickHost)) {
         val st by profile.state.collectAsStateWithLifecycle()
+        // Loop 78 (D-132): LazyColumn Modifier.fillMaxSize() — v2 sinxronunda
+        // modifier itmişdi: ölçü olmadan siyahı 0 genişlikdə render olunur
+        // (ekran tam boş — probe-events-overlay PNG sübutu). AxinScreen
+        // naxışı ilə eyniləşdirildi (fillMaxSize).
         LazyColumn(
+            modifier = Modifier.fillMaxSize(),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(
                 start = 20.dp, end = 20.dp, top = 0.dp, bottom = 132.dp
             ),

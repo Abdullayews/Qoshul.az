@@ -885,10 +885,44 @@ private fun SharedTransitionScope.ExpandedTabs(
         )
       }
 
-      // Qoshul (D-111): in-pill standalone render LƏĞV — chat (standalone
-      // qeydiyyatlı tab) artıq yuxarıdakı Row-da ADİ 5-ci slotdur; upstream
-      // ExpandedStandaloneTab yalnız „tablar ümumiyyətlə yoxdur“ fallback-ində
-      // qalır (ExpandedBar-ın else-budağı).
+      // Qoshul (D-106 vahid pill + Loop 78 D-133 bərpası): Söhbətlər dairəsi
+      // VAHİD PILL-in sağ ucunda — standalone tab geniş halda da render
+      // olunur. Loop 77-də bu slot çatmırdı: scope.standaloneTab ayrı
+      // saxlanılır və tabs siyahısına düşməzdi → chat nav-dan əlçatmaz
+      // idi (probe 412dp-expanded sübutu: 5 slot, Söhbətlər sıfır node).
+      // İkon-box „standaloneTab“ sharedElement-i ilə yığılmış sağ
+      // dairəyə morf edir (InlineStandaloneTab pariteti).
+      scope.standaloneTab?.let { st ->
+        val pressSource = remember { MutableInteractionSource() }
+        Tab(
+          icon = {
+            Box(
+              Modifier.sharedElement(
+                sharedContentState = rememberSharedContentState("standaloneTab"),
+                animatedVisibilityScope = animatedVisibilityScope,
+                zIndexInOverlay = 1f
+              )
+            ) { st.icon() }
+          },
+          title = {},
+          isInline = false,
+          isStandalone = true,
+          modifier =
+            Modifier
+              .pressScale(pressSource)
+              .aspectRatio(1f)
+              .clip(shapes.standaloneTabShape)
+              .background(color = colors.backgroundColor, shape = shapes.standaloneTabShape)
+              .combinedClickable(
+                onClick = st.onClick,
+                onLongClick = st.onLongClick,
+                role = Role.Tab,
+                indication = st.indication?.invoke(),
+                interactionSource = pressSource
+              )
+              .padding(sizes.tabExpandedContentPadding)
+        )
+      }
     }
   }
 }

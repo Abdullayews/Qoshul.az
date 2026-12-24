@@ -263,6 +263,14 @@ fun AppShell(
     }
 
     CompositionLocalProvider(LocalAppBackdrop provides appBackdrop) {
+    // Loop 78 (D-131 reqressiya duzeliwi): mezmun + overlay qatlari. Loop 77-de
+    // FloatingNav ve AI FAB Box-lari ROW-usagi idi - greedy qeyri-weighted
+    // ushaqlar (fillMaxSize) weighted mezmun Column-ini 0 genishliye sixirdi:
+    // butun ekranlar bosh render olunurdu (probe + PNG subut: probe-home,
+    // probe-events-overlay, probe-map-filter - yalniz nav bar gorunurdu).
+    // Overlay-ler indi ust Box-un qardashlaridir - her ushaq tam olchu ile
+    // olchulur ve ust-uste chekilir (Compose overlay idiomu).
+    Box(Modifier.fillMaxSize()) {
     Row(Modifier.fillMaxSize().background(Q.background)) {
         // — D-102: şaquli rail (yalnız geniş pəncərələrdə) —
         if (rail) {
@@ -348,6 +356,7 @@ fun AppShell(
                 }
         }
     }
+    } // Row (Loop 78: yalniz rail + weighted mezmun sutunu - overlay-ler Row-dan kenarara cixarildi)
 
     // ── Loop 77: LIQUID GLASS ALT NAV BAR (D-107 bərpası — sahib
     // direktivi: „navigation barını update 90larda olan liquid glass
@@ -377,7 +386,7 @@ fun AppShell(
             modifier = Modifier.align(Alignment.BottomEnd),
         )
     }
-    } // Row (Loop 77: məzmun sütunu + rail)
+    } // Box (Loop 78: mezmun + overlay konteyneri)
     } // CompositionLocalProvider (Loop 77/D-107: LocalAppBackdrop)
 }
 
@@ -421,6 +430,11 @@ private fun FloatingNav(
     ) {
         FloatingTabBar(
             selectedTabKey = index,
+            // D-122 (Loop 78 bərpası): contentKey = index — vendored lib
+            // remember(contentKey) ilə scope-u dondurur; açarsız tab content-i
+            // İLK kompozisiyada qalır (Ana səhifə ikonu həmişə yaşıl — PNG
+            // sübut: probe-home). Loop 60 həllinin Loop 77-də itmişi.
+            contentKey = index,
             scrollConnection = connection,
             // D-107: glass rejimi — şəffaf fon + effect modifier;
             // solid fallback D-103 dilində qalır

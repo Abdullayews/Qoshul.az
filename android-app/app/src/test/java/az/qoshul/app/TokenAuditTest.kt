@@ -76,13 +76,14 @@ class TokenAuditTest {
             .filter { (_, ln) -> Regex("(GlassPill|GlassSurface|LiquidGlassSurface)\\(").containsMatchIn(ln) }
             .map { it.first to it.second.trim().take(50) }
         // gözlənti tarixçəsi: D-105 → Loop 21 (9) → Loop 24 (7) → Loop 60 (4)
-        // → Loop 73 (5) → Loop 74 (4): nav bar Haze qatı geri çəkildi —
-        // sahib direktivi 2026-12-22 („navigation arxa planı şəffaf görünür“):
-        // bar TAM OPAQ Q.card dili (Loop 72 sübutu); MapScreen 4 nöqtəsi
-        // dəyişməz: filtr paneli + alt kart + sayğac + GPS status çipi.
+        // → Loop 73 (5) → Loop 74 (4) → Loop 78 (5): Loop 77 D-107 sahib
+        // direktivi ilə liquid glass NAV sistemi qayıtdı — LiquidRail-in
+        // LiquidGlassSurface(0.35) geniş pəncərə dilində 5-ci icazəli səthdir
+        // (rail yalnız Medium/Expanded-dadır; MapScreen 4 nöqtəsi dəyişməz:
+        // filtr paneli + alt kart + sayğac + GPS status çipi).
         assertEquals(
             "glass səthləri: ${uses.joinToString("; ")}",
-            4,
+            5,
             uses.size,
         )
     }

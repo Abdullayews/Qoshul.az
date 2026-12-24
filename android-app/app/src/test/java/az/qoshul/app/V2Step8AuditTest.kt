@@ -142,37 +142,41 @@ class V2Step8AuditTest {
     fun `V2 alt panel 5 slottur ve Xəritə mərkəzdədir`() {
         val shell = read("$main/features/shell/AppShell.kt")
         val eventsScreen = read("$main/features/events/EventsScreen.kt")
-        // 5 slot: Ana səhifə / Tədbirlər / Xəritə / Söhbətlər / Profil
-        // Loop 60: pill (FloatingTabBar/NavLabel) əvəzinə klassik alt bar —
-        // NavSlot(label = "…") parametr dili.
+        // Alt panel slotları — Loop 77 LIQUID GLASS NAV dili (Loop 78
+        // yeniləməsi: köhnə NavSlot(label=…) klassik bar dili FloatingTabBar
+        // pill dilinə keçdi — tab(key,title=NavLabel,icon=NavIcon) +
+        // standaloneTab dairəsi (D-106 vahid pill, D-133 in-pill slot).
+        // 5 həb slotu: Ana səhifə / Tədbirlər / Xəritə / Yarat(action) / Profil
+        // + Söhbətlər dairəsi pill-in sağ ucunda.
         assertTrue(
-            "Ana səhifə slotu",
-            shell.contains("label = \"Ana səhifə\""),
+            "Ana səhifə slotu (NavLabel dili)",
+            shell.contains("NavLabel(\"Ana səhifə\""),
         )
         assertTrue(
             "Tədbirlər slotu (onChanged(4))",
-            shell.contains("label = \"Tədbirlər\"") && shell.contains("onChanged(4)"),
+            shell.contains("NavLabel(\"Tədbirlər\"") && shell.contains("onChanged(4)"),
         )
         assertTrue(
-            "Xəritə MƏRKƏZ slot (3-cü) — V2 (Addım 8) sırası qorunur",
-            shell.contains("label = \"Xəritə\""),
+            "Xəritə MƏRKƏZ slot (həbin 3-cü slotu) — V2 (Addım 8) sırası qorunur",
+            shell.contains("NavLabel(\"Xəritə\""),
         )
         assertTrue(
-            "Söhbətlər slotu qalır",
-            shell.contains("label = \"Söhbətlər\""),
+            "Söhbətlər slotu — standalone dairə (D-133: geniş halda in-pill render)",
+            shell.contains("standaloneTab(") && shell.contains("key = 2") && shell.contains("\"Söhbətlər\""),
         )
         assertTrue(
             "Profil slotu qalır",
-            shell.contains("label = \"Profil\""),
+            shell.contains("NavLabel(\"Profil\""),
         )
-        // Yarat mərkəz slotu DEYİL — başlıqdadır
+        // Yarat həm başlıqda (AddCircleOutline), həm pill-in action slotunda
+        // (Loop 77: key = "create", D-088 — action slot seçimi DƏYİŞMİR)
         assertTrue(
             "Yarat başlıqda olmalıdır (AddCircleOutline)",
             shell.contains("Icons.Filled.AddCircleOutline") && shell.contains("onCreate = onOpenCreate"),
         )
         assertTrue(
-            "köhnə mərkəz action-slot silinməlidir",
-            "key = \"create\"" !in shell,
+            "pill action-slot (key = \"create\") — D-088 dili (onClick = onCreate)",
+            shell.contains("key = \"create\"") && shell.contains("onClick = onCreate"),
         )
         // 0.96: Tədbirlər daxili tabı ləğv — ana menyu 2 tab (Sənin üçün |
         // Paylaşımlar); „Hamısı“ CTA-ları shell-in Tədbirlər slotuna açılır
