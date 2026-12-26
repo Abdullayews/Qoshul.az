@@ -4,6 +4,7 @@ import android.util.Log
 import org.maplibre.compose.logging.MapLogLevel
 import org.maplibre.compose.logging.MapLogRecord
 import org.maplibre.compose.logging.MapLogger
+import org.maplibre.compose.DelicateMaplibreComposeApi
 import org.maplibre.compose.logging.MapLogging
 
 /**
@@ -55,6 +56,9 @@ object MapLogGate {
      * Xəritə logger qapısını quraşdırır (idempotent). Heç bir halda
      * exception çıxmır — logger APIsi əlçatmaz/fərqli olsa da tətbiq açılır.
      */
+    // Loop 80 (warning=0): MapLogging.logger-in setteri @set:DelicateMaplibreComposeApi
+    // ilə qapalıdır (threading kontraktı) — istifadə üçün açıq icazə:
+    @OptIn(DelicateMaplibreComposeApi::class)
     fun install() {
         if (installed) return
         installed = true
