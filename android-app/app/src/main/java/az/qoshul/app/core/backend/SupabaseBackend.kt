@@ -565,7 +565,7 @@ object SupabaseBackend {
         val start = System.nanoTime()
         AppLog.db("rpc → ${call.fn} ${LogFormat.clip(call.params.toString(), 300)}")
         scope.launch {
-            runCatching { c.postgrest.rpc(function = call.fn, parameters = call.params) }
+            runCatching { c.postgrest.rpc(function = call.fn, parameters = call.params) as JsonElement? }
                 .onSuccess {
                     AppLog.db("rpc ← ${call.fn} OK · ${elapsedMs(start)} ms")
                 }

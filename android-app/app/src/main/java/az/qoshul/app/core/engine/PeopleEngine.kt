@@ -165,7 +165,7 @@ class PeopleEngine internal constructor(c: QoshulCore) : EngineBase(c) {
                 // D-187: maraq QEYDƏ ALINDI (kart silinir, chat açılır) —
                 // qarşılıqlı match hələ yoxdur, amma söhbət açıqdır
                 lastLikedPersonIdV = personId
-                val _wa1 = friendMessagesV.getOrPut(personId) { mutableListOf() }
+                friendMessagesV.getOrPut(personId) { mutableListOf() }
                 emit()
                 return false
             }
@@ -173,7 +173,7 @@ class PeopleEngine internal constructor(c: QoshulCore) : EngineBase(c) {
                 // Match! → bildiriş + chat + XP (gündə max 3; serverdə də var)
                 matchesV.add(personId)
                 friendshipsV[personId] = "accepted"
-                val _wa2 = friendMessagesV.getOrPut(personId) { mutableListOf() }
+                friendMessagesV.getOrPut(personId) { mutableListOf() }
                 lastMatchedPersonIdV = personId
                 lastLikedPersonIdV = personId
                 notify(

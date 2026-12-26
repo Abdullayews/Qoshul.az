@@ -80,6 +80,6 @@ object ChatOfflineCache {
     fun clear() {
         val f = file ?: return
         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO)
-            val _wa1 = .launch { runCatching { f.delete() } }
+            .launch { runCatching { f.delete() } }
     }
 }
