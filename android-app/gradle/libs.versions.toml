@@ -45,8 +45,10 @@ playServicesMaps = "20.1.0"
 # mənbəyi idi. auth-kt-android 3.9.0 POM: core + multiplatform-settings
 # daxildir (gotrue YOX, öz təsdiqi).
 supabaseKt = "3.9.0"        # umbrella (auth/postgrest/realtime/storage/functions 3.9.0 daxil)
-ktorCio = "3.6.2"           # CIO engine — əlavə native asılılıq YOX (M1)
+ktorCio = "3.6.3"           # CIO engine — əlavə native asılılıq YOX (M1)
 serializationJson = "1.13.0"
+datastore = "1.3.0"
+tinkAndroid = "1.24.0"
 # — D-150: Google native sign-in (Credential Manager, 2026-11-24) —
 # credentials 1.6.0 / googleid 1.2.1 son stable (dl.google.com metadata
 # ilə təsdiq; googleid Maven Central deyil, Google Maven-da — google()
@@ -103,6 +105,9 @@ supabase-auth = { group = "io.github.jan-tennert.supabase", name = "auth-kt", ve
 supabase-postgrest = { group = "io.github.jan-tennert.supabase", name = "postgrest-kt", version.ref = "supabaseKt" }
 supabase-realtime = { group = "io.github.jan-tennert.supabase", name = "realtime-kt", version.ref = "supabaseKt" }
 ktor-client-cio = { group = "io.ktor", name = "ktor-client-cio", version.ref = "ktorCio" }
+datastore = { group = "androidx.datastore", name = "datastore", version.ref = "datastore" }
+datastore-tink = { group = "androidx.datastore", name = "datastore-tink", version.ref = "datastore" }
+tink-android = { group = "com.google.crypto.tink", name = "tink-android", version.ref = "tinkAndroid" }
 # D-151: auth-kt SettingsStorage — sessiya persistence (restart-da login qalır)
 multiplatform-settings = { group = "com.russhwolf", name = "multiplatform-settings-no-arg", version.ref = "multiplatformSettings" }
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "serializationJson" }

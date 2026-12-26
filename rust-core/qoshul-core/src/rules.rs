@@ -127,14 +127,14 @@ pub struct DailyLoginOutcome {
 }
 
 pub fn daily_login(current_streak: i32, last_day: Option<i64>, today: i64) -> DailyLoginOutcome {
-    if let Some(last) = last_day {
-        if today <= last {
-            return DailyLoginOutcome {
-                streak: current_streak,
-                counted: false,
-                bonus_due: false,
-            };
-        }
+    if let Some(last) = last_day
+        && today <= last
+    {
+        return DailyLoginOutcome {
+            streak: current_streak,
+            counted: false,
+            bonus_due: false,
+        };
     }
     let missed = match last_day {
         None => 0,

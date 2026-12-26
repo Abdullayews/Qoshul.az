@@ -12,10 +12,10 @@
 //! — app fallback RPC-yə (assistant_reply) düşür, crash YOX.
 
 use crate::supabase::{RestError, SupabaseRest};
+use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
 use axum::response::IntoResponse;
-use axum::Json;
 use serde::Deserialize;
 use serde_json::json;
 use std::sync::Arc;
@@ -35,12 +35,29 @@ pub struct AiChatRequest {
 /// `gemini-flash-latest` və `gemma-4-26b-a4b-it` (503 „high demand“
 /// hallarında ehtiyat). Hamısı eyni API + eyni açar; ListModels ilə
 /// təsdiq: server regionunda mövcud generateContent modelləri.
-const GEMINI_MODELS: [&str; 3] = [
-    "gemini-flash-lite-latest",
-    "gemini-flash-latest",
-    "gemma-4-26b-a4b-it",
-];
-const GEMINI_URL_BASE: &str = "https://generativelanguage.googleapis.com/v1beta/models";
+/// Loop 80 (prompt §5): modellər KODDA YOX — env-dən (GEMINI_MODEL,
+/// GEMINI_MODEL_FALLBACKS). Interactions API aktiv mainline default:
+/// helium (yüksək həcm/sürətli) + neon (frontier). generateContent LEGACY.
+fn gemini_models() -> Vec<String> {
+    let primary = std::env::var("GEMINI_MODEL").unwrap_or_default();
+    let fallbacks = std::env::var("GEMINI_MODEL_FALLBACKS").unwrap_or_default();
+    let mut list: Vec<String> = Vec::new();
+    if !primary.is_empty() {
+        list.push(primary);
+    }
+    for m in fallbacks.split(',') {
+        let m = m.trim();
+        if !m.is_empty() {
+            list.push(m.to_string());
+        }
+    }
+    if list.is_empty() {
+        list.push("gemini-helium".into());
+        list.push("gemini-4-neon".into());
+    }
+    list
+}
+const GEMINI_URL: &str = "https://generativelanguage.googleapis.com/v1beta/interactions";
 
 /// „Qoşa“ personajı — sistem təlimatı (Qoshul.az konteksti, Azərbaycan
 /// dili, qısa dost cavabları). [TƏDBİR] JSON bloku kontraktı saxlanılır.
@@ -76,7 +93,7 @@ pub async fn ai_chat(
                 StatusCode::UNAUTHORIZED,
                 Json(json!({"error": "UNAUTHORIZED"})),
             )
-                .into_response()
+                .into_response();
         }
     };
     let user_id = match st.gotrue_admin.as_ref() {
@@ -87,7 +104,7 @@ pub async fn ai_chat(
                     StatusCode::UNAUTHORIZED,
                     Json(json!({"error": "INVALID_TOKEN"})),
                 )
-                    .into_response()
+                    .into_response();
             }
         },
         None => {
@@ -95,7 +112,7 @@ pub async fn ai_chat(
                 StatusCode::SERVICE_UNAVAILABLE,
                 Json(json!({"error": "GOTRUE_NOT_CONFIGURED"})),
             )
-                .into_response()
+                .into_response();
         }
     };
 
@@ -117,7 +134,7 @@ pub async fn ai_chat(
                 StatusCode::SERVICE_UNAVAILABLE,
                 Json(json!({"error": "AI_KEY_NOT_CONFIGURED"})),
             )
-                .into_response()
+                .into_response();
         }
     };
 
@@ -128,27 +145,30 @@ pub async fn ai_chat(
     // (keep-alive/TLS) hər sorğuda itirdiyindən Gemini-yə hər dəfə yeni
     // əl sıxması gedirdi. OnceLock: proses ömrü boyu bir klient.
     let http = GEMINI_HTTP.get_or_init(reqwest::Client::new);
+    // Loop 80 (prompt §5.3): response_format polimorfik; steps massivi;
+    // store=false (məxfi/ZDR axını — öz tarixçəmizi göndərmirik).
     let payload = json!({
-        "system_instruction": {
-            "parts": [{"text": QOSHA_SYSTEM_PROMPT}]
+        "system_instruction": QOSHA_SYSTEM_PROMPT,
+        "input": {
+            "message": query
         },
-        "contents": [{
-            "role": "user",
-            "parts": [{"text": query}]
-        }],
-        "generationConfig": {
+        "generation_config": {
             "temperature": 0.7,
-            "maxOutputTokens": 512
-        }
+            "max_output_tokens": 512
+        },
+        "store": false
     });
     let mut reply = String::new();
     let mut last_err = String::new();
-    for model in GEMINI_MODELS {
-        let url = format!("{GEMINI_URL_BASE}/{model}:generateContent");
+    for model in gemini_models() {
+        // Loop 80 (prompt §5.2): Interactions API — generateContent LEGACY.
+        // Auth yalnız x-goog-api-key header (URL query YOX).
+        let mut body = payload.clone();
+        body["model"] = json!(model);
         let gemini_resp = match http
-            .post(&url)
+            .post(GEMINI_URL)
             .header("x-goog-api-key", &key)
-            .json(&payload)
+            .json(&body)
             .send()
             .await
         {
@@ -172,10 +192,20 @@ pub async fn ai_chat(
                 continue;
             }
         };
+        // Loop 80 (prompt §5.3): köhnə outputs silinib — steps massivi;
+        // mətn: steps[].model_output.text (axın olmayan sadə cavab).
         reply = parsed
-            .pointer("/candidates/0/content/parts/0/text")
-            .and_then(|v| v.as_str())
-            .unwrap_or("")
+            .get("steps")
+            .and_then(|steps| steps.as_array())
+            .map(|arr| {
+                arr.iter()
+                    .filter_map(|st| st.get("model_output"))
+                    .filter_map(|mo| mo.get("text"))
+                    .filter_map(|t| t.as_str())
+                    .collect::<Vec<&str>>()
+                    .join(" ")
+            })
+            .unwrap_or_default()
             .trim()
             .to_string();
         if !reply.is_empty() {

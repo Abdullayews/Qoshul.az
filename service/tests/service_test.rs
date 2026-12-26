@@ -2,12 +2,12 @@
 //! (tower::ServiceExt::oneshot) + JWT (fixtures/test_key.pem — test-only).
 
 use async_trait::async_trait;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
 use qoshul_service::supabase::{RestError, SupabaseRest};
-use qoshul_service::{build_router, AppState};
+use qoshul_service::{AppState, build_router};
 
 /// D-092: vaxt-bombası ləğvi — 24s pəncərəsi (20-28 saat, jobs.rs)
 /// həmişə tutması üçün resv = AZ-indi + 24 saat. Əvvəlki HARDCODED
@@ -265,9 +265,11 @@ async fn moderation_job_stale_report_dismissed() {
     assert!(rpc.iter().any(|(f, _)| f == "expire_coupons"));
     // patch: reports DISMISSED
     let patches = fake.patch_calls.lock().unwrap();
-    assert!(patches
-        .iter()
-        .any(|(f, b)| f.starts_with("reports?id=eq.rep1") && b["status"] == json!("DISMISSED")));
+    assert!(
+        patches
+            .iter()
+            .any(|(f, b)| f.starts_with("reports?id=eq.rep1") && b["status"] == json!("DISMISSED"))
+    );
 }
 
 #[tokio::test]
@@ -292,9 +294,11 @@ async fn admin_token_qapısı() {
     .await;
     assert_eq!(s, axum::http::StatusCode::OK, "{v}");
     let inserts = fake.insert_calls.lock().unwrap();
-    assert!(inserts
-        .iter()
-        .any(|(t, b)| t == "admin_actions" && b["action"] == json!("REPORT_RESOLVED")));
+    assert!(
+        inserts
+            .iter()
+            .any(|(t, b)| t == "admin_actions" && b["action"] == json!("REPORT_RESOLVED"))
+    );
 }
 
 /// SRV-002: /admin/reports status filtri yalnız cədvəlin çek etdiyi üç
@@ -360,9 +364,11 @@ async fn restrict_profile_profile_patch() {
     .await;
     assert_eq!(s, axum::http::StatusCode::OK);
     let patches = fake.patch_calls.lock().unwrap();
-    assert!(patches
-        .iter()
-        .any(|(f, b)| f.starts_with("profiles?id=eq.p9") && b["restricted_until"].is_string()));
+    assert!(
+        patches
+            .iter()
+            .any(|(f, b)| f.starts_with("profiles?id=eq.p9") && b["restricted_until"].is_string())
+    );
 }
 
 #[tokio::test]

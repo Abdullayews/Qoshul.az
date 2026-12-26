@@ -5,8 +5,8 @@ members = ["qoshul-core", "qoshul-jni", "qoshul-fonts"]
 # D-067 pin-ləri (2026-11-07, crates.io) — hər mərhələ qapısında yenidən yoxlanılır.
 [workspace.package]
 version = "0.18.0"
-edition = "2021"
-rust-version = "1.85"
+edition = "2024"
+rust-version = "1.100"
 
 [workspace.dependencies]
 qoshul-core = { path = "qoshul-core" }

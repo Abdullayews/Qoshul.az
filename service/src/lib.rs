@@ -17,8 +17,8 @@
 pub mod admin;
 pub mod ai_chat;
 pub mod auth;
-pub mod config;
 pub mod chat_send;
+pub mod config;
 mod crash;
 pub mod fcm;
 pub mod jobs;

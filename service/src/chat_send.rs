@@ -17,10 +17,10 @@
 //! heç vaxt sönük qalmır).
 
 use crate::supabase::RestError;
+use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
 use axum::response::IntoResponse;
-use axum::Json;
 use serde::Deserialize;
 use serde_json::json;
 use std::sync::Arc;
@@ -53,7 +53,7 @@ pub async fn chat_send(
                 StatusCode::UNAUTHORIZED,
                 Json(json!({"error": "MISSING_TOKEN"})),
             )
-                .into_response()
+                .into_response();
         }
     };
     let user_id = match st.gotrue_admin.as_ref() {
@@ -64,7 +64,7 @@ pub async fn chat_send(
                     StatusCode::UNAUTHORIZED,
                     Json(json!({"error": "INVALID_TOKEN"})),
                 )
-                    .into_response()
+                    .into_response();
             }
         },
         None => {
@@ -72,7 +72,7 @@ pub async fn chat_send(
                 StatusCode::SERVICE_UNAVAILABLE,
                 Json(json!({"error": "GOTRUE_NOT_CONFIGURED"})),
             )
-                .into_response()
+                .into_response();
         }
     };
 
@@ -124,23 +124,35 @@ pub async fn chat_send(
                 StatusCode::BAD_GATEWAY,
                 Json(json!({"error": format!("RPC_FAILED_{msg}")})),
             )
-                .into_response()
+                .into_response();
         }
     };
 
     // 4) RPC nəticəsi — `[{"ok":..., "conversation_id":...,
     //    "message_id":..., "error":...}]` (0015 funksiyası bu formada
     //    qaytarır) → obyektə çevirib klientə ötürürük
-    let row = rows.as_array().and_then(|a| a.first()).cloned().unwrap_or(json!({}));
+    let row = rows
+        .as_array()
+        .and_then(|a| a.first())
+        .cloned()
+        .unwrap_or(json!({}));
     let ok = row.get("ok").and_then(|v| v.as_bool()).unwrap_or(false)
-        || row.get("ok").and_then(|v| v.as_str()).map(|s| s == "true").unwrap_or(false);
+        || row
+            .get("ok")
+            .and_then(|v| v.as_str())
+            .map(|s| s == "true")
+            .unwrap_or(false);
     let conversation_id = row
         .get("conversation_id")
         .and_then(|v| v.as_str())
         .unwrap_or("")
         .to_string();
     let message_id = row.get("message_id").and_then(|v| v.as_i64()).unwrap_or(0);
-    let error = row.get("error").and_then(|v| v.as_str()).unwrap_or("").to_string();
+    let error = row
+        .get("error")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .to_string();
 
     if !ok {
         tracing_warn(&format!("chat_send rejected user={user_id}: {error}"));
@@ -155,7 +167,9 @@ pub async fn chat_send(
         )
             .into_response();
     }
-    tracing_info(&format!("chat/send ok user={user_id} conv={conversation_id} msg={message_id}"));
+    tracing_info(&format!(
+        "chat/send ok user={user_id} conv={conversation_id} msg={message_id}"
+    ));
     (
         StatusCode::OK,
         Json(json!({
@@ -172,7 +186,9 @@ pub async fn chat_send(
 fn extract_bearer(headers: &axum::http::HeaderMap) -> Option<String> {
     let v = headers.get(axum::http::header::AUTHORIZATION)?;
     let s = v.to_str().ok()?;
-    let t = s.strip_prefix("Bearer ").or_else(|| s.strip_prefix("bearer "))?;
+    let t = s
+        .strip_prefix("Bearer ")
+        .or_else(|| s.strip_prefix("bearer "))?;
     if t.is_empty() {
         None
     } else {
@@ -193,7 +209,6 @@ fn looks_uuid(s: &str) -> bool {
             }
         })
 }
-
 
 /// Loop 17 helperləri (ai_chat.rs pariteti): stdout-a qısa iz qeydləri.
 fn tracing_info(msg: &str) {

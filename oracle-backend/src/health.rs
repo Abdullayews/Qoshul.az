@@ -1,7 +1,7 @@
-//! Health qapıları — /health (SELECT 1 FROM DUAL ping), live, ready.
+//! Health qapıları — /health (DB ping), /health/live, /health/ready.
 
 use crate::state::AppState;
-use axum::{extract::State, Json};
+use axum::{Json, extract::State};
 use serde_json::json;
 
 pub async fn health(State(st): State<AppState>) -> Json<serde_json::Value> {

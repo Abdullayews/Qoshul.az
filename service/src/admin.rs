@@ -4,11 +4,11 @@
 //! → 403; yalnız /health açıq). Service service_role ilə Supabase-ə gedir.
 //! Hər manual əməliyyat `admin_actions` cədvəlinə audit yazır (N9).
 
+use axum::Json;
 use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use axum::response::IntoResponse;
-use axum::Json;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 use crate::AppState;
 
@@ -75,7 +75,7 @@ pub async fn list_reports(
                 StatusCode::BAD_REQUEST,
                 Json(json!({"error": "status must be OPEN, RESOLVED or DISMISSED"})),
             )
-                .into_response()
+                .into_response();
         }
     };
     match st

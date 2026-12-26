@@ -10,15 +10,13 @@
 //! qaytarılır YOX — 503 (app növbəti açılışda yenidən cəhd edir, fayl
 //! saxlanılır). Amma DB düz işləyirsə həmişə 201/200.
 
+use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
 use axum::response::IntoResponse;
-use axum::Json;
-use serde_json::json;
 use serde_json::Value;
+use serde_json::json;
 use std::sync::Arc;
-
-
 
 use crate::AppState;
 

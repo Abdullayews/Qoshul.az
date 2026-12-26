@@ -103,10 +103,10 @@ fn fallback_truncated(text: &str) -> QrMatrix {
     let mut take = text.chars().count().min(17);
     loop {
         let t: String = text.chars().take(take).collect();
-        if !t.is_empty() {
-            if let Ok(m) = encode(&t, QrCodeEcc::Low, 1, 1, false) {
-                return m;
-            }
+        if !t.is_empty()
+            && let Ok(m) = encode(&t, QrCodeEcc::Low, 1, 1, false)
+        {
+            return m;
         }
         if take == 0 {
             break;

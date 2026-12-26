@@ -39,3 +39,8 @@ android-app/app/src/main/jniLibs/
 __pycache__/
 *.pyc
 oracle-backend/target/
+rust-core/target/
+service/target/
+android-app/.gradle/
+android-app/build/
+android-app/app/build/

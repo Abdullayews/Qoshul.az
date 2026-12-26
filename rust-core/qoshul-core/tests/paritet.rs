@@ -6,10 +6,10 @@
 
 use proptest::prelude::*;
 
-use qoshul_core::economy::{preview_spend, SpendError, VenueAccount, VenueConfig};
+use qoshul_core::economy::{SpendError, VenueAccount, VenueConfig, preview_spend};
 use qoshul_core::geo::{haversine_meters, within_checkin_range};
 use qoshul_core::rules::{
-    daily_login, is_adult, match_xp_allowed, rank_index, xp_progress, EventLevel, RANK_MAX,
+    EventLevel, RANK_MAX, daily_login, is_adult, match_xp_allowed, rank_index, xp_progress,
 };
 
 proptest! {

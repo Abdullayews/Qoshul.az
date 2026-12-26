@@ -171,10 +171,13 @@ class ChatEngine internal constructor(c: QoshulCore) : EngineBase(c) {
                     return@launch
                 }
             }
-            val cause = res.exceptionOrNull()?.message?.take(80)
+            // Loop 80 (prompt §7): tipə görə mesaj — ClassCastException artıq
+            // „Bağlantı xətası“ kimi maskalanmır. Skrinşotdakı xəta görünüşü kök həll.
+            val cause = res.exceptionOrNull()?.let { az.qoshul.app.core.backend.ApiResult.classify(it) }
+                ?: az.qoshul.app.core.backend.ApiResult.HttpError(0, "")
             onResult(
                 false,
-                if (cause != null) "Bağlantı xətası: $cause" else "Qrup yaradıla bilmədi — yenidən cəhd et",
+                az.qoshul.app.core.backend.userMessage(cause),
                 null,
             )
         }
@@ -209,10 +212,12 @@ class ChatEngine internal constructor(c: QoshulCore) : EngineBase(c) {
                     return@launch
                 }
             }
-            val cause2 = res.exceptionOrNull()?.message?.take(80)
+            // Loop 80: tipə görə mesaj (yuxarıdakı kimi).
+            val cause2 = res.exceptionOrNull()?.let { az.qoshul.app.core.backend.ApiResult.classify(it) }
+                ?: az.qoshul.app.core.backend.ApiResult.HttpError(0, "")
             onResult(
                 false,
-                if (cause2 != null) "Bağlantı xətası: $cause2" else "Qoşulma alınmadı — yenidən cəhd et",
+                az.qoshul.app.core.backend.userMessage(cause2),
             )
         }
     }

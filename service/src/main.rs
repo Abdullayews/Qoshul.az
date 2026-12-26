@@ -3,11 +3,15 @@
 use qoshul_service::config::Config;
 use qoshul_service::fcm::FcmSender;
 use qoshul_service::supabase::SupabaseClient;
-use qoshul_service::{build_router, AppState};
+use qoshul_service::{AppState, build_router};
 use std::sync::Arc;
 
 #[tokio::main]
 async fn main() {
+    tracing_subscriber::fmt()
+        .with_env_filter(std::env::var("RUST_LOG").unwrap_or_else(|_| "info".into()))
+        .init();
+
     let cfg = Config::from_env();
     let db = Arc::new(SupabaseClient::new(
         &cfg.supabase_url,

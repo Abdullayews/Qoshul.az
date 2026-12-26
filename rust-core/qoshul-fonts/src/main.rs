@@ -126,10 +126,10 @@ fn collect_files(dir: &Path, exts: &[&str], out: &mut Vec<PathBuf>) {
                 continue;
             }
             collect_files(&p, exts, out);
-        } else if let Some(ext) = p.extension().map(|e| e.to_string_lossy().to_string()) {
-            if exts.contains(&ext.as_str()) {
-                out.push(p);
-            }
+        } else if let Some(ext) = p.extension().map(|e| e.to_string_lossy().to_string())
+            && exts.contains(&ext.as_str())
+        {
+            out.push(p);
         }
     }
 }

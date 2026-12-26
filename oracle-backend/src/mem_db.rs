@@ -123,10 +123,11 @@ impl DbProvider for InMemoryProvider {
             return Err(DbError::RateLimited);
         }
         *n += 1;
-        if let Some((prev, t)) = g.last_body.get(&sender) {
-            if prev == body && (now - *t).num_seconds() < 60 {
-                return Err(DbError::Spam);
-            }
+        if let Some((prev, t)) = g.last_body.get(&sender)
+            && prev == body
+            && (now - *t).num_seconds() < 60
+        {
+            return Err(DbError::Spam);
         }
         g.last_body.insert(sender, (body.to_string(), now));
         g.next_id += 1;

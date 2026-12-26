@@ -11,7 +11,7 @@
 //! PLACEHOLDER konfiqdə sender SÖNDÜRÜLÜR (fcm_ready=false) — joblar
 //! notifikasiya cədvəlinə yazır, push getmir (log).
 
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 /// Access-token keşinə qədər keçən müddət (expires_in=3600; 60 s ehtiyat).
@@ -89,10 +89,10 @@ impl FcmSender {
     async fn access_token(&self, sa: &ServiceAccount) -> Result<String, String> {
         {
             let cached = self.token_cache.read().await;
-            if let Some((tok, at)) = cached.as_ref() {
-                if at.elapsed() + TOKEN_EARLY_REFRESH < Duration::from_secs(3600) {
-                    return Ok(tok.clone());
-                }
+            if let Some((tok, at)) = cached.as_ref()
+                && at.elapsed() + TOKEN_EARLY_REFRESH < Duration::from_secs(3600)
+            {
+                return Ok(tok.clone());
             }
         }
         let assertion = oauth_token(sa)?;
@@ -194,7 +194,7 @@ mod tests {
         let raw = {
             // URL-safe b64 → standart b64 → openssl ilə decode
             let std_b64 = pad(parts[2]);
-            let bytes = std::process::Command::new("openssl")
+            std::process::Command::new("openssl")
                 .arg("base64")
                 .arg("-d")
                 .arg("-A")
@@ -207,8 +207,7 @@ mod tests {
                     c.wait_with_output()
                 })
                 .map(|o| o.stdout)
-                .unwrap_or_default();
-            bytes
+                .unwrap_or_default()
         };
         std::fs::write(&sigf, &raw).unwrap();
         let out = std::process::Command::new("openssl")

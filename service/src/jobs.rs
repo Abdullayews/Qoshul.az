@@ -10,9 +10,9 @@
 //! PENDING review-lər >7 gündürsə avtomatik APPROVE (B4 axını bağlanır).
 
 use crate::fcm::FcmSender;
-use crate::supabase::{columns, SupabaseRest};
+use crate::supabase::{SupabaseRest, columns};
 use chrono::{DateTime, Timelike, Utc};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 /// Reminder planının SAF hissəsi — testlərdə DB olmadan yoxlanılır.
 #[derive(Debug, Clone, PartialEq)]
@@ -360,7 +360,7 @@ mod tests {
     fn plan_24h_pəncərəsi() {
         // indi: 2026-11-07 12:00 AZ-da; sabah 18:00 → 30 saat yox
         let now = Utc.with_ymd_and_hms(2026, 11, 7, 8, 0, 0).unwrap(); // 12:00 AZ
-                                                                       // sabah 18:00 = indidən 30 saat → pəncərə xarici (20-28 deyil)
+        // sabah 18:00 = indidən 30 saat → pəncərə xarici (20-28 deyil)
         let rows = vec![resv("r1", "2026-11-08", "18:00")];
         assert!(plan_reminders(&rows, now).is_empty());
         // sabah 10:00 = 22 saat → 24s pəncərəsi DAXİL
@@ -374,7 +374,7 @@ mod tests {
     #[test]
     fn plan_2h_pəncərəsi() {
         let now = Utc.with_ymd_and_hms(2026, 11, 7, 8, 0, 0).unwrap(); // 12:00 AZ
-                                                                       // bugün 15:30 → 210 dəq → 2s pəncərəsi (90-150) xarici
+        // bugün 15:30 → 210 dəq → 2s pəncərəsi (90-150) xarici
         assert!(plan_reminders(&[resv("r1", "2026-11-07", "15:30")], now).is_empty());
         // bugün 13:45 → 105 dəq → DAXİL
         let plan = plan_reminders(&[resv("r2", "2026-11-07", "13:45")], now);
