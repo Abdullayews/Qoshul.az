@@ -18,7 +18,7 @@ class ListKeyTest {
         
         // Loop 80 (warning=0): explicit File? — platform-null xətasız
         var d: File? = File(System.getProperty("user.dir") ?: ".")
-                while (d != null && !File(d, "settings.gradle.kts").exists())) {
+                while (d != null && !File(d, "settings.gradle.kts").exists()) {
                         d = d.parentFile
                 }
                 val root = checkNotNull(d) { "module kökü tapılmadı (settings.gradle.kts)" }

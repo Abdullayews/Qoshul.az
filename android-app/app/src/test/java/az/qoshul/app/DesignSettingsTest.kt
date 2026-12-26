@@ -1,6 +1,8 @@
+@file:Suppress("DEPRECATION")
+
 package az.qoshul.app
 
-@file:Suppress("DEPRECATION")
+
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.junit4.createComposeRule

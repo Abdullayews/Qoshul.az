@@ -23,7 +23,7 @@ class AuthFlowAuditTest {
     private fun repoDir(): File {
         // Loop 80 (warning=0): explicit File? — platform-null xətasız
         var d: File? = File(System.getProperty("user.dir") ?: ".")
-        while (d != null && !File(d, "settings.gradle.kts").exists())) {
+        while (d != null && !File(d, "settings.gradle.kts").exists()) {
             d = d.parentFile
         }
         return checkNotNull(d) { "repo kökü tapılmadı" }

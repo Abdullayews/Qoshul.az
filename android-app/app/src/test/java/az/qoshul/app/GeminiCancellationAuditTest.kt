@@ -22,7 +22,7 @@ class GeminiCancellationAuditTest {
         
         // Loop 80 (warning=0): explicit File? — platform-null xətasız
         var dir: File? = File(System.getProperty("user.dir") ?: ".")
-                while (dir != null && !File(dir, "settings.gradle.kts").exists())) {
+                while (dir != null && !File(dir, "settings.gradle.kts").exists()) {
                         dir = dir.parentFile
                 }
                 return checkNotNull(dir) { "repo kökü tapılmadı" }

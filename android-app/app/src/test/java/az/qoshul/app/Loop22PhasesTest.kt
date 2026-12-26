@@ -1,6 +1,8 @@
+@file:Suppress("DEPRECATION")
+
 package az.qoshul.app
 
-@file:Suppress("DEPRECATION")
+
 
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
