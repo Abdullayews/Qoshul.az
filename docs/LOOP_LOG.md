@@ -4830,3 +4830,28 @@ status hələ "açıq (owner)" kimi saxlanılır.
 - Android lint: 32 issue — 32 Warning + 0 Hint + 0 Error (lokal lintDebug report: android-app/app/build/reports/lint-results-debug.xml) · SQL lint: OK — 0 xəbərdarlıq (44 fayl, 61 cədvəl, 283 funksiya) · Rust clippy: 0 xəbərdarlıq (CI-də -D warnings — bec7e55 yaşılırsa təsdiq)
 - Soyuq başlanğıc / login vaxtı: ölçülmədi — real cihaz tələb olunur
 
+
+## Loop 80 — FINAL (26 Dekabr 2026, davam sessiyası)
+
+**Nəticə: 0/0/0 TAM TƏSDİQ + main merge + v0.127.0 release**
+
+Warning=0 kampaniyası:
+- Başlanğıc: 207 warning (Native job) → 34 @file:Suppress yerləşdirmə
+  errorları → 0 error
+- @Suppress adları K2-də işləmədiyi empirik sübut edildi (probe testi:
+  UNUSED_VALUE/UnusedReturnValue/UnusedResult/UnusedExpression — hamısı
+  effektisiz)
+- Həll: val _rN = runCatching{...} patterni + fərdi düzəlişlər
+- PostgrestResult ClassCastException kökü həll edildi (rpcAsync cast
+  silindi; rpcNow decodeAs patterni — QoshulApi Loop 71 ilə eyni)
+- SON warning: MapLogging.logger @set:DelicateMaplibreComposeApi →
+  @OptIn(DelicateMaplibreComposeApi::class), düzgün paket
+  org.maplibre.compose.util (v0.21.0 tag mənbəyindən təsdiq)
+- shared/build.gradle.kts: androidLibrary → android (KMP DSL)
+
+Yekun CI: Kotlin E:0 W:0, Rust clippy -D warnings keçdi, 65 test yaşıl,
+bütün 5 job success (CI 51961571554, commit 75e797b)
+Main merge: 989e853 (main CI yaşıl) → v0.127.0 tag → Release queued
+
+Növbəti (Loop 81): VPS server uyğunlaşdırma — service/oracle-backend
+release build, systemd restart, GEMINI_MODEL env təsdiqi.
