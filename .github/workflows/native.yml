@@ -298,6 +298,31 @@ jobs:
           curl -sf http://127.0.0.1:9911/health | grep -q '"ok":true'
           kill $SRV 2>/dev/null || true
 
+
+  # Loop 79 — Oracle-only backend (qoshul-oracle): CI-da Oracle Client
+  # YOX (DbProvider trait → InMemoryProvider) — 5 API testi yaşıl.
+  # REAL Oracle yalnız VPS-de feature qapısı ilə (oracle-db).
+  oracle-backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: oracle-backend
+      - name: fmt
+        working-directory: oracle-backend
+        run: cargo fmt --check
+      - name: clippy
+        working-directory: oracle-backend
+        run: cargo clippy -- -D warnings
+      - name: test (InMemoryProvider — Oracle Client tələb etmir)
+        working-directory: oracle-backend
+        run: cargo test
+
   selfhost:
     name: Self-host Supabase (Oracle A1) — M5, D-083..D-086
     runs-on: ubuntu-latest
@@ -318,7 +343,7 @@ jobs:
   # hamısı yaşıl olmalıdır — xətalı build release-ə düşmür.
   release:
     name: Release — APK → GitHub Releases (D-099)
-    needs: [native, service, selfhost]
+    needs: [native, service, oracle-backend, selfhost]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:

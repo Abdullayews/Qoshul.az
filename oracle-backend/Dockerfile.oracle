@@ -1,0 +1,18 @@
+# Qoshul.az Oracle backend — Loop 79.
+# ODPI-C üçün Oracle Instant Client basic-light (hesabat §8 risk #1:
+# konteynerdə kitabxana tapılmaması — apt ilə quraşdırılır).
+FROM rust:1-bookworm AS build
+WORKDIR /app
+COPY . .
+# feature qapısı: oracle-db aktivləşdirilir
+RUN cargo build --release --features oracle-db
+
+FROM debian:bookworm-slim
+RUN apt-get update && apt-get install -y \
+    ca-certificates curl \
+    libaio1t64 \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=build /app/target/release/qoshul-oracle /usr/local/bin/qoshul-oracle
+ENV LD_LIBRARY_PATH=/usr/lib/x86_64-linux-gnu
+EXPOSE 8081
+CMD ["qoshul-oracle"]
