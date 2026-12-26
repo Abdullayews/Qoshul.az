@@ -4686,3 +4686,120 @@ lint → assembleDebug; lint bu dəfə yenidənsiz keçdi). App testləri
 - Android lint: 32 issue — 32 Warning + 0 Hint + 0 Error (lokal lintDebug report: android-app/app/build/reports/lint-results-debug.xml) · SQL lint: OK — 0 xəbərdarlıq (44 fayl, 61 cədvəl, 283 funksiya) · Rust clippy: ölçülmədi (səbəb: son CI run failure — -D warnings təsdiqi yoxdur)
 - Soyuq başlanğıc / login vaxtı: ölçülmədi — real cihaz tələb olunur
 
+
+> **BƏRPA QEYDİ (2026-12-26)**: aşağıdakı Loop 79 (2026-12-25) metrik qeydi
+> `6d9efdd` commitində push olunmuşdu; parallel commit `bec7e55` (Oracle-only
+> backend) LOOP_LOG-u yenidən yazarkən bu qeyd fayldan silinmişdi. Git
+> tarixçəsindən bərpa olundu — append-only tarixçə qorunur.
+
+### Loop 79 (2026-12-25) — P4 METRİK LOOPU (kod dəyişikliyi YOX — təmiz ölçmə + mühit bərpası)
+
+Sandbox recycle olundu: repo, skill faylı (Loop 59 snapshot-a geri qayıtdı — bilinən
+fenomen) və gradle keşi itdi; **toolchain /tmp/my-project sağ qaldı** (JDK21 + SDK
+37.0/37.2). Bərpa: repo token ilə klonlandı, loop nömrəsi remote LOOP_LOG-dan oxundu
+(Loop 74–78 parallel session-lar tərəfindən tamamlanıb → bugünkü loop = **79**), gradle
+keşi sıfırdan quruldu (~1.1 GB asılılıq yenidən yükləndi).
+
+**Mühit hadisəsi**: Maven Central 429 (Too Many Requests) —
+`org.robolectric:nativeruntime-dist-compat:1.0.20` yüklənmədi (test addımı 2 dəfə
+BUILD FAILED). Loop 78-də də EYNİ 429 olub; həlli tətbiq edildi: **keçici Aliyun
+mirror** settings.gradle.kts-də → testlər keçdi → **commit-dən ƏVVƏL geri
+qaytarıldı** (repo-da orijinal mavenCentral() qalır). Qeyd: 429 naxışı 2 loop
+ardıcıl görünür — gələcək looplarda ilk addımdan mirror-u hazır tutmaq lazımdır.
+
+**VERİFİKASİYA**: zəncir 5/5 RC=0 (compile → app-test → shared-test → lint →
+assembleDebug; lint və assemble birər retry — incremental resume naxışı). App
+testləri 720 ümumi / 0 alınmayan / 13 ötürülməz (71 JUnit XML; CI artifact də
+eyni: 707 keçən / 0 alınmayan / 13 ötürülməz). Shared 29/0.
+
+**P0 STATUS**: 4/4 verified (GPS ≤20m+stale/mock rəddi, Google login düzgün hesab,
+15s auth timeout, crash düzəlişləri) — testlər və CI yaşıl, reqressiya əlaməti
+YOXdur. P4 optimizasiya şərti yerinə yetir, loop davam edir.
+
+**ACIQ QALAN**: 0054 repo↔DB drift (Loop 73-dən) — repo-da son migrasiya `0053`,
+live DB-də `0054` var (repo faylı yoxdur); `schema_migrations` registry də yoxdur.
+Fix owner-lə bağlı (SSH/DB girişi lazım). Lint 32W: hamısı v2 owner-source
+xəbərdarlıqlarıdır (UnusedResources, IconLauncherShape, MonochromeLauncherIcon,
+ChromeOsAbiSupport və s.) — P0-aidi YOX.
+
+### Metrik qeydi — Loop 79 (± əvvəlki loop = Loop 78)
+- Testlər (APP): **720 total / 0 alınmayan / 13 ötürülməz** (Loop 78: 720/0/13 — **±0**;
+  Loop 78-dəki 4 İQ reqressiya düzəlişi sabit qalır: D-131, D-122, D-133, D-132).
+- Testlər (SHARED): **29 / 0 / 0** (dəyişməz).
+- Lint: **0 Error / 32 Warning / 0 Hint** (Loop 78: 0E/32W — **±0**; eyni 12 unikal ID).
+- Debug APK: **62,280,832 B (59.4 MB)** (Loop 78: 62,279,968 B — **+864 B / +0.0014%**:
+  zip metadata fərqi; Loop 79-da app kodu dəyişməyib, real artım YOX).
+- Release: **v0.126.0 = 17,387,276 B (16.6 MB)** — Loop 78 ölçməsindən SONRA sahib
+  tərəfindən tag-lənib/deploy olunub (Loop 78 qeydində "hələ tag olunmayıb" idi);
+  v0.125.0 = 17,340,172 B → **+47,104 B / +0.27%**.
+- SQL lint: OK — 44 fayl / 61 cədvəl / 283 funksiya (±0); migrasiya sayı 44 (son 0053).
+- CI: HEAD c8d2739 (Loop 78) — **yaşıl** (Native success, Service success, Supabase
+  success; tag push-da Release success). Loop 77-dəki failure (9e7bf06, 14 test fail)
+  Loop 78 düzəlişləri ilə həll olunub.
+- Rust clippy: 0 xəbərdarlıq (CI `-D warnings` yaşıl run ilə təsdiq).
+- Soyuq başlangıc / login vaxtı: **ölçülmədi — cihaz tələb olunur** (sandbox-da real
+  cihaz/emulator yoxdur; uydurma YOX).
+- İrəliləyiş qiyməti: Loop 79 ölçmə loopudur (kod dəyişikliyi yox); metrik sabitliyi
+  Loop 78 düzəlişlərinin saxlandığını təsdiqləyir. "2 loop irəliləyişsiz dayan" şərti
+  TƏTBIQ OLUNMUR — Loop 78 real irəliləyiş idi (−14 test fail), 79-cu onu təsdiq edir.
+### Metrik qeydi — 2026-12-25 07:17 (avtomatik)
+
+- Release: v0.126.0 · APK 17387276 bayt (16.6 MB) · əvvəlki v0.125.0 (16.5 MB) → ± +46 KB
+- CI (main, c8d2739): success
+- Testlər (CI artifact, real run): 707 keçən / 0 alınmayan / 13 ötürülməz — 720 ümumi (71 JUnit fayl; @Test grep sayı: 720)
+- Android lint: 32 issue — 32 Warning + 0 Hint + 0 Error (lokal lintDebug report: android-app/app/build/reports/lint-results-debug.xml) · SQL lint: OK — 0 xəbərdarlıq (44 fayl, 61 cədvəl, 283 funksiya) · Rust clippy: 0 xəbərdarlıq (CI-də -D warnings — c8d2739 yaşılırsa təsdiq)
+- Soyuq başlanğıc / login vaxtı: ölçülmədi — real cihaz tələb olunur
+
+
+### Loop 80 (2026-12-26) — P4 METRİK LOOPU (kod dəyişikliyi YOX — təmiz ölçmə + bərpa)
+
+Sandbox recycle olundu: repo + skill faylı itdi (skill yenidən Loop 59 snapshot-ına
+qayıtdı — 4-cü dəfə), amma **toolchain və gradle keşi sağ qaldı** → zəncir bu dəfə
+çox sürətlidir (5 addım ~17 dəq, dünən ~2 saat idi). Loop nömrəsi remote-dan
+təsdiqləndi: parallel session bec7e55-də "Loop 79" etiketli Oracle backend push
+etmişdir → bugünkü metrik loop = **80** (toqquşmanın qarşısı üçün nömrə commit
+tarixçəsindən götürülür). bec7e55 Loop 79 metrics qeydini LOOP_LOG-dan silmişdi —
+git tarixçəsindən bərpa edilib (yuxarıdakı BƏRPA QEYDİ).
+
+**PARALEL SESSİYA İŞİ (bec7e55, app-a TƏSİR YOX)**: oracle-backend/ — axum +
+oracle crate 0.6.3 (ODPI-C), auth argon2+JWT HS256, chat rate-limit/spam/uzunluq
+SERVERDƏ, Oracle DDL 001_init.sql, CI feature qapışı (default InMemoryProvider),
+5/5 test yaşıl + canlı VPS E2E 9/9; native.yml +26 sətir (oracle-backend job).
+android-app/ bec7e55-də SIFIR diff → aşağıdakı app metrikaları bec7e55 üçün də
+etibarlıdır (eyni artefakt).
+
+**VERİFİKASİYA (base 6d9efdd; android-app bec7e55-də dəyişməyib)**: zəncir 5/5
+RC=0 (compile → app-test → shared-test → lint → assembleDebug — heç bir retry
+lazım olmadı, isti keş). App testləri 720 ümumi / 0 alınmayan / 13 ötürülməz
+(71 JUnit XML). Shared 29/0.
+
+**P0 STATUS**: 4/4 verified — reqressiya əlaməti yoxdur (testlər + CI yaşıl).
+**ACIQ**: 0054 repo↔DB drift (Loop 73-dən) — repo son migrasiya 0053, live DB-də
+0054; owner SSH/DB lazım. QEYD: owner direktivi ilə backend indi Oracle-a keçir
+(bec7e55) — Supabase driftinin aktyual əhəmiyyəti sahib qərarından asılıdır,
+status hələ "açıq (owner)" kimi saxlanılır.
+
+### Metrik qeydi — Loop 80 (± əvvəlki loop = Loop 79)
+- Testlər (APP): **720 total / 0 alınmayan / 13 ötürülməz** (Loop 79: 720/0/13 — **±0**).
+- Testlər (SHARED): **29 / 0 / 0** (±0).
+- Lint: **0 Error / 32 Warning / 0 Hint** (±0; eyni 12 unikal ID).
+- Debug APK: **62,280,832 B (59.4 MB)** (Loop 79: 62,280,832 B — **±0 bayt**:
+  deterministik yenidən qurulma, bayt-bayt eyni).
+- Release: **v0.126.0 = 17,387,276 B (16.6 MB)** — yeni tag YOX (±0; son tag hələ
+  də v0.126.0, Loop 79-dakı ölçü ilə eyni).
+- CI (main, bec7e55): **success** — indi oracle-backend job da daxildir (fmt +
+  clippy -D warnings + cargo test 5/5); Rust clippy 0 xəbərdarlıq (yaşıl run təsdiqi).
+- SQL lint: OK — 44 fayl / 61 cədvəl / 283 funksiya (±0); migrasiya 44 (son 0053).
+- Soyuq başlanğıc / login vaxtı: **ölçülmədi — cihaz tələb olunur** (uydurma YOX).
+- İrəliləyiş qiyməti: Loop 80 ölçmə loopudur (app kodu dəyişməyib); app metrikaları
+  stabil ±0 — Loop 78/79 düzəlişləri saxlanılıb. Layihə səviyyəsində REAL irəliləyiş
+  parallel sessiyada var (Oracle backend bec7e55). "2 loop irəliləyişsiz dayan"
+  şərti TƏTBIQ OLUNMUR.
+### Metrik qeydi — 2026-12-26 05:25 (avtomatik)
+
+- Release: v0.126.0 · APK 17387276 bayt (16.6 MB) · əvvəlki v0.125.0 (16.5 MB) → ± +46 KB
+- CI (main, bec7e55): success
+- Testlər (CI artifact, real run): 707 keçən / 0 alınmayan / 13 ötürülməz — 720 ümumi (71 JUnit fayl; @Test grep sayı: 720)
+- Android lint: 32 issue — 32 Warning + 0 Hint + 0 Error (lokal lintDebug report: android-app/app/build/reports/lint-results-debug.xml) · SQL lint: OK — 0 xəbərdarlıq (44 fayl, 61 cədvəl, 283 funksiya) · Rust clippy: 0 xəbərdarlıq (CI-də -D warnings — bec7e55 yaşılırsa təsdiq)
+- Soyuq başlanğıc / login vaxtı: ölçülmədi — real cihaz tələb olunur
+
