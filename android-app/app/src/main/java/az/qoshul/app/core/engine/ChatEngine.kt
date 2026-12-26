@@ -1,5 +1,7 @@
 package az.qoshul.app.core.engine
 
+import az.qoshul.app.core.backend.userMessage
+
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 
@@ -177,7 +179,7 @@ class ChatEngine internal constructor(c: QoshulCore) : EngineBase(c) {
                 ?: az.qoshul.app.core.backend.ApiResult.HttpError(0, "")
             onResult(
                 false,
-                az.qoshul.app.core.backend.userMessage(cause),
+                userMessage(cause),
                 null,
             )
         }
@@ -217,7 +219,7 @@ class ChatEngine internal constructor(c: QoshulCore) : EngineBase(c) {
                 ?: az.qoshul.app.core.backend.ApiResult.HttpError(0, "")
             onResult(
                 false,
-                az.qoshul.app.core.backend.userMessage(cause2),
+                userMessage(cause2),
             )
         }
     }

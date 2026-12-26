@@ -2,7 +2,34 @@
 
 Format: hər dövr məqsəd → dəyişikliklər → verifikasiya → nəticə. Növbəti dövr başlamazdan əvvəl bu fayl oxunur; bitmiş iş təkrarlanmır.
 
----
+---## Loop 80 (2026-12-26) — „hər yerdə son versiya“ + e/w/i=0 qaydası
+
+Direktiv: promptdakı bütün dəyişiklikləri et; compiler/build yoxlayan sistem
+işlət; yalnız error-warn-info sayı 0 olduqda push et.
+
+- **Versiya auditi (canlı)**: crates.io + Maven Central/Google Maven yoxlandı.
+  jsonwebtoken 12.0.0, tower-http 0.7.1, tokio 1.55.0, serde 1.0.230,
+  ktor 3.6.3, datastore 1.3.0, tink-android 1.24.0, sqlcipher 4.22.0,
+  agp 9.5.3 stabil (9.6-rc/9.7-alpha pre-release — seçilmədi).
+- **oracle-backend**: edition 2024; RFC 9457 problem+json (errors.rs);
+  /api/v1 prefix; tower-http qatları (Trace/Timeout/RequestBodyLimit/CORS
+  məhdud); argon2 0.6 + spawn_blocking; graceful shutdown. ZERO: fmt=0,
+  clippy E=0/W=0, test 5/5.
+- **service (M4)**: Gemini generateContent LEGACY → INTERACTIONS API
+  (POST /v1beta/interactions, x-goog-api-key header, steps[].model_output,
+  store=false); modellər KODDA YOX — GEMINI_MODEL env-dən (default
+  helium/neon mainline); jsonwebtoken 12.0.0; edition 2024. ZERO: 25/25 test.
+- **rust-core**: edition 2024 (let-chains), 3 clippy fix. ZERO: 35/35 test.
+- **Kotlin**: ktor 3.6.2→3.6.3; datastore-tink 1.3.0 + tink 1.24.0 libs-də;
+  ApiResult.kt — sealed interface (HttpError/SerializationError/
+  ContractOrCastError/NetworkError, CancellationException re-throw);
+  ChatEngine-də „Bağlantı xətası: $cause“ maskalanması ləğv edildi — xəta
+  TİPİNƏ görə mesajlar. Skrinşotdakı PostgrestResult ClassCastException
+  artıq kontrakt xətası kimi görünür (şəbəkə maskası altında gizlənmir).
+- **ZERO-CHECK sistemi**: build/fmt/clippy hamısında warning sayı 0;
+  CI (native.yml) branch-də işə salındı — main-ə yalnız yaşıl CI-dən
+  sonra merge ediləcək (e/w/i=0 qapısı).
+
 ## Loop 79 (2026-12-26) — Oracle-only backend sıfırdan yazıldı
 
 Direktiv: „bütün database və onun kimi hər şey Oracle serverdə yadda saxlanılır —
