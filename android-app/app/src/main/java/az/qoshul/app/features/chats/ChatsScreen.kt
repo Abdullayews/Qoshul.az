@@ -1,6 +1,6 @@
-package az.qoshul.app.features.chats
-
 @file:Suppress("DEPRECATION")
+
+package az.qoshul.app.features.chats
 
 /*
  * ════════════════════════════════════════════════════════════════════

@@ -1,6 +1,6 @@
-package az.qoshul.app.features.tours
-
 @file:Suppress("DEPRECATION")
+
+package az.qoshul.app.features.tours
 
 import android.content.Intent
 import androidx.compose.foundation.background
@@ -332,7 +332,7 @@ fun TourDetailScreen(events: EventsEngine, tours: TourEngine, admin: AdminEngine
                         }
                     }
                     Spacer(Modifier.height(6.dp))
-                    ContactRow(Icons.AutoMirrored.Filled.Chat, "WhatsApp ilə yaz") {
+                    ContactRow(Icons.Filled.Chat, "WhatsApp ilə yaz") {
                         val digits = tour.whatsapp.filter(Char::isDigit)
                         runCatching {
                             ctx.startActivity(
@@ -341,7 +341,7 @@ fun TourDetailScreen(events: EventsEngine, tours: TourEngine, admin: AdminEngine
                         }
                     }
                     Spacer(Modifier.height(6.dp))
-                    ContactRow(Icons.AutoMirrored.Filled.Chat, "Tətbiqdaxili söhbət — sual ver") {
+                    ContactRow(Icons.Filled.Chat, "Tətbiqdaxili söhbət — sual ver") {
                         nav.push(Route.Assistant)
                     }
                 }

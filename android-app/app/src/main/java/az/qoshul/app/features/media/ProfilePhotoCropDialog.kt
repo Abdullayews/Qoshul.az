@@ -1,6 +1,6 @@
-package az.qoshul.app.features.media
-
 @file:Suppress("DEPRECATION")
+
+package az.qoshul.app.features.media
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory

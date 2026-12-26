@@ -1,6 +1,6 @@
-package az.qoshul.app.features.events
-
 @file:Suppress("DEPRECATION")
+
+package az.qoshul.app.features.events
 
 import androidx.compose.foundation.background
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -82,7 +82,7 @@ import az.qoshul.app.features.auth.QoshulTextField
 import az.qoshul.app.core.ui.SheetScaffold
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import android.content.Intent
@@ -507,7 +507,7 @@ fun EventDetailSheet(
                 // ═══ V2 (Addım 5): ÜNVAN BLOKU — 1-toxunuşlu „Ünvanı
                 // kopyala“ + DAXİLİ MİNİ-XƏRİTƏ (pin qoyulub; toxunanda
                 // tam xəritəyə uçur) — spec Addım 5 „Location Block“. ═══
-                val clipboard = LocalClipboard.current
+                val clipboard = LocalClipboardManager.current
                 val ctx = LocalContext.current
                 Spacer(Modifier.height(14.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {

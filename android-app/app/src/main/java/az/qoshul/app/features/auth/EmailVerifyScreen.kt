@@ -1,6 +1,6 @@
-package az.qoshul.app.features.auth
-
 @file:Suppress("DEPRECATION")
+
+package az.qoshul.app.features.auth
 
 /*
  * ════════════════════════════════════════════════════════════════════

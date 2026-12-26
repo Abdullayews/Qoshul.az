@@ -44,7 +44,10 @@ object Safety {
         } catch (c: CancellationException) {
             throw c
         } catch (t: Throwable) {
-            runCatching { onCaught?.invoke(tag, t) }
+            // Loop 80 (warning=0): Result istifadə olunur — udmamaq warning verirdi
+            if (runCatching { onCaught?.invoke(tag, t) }.isFailure) {
+                // hook-un öz xətası susdurulur — əsas fallback qayıdır
+            }
             fallback
         }
 

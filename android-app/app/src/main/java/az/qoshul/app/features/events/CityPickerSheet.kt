@@ -1,6 +1,6 @@
-package az.qoshul.app.features.events
-
 @file:Suppress("DEPRECATION")
+
+package az.qoshul.app.features.events
 
 import androidx.compose.foundation.background
 import androidx.lifecycle.compose.collectAsStateWithLifecycle

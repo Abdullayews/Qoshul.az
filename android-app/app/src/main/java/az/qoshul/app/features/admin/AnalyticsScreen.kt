@@ -1,6 +1,6 @@
-package az.qoshul.app.features.admin
-
 @file:Suppress("DEPRECATION")
+
+package az.qoshul.app.features.admin
 
 /*
  * ════════════════════════════════════════════════════════════════════
@@ -119,7 +119,7 @@ private fun AnalyticsBody(d: DashboardData) {
                         modifier = Modifier.weight(1f),
                     )
                     StatCard(
-                        icon = Icons.AutoMirrored.Filled.TrendingUp,
+                        icon = Icons.Filled.TrendingUp,
                         value = d.activeUsers.toString(),
                         label = "14 gün aktiv",
                         modifier = Modifier.weight(1f),
@@ -213,7 +213,7 @@ private fun AnalyticsBody(d: DashboardData) {
                     ) {
                         AdStat("Baxış", d.adImpressions, Icons.Filled.Visibility)
                         AdStat("Klik", d.adClicks, Icons.Filled.AdsClick)
-                        AdStat("Mükafat", d.adRewards, Icons.AutoMirrored.Filled.TrendingUp)
+                        AdStat("Mükafat", d.adRewards, Icons.Filled.TrendingUp)
                     }
                 }
             }

@@ -1,6 +1,6 @@
-package az.qoshul.app.core.backend
-
 @file:Suppress("DEPRECATION")
+
+package az.qoshul.app.core.backend
 
 import android.content.Context
 import androidx.core.graphics.scale

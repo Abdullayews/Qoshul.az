@@ -1,6 +1,6 @@
-package az.qoshul.app.core.log
-
 @file:Suppress("DEPRECATION")
+
+package az.qoshul.app.core.log
 
 /*
  * ════════════════════════════════════════════════════════════════════

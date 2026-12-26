@@ -1,6 +1,6 @@
-package az.qoshul.app.features.venues
-
 @file:Suppress("DEPRECATION")
+
+package az.qoshul.app.features.venues
 
 import androidx.activity.compose.BackHandler
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -50,7 +50,7 @@ import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.NorthEast
 import androidx.compose.material.icons.filled.Event
-import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import android.widget.Toast
@@ -195,7 +195,7 @@ fun VenueDetailScreen(events: EventsEngine, venues: VenueEngine, admin: AdminEng
             }
             // ═══ V2 (Addım 6): ÜNVAN + 1-toxunuşlu „Ünvanı kopyala“ +
             // Qızılı-Zümrüdü „Qoshul Partnyor“ nişanı ═══
-            val clipboard = LocalClipboard.current
+            val clipboard = LocalClipboardManager.current
             val ctxV = LocalContext.current
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Filled.LocationOn, null, tint = Q.primaryText, modifier = Modifier.size(15.dp))

@@ -1,6 +1,6 @@
-package az.qoshul.app.core.backend
-
 @file:Suppress("DEPRECATION")
+
+package az.qoshul.app.core.backend
 
 import az.qoshul.app.core.data.RemoteContent
 import az.qoshul.app.core.data.VenueReview
