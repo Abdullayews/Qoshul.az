@@ -4855,3 +4855,28 @@ Main merge: 989e853 (main CI yaşıl) → v0.127.0 tag → Release queued
 
 Növbəti (Loop 81): VPS server uyğunlaşdırma — service/oracle-backend
 release build, systemd restart, GEMINI_MODEL env təsdiqi.
+
+## Loop 81 — Server Uyğunlaşdırma (26 dekabr 2026)
+
+**Nəticə: M4 (service) Loop 80 kodu ilə yenidən deploy edildi — /health yaşıl.**
+
+Edilənlər:
+1. VPS main-dən 262f98d-ə çekildi (git reset --hard origin/main)
+2. service release build: qoshul-service 11.9 MB (4m29s)
+3. oracle-backend release build (oracle-db feature): 4.4 MB —
+   oracle 0.6.3 API uyğunlaşdırması aparıldı (PoolBuilder,
+   min/max_connections, ping_interval(Option<Duration>), Pool::get,
+   bind/bind_value pattern, query() fetch yerinə, NaiveDateTime +
+   and_utc, Cargo.toml-a features=["chrono"]). QEYD: VPS-də Oracle DB
+   konteyneri YOXDUR (1521 boşdur) — binary hazırdır, DB qoşulması
+   ayrı mərhələdir (creds .env.example-da boşdur).
+4. docker-compose.m4.yml + .env.m4-ə GEMINI_MODEL=gemini-helium
+   əlavə edildi (kodda model adları YOX — ai_chat.rs:38 ENV-dən oxunur)
+5. m4 konteyneri tam yenidən quruldu (docker compose up -d --build):
+   /health/live {"ok":true,"version":"0.22.0"}
+   /health supabase:CONFIGURED, fcm:CONFIGURED, admin:CONFIGURED
+   /config doğru Google client ID qaytarır; /ai/chat router işləyir
+
+Növbəti (Loop 82): Oracle DB konteynerinin qurulması (gvenzl/oracle-free
+və ya OCI Always Free Autonomous DB) + oracle-backend systemd unit +
+real creds ilə işəsalma; v0.127.0 APK real cihazda smoke-test.
