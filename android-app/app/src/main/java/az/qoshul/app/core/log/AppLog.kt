@@ -101,7 +101,7 @@ object AppLog {
     fun installCrashHandler() {
         val prev = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { t, e ->
-            ignoreResult { onCrash(t, e) }
+            runCatching { onCrash(t, e) }
             prev?.uncaughtException(t, e)
         }
     }
@@ -131,7 +131,7 @@ object AppLog {
     /** Eksport mətni: başlıq + son ~2.4 MB loq. */
     fun exportText(): String {
         val s = store ?: return "(log sistemi başlamayıb)\n"
-        ignoreResult { s.flushSync() }
+        runCatching { s.flushSync() }
         val sb = StringBuilder(2048)
         sb.append("QOSHUL DİAQNOSTİKA LOGU · eksport ").append(LogFormat.stamp(System.currentTimeMillis()))
         val a = app
@@ -179,7 +179,7 @@ object AppLog {
         val prev = runCatching { stateFile.readText().trim() }.getOrDefault("")
         prevSessionEndedAbnormally = prev == "fg" || prev == "boot"
         sessionNo = (runCatching { counterFile.readText().trim().toIntOrNull() }.getOrNull() ?: 0) + 1
-        ignoreResult {
+        runCatching {
             counterFile.writeText(sessionNo.toString())
             stateFile.writeText("boot")
         }
@@ -232,7 +232,7 @@ object AppLog {
         val usedMb = (rt.totalMemory() - rt.freeMemory()) / (1024 * 1024)
         val maxMb = rt.maxMemory() / (1024 * 1024)
         val mi = ActivityManager.MemoryInfo()
-        ignoreResult {
+        runCatching {
             (c.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager)?.getMemoryInfo(mi)
         }
         val availGb = String.format(Locale.US, "%.1f", mi.availMem / 1073741824.0)
@@ -261,11 +261,11 @@ object AppLog {
 
     private fun setState(s: String) {
         val a = app ?: return
-        ignoreResult { File(a.filesDir, "$DIR/$STATE_FILE").writeText(s) }
+        runCatching { File(a.filesDir, "$DIR/$STATE_FILE").writeText(s) }
     }
 
     private fun installConnectivity(application: Application) {
-        ignoreResult {
+        runCatching {
             val cm = application.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
                 ?: return
             val initial = cm.activeNetwork?.let { describeNetwork(cm, it) } ?: "bağlantı yoxdur"

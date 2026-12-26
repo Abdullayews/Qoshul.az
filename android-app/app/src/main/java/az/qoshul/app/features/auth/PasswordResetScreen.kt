@@ -499,7 +499,7 @@ private fun OtpBoxesReset(
     onDone: () -> Unit,
 ) {
     val focus = remember { androidx.compose.ui.focus.FocusRequester() }
-    LaunchedEffect(Unit) { ignoreResult { focus.requestFocus() } }
+    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     BasicTextField(
         value = code,
         onValueChange = onCodeChange,
@@ -520,7 +520,7 @@ private fun OtpBoxesReset(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { ignoreResult { focus.requestFocus() } },
+            .clickable { runCatching { focus.requestFocus() } },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         repeat(6) { i ->

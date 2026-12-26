@@ -44,7 +44,7 @@ object Safety {
         } catch (c: CancellationException) {
             throw c
         } catch (t: Throwable) {
-            ignoreResult { onCaught?.invoke(tag, t) }
+            runCatching { onCaught?.invoke(tag, t) }
             fallback
         }
 

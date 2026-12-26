@@ -411,7 +411,7 @@ private fun ApplyForm(engine: AdminEngine, onSent: () -> Unit, onOpenWorker: () 
                     )
                     engine.submitAdminApplication(application)
                     // 1.3: məlumatlar Qoşul komandasının rəsmi e-poçtuna yönləndirilir
-                    ignoreResult {
+                    runCatching {
                         val body = "Məkan adı: ${application.venueName}\n" +
                             "Telefon: ${application.phone}\nE-poçt: ${application.email}\n" +
                             "Kateqoriya: ${application.category} / ${application.subcategory}\n" +

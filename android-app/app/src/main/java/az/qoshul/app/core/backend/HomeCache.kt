@@ -39,7 +39,7 @@ object HomeCache {
      */
     fun save(json: String, userId: String?) {
         if (userId.isNullOrBlank()) return
-        ignoreResult {
+        runCatching {
             val ctx = az.qoshul.app.QoshulApplication.instance
             val wrapper = buildJsonObject {
                 put("user", userId)
@@ -70,7 +70,7 @@ object HomeCache {
 
     /** Çıxışda keş tam silinir (məxfilik: başqa hesab görməz). */
     fun clear() {
-        ignoreResult {
+        runCatching {
             val ctx = az.qoshul.app.QoshulApplication.instance
             ctx.filesDir.resolve(FILE_NAME).delete()
         }

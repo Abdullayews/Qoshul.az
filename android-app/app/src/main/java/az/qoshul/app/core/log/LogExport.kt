@@ -63,7 +63,7 @@ object LogExport {
         val now = System.currentTimeMillis()
         if (now - lastMirrorAt < MIRROR_MIN_INTERVAL_MS) return
         lastMirrorAt = now
-        ignoreResult { io.execute { ignoreResult { exportBlocking(app) } } }
+        runCatching { io.execute { runCatching { exportBlocking(app) } } }
     }
 
     /** Sinxron yazma (çökmə handleri / düymə). Heç vaxt exception atmır. */
@@ -100,7 +100,7 @@ object LogExport {
             val ids = ArrayList<Long>()
             while (c.moveToNext()) ids.add(c.getLong(0))
             for (id in ids) {
-                ignoreResult { resolver.delete(ContentUris.withAppendedId(collection, id), null, null) }
+                runCatching { resolver.delete(ContentUris.withAppendedId(collection, id), null, null) }
             }
         }
         val values = ContentValues().apply {
@@ -115,7 +115,7 @@ object LogExport {
             ?: return Result.Failed("MediaStore openOutputStream null")
         values.clear()
         values.put(MediaStore.MediaColumns.IS_PENDING, 0)
-        ignoreResult { resolver.update(uri, values, null, null) }
+        runCatching { resolver.update(uri, values, null, null) }
         return Result.Saved(uri, DISPLAY_PATH, bytes.size.toLong())
     }
 

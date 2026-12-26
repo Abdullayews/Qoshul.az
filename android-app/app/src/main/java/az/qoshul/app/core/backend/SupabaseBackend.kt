@@ -411,7 +411,7 @@ object SupabaseBackend {
     }
 
     private fun storeWebId(id: String) {
-        ignoreResult { cfgStore?.putString(CFG_KEY, id) }
+        runCatching { cfgStore?.putString(CFG_KEY, id) }
     }
 
     suspend fun fetchGoogleConfig(): Boolean {

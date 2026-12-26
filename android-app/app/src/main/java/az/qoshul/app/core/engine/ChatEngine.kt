@@ -313,7 +313,7 @@ class ChatEngine internal constructor(c: QoshulCore) : EngineBase(c) {
             // çökdürmür; loading state hər halda söndürülür (UI asılmır).
             // Loop 38: bütün RPC-lər ChatBackend-dən — uuid qapısı + total
             // try (placeholder id ilə mark_read/history çağrılmır belə).
-            ignoreResult {
+            runCatching {
                 az.qoshul.app.core.backend.ChatBackend.markRead(c.id)
                 val msgs = az.qoshul.app.core.backend.ChatBackend.history(c.id)
                 if (msgs.isNotEmpty()) {
@@ -347,7 +347,7 @@ class ChatEngine internal constructor(c: QoshulCore) : EngineBase(c) {
             // T1 (Loop 37): köhnə səhifə yükləmə də eyni müdafiədədir.
             // Loop 38: ChatBackend.history — uuid qapısı (placeholder id ilə
             // RPC getmir, boş qayıdış).
-            ignoreResult {
+            runCatching {
                 val existing = cur.map { it.id }.toSet()
                 val older = az.qoshul.app.core.backend.ChatBackend.history(
                     convId, before = first,
@@ -456,7 +456,7 @@ class ChatEngine internal constructor(c: QoshulCore) : EngineBase(c) {
         emit()
         val s = scope ?: return
         s.launch {
-            ignoreResult {
+            runCatching {
                 az.qoshul.app.core.backend.SupabaseBackend.rpcNow(
                     az.qoshul.app.core.backend.RpcCall(
                         "chat_clear_for_me",
@@ -549,7 +549,7 @@ class ChatEngine internal constructor(c: QoshulCore) : EngineBase(c) {
             // Loop 38: ChatBackend.open — uuid qapısı (test/placeholder id-lər
             // RPC-yə düşmür), total try, hostile-parse. Uğurda placeholder
             // → REAL id (vahid swapConversationId nöqtəsi).
-            ignoreResult {
+            runCatching {
                 val r = az.qoshul.app.core.backend.ChatBackend.open(
                     kind = kind,
                     eventId = eventId,
@@ -570,7 +570,7 @@ class ChatEngine internal constructor(c: QoshulCore) : EngineBase(c) {
     fun refreshChatMessages(convId: String) {
         val s = scope ?: return
         s.launch {
-            ignoreResult {
+            runCatching {
                 // Loop 38: ChatBackend.history — uuid qapısı daxildə
                 val msgs = az.qoshul.app.core.backend.ChatBackend.history(convId)
                 val server = msgs.asReversed()

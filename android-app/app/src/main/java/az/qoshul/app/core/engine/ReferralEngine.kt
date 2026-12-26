@@ -131,7 +131,7 @@ class ReferralEngine internal constructor(c: QoshulCore) : EngineBase(c) {
     fun claimReferralCode(code: String) {
         val s = scope ?: return
         s.launch {
-            ignoreResult {
+            runCatching {
                 az.qoshul.app.core.backend.SupabaseBackend.rpcNow(
                     az.qoshul.app.core.backend.RpcCall(
                         "claim_referral",

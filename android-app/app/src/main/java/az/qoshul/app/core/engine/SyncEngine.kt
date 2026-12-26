@@ -278,8 +278,8 @@ class SyncEngine internal constructor(c: QoshulCore) : EngineBase(c) {
                 // versiya fərqi aşağıdakı canlı refreshdə yoxlanılır.
                 // Loop 61 (0047): app məzmunu (report səbəbləri, təhlükəsizlik
                 // məsləhətləri, şəxsiyyət sualları) eyni keş modelində.
-                ignoreResult { az.qoshul.app.core.backend.TaxonomyRemote.preloadFromDisk() }
-                ignoreResult { az.qoshul.app.core.backend.AppContentRemote.preloadFromDisk() }
+                runCatching { az.qoshul.app.core.backend.TaxonomyRemote.preloadFromDisk() }
+                runCatching { az.qoshul.app.core.backend.AppContentRemote.preloadFromDisk() }
                 // D-193 (sahib direktivi: „proqramdan çıxıb yenidən girdikdə
                 // cache ilə açılsın“): ƏVVƏLCƏ disk keşindən DƏRHAL UI —
                 // eyni istifadəçinin keşə yazılmış son uğurlu datası
@@ -289,7 +289,7 @@ class SyncEngine internal constructor(c: QoshulCore) : EngineBase(c) {
                 // DEYİL — Android ANR sənədi: "disk reads while deriving
                 // initial state" klassik ANR səbəbidir (network yolu ilə
                 // eyni quruluş: IO oxu → Default parse).
-                ignoreResult {
+                runCatching {
                     val uid = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                         az.qoshul.app.core.backend.SupabaseBackend.currentUserId()
                     }
@@ -312,12 +312,12 @@ class SyncEngine internal constructor(c: QoshulCore) : EngineBase(c) {
                     // 0046 (keş rejimi): taksonomiya YALNIZ versiya dəyişəndə
                     // çəkilir; badge və XP hərəkətləri server həqiqətindən
                     // oxunur — restartdan sonra da qalırlar.
-                    ignoreResult { az.qoshul.app.core.backend.TaxonomyRemote.refreshIfChanged() }
+                    runCatching { az.qoshul.app.core.backend.TaxonomyRemote.refreshIfChanged() }
                     // Loop 61 (0047): app məzmunu — QoshulApi vahid qatından
                     // (timeout + retry + typed xəta), eyni versiya keşi.
-                    ignoreResult { az.qoshul.app.core.backend.AppContentRemote.refreshIfChanged() }
-                    ignoreResult { syncServerBadges() }
-                    ignoreResult { seedServerLedger() }
+                    runCatching { az.qoshul.app.core.backend.AppContentRemote.refreshIfChanged() }
+                    runCatching { syncServerBadges() }
+                    runCatching { seedServerLedger() }
                     // profil oxundu — onboarded qərarı artıq etibarlıdır
                     profileLoadedV = true
                     syncErrorV = ""

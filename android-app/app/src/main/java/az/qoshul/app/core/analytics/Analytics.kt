@@ -122,7 +122,7 @@ object Analytics {
                 )
             }
         }
-        ignoreResult {
+        runCatching {
             SupabaseBackend.rpcNow(
                 RpcCall(
                     "track_events",

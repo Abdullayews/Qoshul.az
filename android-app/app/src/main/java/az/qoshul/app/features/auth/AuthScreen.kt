@@ -131,7 +131,7 @@ fun AuthScreen(
     // fetch-i çağıra bilmir, „hələ konfiqurasiya olunmayıb“ deyirdi.
     LaunchedEffect(isServer) {
         if (isServer) {
-            ignoreResult { SupabaseBackend.fetchGoogleConfig() }
+            runCatching { SupabaseBackend.fetchGoogleConfig() }
         }
     }
 

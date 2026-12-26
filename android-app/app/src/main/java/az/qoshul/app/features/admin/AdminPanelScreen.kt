@@ -1567,7 +1567,7 @@ private fun SettingsTab(profile: ProfileEngine, venue: VenueEngine, xp: XpEngine
                 Spacer(Modifier.height(8.dp))
                 Button(
                     onClick = {
-                        ignoreResult {
+                        runCatching {
                             ctx.startActivity(
                                 Intent(Intent.ACTION_SENDTO, "mailto:support@qoshul.az".toUri()).apply {
                                     putExtra(Intent.EXTRA_SUBJECT, "Admin panel dəstəyi — ${st.adminApplication?.venueName ?: ""}")

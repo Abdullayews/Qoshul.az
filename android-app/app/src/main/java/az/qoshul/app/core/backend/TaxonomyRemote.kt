@@ -32,7 +32,7 @@ object TaxonomyRemote {
 
     /** Keşdəki versiyanı diskdən oxu (app start, 0 RTT). */
     suspend fun preloadFromDisk() {
-        ignoreResult {
+        runCatching {
             val raw = withContext(Dispatchers.IO) { readCache() } ?: return
             applyPayload(raw)
         }
@@ -43,7 +43,7 @@ object TaxonomyRemote {
      * payload çək → tətbiq et → diskə yaz. Eynidirsə heç nə etmə.
      */
     suspend fun refreshIfChanged() {
-        ignoreResult {
+        runCatching {
             val serverVersion = fetchVersion() ?: return
             val cachedVersion = readCacheVersion()
             if (serverVersion == cachedVersion) return
@@ -85,7 +85,7 @@ object TaxonomyRemote {
     }.getOrNull()
 
     private fun applyPayload(raw: String) {
-        ignoreResult {
+        runCatching {
             val root = Json.parseToJsonElement(raw).jsonObject
             val cities = root["cities"]?.jsonArray?.mapNotNull { el ->
                 runCatching {
@@ -147,7 +147,7 @@ object TaxonomyRemote {
 
     private fun writeCache(raw: String) {
         val c = ctx() ?: return
-        ignoreResult {
+        runCatching {
             val tmp = c.filesDir.resolve("$FILE_NAME.tmp")
             tmp.writeText(raw)
             tmp.renameTo(c.filesDir.resolve(FILE_NAME))
