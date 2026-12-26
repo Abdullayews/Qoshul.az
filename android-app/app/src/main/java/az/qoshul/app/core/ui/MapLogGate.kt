@@ -4,7 +4,7 @@ import android.util.Log
 import org.maplibre.compose.logging.MapLogLevel
 import org.maplibre.compose.logging.MapLogRecord
 import org.maplibre.compose.logging.MapLogger
-import org.maplibre.compose.DelicateMaplibreComposeApi
+import org.maplibre.compose.util.DelicateMaplibreComposeApi
 import org.maplibre.compose.logging.MapLogging
 
 /**
