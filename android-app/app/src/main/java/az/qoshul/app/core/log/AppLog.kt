@@ -344,6 +344,7 @@ object AppLog {
             sys("trimMemory $label · " + (app?.let { memoryLine(it) } ?: ""))
         }
 
+        @Deprecated("Deprecated in Java")
         override fun onLowMemory() {
             sys("LOW MEMORY xəbərdarlığı")
         }

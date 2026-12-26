@@ -164,7 +164,7 @@ class MapBackendTest {
     // ═══ D-180: kontrast +80% (saturation 0.8) — Google stil JSON ═══
 
     @Test
-    fun `google stilinde saturation 08 var (D-180 +80% kontrast)`() {
+    fun `google stilinde saturation 08 var (D-180 arti 80 faiz kontrast)`() {
         // direktiv: „xəritənin əsas görüntüsündə kontrastı 80% artır“ —
         // stil JSON-un İLK qaydası qlobal saturation 0.8 (0→0.8 = +80%).
         // Axtarış dırnaqsız: append("{\"stylers\":[{\"saturation\":0.8}]},")

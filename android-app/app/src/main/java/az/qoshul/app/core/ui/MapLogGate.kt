@@ -55,6 +55,7 @@ object MapLogGate {
      * Xəritə logger qapısını quraşdırır (idempotent). Heç bir halda
      * exception çıxmır — logger APIsi əlçatmaz/fərqli olsa da tətbiq açılır.
      */
+    @kotlin.OptIn(kotlin.contracts.ExperimentalContracts::class)
     fun install() {
         if (installed) return
         installed = true

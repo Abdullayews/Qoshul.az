@@ -1778,7 +1778,7 @@ internal fun XpAvatarRing(
                 topLeft = tl, size = arcSize,
                 style = androidx.compose.ui.graphics.drawscope.Stroke(width = stroke),
             )
-            val p = (sweep?.value ?: progress).coerceIn(0.003f, 1f)
+            val p = (sweep.value ?: progress).coerceIn(0.003f, 1f)
             if (p > 0.004f) {
                 // səviyyə qövsü — brend sweep qradiyenti
                 drawArc(
@@ -1792,7 +1792,7 @@ internal fun XpAvatarRing(
                     style = androidx.compose.ui.graphics.drawscope.Stroke(width = stroke),
                 )
                 // uc nöqtəsi — işıq haləsi ilə
-                val angle = Math.toRadians((-90 + 360.0 * p).toDouble())
+                val angle = Math.toRadians(-90 + 360.0 * p)
                 val cx = size.width / 2 + (arcSize.width / 2) * kotlin.math.cos(angle).toFloat()
                 val cy = size.height / 2 + (arcSize.height / 2) * kotlin.math.sin(angle).toFloat()
                 drawCircle(Q.primary.copy(alpha = 0.28f), radius = 7.dp.toPx(), center = androidx.compose.ui.geometry.Offset(cx, cy))

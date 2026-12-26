@@ -63,7 +63,7 @@ object AppContentRemote {
                         ?.get(KEY_VERSION) as? JsonPrimitive
                 }.getOrNull()?.content
             }
-            if (serverVersion == cachedVersion && cachedVersion != null) return
+            if (cachedVersion != null && serverVersion == cachedVersion) return
             withContext(Dispatchers.IO) { writeCache(el.toString()) }
             applyPayload(el.toString())
         }

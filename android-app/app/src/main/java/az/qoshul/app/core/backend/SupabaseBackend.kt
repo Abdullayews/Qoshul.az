@@ -349,7 +349,7 @@ object SupabaseBackend {
         val googleEmail = googleIdTokenCredential.id
         if (sessionEmail != null && !sessionEmail.equals(googleEmail, ignoreCase = true)) {
             try {
-                client?.auth?.signOut()
+                client.auth.signOut()
             } catch (_: Exception) { }
             throw IllegalStateException(
                 "Giriş yoxlanılamadı: seçilmiş hesab ($googleEmail) ilə " +
@@ -593,7 +593,7 @@ object SupabaseBackend {
         val c = requireClient()
         val start = System.nanoTime()
         return runCatching {
-            c.postgrest.rpc(function = call.fn, parameters = call.params) as JsonElement?
+            c.postgrest.rpc(function = call.fn, parameters = call.params)
         }
             .onSuccess { AppLog.db("rpc ← ${call.fn} OK (sinxron) · ${elapsedMs(start)} ms") }
             .onFailure { AppLog.err("rpc ← ${call.fn} XƏTA (sinxron)", it) }

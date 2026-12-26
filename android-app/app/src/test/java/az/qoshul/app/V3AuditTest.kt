@@ -247,7 +247,7 @@ class V3AuditTest {
             feed = CachedFeed(posts, nextCursor, atMs)
         }
         override suspend fun loadStories() = stories
-        override suspend fun saveStories(s: List<SnapStory>) { stories = s }
+        override suspend fun saveStories(stories: List<SnapStory>) { this.stories = stories }
         override suspend fun clear() { feed = null; stories = emptyList() }
     }
 

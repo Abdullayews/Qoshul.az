@@ -65,8 +65,11 @@ object TaxonomyRemote {
 
     private suspend fun readCacheVersion(): String? {
         val cached = withContext(Dispatchers.IO) { readCache() } ?: return null
+        // Loop 80 (warning=0): cached String JSON mətnidir — birbaşa
+        // cast mümkünsüz (cast can never succeed); parse edib oxuyuruq.
         return runCatching {
-            (cached as? kotlinx.serialization.json.JsonObject)
+            val root = kotlinx.serialization.json.Json.parseToJsonElement(cached)
+            (root as? kotlinx.serialization.json.JsonObject)
                 ?.get(KEY_VERSION) as? kotlinx.serialization.json.JsonPrimitive
         }.getOrNull()?.content
     }

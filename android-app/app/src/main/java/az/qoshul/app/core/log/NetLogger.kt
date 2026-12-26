@@ -117,7 +117,6 @@ internal fun requestBodyDesc(request: HttpRequestBuilder): String {
         is OutgoingContent.ByteArrayContent -> " istək: <bytes ${body.bytes().size}>"
         is OutgoingContent.NoContent -> ""
         is OutgoingContent -> " istək: <${body::class.simpleName}>"
-        null -> ""
         else -> " istək: <${body.javaClass.simpleName}>"
     }
 }

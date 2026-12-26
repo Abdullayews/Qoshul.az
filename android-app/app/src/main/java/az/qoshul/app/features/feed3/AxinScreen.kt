@@ -178,8 +178,10 @@ fun AxinScreen(
     val homeOffersByVenue = remember(homeEst?.value?.version) {
         if (eng == null || venue == null) emptyMap() else venue.visibleOffers.groupBy { it.venueId }
     }
+    // Loop 80 (warning=0): eng/people burada non-null sübutu (composer
+    // üstündə ?: null-check ölü filial idi) — sadələşdirildi.
     val homePeople = remember(homeEst?.value?.version) {
-        if (eng == null || people == null) emptyList() else people.matchCandidates
+        people?.matchCandidates ?: emptyList()
     }
 
     Column(Modifier.fillMaxSize().background(Q.background)) {

@@ -113,7 +113,7 @@ object LogRedactor {
             val inner = raw.substring(1, raw.length - 1)
             m.appendReplacement(
                 sb,
-                Matcher.quoteReplacement(m.group(1) + "[text " + inner.length + "]"),
+                Matcher.quoteReplacement((m.group(1) ?: "") + "[text " + inner.length + "]"),
             )
         }
         m.appendTail(sb)

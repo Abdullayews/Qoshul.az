@@ -280,7 +280,7 @@ object SupabaseReader {
                     groupSize = p["group_size"]?.jsonPrimitive?.contentOrNull ?: "",
                     budget = p["budget"]?.jsonPrimitive?.contentOrNull ?: "",
                     availability = p["availability"]?.jsonArray
-                        ?.mapNotNull { it.jsonPrimitive?.contentOrNull } ?: emptyList(),
+                        ?.mapNotNull { it.jsonPrimitive.contentOrNull } ?: emptyList(),
                     interests = root["my_interests"]?.jsonArray
                         ?.mapNotNull { it.jsonObject["category_slug"]?.jsonPrimitive?.contentOrNull }
                         ?: emptyList(),
@@ -1007,7 +1007,7 @@ object SupabaseReader {
                 groupSize = p["group_size"]?.jsonPrimitive?.contentOrNull ?: "",
                 budget = p["budget"]?.jsonPrimitive?.contentOrNull ?: "",
                 availability = p["availability"]?.jsonArray
-                    ?.mapNotNull { it.jsonPrimitive?.contentOrNull } ?: emptyList(),
+                    ?.mapNotNull { it.jsonPrimitive.contentOrNull } ?: emptyList(),
                 interests = interests,
                 avatar = avatar,
                 coverImageKey = p["cover_image_key"]?.jsonPrimitive?.contentOrNull ?: "",
