@@ -417,7 +417,7 @@ fun ProfileScreen(
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         val ctx = androidx.compose.ui.platform.LocalContext.current
                         fun openLink(handle: String, url: String) {
-                            runCatching {
+                            val _r1 = runCatching {
                                 ctx.startActivity(
                                     android.content.Intent(
                                         android.content.Intent.ACTION_VIEW,
@@ -1778,7 +1778,7 @@ internal fun XpAvatarRing(
                 topLeft = tl, size = arcSize,
                 style = androidx.compose.ui.graphics.drawscope.Stroke(width = stroke),
             )
-            val p = (sweep?.value ?: progress).coerceIn(0.003f, 1f)
+            val p = (if (progress > 0f) sweep.value else progress).coerceIn(0.003f, 1f)
             if (p > 0.004f) {
                 // səviyyə qövsü — brend sweep qradiyenti
                 drawArc(
@@ -1792,7 +1792,7 @@ internal fun XpAvatarRing(
                     style = androidx.compose.ui.graphics.drawscope.Stroke(width = stroke),
                 )
                 // uc nöqtəsi — işıq haləsi ilə
-                val angle = Math.toRadians((-90 + 360.0 * p).toDouble())
+                val angle = Math.toRadians(-90 + 360.0 * p)
                 val cx = size.width / 2 + (arcSize.width / 2) * kotlin.math.cos(angle).toFloat()
                 val cy = size.height / 2 + (arcSize.height / 2) * kotlin.math.sin(angle).toFloat()
                 drawCircle(Q.primary.copy(alpha = 0.28f), radius = 7.dp.toPx(), center = androidx.compose.ui.geometry.Offset(cx, cy))

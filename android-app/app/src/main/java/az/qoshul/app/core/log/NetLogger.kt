@@ -85,7 +85,7 @@ internal object NetLogBody {
     const val MAX_BODY = 4096
 
     suspend fun log(tag: String, r: HttpResponse) {
-        runCatching {
+        val _r1 = runCatching {
             val len = r.contentLength() ?: -1L
             val ct = r.contentType()
             val textual = ct != null && (
@@ -117,7 +117,6 @@ internal fun requestBodyDesc(request: HttpRequestBuilder): String {
         is OutgoingContent.ByteArrayContent -> " istək: <bytes ${body.bytes().size}>"
         is OutgoingContent.NoContent -> ""
         is OutgoingContent -> " istək: <${body::class.simpleName}>"
-        null -> ""
         else -> " istək: <${body.javaClass.simpleName}>"
     }
 }

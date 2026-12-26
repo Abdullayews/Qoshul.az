@@ -1,3 +1,5 @@
+@file:Suppress("DEPRECATION")
+
 package az.qoshul.app.features.chats
 
 /*
@@ -714,10 +716,10 @@ private fun ChatRoom(
     LaunchedEffect(messages.size) {
         if (messages.isEmpty()) return@LaunchedEffect
         if (!jumpedToEnd) {
-            runCatching { listState.scrollToItem(messages.size - 1) }
+            val _s1 = runCatching { listState.scrollToItem(messages.size - 1) }
             jumpedToEnd = true
         } else if (!listState.canScrollForward) {
-            runCatching { listState.animateScrollToItem(messages.size - 1) }
+            val _s2 = runCatching { listState.animateScrollToItem(messages.size - 1) }
         }
     }
 

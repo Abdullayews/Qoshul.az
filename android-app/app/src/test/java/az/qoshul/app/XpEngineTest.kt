@@ -611,8 +611,9 @@ class XpEngineTest {
             "\"location\":\"Qala qalası, Bakı\",\"description\":\"Yürüş\",\"partner\":\"\"}"
         val parsed = az.qoshul.app.core.model.parseAssistantEvent(reply)
         assertNotNull(parsed.proposal)
-        assertEquals("Şənbə səhəri Qala yürüşü", parsed.proposal!!.title)
-        assertEquals("2026-11-14", parsed.proposal!!.date)
+        val proposal = parsed.proposal!!
+        assertEquals("Şənbə səhəri Qala yürüşü", proposal.title)
+        assertEquals("2026-11-14", proposal.date)
         assertTrue(parsed.text.isNotEmpty())
         assertFalse(parsed.text.contains("[TƏDBİR]"))
     }

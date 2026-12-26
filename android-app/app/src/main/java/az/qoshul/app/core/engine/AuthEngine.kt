@@ -122,6 +122,6 @@ class AuthEngine internal constructor(c: QoshulCore) : EngineBase(c) {
         az.qoshul.app.core.auth.AuthManager.resetToSignedOut()
     
     // V0.100: çat keşi təmizlənir (privacy — növbəti hesab keş görmür)
-    runCatching { az.qoshul.app.core.v3.ChatOfflineCache.clear() }}
+    val _r1 = runCatching { az.qoshul.app.core.v3.ChatOfflineCache.clear() }}
 
 }

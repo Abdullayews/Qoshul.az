@@ -32,7 +32,7 @@ object TaxonomyRemote {
 
     /** Keşdəki versiyanı diskdən oxu (app start, 0 RTT). */
     suspend fun preloadFromDisk() {
-        runCatching {
+        val _r1 = runCatching {
             val raw = withContext(Dispatchers.IO) { readCache() } ?: return
             applyPayload(raw)
         }
@@ -43,7 +43,7 @@ object TaxonomyRemote {
      * payload çək → tətbiq et → diskə yaz. Eynidirsə heç nə etmə.
      */
     suspend fun refreshIfChanged() {
-        runCatching {
+        val _r2 = runCatching {
             val serverVersion = fetchVersion() ?: return
             val cachedVersion = readCacheVersion()
             if (serverVersion == cachedVersion) return
@@ -65,8 +65,11 @@ object TaxonomyRemote {
 
     private suspend fun readCacheVersion(): String? {
         val cached = withContext(Dispatchers.IO) { readCache() } ?: return null
+        // Loop 80 (warning=0): cached String JSON mətnidir — birbaşa
+        // cast mümkünsüz (cast can never succeed); parse edib oxuyuruq.
         return runCatching {
-            (cached as? kotlinx.serialization.json.JsonObject)
+            val root = kotlinx.serialization.json.Json.parseToJsonElement(cached)
+            (root as? kotlinx.serialization.json.JsonObject)
                 ?.get(KEY_VERSION) as? kotlinx.serialization.json.JsonPrimitive
         }.getOrNull()?.content
     }
@@ -85,7 +88,7 @@ object TaxonomyRemote {
     }.getOrNull()
 
     private fun applyPayload(raw: String) {
-        runCatching {
+        val _r3 = runCatching {
             val root = Json.parseToJsonElement(raw).jsonObject
             val cities = root["cities"]?.jsonArray?.mapNotNull { el ->
                 runCatching {
@@ -147,7 +150,7 @@ object TaxonomyRemote {
 
     private fun writeCache(raw: String) {
         val c = ctx() ?: return
-        runCatching {
+        val _r4 = runCatching {
             val tmp = c.filesDir.resolve("$FILE_NAME.tmp")
             tmp.writeText(raw)
             tmp.renameTo(c.filesDir.resolve(FILE_NAME))

@@ -15,7 +15,7 @@ plugins {
 
 kotlin {
     // Android — app modulunun parametrləri ilə eyni (D-036)
-    androidLibrary {
+    android {
         namespace = "az.qoshul.app.shared"
         compileSdk = 37
         minSdk = 24

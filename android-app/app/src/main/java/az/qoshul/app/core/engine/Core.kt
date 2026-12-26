@@ -896,7 +896,7 @@ class QoshulCore(
     override fun cancelAccountDeletionSilently() {
         val s = scope ?: return
         s.launch {
-            runCatching {
+            val _r1 = runCatching {
                 az.qoshul.app.core.backend.SupabaseBackend.rpcNow(
                     az.qoshul.app.core.backend.RpcCall(
                         "cancel_account_deletion",
@@ -936,7 +936,7 @@ class QoshulCore(
         pendingActivityV.clear()
         if (batch.isEmpty()) return
         s.launch {
-            runCatching {
+            val _r2 = runCatching {
                 val events = kotlinx.serialization.json.buildJsonArray {
                     for (e in batch) {
                         add(
@@ -1021,7 +1021,7 @@ class QoshulCore(
     override fun confirmReferralIfNeeded() {
         val s = scope ?: return
         s.launch {
-            runCatching {
+            val _r3 = runCatching {
                 az.qoshul.app.core.backend.SupabaseBackend.rpcNow(
                     az.qoshul.app.core.backend.RpcCall(
                         "confirm_referral",

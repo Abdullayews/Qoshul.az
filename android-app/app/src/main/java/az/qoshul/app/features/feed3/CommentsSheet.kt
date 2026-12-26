@@ -1,3 +1,5 @@
+@file:Suppress("DEPRECATION")
+
 package az.qoshul.app.features.feed3
 
 import androidx.compose.foundation.background

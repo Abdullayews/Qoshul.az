@@ -1,3 +1,5 @@
+@file:Suppress("DEPRECATION")
+
 package az.qoshul.app.core.log
 
 /*
@@ -99,7 +101,7 @@ object AppLog {
     fun installCrashHandler() {
         val prev = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { t, e ->
-            runCatching { onCrash(t, e) }
+            val _r1 = runCatching { onCrash(t, e) }
             prev?.uncaughtException(t, e)
         }
     }
@@ -129,7 +131,7 @@ object AppLog {
     /** Eksport mətni: başlıq + son ~2.4 MB loq. */
     fun exportText(): String {
         val s = store ?: return "(log sistemi başlamayıb)\n"
-        runCatching { s.flushSync() }
+        val _r2 = runCatching { s.flushSync() }
         val sb = StringBuilder(2048)
         sb.append("QOSHUL DİAQNOSTİKA LOGU · eksport ").append(LogFormat.stamp(System.currentTimeMillis()))
         val a = app
@@ -168,7 +170,7 @@ object AppLog {
         s.addDirect(LogCat.ERR, sb.toString())
         s.flushSync()
         // Download-a dərhal yaz — istifadəçi tətbiqi yenidən açmasa belə faylda çökmə var
-        if (a != null) runCatching { LogExport.exportBlocking(a) }
+        if (a != null) { val _ex = runCatching { LogExport.exportBlocking(a) } }
     }
 
     private fun sessionHeader(application: Application, dir: File): String {
@@ -177,7 +179,7 @@ object AppLog {
         val prev = runCatching { stateFile.readText().trim() }.getOrDefault("")
         prevSessionEndedAbnormally = prev == "fg" || prev == "boot"
         sessionNo = (runCatching { counterFile.readText().trim().toIntOrNull() }.getOrNull() ?: 0) + 1
-        runCatching {
+        val _r3 = runCatching {
             counterFile.writeText(sessionNo.toString())
             stateFile.writeText("boot")
         }
@@ -230,7 +232,7 @@ object AppLog {
         val usedMb = (rt.totalMemory() - rt.freeMemory()) / (1024 * 1024)
         val maxMb = rt.maxMemory() / (1024 * 1024)
         val mi = ActivityManager.MemoryInfo()
-        runCatching {
+        val _r4 = runCatching {
             (c.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager)?.getMemoryInfo(mi)
         }
         val availGb = String.format(Locale.US, "%.1f", mi.availMem / 1073741824.0)
@@ -259,11 +261,11 @@ object AppLog {
 
     private fun setState(s: String) {
         val a = app ?: return
-        runCatching { File(a.filesDir, "$DIR/$STATE_FILE").writeText(s) }
+        val _r5 = runCatching { File(a.filesDir, "$DIR/$STATE_FILE").writeText(s) }
     }
 
     private fun installConnectivity(application: Application) {
-        runCatching {
+        val _r6 = runCatching {
             val cm = application.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
                 ?: return
             val initial = cm.activeNetwork?.let { describeNetwork(cm, it) } ?: "bağlantı yoxdur"
@@ -342,6 +344,7 @@ object AppLog {
             sys("trimMemory $label · " + (app?.let { memoryLine(it) } ?: ""))
         }
 
+        @Deprecated("Deprecated in Java")
         override fun onLowMemory() {
             sys("LOW MEMORY xəbərdarlığı")
         }

@@ -21,7 +21,8 @@ import java.io.File
 class V2Step8AuditTest {
 
     private fun repoDir(): File {
-        var d = File(System.getProperty("user.dir"))
+        // Loop 80 (warning=0): explicit File? — platform-null xətasız
+        var d: File? = File(System.getProperty("user.dir") ?: ".")
         while (d != null && !File(d, "supabase/migrations").isDirectory) {
             d = d.parentFile
         }

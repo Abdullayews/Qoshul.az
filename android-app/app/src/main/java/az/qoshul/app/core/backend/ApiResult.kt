@@ -26,6 +26,7 @@ sealed interface ApiResult<out T> {
          * Throwable → ApiResult klassifikatoru. CancellationException
          * HEÇ VAXT udulmur — çağırana yenidən buraxılır (prompt §7.3).
          */
+        @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
         fun classify(t: Throwable): ApiResult<Nothing> = when {
             t is kotlinx.coroutines.CancellationException -> throw t
             t is java.io.IOException -> NetworkError(t)

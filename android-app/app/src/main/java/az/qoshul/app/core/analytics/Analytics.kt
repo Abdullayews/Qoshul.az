@@ -122,7 +122,7 @@ object Analytics {
                 )
             }
         }
-        runCatching {
+        val _r1 = runCatching {
             SupabaseBackend.rpcNow(
                 RpcCall(
                     "track_events",

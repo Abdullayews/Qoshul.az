@@ -171,7 +171,7 @@ private fun pinFeatures(pins: List<MapPin>): FeatureCollection<Point, JsonObject
                 if (pin is MapPin.PersonP) {
                     put("initial", pin.p.firstName.take(1))
                     // V0.104.2 (0038): onlaynlıq — xəritə halosu üçün
-                    put("on", pin.p.lastSeenMin != null && pin.p.lastSeenMin!! <= 15)
+                    put("on", pin.p.lastSeenMin != null && pin.p.lastSeenMin <= 15)
                 }
             },
         )

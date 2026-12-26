@@ -139,7 +139,7 @@ class Loop39ChatAndMapTest {
     // ═══════════ 2. Ayarlar/edit düymələri — dairə YOX, ikon AĞ ═══════════
 
     private fun repoDir(): File? {
-        var d = File(System.getProperty("user.dir"))
+        var d: File? = File(System.getProperty("user.dir") ?: ".")
         while (d != null && !File(d, "android-app/app/src/main").isDirectory) d = d.parentFile
         return d
     }

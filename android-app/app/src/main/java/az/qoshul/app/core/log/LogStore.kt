@@ -57,7 +57,7 @@ class LogStore(
     fun start() {
         synchronized(lock) {
             if (thread != null) return
-            runCatching { dir.mkdirs() }
+            val _r1 = runCatching { dir.mkdirs() }
             thread = Thread({ loop() }, "qoshul-log").apply {
                 isDaemon = true
                 priority = Thread.MIN_PRIORITY + 1
@@ -121,7 +121,7 @@ class LogStore(
                 // isə onu görməli (yoxsa çıxmır) → geri növbəyə qoyulur
                 if (stripPoison(rest)) queue.offer(Poison)
                 if (rest.isNotEmpty()) writeLocked(rest)
-                runCatching { writer?.flush() }
+                val _r2 = runCatching { writer?.flush() }
                 if (inflight.get() == 0 && queue.isEmpty()) return
             }
             if (System.nanoTime() > deadline) return
@@ -179,7 +179,7 @@ class LogStore(
     override fun close() {
         val t = thread ?: return
         queue.offer(Poison)
-        runCatching { t.join(2_000) }
+        val _r3 = runCatching { t.join(2_000) }
         synchronized(lock) { thread = null }
     }
 
@@ -250,7 +250,7 @@ class LogStore(
         } catch (_: Exception) {
             // Disk dolu / IO xətası: ən köhnə faylı təmizləyib yenidən aç
             recoverFromIoError()
-            runCatching { writer?.write(text); writer?.flush() }
+            val _r4 = runCatching { writer?.write(text); writer?.flush() }
         }
         rotateIfNeeded()
     }
@@ -294,7 +294,7 @@ class LogStore(
     }
 
     private fun closeWriter() {
-        runCatching { writer?.flush(); writer?.close() }
+        val _r5 = runCatching { writer?.flush(); writer?.close() }
         writer = null
     }
 

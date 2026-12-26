@@ -246,7 +246,7 @@ private fun OperatorApplyForm(engine: TourEngine, onSent: () -> Unit) {
                         ),
                     )
                     // 3.3: məlumatlar Qoşul komandasına göndərilir (e-poçt intenti)
-                    runCatching {
+                    val _r1 = runCatching {
                         val body = "Tur şirkəti: ${company.trim()}\nTelefon: ${phone.trim()}\n" +
                             "E-poçt: ${email.trim()}\nKateqoriya: $category" +
                             (if (subcategory.isNotBlank()) " / $subcategory" else "") + "\n" +

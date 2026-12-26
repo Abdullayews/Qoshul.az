@@ -205,7 +205,7 @@ fun SettingsScreen(auth: AuthEngine, profile: ProfileEngine, people: PeopleEngin
         if (az.qoshul.app.core.backend.BackendConfig.isConfigured &&
             az.qoshul.app.core.backend.SupabaseBackend.client != null
         ) {
-            runCatching {
+            val _r1 = runCatching {
                 email = az.qoshul.app.core.backend.SupabaseBackend.currentEmail() ?: ""
                 hasEmailIdentity = az.qoshul.app.core.backend.SupabaseBackend.hasEmailIdentity()
             }
@@ -459,7 +459,7 @@ fun SettingsScreen(auth: AuthEngine, profile: ProfileEngine, people: PeopleEngin
                 OutlinedButton(
                     onClick = {
                         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
-                            runCatching {
+                            val _r2 = runCatching {
                                 az.qoshul.app.core.backend.SupabaseBackend.signOut(signOutCtx)
                             }
                             auth.signOut()

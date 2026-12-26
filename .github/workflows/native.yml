@@ -9,7 +9,7 @@ name: Native
 
 on:
   push:
-    branches: [main]
+    branches: [main, loop-80-upgrade]
     # v* tag-ləri də build+release tetikləyir (paths onlar üçün də tətbiq
     # olunur — versiya bumpu həmişə android-app/**-a toxunur, uyğundur).
     tags:

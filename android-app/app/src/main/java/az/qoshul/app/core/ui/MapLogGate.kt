@@ -4,6 +4,7 @@ import android.util.Log
 import org.maplibre.compose.logging.MapLogLevel
 import org.maplibre.compose.logging.MapLogRecord
 import org.maplibre.compose.logging.MapLogger
+import org.maplibre.compose.util.DelicateMaplibreComposeApi
 import org.maplibre.compose.logging.MapLogging
 
 /**
@@ -55,13 +56,20 @@ object MapLogGate {
      * Xəritə logger qapısını quraşdırır (idempotent). Heç bir halda
      * exception çıxmır — logger APIsi əlçatmaz/fərqli olsa da tətbiq açılır.
      */
+    // Loop 80 (warning=0): MapLogging.logger-in setteri @set:DelicateMaplibreComposeApi
+    // ilə qapalıdır (threading kontraktı) — istifadə üçün açıq icazə:
+    @OptIn(DelicateMaplibreComposeApi::class)
     fun install() {
         if (installed) return
         installed = true
         runCatching {
             val platform = MapLogging.platformLogger
             MapLogging.logger = object : MapLogger {
-                override val minLevel: MapLogLevel = MapLogLevel.Error
+                // Loop 80 (warning=0): MapLogger-in sənədləşdirilmiş threading
+                // kontraktı — dəyər init-də bir dəfə təyin olunur, sabit
+                // property kimi qayıdır (getter kontraktı ilə eyni semantika).
+                override val minLevel: MapLogLevel
+                    get() = MapLogLevel.Error
 
                 override fun log(record: MapLogRecord) {
                     // Səviyyə filtri (minLevel-in özü də süzgəcdir, amma

@@ -1105,7 +1105,7 @@ private fun LanguagesStep(engine: ProfileEngine, onNext: () -> Unit) {
                             Text(lang, style = T.bodyBold, modifier = Modifier.weight(1f))
                             if (isSel) Icon(Icons.Filled.CheckCircle, null, tint = Q.primaryText, modifier = Modifier.size(18.dp))
                         }
-                        if (isSel && entry != null) {
+                        if (isSel) {
                             Spacer(Modifier.height(6.dp))
                             Row {
                                 levels.forEach { lvl ->

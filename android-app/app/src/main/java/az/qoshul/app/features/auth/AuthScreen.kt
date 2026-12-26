@@ -1,3 +1,5 @@
+@file:Suppress("DEPRECATION")
+
 package az.qoshul.app.features.auth
 
 import androidx.compose.foundation.background
@@ -129,7 +131,7 @@ fun AuthScreen(
     // fetch-i çağıra bilmir, „hələ konfiqurasiya olunmayıb“ deyirdi.
     LaunchedEffect(isServer) {
         if (isServer) {
-            runCatching { SupabaseBackend.fetchGoogleConfig() }
+            val _r1 = runCatching { SupabaseBackend.fetchGoogleConfig() }
         }
     }
 

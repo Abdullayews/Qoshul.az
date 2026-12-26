@@ -165,7 +165,7 @@ class PeopleEngine internal constructor(c: QoshulCore) : EngineBase(c) {
                 // D-187: maraq QEYDƏ ALINDI (kart silinir, chat açılır) —
                 // qarşılıqlı match hələ yoxdur, amma söhbət açıqdır
                 lastLikedPersonIdV = personId
-                friendMessagesV.getOrPut(personId) { mutableListOf() }
+                val _msgs = friendMessagesV.getOrPut(personId) { mutableListOf() }
                 emit()
                 return false
             }
@@ -173,7 +173,7 @@ class PeopleEngine internal constructor(c: QoshulCore) : EngineBase(c) {
                 // Match! → bildiriş + chat + XP (gündə max 3; serverdə də var)
                 matchesV.add(personId)
                 friendshipsV[personId] = "accepted"
-                friendMessagesV.getOrPut(personId) { mutableListOf() }
+                val _msgs = friendMessagesV.getOrPut(personId) { mutableListOf() }
                 lastMatchedPersonIdV = personId
                 lastLikedPersonIdV = personId
                 notify(
@@ -362,7 +362,7 @@ class PeopleEngine internal constructor(c: QoshulCore) : EngineBase(c) {
      *   3) recontact RPC → REAL id → placeholder dərhal əvəz olunur.
      */
     fun recontactPerson(personId: String, name: String = "Söhbət") {
-        runCatching {
+        val _r1 = runCatching {
             swipesV[personId] = true
             logActivity(ActivityCategory.MATCH, "Yenidən yazıldı", "person", personId)
             Analytics.track("recontact")
@@ -371,7 +371,7 @@ class PeopleEngine internal constructor(c: QoshulCore) : EngineBase(c) {
         g.chat.openDmWith(personId, name)
         val s = scope ?: return
         s.launch {
-            runCatching {
+            val _r2 = runCatching {
                 val r = az.qoshul.app.core.backend.ChatBackend.recontact(personId)
                 if (r.ok && r.conversationId.isNotBlank()) {
                     g.chat.swapConversationId("dm-$personId", r.conversationId, r.title.ifBlank { name })

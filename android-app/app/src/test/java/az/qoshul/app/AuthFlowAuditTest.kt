@@ -21,7 +21,8 @@ import java.io.File
 class AuthFlowAuditTest {
 
     private fun repoDir(): File {
-        var d = File(System.getProperty("user.dir"))
+        // Loop 80 (warning=0): explicit File? — platform-null xətasız
+        var d: File? = File(System.getProperty("user.dir") ?: ".")
         while (d != null && !File(d, "settings.gradle.kts").exists()) {
             d = d.parentFile
         }
@@ -35,10 +36,12 @@ class AuthFlowAuditTest {
     private val engine = "app/src/main/java/az/qoshul/app/core/engine/Core.kt"
 
     /** Loop 63: AppEngine parçalandı — audit mənbəsi bütün engine paketidir. */
+    // Loop 80 (warning=0): listFiles() File? — ?. + elvis ilə təhlükəsiz.
     private fun engineAll(): String =
         File(repoDir(), engine).parentFile
-            .listFiles()!!.filter { it.name.endsWith(".kt") }
-            .sortedBy { it.name }.joinToString("\n") { it.readText() }
+            ?.listFiles()?.filter { it.name.endsWith(".kt") }
+            ?.sortedBy { it.name }?.joinToString("\n") { it.readText() }
+            ?: ""
 
     @Test
     fun `loading_ekranlari_tam_silinib()`() {

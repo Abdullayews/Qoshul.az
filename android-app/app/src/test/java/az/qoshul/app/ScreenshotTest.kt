@@ -1,4 +1,8 @@
+@file:Suppress("DEPRECATION")
+
 package az.qoshul.app
+
+
 
 import android.graphics.Bitmap
 import androidx.compose.runtime.getValue

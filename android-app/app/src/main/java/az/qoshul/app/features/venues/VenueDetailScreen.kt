@@ -1,3 +1,5 @@
+@file:Suppress("DEPRECATION")
+
 package az.qoshul.app.features.venues
 
 import androidx.activity.compose.BackHandler

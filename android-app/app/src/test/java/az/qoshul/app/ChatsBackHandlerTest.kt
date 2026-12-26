@@ -1,4 +1,8 @@
+@file:Suppress("DEPRECATION")
+
 package az.qoshul.app
+
+
 
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText

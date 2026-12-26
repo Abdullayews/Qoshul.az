@@ -1,4 +1,8 @@
+@file:Suppress("DEPRECATION")
+
 package az.qoshul.app
+
+
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -43,7 +47,7 @@ import org.robolectric.annotation.GraphicsMode
 class MapBackendTest {
 
     private fun repoDir(): java.io.File {
-        var d = java.io.File(System.getProperty("user.dir"))
+        var d: java.io.File? = java.io.File(System.getProperty("user.dir") ?: ".")
         while (d != null && !java.io.File(d, "settings.gradle.kts").exists()) {
             d = d.parentFile
         }
@@ -160,7 +164,7 @@ class MapBackendTest {
     // ═══ D-180: kontrast +80% (saturation 0.8) — Google stil JSON ═══
 
     @Test
-    fun `google stilinde saturation 08 var (D-180 +80% kontrast)`() {
+    fun `google stilinde saturation 08 var (D-180 arti 80 faiz kontrast)`() {
         // direktiv: „xəritənin əsas görüntüsündə kontrastı 80% artır“ —
         // stil JSON-un İLK qaydası qlobal saturation 0.8 (0→0.8 = +80%).
         // Axtarış dırnaqsız: append("{\"stylers\":[{\"saturation\":0.8}]},")

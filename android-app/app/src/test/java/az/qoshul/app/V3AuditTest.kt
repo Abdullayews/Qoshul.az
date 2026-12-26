@@ -36,7 +36,8 @@ import java.io.File
 class V3AuditTest {
 
     private fun repoDir(): File {
-        var d = File(System.getProperty("user.dir"))
+        // Loop 80 (warning=0): explicit File? — platform-null xətasız
+        var d: File? = File(System.getProperty("user.dir") ?: ".")
         while (d != null && !File(d, "supabase/migrations").isDirectory) {
             d = d.parentFile
         }
@@ -246,7 +247,7 @@ class V3AuditTest {
             feed = CachedFeed(posts, nextCursor, atMs)
         }
         override suspend fun loadStories() = stories
-        override suspend fun saveStories(s: List<SnapStory>) { stories = s }
+        override suspend fun saveStories(stories: List<SnapStory>) { this.stories = stories }
         override suspend fun clear() { feed = null; stories = emptyList() }
     }
 

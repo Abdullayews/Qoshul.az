@@ -1,3 +1,5 @@
+@file:Suppress("DEPRECATION")
+
 package az.qoshul.app.features.map
 
 import androidx.compose.foundation.background
@@ -260,7 +262,7 @@ internal fun GoogleMapCanvas(
                         Modifier
                             .align(Alignment.TopCenter)
                             .size(width = 8.dp, height = 14.dp)
-                            .rotate(myBearing ?: 0f)
+                            .rotate(myBearing)
                             .background(
                                 Q.mapPin,
                                 androidx.compose.ui.graphics.RectangleShape,
