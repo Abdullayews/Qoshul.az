@@ -119,7 +119,7 @@ object UpdateChecker {
 
     /** „Yenilə“ düyməsi — APK-nı brauzerlə endir (Android standart axını). */
     fun openDownload(context: android.content.Context, url: String) {
-        runCatching {
+        val _r1 = runCatching {
             val i = Intent(Intent.ACTION_VIEW, Uri.parse(url))
             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             context.startActivity(i)

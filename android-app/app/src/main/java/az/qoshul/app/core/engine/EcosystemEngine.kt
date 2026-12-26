@@ -103,7 +103,7 @@ class EcosystemEngine internal constructor(c: QoshulCore) : EngineBase(c) {
                 // V0.104.2 (0038): aktivlik „nəfəsi“ — bu yeniləmənin ÖZÜ də
                 // presence yazır (onlaynlıq = son 15 dəqiqədə aktivlik)
                 launch {
-                    runCatching {
+                    val _r1 = runCatching {
                         az.qoshul.app.core.backend.EcosystemBackend.touchPresence()
                     }
                 }

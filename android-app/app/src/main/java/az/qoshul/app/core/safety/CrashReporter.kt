@@ -50,7 +50,7 @@ object CrashReporter {
         val dir = File(appCtx.filesDir, "crash").apply { mkdirs() }
         val prev = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { t, e ->
-            runCatching { writeReport(dir, t, e) }
+            val _r1 = runCatching { writeReport(dir, t, e) }
             prev?.uncaughtException(t, e)
         }
         uploadPending(appCtx)
@@ -84,7 +84,7 @@ object CrashReporter {
         // Loop 68: istifadəçinin „Problemi bildir“ anı loqda işarələnir —
         // diaqnostika bu sətrdən əvvəlki hadisələrə baxır.
         az.qoshul.app.core.log.AppLog.user("Problemi bildir", tag)
-        runCatching {
+        val _r2 = runCatching {
             val dir = File(context.filesDir, "crash").apply { mkdirs() }
             writeReport(dir, Thread.currentThread(), throwable ?: IllegalStateException(tag))
         }
@@ -93,7 +93,7 @@ object CrashReporter {
     private fun uploadPending(appCtx: Context) {
         val scope = CoroutineScope(Dispatchers.IO)
         scope.launch {
-            runCatching {
+            val _r3 = runCatching {
                 val dir = File(appCtx.filesDir, "crash")
                 val files = dir.listFiles()?.sortedBy { it.name } ?: return@launch
                 if (files.isEmpty()) return@launch

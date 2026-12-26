@@ -362,7 +362,7 @@ class PeopleEngine internal constructor(c: QoshulCore) : EngineBase(c) {
      *   3) recontact RPC → REAL id → placeholder dərhal əvəz olunur.
      */
     fun recontactPerson(personId: String, name: String = "Söhbət") {
-        runCatching {
+        val _r1 = runCatching {
             swipesV[personId] = true
             logActivity(ActivityCategory.MATCH, "Yenidən yazıldı", "person", personId)
             Analytics.track("recontact")
@@ -371,7 +371,7 @@ class PeopleEngine internal constructor(c: QoshulCore) : EngineBase(c) {
         g.chat.openDmWith(personId, name)
         val s = scope ?: return
         s.launch {
-            runCatching {
+            val _r2 = runCatching {
                 val r = az.qoshul.app.core.backend.ChatBackend.recontact(personId)
                 if (r.ok && r.conversationId.isNotBlank()) {
                     g.chat.swapConversationId("dm-$personId", r.conversationId, r.title.ifBlank { name })

@@ -327,14 +327,14 @@ fun TourDetailScreen(events: EventsEngine, tours: TourEngine, admin: AdminEngine
                         .padding(14.dp),
                 ) {
                     ContactRow(Icons.Filled.Call, "Zəng et — ${tour.phone}") {
-                        runCatching {
+                        val _r1 = runCatching {
                             ctx.startActivity(Intent(Intent.ACTION_DIAL, "tel:${tour.phone}".toUri()))
                         }
                     }
                     Spacer(Modifier.height(6.dp))
                     ContactRow(Icons.Filled.Chat, "WhatsApp ilə yaz") {
                         val digits = tour.whatsapp.filter(Char::isDigit)
-                        runCatching {
+                        val _r2 = runCatching {
                             ctx.startActivity(
                                 Intent(Intent.ACTION_VIEW, "https://wa.me/${digits}".toUri()),
                             )
