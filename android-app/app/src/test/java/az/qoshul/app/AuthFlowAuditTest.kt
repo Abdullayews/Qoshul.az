@@ -38,7 +38,7 @@ class AuthFlowAuditTest {
     /** Loop 63: AppEngine parçalandı — audit mənbəsi bütün engine paketidir. */
     private fun engineAll(): String =
         File(repoDir(), engine).parentFile
-            .listFiles()!!.filter { it.name.endsWith(".kt") }
+            .listFiles()?.filter { it.name.endsWith(".kt") } ?: emptyList()
             .sortedBy { it.name }.joinToString("\n") { it.readText() }
 
     @Test

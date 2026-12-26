@@ -170,7 +170,7 @@ object AppLog {
         s.addDirect(LogCat.ERR, sb.toString())
         s.flushSync()
         // Download-a dərhal yaz — istifadəçi tətbiqi yenidən açmasa belə faylda çökmə var
-        if (a != null) runCatching { LogExport.exportBlocking(a) }
+        if (a != null) { val _ex = runCatching { LogExport.exportBlocking(a) } }
     }
 
     private fun sessionHeader(application: Application, dir: File): String {

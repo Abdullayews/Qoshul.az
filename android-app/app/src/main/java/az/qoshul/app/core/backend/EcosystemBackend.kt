@@ -91,7 +91,7 @@ object EcosystemBackend {
         // Loop 62: QoshulApi qatı — presence YAZI RPC (retry YOX);
         // getOrThrow xətanı Result.failure kimi saxlayır (fire-and-forget
         // çağırış: uğursuzluq sukutla keçir, çökmə YOX).
-        QoshulApi.rpc("touch_presence", buildJsonObject { }, idempotent = false).getOrThrow()
+        val _presence = QoshulApi.rpc("touch_presence", buildJsonObject { }, idempotent = false).getOrThrow()
     }
 
     suspend fun notesTray(): List<UserNote> = runCatching {

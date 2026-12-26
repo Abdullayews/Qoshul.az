@@ -76,7 +76,7 @@ object CrashReporter {
         az.qoshul.app.core.log.AppLog.sys("crash report faylı yazıldı: ${f.name} · ${e.javaClass.simpleName}")
         // köhnələri kəs (maksimum MAX_FILES saxla)
         dir.listFiles()?.sortedByDescending { it.name }?.drop(MAX_FILES)
-            ?.forEach { runCatching { it.delete() } }
+            ?.forEach { val _del = runCatching { it.delete() } }
     }
 
     /** İstifadəçi əl ilə bildirirsə („Problemi bildir“) */

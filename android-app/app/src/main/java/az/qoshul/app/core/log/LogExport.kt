@@ -63,7 +63,7 @@ object LogExport {
         val now = System.currentTimeMillis()
         if (now - lastMirrorAt < MIRROR_MIN_INTERVAL_MS) return
         lastMirrorAt = now
-        val _r1 = runCatching { io.execute { runCatching { exportBlocking(app) } } }
+        val _r1 = runCatching { io.execute { val _ib = runCatching { exportBlocking(app) } } }
     }
 
     /** Sinxron yazma (çökmə handleri / düymə). Heç vaxt exception atmır. */

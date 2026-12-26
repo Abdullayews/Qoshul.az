@@ -263,7 +263,7 @@ private fun OtpBoxes(
     onDone: () -> Unit,
 ) {
     val focus = remember { androidx.compose.ui.focus.FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    LaunchedEffect(Unit) { val _fr = runCatching { focus.requestFocus() } }
     BasicTextField(
         value = code,
         onValueChange = onCodeChange,
@@ -284,7 +284,7 @@ private fun OtpBoxes(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { runCatching { focus.requestFocus() } },
+            .clickable { val _fr = runCatching { focus.requestFocus() } },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         repeat(6) { i ->

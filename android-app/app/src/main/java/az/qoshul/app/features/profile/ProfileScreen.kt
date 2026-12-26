@@ -1778,7 +1778,7 @@ internal fun XpAvatarRing(
                 topLeft = tl, size = arcSize,
                 style = androidx.compose.ui.graphics.drawscope.Stroke(width = stroke),
             )
-            val p = (sweep.value ?: progress).coerceIn(0.003f, 1f)
+            val p = (if (progress > 0f) sweep.value else progress).coerceIn(0.003f, 1f)
             if (p > 0.004f) {
                 // səviyyə qövsü — brend sweep qradiyenti
                 drawArc(

@@ -55,14 +55,17 @@ object MapLogGate {
      * Xəritə logger qapısını quraşdırır (idempotent). Heç bir halda
      * exception çıxmır — logger APIsi əlçatmaz/fərqli olsa da tətbiq açılır.
      */
-    @kotlin.OptIn(kotlin.contracts.ExperimentalContracts::class)
     fun install() {
         if (installed) return
         installed = true
         runCatching {
             val platform = MapLogging.platformLogger
             MapLogging.logger = object : MapLogger {
-                override val minLevel: MapLogLevel = MapLogLevel.Error
+                // Loop 80 (warning=0): MapLogger-in sənədləşdirilmiş threading
+                // kontraktı — dəyər init-də bir dəfə təyin olunur, sabit
+                // property kimi qayıdır (getter kontraktı ilə eyni semantika).
+                override val minLevel: MapLogLevel
+                    get() = MapLogLevel.Error
 
                 override fun log(record: MapLogRecord) {
                     // Səviyyə filtri (minLevel-in özü də süzgəcdir, amma
