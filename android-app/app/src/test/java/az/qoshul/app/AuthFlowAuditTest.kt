@@ -36,10 +36,12 @@ class AuthFlowAuditTest {
     private val engine = "app/src/main/java/az/qoshul/app/core/engine/Core.kt"
 
     /** Loop 63: AppEngine parçalandı — audit mənbəsi bütün engine paketidir. */
+    // Loop 80 (warning=0): listFiles() File? — ?. + elvis ilə təhlükəsiz.
     private fun engineAll(): String =
         File(repoDir(), engine).parentFile
-            .listFiles()?.filter { it.name.endsWith(".kt") } ?: emptyList()
-            .sortedBy { it.name }.joinToString("\n") { it.readText() }
+            ?.listFiles()?.filter { it.name.endsWith(".kt") }
+            ?.sortedBy { it.name }?.joinToString("\n") { it.readText() }
+            ?: ""
 
     @Test
     fun `loading_ekranlari_tam_silinib()`() {
