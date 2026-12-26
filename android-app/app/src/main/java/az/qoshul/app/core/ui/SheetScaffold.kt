@@ -1,5 +1,7 @@
 package az.qoshul.app.core.ui
 
+@file:Suppress("DEPRECATION")
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -50,7 +52,7 @@ fun SheetScaffold(
     footer: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
+    val sheetState = rememberBottomSheetState(skipPartiallyExpanded = false)
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,

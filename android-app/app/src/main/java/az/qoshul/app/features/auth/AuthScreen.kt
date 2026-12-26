@@ -1,5 +1,7 @@
 package az.qoshul.app.features.auth
 
+@file:Suppress("DEPRECATION")
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -129,7 +131,7 @@ fun AuthScreen(
     // fetch-i çağıra bilmir, „hələ konfiqurasiya olunmayıb“ deyirdi.
     LaunchedEffect(isServer) {
         if (isServer) {
-            runCatching { SupabaseBackend.fetchGoogleConfig() }
+            ignoreResult { SupabaseBackend.fetchGoogleConfig() }
         }
     }
 

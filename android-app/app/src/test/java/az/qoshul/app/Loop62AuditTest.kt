@@ -19,7 +19,7 @@ import java.io.File
 class Loop62AuditTest {
 
     private fun repoDir(): File {
-        var d = File(System.getProperty("user.dir"))
+        var d: File? = File(System.getProperty("user.dir") ?: ".")
         while (d != null && !File(d, "supabase/migrations").isDirectory) d = d.parentFile
         return checkNotNull(d) { "repo kökü tapılmadı" }
     }

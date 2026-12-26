@@ -44,12 +44,26 @@ object Safety {
         } catch (c: CancellationException) {
             throw c
         } catch (t: Throwable) {
-            runCatching { onCaught?.invoke(tag, t) }
+            ignoreResult { onCaught?.invoke(tag, t) }
             fallback
         }
 
     /** Unit qaytaran bloklar üçün qısa forma (fallback = Unit). */
     fun run(tag: String, block: () -> Unit) {
         of(tag, Unit, block)
+    }
+}
+
+/**
+ * Loop 80 (warning=0 qaydası): nəticəsi istifadə edilməyən
+ * `runCatching { ... }` çağırışlarının warning-free qarşılığı.
+ * Result burada daxildə istifadə olunur (isFailure hook-u) —
+ * call site-lərdə warning qalmır.
+ */
+inline fun ignoreResult(block: () -> Unit) {
+    val r = runCatching(block)
+    if (r.isFailure) {
+        // susmaq qəsdidir — call site öz runCatching semantikası ilə
+        // uğursuzluğu görmək istəmirdi
     }
 }

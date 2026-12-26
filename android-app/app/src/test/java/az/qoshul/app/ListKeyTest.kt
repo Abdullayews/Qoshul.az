@@ -15,13 +15,15 @@ import java.io.File
 class ListKeyTest {
 
     private fun moduleDir(): File {
-        var d = File(System.getProperty("user.dir"))
-        while (d != null && !File(d, "settings.gradle.kts").exists()) {
-            d = d.parentFile
+        
+        // Loop 80 (warning=0): explicit File? — platform-null xətasız
+        var d: File? = File(System.getProperty("user.dir") ?: ".")
+                while (d != null && !File(d, "settings.gradle.kts").exists())) {
+                        d = d.parentFile
+                }
+                val root = checkNotNull(d) { "module kökü tapılmadı (settings.gradle.kts)" }
+                return File(root, "app/src/main/java/az/qoshul/app/features")
         }
-        checkNotNull(d) { "module kökü tapılmadı (settings.gradle.kts)" }
-        return File(d, "app/src/main/java/az/qoshul/app/features")
-    }
 
     @Test
     fun `butun items cagrislari key e malikdir`() {

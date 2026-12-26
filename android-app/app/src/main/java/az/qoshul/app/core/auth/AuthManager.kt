@@ -96,7 +96,7 @@ object AuthManager {
         set(v) {
             val uid = currentUserId()
             memOnboarded = if (v == true && uid != null) uid to true else null
-            runCatching {
+            ignoreResult {
                 if (v == true && uid != null) {
                     cache?.putBoolean("onboarded", true)
                     cache?.putString("onboarded_user", uid)

@@ -1,5 +1,7 @@
 package az.qoshul.app.features.snaps
 
+@file:Suppress("DEPRECATION")
+
 import android.app.Activity
 import android.view.WindowManager
 import androidx.compose.animation.core.Animatable

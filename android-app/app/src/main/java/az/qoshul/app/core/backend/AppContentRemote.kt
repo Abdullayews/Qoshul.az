@@ -39,7 +39,7 @@ object AppContentRemote {
 
     /** Keşdəki məzmunu diskdən oxu (app start, 0 RTT). */
     suspend fun preloadFromDisk() {
-        runCatching {
+        ignoreResult {
             val raw = withContext(Dispatchers.IO) { readCache() } ?: return
             applyPayload(raw)
         }
@@ -52,7 +52,7 @@ object AppContentRemote {
      * gələndə data yenilənsin“).
      */
     suspend fun refreshIfChanged() {
-        runCatching {
+        ignoreResult {
             val result = QoshulApi.rpc("load_app_content")
             val el = result.getOrNull() as? JsonObject ?: return
             val serverVersion = el[KEY_VERSION]?.jsonPrimitive?.contentOrNull ?: return
@@ -71,7 +71,7 @@ object AppContentRemote {
 
     /** Payload → RemoteContent (xəta UI-a daşınmır — məzmun kritik deyil). */
     private fun applyPayload(raw: String) {
-        runCatching {
+        ignoreResult {
             val root = Json.parseToJsonElement(raw).jsonObject
             // report səbəbləri: ["Saxta profil", ...]
             val reasons = (root["report_reasons"] as? JsonArray)
@@ -115,7 +115,7 @@ object AppContentRemote {
 
     private fun writeCache(raw: String) {
         val c = ctx() ?: return
-        runCatching {
+        ignoreResult {
             val tmp = c.filesDir.resolve("$FILE_NAME.tmp")
             tmp.writeText(raw)
             tmp.renameTo(c.filesDir.resolve(FILE_NAME))

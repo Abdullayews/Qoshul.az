@@ -1,5 +1,7 @@
 package az.qoshul.app
 
+@file:Suppress("DEPRECATION")
+
 import android.graphics.Bitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage

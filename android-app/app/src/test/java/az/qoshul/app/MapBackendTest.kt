@@ -1,5 +1,7 @@
 package az.qoshul.app
 
+@file:Suppress("DEPRECATION")
+
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -43,7 +45,7 @@ import org.robolectric.annotation.GraphicsMode
 class MapBackendTest {
 
     private fun repoDir(): java.io.File {
-        var d = java.io.File(System.getProperty("user.dir"))
+        var d: java.io.File? = java.io.File(System.getProperty("user.dir") ?: ".")
         while (d != null && !java.io.File(d, "settings.gradle.kts").exists()) {
             d = d.parentFile
         }

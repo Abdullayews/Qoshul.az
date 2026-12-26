@@ -1,5 +1,7 @@
 package az.qoshul.app.features.auth
 
+@file:Suppress("DEPRECATION")
+
 /*
  * ════════════════════════════════════════════════════════════════════
  * ŞİFRƏ SIFIRLAMA — LOOP 60 YENİ DİZAYN (Figma „Reset password“ axını:
@@ -497,7 +499,7 @@ private fun OtpBoxesReset(
     onDone: () -> Unit,
 ) {
     val focus = remember { androidx.compose.ui.focus.FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    LaunchedEffect(Unit) { ignoreResult { focus.requestFocus() } }
     BasicTextField(
         value = code,
         onValueChange = onCodeChange,
@@ -518,7 +520,7 @@ private fun OtpBoxesReset(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { runCatching { focus.requestFocus() } },
+            .clickable { ignoreResult { focus.requestFocus() } },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         repeat(6) { i ->

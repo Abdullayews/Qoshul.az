@@ -1,5 +1,7 @@
 package az.qoshul.app.features.feed3
 
+@file:Suppress("DEPRECATION")
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -64,7 +66,7 @@ fun CommentsSheet(
     ctrl: FeedController,
     onDismiss: () -> Unit,
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberBottomSheetState(skipPartiallyExpanded = true)
     var input by remember { mutableStateOf("") }
     var sending by remember { mutableStateOf(false) }
     var optimistic by remember { mutableStateOf<List<PostReply>>(emptyList()) }

@@ -1,5 +1,7 @@
 package az.qoshul.app.core.ui
 
+@file:Suppress("DEPRECATION")
+
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState

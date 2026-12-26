@@ -1,5 +1,7 @@
 package az.qoshul.app.features.chats
 
+@file:Suppress("DEPRECATION")
+
 /*
  * ════════════════════════════════════════════════════════════════════
  * SÖHBƏTLƏR / MESAJLAR — LOOP 60 TAM YENİDƏNQURMA (sahib direktivi

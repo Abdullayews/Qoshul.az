@@ -1,5 +1,7 @@
 package az.qoshul.app.features.admin
 
+@file:Suppress("DEPRECATION")
+
 /*
  * ════════════════════════════════════════════════════════════════════
  * ANALİTİKA — ADMIN PANEL (Loop 31, sahib direktivi 2026-12-04:
@@ -117,7 +119,7 @@ private fun AnalyticsBody(d: DashboardData) {
                         modifier = Modifier.weight(1f),
                     )
                     StatCard(
-                        icon = Icons.Filled.TrendingUp,
+                        icon = Icons.AutoMirrored.Filled.TrendingUp,
                         value = d.activeUsers.toString(),
                         label = "14 gün aktiv",
                         modifier = Modifier.weight(1f),
@@ -211,7 +213,7 @@ private fun AnalyticsBody(d: DashboardData) {
                     ) {
                         AdStat("Baxış", d.adImpressions, Icons.Filled.Visibility)
                         AdStat("Klik", d.adClicks, Icons.Filled.AdsClick)
-                        AdStat("Mükafat", d.adRewards, Icons.Filled.TrendingUp)
+                        AdStat("Mükafat", d.adRewards, Icons.AutoMirrored.Filled.TrendingUp)
                     }
                 }
             }

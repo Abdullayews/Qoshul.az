@@ -234,7 +234,7 @@ class Loop38ChatBackendTest {
     // ─────────────────── 7) SQL 0020 audit ───────────────────
 
     private fun repoDir(): File? {
-        var d = File(System.getProperty("user.dir"))
+        var d: File? = File(System.getProperty("user.dir") ?: ".")
         while (d != null && !File(d, "supabase/migrations").isDirectory) d = d.parentFile
         return d
     }

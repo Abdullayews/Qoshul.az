@@ -1,5 +1,7 @@
 package az.qoshul.app.features.map
 
+@file:Suppress("DEPRECATION")
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -194,7 +196,7 @@ internal fun GoogleMapCanvas(
             if (selected) {
                 MarkerComposable(
                     keys = arrayOf(key, "halo"),
-                    state = rememberMarkerState(key = "$key-halo", position = position),
+                    state = rememberUpdatedMarkerState(key = "$key-halo", position = position),
                     anchor = Offset(0.5f, 0.5f),
                     zIndex = 2f,
                     contentDescription = null,
@@ -210,7 +212,7 @@ internal fun GoogleMapCanvas(
 
             MarkerComposable(
                 keys = arrayOf(key),
-                state = rememberMarkerState(key = key, position = position),
+                state = rememberUpdatedMarkerState(key = key, position = position),
                 anchor = Offset(0.5f, 0.5f),
                 zIndex = 1f,
                 contentDescription = pin.label(),
@@ -225,7 +227,7 @@ internal fun GoogleMapCanvas(
         // İLK kompozisiyada tətbiq olunur (SDK məhdudiyyəti) — real fix
         // gələndə (myLat/myLng dəyişəndə) marker köhnə fallback nöqtəsində
         // qalırdı. LaunchedEffect position-u manual sinxronlaşdırır.
-        val meState = rememberMarkerState(key = "me", position = LatLng(myLat, myLng))
+        val meState = rememberUpdatedMarkerState(key = "me", position = LatLng(myLat, myLng))
         LaunchedEffect(myLat, myLng) {
             meState.position = LatLng(myLat, myLng)
         }

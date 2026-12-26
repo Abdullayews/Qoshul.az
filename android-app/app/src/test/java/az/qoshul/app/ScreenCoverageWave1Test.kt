@@ -1,5 +1,7 @@
 package az.qoshul.app
 
+@file:Suppress("DEPRECATION")
+
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule

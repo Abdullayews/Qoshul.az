@@ -1,5 +1,7 @@
 package az.qoshul.app.features.auth
 
+@file:Suppress("DEPRECATION")
+
 /*
  * ════════════════════════════════════════════════════════════════════
  * E-POÇT TƏSDİQİ — OTP KOD EKRANI (Loop 31 → Loop 60 Figma stili).
@@ -261,7 +263,7 @@ private fun OtpBoxes(
     onDone: () -> Unit,
 ) {
     val focus = remember { androidx.compose.ui.focus.FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    LaunchedEffect(Unit) { ignoreResult { focus.requestFocus() } }
     BasicTextField(
         value = code,
         onValueChange = onCodeChange,
@@ -282,7 +284,7 @@ private fun OtpBoxes(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { runCatching { focus.requestFocus() } },
+            .clickable { ignoreResult { focus.requestFocus() } },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         repeat(6) { i ->

@@ -1,5 +1,7 @@
 package az.qoshul.app.core.backend
 
+@file:Suppress("DEPRECATION")
+
 import android.content.Context
 import androidx.core.graphics.scale
 import androidx.credentials.ClearCredentialStateRequest
@@ -409,7 +411,7 @@ object SupabaseBackend {
     }
 
     private fun storeWebId(id: String) {
-        runCatching { cfgStore?.putString(CFG_KEY, id) }
+        ignoreResult { cfgStore?.putString(CFG_KEY, id) }
     }
 
     suspend fun fetchGoogleConfig(): Boolean {

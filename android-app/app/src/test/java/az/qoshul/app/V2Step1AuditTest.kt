@@ -24,7 +24,8 @@ class V2Step1AuditTest {
     // Loop33AuditTest dili: repo kökü — supabase/migrations qovluğunu saxlayan
     // qovluq (android-app DEYİL; test CWD = android-app).
     private fun repoDir(): File {
-        var d = File(System.getProperty("user.dir"))
+        // Loop 80 (warning=0): explicit File? — platform-null xətasız
+        var d: File? = File(System.getProperty("user.dir") ?: ".")
         while (d != null && !File(d, "supabase/migrations").isDirectory) {
             d = d.parentFile
         }

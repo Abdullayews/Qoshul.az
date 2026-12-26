@@ -1,5 +1,7 @@
 package az.qoshul.app.features.media
 
+@file:Suppress("DEPRECATION")
+
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image

@@ -417,7 +417,7 @@ fun ProfileScreen(
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         val ctx = androidx.compose.ui.platform.LocalContext.current
                         fun openLink(handle: String, url: String) {
-                            runCatching {
+                            ignoreResult {
                                 ctx.startActivity(
                                     android.content.Intent(
                                         android.content.Intent.ACTION_VIEW,

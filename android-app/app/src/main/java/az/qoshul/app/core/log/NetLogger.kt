@@ -85,7 +85,7 @@ internal object NetLogBody {
     const val MAX_BODY = 4096
 
     suspend fun log(tag: String, r: HttpResponse) {
-        runCatching {
+        ignoreResult {
             val len = r.contentLength() ?: -1L
             val ct = r.contentType()
             val textual = ct != null && (

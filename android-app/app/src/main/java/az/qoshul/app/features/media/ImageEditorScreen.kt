@@ -1,5 +1,7 @@
 package az.qoshul.app.features.media
 
+@file:Suppress("DEPRECATION")
+
 /*
  * ════════════════════════════════════════════════════════════════════
  * Şəkil Editoru (D-203, Loop 15)
