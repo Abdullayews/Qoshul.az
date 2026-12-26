@@ -179,7 +179,7 @@ class ChatEngine internal constructor(c: QoshulCore) : EngineBase(c) {
                 ?: az.qoshul.app.core.backend.ApiResult.HttpError(0, "")
             onResult(
                 false,
-                userMessage(cause),
+                cause.userMessage(),
                 null,
             )
         }
@@ -219,7 +219,7 @@ class ChatEngine internal constructor(c: QoshulCore) : EngineBase(c) {
                 ?: az.qoshul.app.core.backend.ApiResult.HttpError(0, "")
             onResult(
                 false,
-                userMessage(cause2),
+                cause2.userMessage(),
             )
         }
     }
