@@ -565,7 +565,10 @@ object SupabaseBackend {
         val start = System.nanoTime()
         AppLog.db("rpc → ${call.fn} ${LogFormat.clip(call.params.toString(), 300)}")
         scope.launch {
-            runCatching { c.postgrest.rpc(function = call.fn, parameters = call.params) as JsonElement? }
+            // Loop 80 fix: supabase-kt 3.9.0 rpc() PostgrestResult qaytarır —
+            // köhnə `as JsonElement?` cast ClassCastException verirdi
+            // (skrinşotdakı xəta). Nəticə burada yalnız log üçündür.
+            runCatching { c.postgrest.rpc(function = call.fn, parameters = call.params) }
                 .onSuccess {
                     AppLog.db("rpc ← ${call.fn} OK · ${elapsedMs(start)} ms")
                 }
@@ -592,8 +595,12 @@ object SupabaseBackend {
     suspend fun rpcNow(call: BackendCall): Result<JsonElement?> {
         val c = requireClient()
         val start = System.nanoTime()
+        // Loop 80 fix: rpc() PostgrestResult qaytarır — decodeAs() ilə
+        // JsonElement-ə düzgün çevrilir (cast əvəzinə; QoshulApi Loop 71
+        // patterni ilə eyni). Boş body → null (JsonElement? kontraktı).
         return runCatching {
-            c.postgrest.rpc(function = call.fn, parameters = call.params)
+            val res = c.postgrest.rpc(function = call.fn, parameters = call.params)
+            res.decodeAs<JsonElement>()
         }
             .onSuccess { AppLog.db("rpc ← ${call.fn} OK (sinxron) · ${elapsedMs(start)} ms") }
             .onFailure { AppLog.err("rpc ← ${call.fn} XƏTA (sinxron)", it) }
