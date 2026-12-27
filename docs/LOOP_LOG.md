@@ -4880,3 +4880,64 @@ Edilənlər:
 Növbəti (Loop 82): Oracle DB konteynerinin qurulması (gvenzl/oracle-free
 və ya OCI Always Free Autonomous DB) + oracle-backend systemd unit +
 real creds ilə işəsalma; v0.127.0 APK real cihazda smoke-test.
+
+### Loop 82 (2026-12-27) — P4 METRİK LOOPU (kod dəyişikliyi YOX — təmiz ölçmə)
+
+QEYD: parallel session Loop 81 qeydində "Növbəti (Loop 82): Oracle DB konteyneri"
+planını yazıb — o, DEV loop üçün plan idi; bugünkü cron dövrü isə P4 METRİK
+loopudur (nömrə toqquşmasının qarşısına nömrə tarixçədən götürülür: son başlıq 81
+→ metrik loop = 82; Oracle DB konteyneri işi növbəti DEV dövrlərində qalır).
+
+Sandbox recycle olundu: repo + skriptlər itdi; JDK + gradle keşi sağ qaldı
+(bilinən naxış). Loop nömrəsi remote LOOP_LOG + commit tarixçəsindən təsdiqləndi:
+son HEAD 0d9b74c (Loop 81 docs).
+
+**PARALEL SESSİYA İŞLƏRİ (son ölçməmdən bəri)**:
+- **Loop 80 FINAL (warning=0 kampaniyası)**: Kotlin CI warning 207 → **0**
+  (E:0 W:0), Rust clippy təmiz, PostgrestResult ClassCastException kök həlli
+  (rpcNow decodeAs), maplibre @OptIn düzəlişi, shared KMP DSL (androidLibrary →
+  android); merge 0fa6461 → main 989e853 → **v0.127.0 tag → release 17,392,220 B**.
+- **Loop 81 (server uyğunlaşdırma)**: M4 service Loop 80 kodu ilə redeploy —
+  /health yaşıl (version 0.22.0, supabase/fcm/admin CONFIGURED), GEMINI_MODEL=
+  gemini-helium env-də; oracle-backend release build 4.4 MB (oracle-db feature) —
+  VPS-də Oracle DB konteyneri HƏLƏ YOX (1521 boş; növbəti DEV mərhələ).
+
+**VERİFİKASİYA (base 0d9b74c)**: zəncir 5/5 RC=0 (compile ×1 retry, app-test ×1
+retry, shared-test, lint ×1 retry, assemble ×1 retry — incremental resume naxışı).
+App testləri **720 ümumi / 0 alınmayan / 13 ötürülməz** (71 JUnit XML; @Test grep
+720 — testlər warning kampaniyasından toxunulmadan sağ çıxdı). Shared 29/0.
+
+**P0 STATUS**: 4/4 verified — reqressiya yoxdur (testlər + CI yaşıl).
+**ACIQ**: 0054 repo↔DB drift (repo 44 fayl, son 0053; live DB-də 0054) — owner
+Oracle qərarı fonunda status "açıq (owner)". **OBSERVASİYA (owner üçün)**: v0.127.0
+tag-i app versionName 0.126.0 / versionCode 138 üzərindən kəsilib — tag↔app
+versiya uyğunsuzluğu (release işləyir, amma növbəti tag-dən əvvəl build.gradle.kts
+bump lazımdır, əks halda versionCode təkrarlanır).
+
+### Metrik qeydi — Loop 82 (± əvvəlki metrik baza = Loop 80; arada warning kampaniyası)
+- Testlər (APP): **720 total / 0 alınmayan / 13 ötürülməz** (Loop 80: 720/0/13 — **±0**).
+- Testlər (SHARED): **29 / 0 / 0** (±0).
+- Android lint: **0 Error / 31 Warning / 0 Hint** (Loop 80: 0E/32W — **−1 Warning**;
+  eyni 12 unikal ID, halların sayı azalıb). AYRICA Kotlin kompilyator warning-ləri
+  (CI Native job, fərqli ölçü) Loop 80 FINAL-də 207 → 0 edilib.
+- Debug APK: **62,290,780 B (59.41 MB)** (Loop 80: 62,280,832 B — **+9,948 B /
+  +0.016%**: warning=0 kampaniyasının kod dəyişiklikləri — val _rN patternləri,
+  @OptIn annotasiyaları).
+- Release: **v0.127.0 = 17,392,220 B (16.6 MB)** — YENİ TAG (parallel session);
+  vs v0.126.0 = 17,387,276 B → **+5,144 B / +0.03%**.
+- CI (main, 989e853 = v0.127.0): **5/5 success** — Native, Service, Supabase,
+  **oracle-backend (yeni job)**, Release; Rust clippy 0 (-D warnings yaşıl təsdiq).
+- SQL lint: OK — 44 fayl / 61 cədvəl / 283 funksiya (±0); migrasiya 44 (son 0053).
+- Soyuq başlanğıc / login vaxtı: **ölçülmədi — cihaz tələb olunur** (uydurma YOX).
+- İrəliləyiş qiyməti: Loop 82 ölçmə loopudur (app kodu mən dəyişmədim); app metrikaları
+  warning kampaniyasından SAĞ ÇIXIB (720/0, lint −1W, APK +0.016%). Layihə
+  səviyyəsində REAL irəliləyiş parallel sessiyalarda var (warning=0 + v0.127.0 +
+  M4 redeploy). "2 loop irəliləyişsiz dayan" şərti TƏTBIQ OLUNMUR.
+### Metrik qeydi — 2026-12-27 06:03 (avtomatik)
+
+- Release: v0.127.0 · APK 17392220 bayt (16.6 MB) · əvvəlki v0.126.0 (16.6 MB) → ± +5 KB
+- CI (main, 989e853): success
+- Testlər (CI artifact, real run): 707 keçən / 0 alınmayan / 13 ötürülməz — 720 ümumi (71 JUnit fayl; @Test grep sayı: 720)
+- Android lint: 31 issue — 31 Warning + 0 Hint + 0 Error (lokal lintDebug report: android-app/app/build/reports/lint-results-debug.xml) · SQL lint: OK — 0 xəbərdarlıq (44 fayl, 61 cədvəl, 283 funksiya) · Rust clippy: 0 xəbərdarlıq (CI-də -D warnings — 989e853 yaşılırsa təsdiq)
+- Soyuq başlanğıc / login vaxtı: ölçülmədi — real cihaz tələb olunur
+
