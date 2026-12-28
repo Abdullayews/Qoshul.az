@@ -1262,6 +1262,9 @@ resources:
                         # kənar brauzer token olmadan 403 alır; panel də
                         # yalnız statik HTML/JS-dir. /m4/ai/chat və s.
                         # qalan m4 route-ları 'apikey' policy-sində qalır.
+                        # /m4/health*: D-082 degrade kontraktı — health
+                        # heç bir sirr qaytarmır (yalnız CONFIGURED status),
+                        # APK və CI də istifadə edir.
                         admin-ui-shell:
                           permissions:
                             - url_path:
@@ -1277,6 +1280,12 @@ resources:
                             - url_path:
                                 path:
                                   prefix: /m4/jobs/
+                            - url_path:
+                                path:
+                                  prefix: /m4/health
+                            - url_path:
+                                path:
+                                  prefix: /m4/config
                           principals:
                             - any: true
                         apikey:
