@@ -98,8 +98,9 @@ class Loop85AuditTest {
 
     @Test
     fun `migration_0055_repoda_ve_ledgerde`() {
-        val f = File(repoDir(), "supabase/migrations/0055_rpc_route_visibility.sql")
-        assertTrue("0055 miqrasiyası repoda olmalıdır (canlı DB-də tətbiq edilib)", f.exists())
+        val file = File(repoDir(), "supabase/migrations/0055_rpc_route_visibility.sql")
+        assertTrue("0055 miqrasiyası repoda olmalıdır (canlı DB-də tətbiq edilib)", file.exists())
+        val f = file.readText()
         assertTrue(
             "0055 blanket anon qranını + service_role guard-ı ehtiva etməlidir",
             f.contains("grant execute on function") &&
