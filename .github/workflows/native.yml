@@ -338,7 +338,8 @@ jobs:
       - name: Migrations struktur lint-i (D-076 ilə eyni qalaq)
         run: python3 scripts/lint_sql.py
 
-  # D-099: APK-nı GitHub Release-ə avtomatik yüklə. Yalnız v* tag push-da
+  # D-099: APK-nı GitHub PRE-RELEASE-ə avtomatik yükləyir (qayda #5:
+  # release HƏMİŞƏ prerelease). Yalnız v* tag push-da
   # (və ya tag refindən workflow_dispatch-də) işə düşür; əvvəlki üç jobun
   # hamısı yaşıl olmalıdır — xətalı build release-ə düşmür.
   release:
@@ -394,13 +395,13 @@ jobs:
             echo "Tag mesajı boşdur — generate-notes ilə davam"
             gh release create "${TAG}" "${APK}" \
               --title "Qoshul.az v${BASE} (Beta)" \
-              --latest \
+              --prerelease \
               --generate-notes
           else
             printf '%s' "${NOTES}${APK_BLOCK}" > release-notes.md
             gh release create "${TAG}" "${APK}" \
               --title "Qoshul.az v${BASE} (Beta)" \
-              --latest \
+              --prerelease \
               --notes-file release-notes.md
           fi
           echo "✔ Release hazır: https://github.com/${GITHUB_REPOSITORY}/releases/tag/${TAG}"
