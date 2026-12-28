@@ -148,7 +148,7 @@ fun AuthScreen(
      * mesajlarının sanitizasiyası: URL/Headers saxlayan mesaj
      * tamamilə gizlədilir; qalan qısa saxlanır (120 simvol).
      */
-    private fun friendlyServerMsg(raw: String, generic: String): String {
+    fun friendlyServerMsg(raw: String, generic: String): String {
         if (raw.isBlank()) return generic
         // texniki dump (URL/Headers/body hash) — istifadəçiyə lazım deyil
         if (raw.contains("URL:") || raw.contains("Headers:") ||

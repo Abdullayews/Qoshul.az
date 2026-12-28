@@ -56,7 +56,7 @@ class Loop85AuditTest {
         )
         assertTrue(
             "helper friendlyServerMsg elan edilməlidir",
-            f.contains("private fun friendlyServerMsg("),
+            f.contains("fun friendlyServerMsg("),
         )
     }
 
