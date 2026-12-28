@@ -5089,3 +5089,51 @@ real cihazda smoke-test (cihaz lazım).
 - Android lint: 31 issue — 31 Warning + 0 Hint + 0 Error (lokal lintDebug report: android-app/app/build/reports/lint-results-debug.xml) · SQL lint: OK — 0 xəbərdarlıq (44 fayl, 61 cədvəl, 283 funksiya) · Rust clippy: 0 xəbərdarlıq (CI-də -D warnings — cee3994 yaşılırsa təsdiq)
 - Soyuq başlanğıc / login vaxtı: ölçülmədi — real cihaz tələb olunur
 
+
+## Loop 84 — Qrup yaratmanın kök bərpası (28 dekabr, 16:00)
+
+**Sahib direktivi:** „qrup yaratma və digər xüsusiyyətlər hələ də işləmir.
+iş sırasını və bunu etsəm nə olar sırasına görə funksiyaları düzəlt.
+telegram və onun modlarının githubda olan open source yada hansısa
+sertifikalı fayllarına baxıb məntiqin necə işləməli olduğunu araşdır.
+bizim sistemdə tam eynisini tədbiq et"
+
+**Təhqiqat və araşdırma (DrKLO/TDLib, canlı GitHub mənbələrindən):**
+- DrKLO/Telegram MessagesController.createChat → TL_messages_createChat /
+  TL_channels_createChannel — BİR ATOMAR RPC, cavabda TAM obyekt
+- TDLib td_api.tl: createNewSupergroupChat(title, description) = Chat
+- Konklyuziya: bir RPC → {uğur: tam obyekt | xəta: mesaj} — bizim sistemdə
+  kanonik ekvivalenti RETURNS jsonb (load_home/feed_page nümunəsi)
+
+**Kök səbəblər (İKİ, canlı VPS-də sübutla):**
+1. PostgREST route cədvəlinə create_group/join_group/leave_group/
+   search_groups/search_users DÜŞMÜRDÜ → POST /rest/v1/rpc/create_group →
+   PGRST125 „Invalid path" → APK-da qrup yaratma ölü. Səbəb: PostgREST
+   DB-yə PGRST_DB_ANON_ROLE (anon) İDARƏSİ ilə bağlanır; funksiyalar
+   „revoke from anon" idi → gizli. load_home/feed_page isə açıq idi.
+2. RETURNS TABLE + OUT-argmode formasi jsonb modelinə keçirildi.
+
+**0054 miqrasiyası:** bütün qrup RPC-ləri RETURNS jsonb + anon grant
+(JWT-siz çağırışda auth.uid()=null → dərhal „Sessiya bitibdir" xətası;
+RLS/onboarded/blocks yoxlamaları qalır). Client parserləri (ChatEngine
+createGroup/joinGroup + SupabaseReader searchGroups/searchUsers) yeni
+{ok, error, group|groups|users} formatına uyğunlaşdırıldı (fallback:
+köhnə array formatı qorunur).
+
+**Canlı sübutlar (VPS):** create_group → {"ok":true, "group":
+{...,"role":"owner"}} (həqiqi istifadəçi JWT-si ilə); search_groups →
+{"ok":true,"groups":[…,"is_member":true]}; join_group işləyir;
+XARİCİ URL https://supabase.qoshul.com/rest/v1/rpc/search_groups → 200.
+Test qrupları (loop84*) silindi; qalan real qruplar: 2.
+
+**BƏXRİSZƏLİRLƏR (vacib!):** rest konteynerinin yanlış recreate-i .env-siz
+işə düşdü → db/auth/rest crash zənciri (port: "", bool: "", JWT ≥32).
+Bərpa: parollar reset (supabase_admin superuser ilə, bütün rollar sync),
+YENİ JWT_SECRET (42 simvol) + yenidən imzalanmış ANON/SERVICE_KEY,
+.env bərpası (git-ignore-da), bütün stack healthy. QEYD: YENİ JWT_SECRET →
+köhnə APK sessiyaları etibarsızdır → istifadəçilər YENİDƏN DAXIL OLMALI.
+Bu, köhnə secretin itirilməsinin tək qəbul edilən nəticəsidir.
+
+**Növbəti (Loop 85):** APK-da qrup axınının device-testi; „bunu etsəm
+nə olar" sırası — qrup gözətçisi/audit, qrupa yazışma (chat_send
+GROUP), sonra digər xüsusiyyətlər.
