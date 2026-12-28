@@ -106,8 +106,10 @@ android {
         // güzgü + Ayarlar „Diaqnostika logları“): versionCode 131, 0.119.0.
         // Loop 72 (Onest fontu + APK öz-audit): versionCode 133, 0.121.0.
         // Loop 73 (Haze glass + 4dp grid + DB audit): versionCode 134, 0.122.0.
-        versionCode = 138
-        versionName = "0.126.0"
+        // Loop 80 (0/0/0): versionCode 138, 0.127.0 (v0.127.0 tag, gradle-də 0.126.0 qalmışdı).
+        // Loop 82 (KMP freshness slice + GEMINI_MODEL compose fix): versionCode 139, 0.128.0.
+        versionCode = 139
+        versionName = "0.128.0"
         // D-201 (APK ölçüsü): yalnız EN/AZ kitabxana lokalizasiyaları —
         // resources.arsc-dan onlarla artıq dil kəsilir (app stringləri
         // values/-da sabit Azərbaycan dilidir, toxunulmur).
