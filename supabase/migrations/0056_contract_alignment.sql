@@ -29,7 +29,7 @@
 -- (MapEvent.kt CreateEventIntent açar dəsti dəqiq: p_tags YOXDUR;
 --  id artıq UUID — gen_random_uuid(); 'evt'||hex qalıqları silindi)
 -- Loop 85: events_host_id_fkey → köhnə public.users cədvəlinə işarə edir
--- (app auth'u auth.users-dadır; signup public.users doldurmur → hər
+-- (app autentifikasiyası auth.users-dadır; signup public.users doldurmur → hər
 -- create_event FK pozuntusu ilə çökürdü). Ölü cədvərə FK — ləğv.
 alter table public.events drop constraint if exists events_host_id_fkey;
 drop function if exists public.create_event(text, text, text, text, date, text, integer, text, integer, text, text, text, text, boolean, text, jsonb, double precision, double precision, text, text);
