@@ -63,9 +63,10 @@ class HomeCacheFreshnessTest {
         // Yeni yazılmış — "indi" və ya "N dəq əvvəl" (test sürətindən asılı)
         val l = HomeCache.label(user)
         assertNotNull(l)
+        val v = l ?: ""
         assertTrue(
             "etiket 'indi' və ya 'dəq əvvəl' olmalı: $l",
-            l == "indi" || l.endsWith("dəq əvvəl") || l.endsWith("saat əvvəl")
+            v == "indi" || v.endsWith("dəq əvvəl") || v.endsWith("saat əvvəl")
         )
     }
 }
