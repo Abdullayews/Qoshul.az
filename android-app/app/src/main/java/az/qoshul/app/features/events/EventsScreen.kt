@@ -538,10 +538,18 @@ fun EventsScreen(
                 // həftənin tədbiri bu gününkündən öndə görünürdü.
                 val upcoming = st.events.filter { !it.past && ok(it.title, it.location, it.category, it.city) }
                     .sortedBy { it.epochDay }
+                // Loop 85 (eyni sahə axtarışı): „Mənim“ və „Yaratdığım“
+                // tabları əvvəl YALNIZ title+location axtarırdı, „Yaxınlaşan“
+                // isə title+location+category+city — eyni sorğu fərqli tabda
+                // fərqli nəticə verirdi. İndi ÜÇ tabda EYNİ sahə dəsti.
                 val mine = st.events.filter {
-                    (it.id in st.joined || it.id in st.pending) && ok(it.title, it.location)
+                    (it.id in st.joined || it.id in st.pending) &&
+                        ok(it.title, it.location, it.category, it.city)
                 }
-                val createdByMe = st.events.filter { it.host == st.profileName && ok(it.title, it.location) }
+                val createdByMe = st.events.filter {
+                    it.host == st.profileName &&
+                        ok(it.title, it.location, it.category, it.city)
+                }
                 val base = when (tab) { 0 -> upcoming; 1 -> mine; else -> createdByMe }
                 // Loop 33 (direktiv 2.1 + 2.2): vahid filtr zənciri — qrup +
                 // alt kateqoriya (TAM „Yarat“ siyahısı) + tarix + məsafə +

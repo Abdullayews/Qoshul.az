@@ -3,7 +3,9 @@
 # profiles/user_interests OXU. İnternetdən real API ilə (APK-nın gördüyü görünüş).
 set -euo pipefail
 
-ANON="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImlzcyI6InN1cGFiYXNlIiwiaWF0IjoxNzk0ODcwMDY3LCJleHAiOjE5NTI1NTAwNjd9.nyCQfi9ke_yzcWqD8x67m1LEo71OeeKb3F3AFy-RTBU"
+# Loop 85: köhnə ANON açarı hardcode idi — JWT rotasiyasından sonra ölü.
+# Artıq env-dən: QOSHUL_ANON=... bash e2e_profile_flow.sh (VPS-də .env-dən oxu).
+ANON="${QOSHUL_ANON:?QOSHUL_ANON env dəyişəni ver (infra/selfhost/.env ANON_KEY)}"
 URL="https://supabase.qoshul.com"
 EMAIL="e2e-flow-$RANDOM@qoshul.com"
 

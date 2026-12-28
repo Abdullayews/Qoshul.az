@@ -110,9 +110,11 @@ android {
         // Loop 82 (KMP freshness slice + GEMINI_MODEL compose fix): versionCode 139, 0.128.0.
         // Loop 84 (qrup RPC kök bərpası — 0054 RETURNS jsonb + anon qran;
         // APK tərəfi JSONB parserləri: create/join/search_users/search_groups):
-        // versionCode 140, 0.129.0.
-        versionCode = 140
-        versionName = "0.129.0"
+        // Loop 85 (Google login 401 koku barpasi: JWT_SECRET >= 32 + ANON_KEY CI secret
+        // sinxronu; auth xeta UI tercumesi; eyni sahe axtarisi — EventsScreen 3 tabda
+        // eyni saheler; 0055 + unify v2): versionCode 141, 0.130.0.
+        versionCode = 141
+        versionName = "0.130.0"
         // D-201 (APK ölçüsü): yalnız EN/AZ kitabxana lokalizasiyaları —
         // resources.arsc-dan onlarla artıq dil kəsilir (app stringləri
         // values/-da sabit Azərbaycan dilidir, toxunulmur).

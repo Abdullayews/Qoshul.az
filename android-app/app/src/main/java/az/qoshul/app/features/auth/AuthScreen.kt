@@ -141,6 +141,21 @@ fun AuthScreen(
      * APK yenilənmir); uğunsuzsa BuildConfig dəyəri. 28444 = Console-da
      * Web klient ID hələ yaradılmayıb — istifadəçiyə dəqiq deyilir.
      */
+    /**
+     * Loop 85: server/şəbəkə xətalarının İSTİFADƏÇİ DİLİNDƏ göstərilşi.
+     * Raw exception dump-ı („Unauthorized“, „URL: …“, „Headers: {…}“)
+     * skrinşotda sübut edilib — ekranda GÖSTƏRİLMƏZ. Ktor/Rest
+     * mesajlarının sanitizasiyası: URL/Headers saxlayan mesaj
+     * tamamilə gizlədilir; qalan qısa saxlanır (120 simvol).
+     */
+    private fun friendlyServerMsg(raw: String, generic: String): String {
+        if (raw.isBlank()) return generic
+        // texniki dump (URL/Headers/body hash) — istifadəçiyə lazım deyil
+        if (raw.contains("URL:") || raw.contains("Headers:") ||
+            raw.contains("{") && raw.contains("}")) return generic
+        return raw.take(120).ifBlank { generic }
+    }
+
     fun googleSignIn() {
         scope.launch {
             busy = true; error = null
@@ -206,9 +221,18 @@ fun AuthScreen(
                         "Cihazda Google hesabı tapılmadı. Telefonun ayarlarından " +
                             "(Hesablar → Hesab əlavə et → Google) hesab əlavə et və " +
                             "yenidən cəhd et, ya da e-poçtla davam et."
-                    else -> msg.take(160).ifBlank {
-                        "Google girişi alınmadı. Bir az sonra yenidən cəhd et."
-                    }
+                    // Loop 85: 401 Unauthorized — skrinşot sübutu: raw
+                    // „Unauthorized / URL: … / Headers: {…}“ dump-ı ekranda
+                    // görünürdü. 401 = server açarı rədd etdi (APK↔server
+                    // açar uyğunsuzluğu) — texniki təfərrüat istifadəçiyə
+                    // GÖSTƏRİLMİR; aydın nəticə + yol göstərilir.
+                    msg.contains("Unauthorized", true) ||
+                        msg.contains("Invalid API key", true) ||
+                        msg.contains("401") ->
+                        "Server girişi rədd etdi (401). Proqramı yeni versiyaya " +
+                            "yenilə (tətbiq açarı ilə server açarı uyğun gəlmir) " +
+                            "və yenidən cəhd et; e-poçtla giriş də işləyir."
+                    else -> friendlyServerMsg(msg, "Google girişi alınmadı. Bir az sonra yenidən cəhd et.")
                 }
             }
         }
@@ -287,8 +311,13 @@ fun AuthScreen(
                             "Göndərilən təsdiq linkinə kliklə, sonra daxil ol."
                     m.contains("rate limit", true) || m.contains("Too many", true) ->
                         "Çoxlu cəhd — bir az gözlə və yenidən yoxla."
-                    else -> "Əməliyyat alınmadı. İnternet bağlantını yoxla " +
-                        "və yenidən cəhd et."
+                    // Loop 85: e-poçt yolu üçün də 401 tərcüməsi (eyni
+                    // səbəb — açar uyğunsuzluğu; raw dump YOX).
+                    m.contains("Unauthorized", true) || m.contains("Invalid API key", true) ->
+                        "Server girişi rədd etdi (401). Proqramı yeni versiyaya " +
+                            "yenilə və yenidən cəhd et."
+                    else -> friendlyServerMsg(m, "Əməliyyat alınmadı. İnternet bağlantını yoxla " +
+                        "və yenidən cəhd et.")
                 }
             } finally {
                 busy = false
