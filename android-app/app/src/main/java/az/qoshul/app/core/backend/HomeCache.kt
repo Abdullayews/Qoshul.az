@@ -1,6 +1,7 @@
 package az.qoshul.app.core.backend
 
 import az.qoshul.app.core.freshness.Freshness
+import az.qoshul.app.core.freshness.CacheStamp
 import az.qoshul.app.core.freshness.FreshnessState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -46,10 +47,10 @@ object HomeCache {
 
     /**
      * Keşin vaxtı (savedAt) — köhnə formatda (Loop ≤81) yoxdur → null.
-     * [Freshness.CacheStamp.fromSavedAt] qayda: 0/mənfi/null → null
+     * [CacheStamp.fromSavedAt] qayda: 0/mənfi/null → null
      * (saat geri alınıbsa keş etibarsız sayılır, təhlükəsiz default).
      */
-    fun loadStamp(userId: String?): Freshness.CacheStamp? {
+    fun loadStamp(userId: String?): CacheStamp? {
         if (userId.isNullOrBlank()) return null
         return runCatching {
             val ctx = az.qoshul.app.QoshulApplication.instance
@@ -57,7 +58,7 @@ object HomeCache {
             if (!f.exists()) return@runCatching null
             val obj: JsonObject = Json.parseToJsonElement(f.readText()).jsonObject
             if (obj["user"]?.jsonPrimitive?.contentOrNull != userId) return@runCatching null
-            Freshness.CacheStamp.fromSavedAt(
+            CacheStamp.fromSavedAt(
                 userId,
                 obj["savedAt"]?.jsonPrimitive?.contentOrNull?.toLongOrNull()
             )
