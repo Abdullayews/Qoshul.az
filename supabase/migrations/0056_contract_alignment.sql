@@ -556,9 +556,23 @@ end;
 $function$;
 
 -- ── 11) Bələdçi bot profili (guide_bot_ensure BOT_NOT_FOUND kökü) ──
-insert into public.profiles (id, username, first_name, last_name, city, onboarded, map_visibility, photo_count)
-values ('00000000-1111-4000-8000-000000000001', 'qoshul.guide', 'Qoshul', 'Bələdçi', 'Bakı', true, 'FRIENDS', 0)
+-- profiles.id FK → auth.users (0048_demo_accounts modeli: əvvəlcə auth.users
+-- insert — 0008 triggeri profili avtomatik yaradır), sonra profili doldur.
+insert into auth.users (id, instance_id, aud, role, email, encrypted_password,
+    email_confirmed_at, last_sign_in_at, raw_app_meta_data, raw_user_meta_data,
+    created_at, updated_at, confirmation_token, recovery_token,
+    email_change, email_change_token_new)
+values ('00000000-1111-4000-8000-000000000001',
+    '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+    'guide@qoshul.com', '$2b$10$SVF5i8cLEBxkauDlAlXo3efbBJdo5LBkHMa59PB2lc.OUXHr8NN6C',
+    now(), now(), '{"provider":"email","providers":["email"]}',
+    '{"first_name":"Qoshul","last_name":"Bələdçi"}',
+    now(), now(), '', '', '', '')
 on conflict (id) do nothing;
+update public.profiles
+   set username = 'qoshul.guide', first_name = 'Qoshul', last_name = 'Bələdçi',
+       city = 'Bakı', onboarded = true, map_visibility = 'EVERYONE'
+ where id = '00000000-1111-4000-8000-000000000001';
 
 -- ── 12) grant + ledger ──
 revoke all on function public.create_event(text, text, text, text, date, text, integer, text, integer, text, text, text, text, boolean, text, double precision, double precision, text, text, jsonb, text, integer) from public;
