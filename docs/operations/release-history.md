@@ -4,6 +4,8 @@
 
 | Tag | versionCode | Tarix | Əsas dəyişiklik | DB miqrasiya |
 |---|---|---|---|---|
+| **v0.130.0** | **141** | **2026-12-28** | **Loop 85: Google login 401 kökü (ANON_KEY CI sinxronu + JWT ≥32) + bütün server xətaları (0055-0059: route görünürlüyü, ::uuid kastları, APK 22-param create_event, DEFAULT-lar, snaps expires) + eyni sahə axtarışı** | 0055-0059 |
+| v0.129.0 | 140 | 2026-12-28 | Loop 84: qrup RPC jsonb + anon qran (0054); APK köhnə açar dövrü | 0054 |
 | **v0.105.0** | **116** | **2026-12-12** | **Delivery-spec uyğunluq: arxitektura sənədləri (12 fayl), m4 health/live+ready, m4 0.21.0** | — |
 | v0.104.0 | 115 | 2026-12-11 | Faza 6-a: köhnə Kəşf silindi (1398 sətir ölü kod); Axın yeganə ana səth | — |
 | v0.103.0 | 114 | 2026-12-11 | Faza 5: V3 Axın axtarışı (Axın daxili nəticələr; insan→söhbət) | 0044 |

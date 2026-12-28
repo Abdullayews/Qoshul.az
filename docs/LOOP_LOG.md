@@ -5137,3 +5137,91 @@ Bu, köhnə secretin itirilməsinin tək qəbul edilən nəticəsidir.
 **Növbəti (Loop 85):** APK-da qrup axınının device-testi; „bunu etsəm
 nə olar" sırası — qrup gözətçisi/audit, qrupa yazışma (chat_send
 GROUP), sonra digər xüsusiyyətlər.
+
+## Loop 85 — Google login 401 + BÜTÜN server xətaları + eyni sahə axtarışı (28 dekabr, 21:00)
+
+**Sahib direktivi:** „google login belə işləmir 129da. proqramda olan bütün
+server xətalarını düzəldib apk olaraq öz sandboxunda yoxlamadan əvvəl
+dayana bilməzsən. həm server həm də apk eyni filed axtarışını dəstəkləməli
+və hamsı üçün ayarlar doğru olmalıdır"
+
+**Skrinşot təhlili (VLM):** giriş ekranında raw dump — „Unauthorized /
+Unauthorized / URL: https://su.../auth/v1/token?grant_type=id_token /
+Headers: {Authorization=..., apikey=...}" — yəni Google IDToken mübadiləsi
+401 Unauthorized. Vaxtı: v0.129.0, 16:50.
+
+**Kök səbəblər (ÜÇ, hamısı canlı sübutla):**
+1. **APK köhnə ANON açarı ilə qurulub.** Loop-84 JWT rotasiyası VPS-də
+   yeni açarlar yaratdı, amma GitHub CI secret (SUPABASE_ANON_KEY)
+   YENİLƏNMƏDİ → v0.129.0 APK bütün /auth/v1 + /rest/v1 sorğularında 401.
+   Sübut: APK-dan çıxarılan açar ilə /auth/v1/settings → 401.
+2. **JWT_SECRET 28 simvol idi** (Loop-85-in ilk yarıçıxmış sessiyası
+   tərəfindən yazılmış 0055 + unify skripti KANON sirri qısa saxlamışdı)
+   → PostgREST ≥32 tələbi → supabase-rest CRASH-LOOP-da → bütün RPC ölü.
+   Sübut: docker logs supabase-rest = "JWT secret must be at least 32".
+3. **canlı DB xətti (bərpa dumpı) events.id=UUID** idi, RPC gövdələri
+   repo xəttinin TEXT-id fərziyyəsi ilə → `uuid = text` (42883) →
+   tədbir axınlarının hamısı ölü; create_event üç overload APK açar
+   dəstinə uyğun gəlmirdi (PGRST202) + 'evt'||hex TEXT-i UUID sütununa
+   yazmaq istəyirdi (events cədvəli 0 sətir!).
+
+**Düzəlişlər (hamısı repo-dan, VPS-də repo skripti ilə):**
+- **unify-jwt-secrets.sh v2**: YENİ 44-simvollu təsadüfi sirr
+  (openssl rand -hex 22; ≥32 zəmanətli), .env + .env.m4 sinxronu, dedup,
+  rest sağlamlıq yoxlaması. VPS-də işə düşdü → rest healthy.
+- **GitHub CI secret SUPABASE_ANON_KEY yeniləndi** (gh_secret.py) — APK
+  açarı server açarı ilə eynidir (bu, Loop-84-ün buraxdığı addım idi).
+- **0055_rpc_route_visibility.sql** (yarıçıxmış sessiyadan tamamlanıb):
+  bütün public funksiyalarına anon EXECUTE (route görünürlüyü) +
+  authenticated + service_role; admin/cron funksiyalarına
+  assert_service_role() guard-ı; default privileges; ledger backfill.
+- **0056_contract_alignment.sql**: create_event APK-nın dəqiq 22-param
+  imzası (p_tags YOXDUR — PostgREST açar dəsti ilə overload seçir) +
+  UUID id + canlı NOT NULL sütunları (starts_at/latitude/longitude/host_id);
+  join/save/check_in/add_review/set_event_image/finish_activity/
+  chat_open/chat_ensure ::uuid kastları; recommend_events uuid RETURN;
+  bələdçi bot profili (auth.users→trigger→profiles); ölü
+  events_host_id_fkey (public.users) ləğvi.
+- **0057_contract_defaults.sql**: create_reservation/spend_venue_xp/
+  report DEFAULT-ları (PGRST202).
+- **0058_chat_qr_uuid_casts.sql**: chat_conversations JOIN, chat_send,
+  qr_issue, qr_verify — son 5 kast nöqtəsi (sistematik sweep: bütün
+  funksiyalar public.events istinadları üzrə yoxlandı).
+- **0059_snaps_expires_at.sql**: snaps_send expires_at (canlı NOT NULL —
+  Şip-Şak 23502).
+- **APK**: AuthScreen — 401/„Unauthorized“ istifadəçi dili tərcüməsi;
+  raw URL/Headers dump-ı friendlyServerMsg ilə tam gizlədilir.
+  EventsScreen — ÜÇ tabda EYNİ axtarış sahələri (title, location,
+  category, city; əvvəl mine/createdByMe yalnız title+location idi).
+  e2e_profile_flow.sh köhnə açarı → QOSHUL_ANON env.
+  Loop85AuditTest (6 auditoriya testi).
+
+**Eyni sahə axtarışı (auditoriya nəticəsi):**
+- search_users / people_search_v3: username prefiks + ad-soyad →
+  APK ChatsScreen + Axın axtarışı EYNİ sahələr ✓
+- search_groups: username prefiks + qrup adı → APK EYNİ ✓
+- feed_search: post mətni + müəllif username → APK EYNİ ✓
+- EventsScreen 3 tab — EYNİ sahə dəsti (yuxarıdakı düzəliş) ✓
+
+**Sandbox verifikasiyası (APK səviyyəsində — sahib tələbi):**
+- 59 RPC müqavilə probe-u (APK-nın dəqiq açar dəstləri ilə, canlı
+  istifadəçi JWT): hamısı 200/biznes-cavab — PGRST202/42883/42804 YOX.
+- Axın testi: signup → create_event → join → QR ticket → chat_open EVENT →
+  chat_send → chat_conversations → snaps_send → snaps_view →
+  recontact DM → delete_account — hamısı 200/OK.
+- e2e_test.sh VPS-də: TAM KEÇDİ (signup/trigger/create/join/dedup/RLS).
+- **v0.130.0 APK-dan ANON açarı çıxarıldı** (strings) və həmin açarla
+  canlı battery: /auth/v1/health 200, /auth/v1/settings google=true,
+  id_token grant 400 „Bad ID token“ (401 YOX!), m4 /config WEB ID düzgün,
+  search_groups 200, m4 /health ok — APK-nın göndərəcəyi DƏQİQ baytlarla.
+- Test qalıqları DB-dən təmizləndi (events=0, yalnız real user/qrup).
+
+**Nəticə:** v0.130.0 (versionCode 141) — CI 4/4 yaşıl, pre-release,
+APK 17.39 MB, SHA-256 18d2543b…a24bc. Google login zənciri:
+APK (Credential Manager, WEB ID m4-dən dinamik) → Google ID token →
+GoTrue id_token grant (apikey artıq etibarlı) → GoTrue google client_id
+= m4 WEB ID (uyğun) → sessiya. 401 mərhələsi tam aradan qalxdı.
+
+**Növbəti (Loop 86):** real cihazda Google girişinin tam təsdiqi (sahib);
+demo məzmun (tədbir/məkan seed) — istəyə bağlı; FCM yalnız sahib
+„FCM SDK əlavə et və push bağla“ əmrindən sonra.
