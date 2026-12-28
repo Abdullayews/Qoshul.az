@@ -4941,3 +4941,33 @@ bump lazımdır, əks halda versionCode təkrarlanır).
 - Android lint: 31 issue — 31 Warning + 0 Hint + 0 Error (lokal lintDebug report: android-app/app/build/reports/lint-results-debug.xml) · SQL lint: OK — 0 xəbərdarlıq (44 fayl, 61 cədvəl, 283 funksiya) · Rust clippy: 0 xəbərdarlıq (CI-də -D warnings — 989e853 yaşılırsa təsdiq)
 - Soyuq başlanğıc / login vaxtı: ölçülmədi — real cihaz tələb olunur
 
+
+## Loop 82 — KMP Redesign + Token Audit + v0.128.0 (28 dekabr 2026)
+
+**KMP sənədləri (kotlinlang.org) TAM oxundu:** get-started (4 yol),
+share-a-piece-of-logic (Ktor+SQLDelight+Koin pattern), discover-project
+(source set hierarchy), expect-actual (qaydalar), recommended-structure
+(modul bölgüsü). Rəsmi tövsiyələrə uyğun slice seçildi.
+
+**KMP slice (commit 68023c3):** shared/commonMain Freshness — offline
+keş staleness qaydası: injected Clock (expect/actual YOX — sənəddəki əsas
+tövsiyə), SOFT_TTL 10 dəq / HARD_TTL 24 saat, classify FRESH/STALE/
+EXPIRED, relativeLabel ("5 saat əvvəl"), CacheStamp. expect/actual
+nümunəsi: platformLabel (androidMain/iosMain — cihaz+sim eyni iosMain).
+commonTest: 12 invariant test (FakeClock). Host inteqrasiyası: HomeCache
+savedAt stamp + loadStamp/loadState/label; SyncEngine EXPIRED keş qapısı;
+Robolectric sertifikat HomeCacheFreshnessTest.
+
+**CI düzəlişləri:** pass1 CacheStamp importu (topLevel class — Freshness.
+prefix yanlış), pass2 nullable label. GEMINI_MODEL compose sətri
+VPS-only qalmışdı (Loop 81 commit EDİLMƏMİŞDİ) → reset --hard siləndə
+konteyner token-siz qalxdı — repo-da commit edildi (a9621ac): "server
+konfiqurasiyası həmişə repo-da olmalıdır" dərsi.
+
+**Server:** VPS 68023c3→a9621ac pull; m4 rebuild; /health yaşıl;
+TOKEN AUDIT tamam: SUPABASE_SERVICE_ROLE_KEY 181b, ADMIN_TOKEN 65b,
+BREVO_API_KEY 91b, GOOGLE_WEB_CLIENT_ID 73b, GEMINI_MODEL 14b
+(gemini-helium, ai_chat.rs:42-dən oxunur), FCM_JSON 2399b — hamisi DOLU.
+
+**Versiya:** 0.128.0 / versionCode 139 (v0.127.0-da gradle 0.126.0
+qalmışdı — bump keçilməmişdi).
