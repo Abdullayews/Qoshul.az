@@ -13,6 +13,7 @@
 //!   POST /admin/profiles/{id}     {days, reason} | {unrestrict: true}
 //!   POST /admin/reviews/{id}      {approve: bool}
 //!   GET  /admin/actions
+//!   GET  /admin-ui                (Loop 83: web idarə paneli — statik HTML)
 
 pub mod admin;
 pub mod ai_chat;
@@ -117,6 +118,24 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         // Loop 65: crash report qəbulu (anonim + JWT-lı; app-in
         // növbəti-açılış yükləmə axını) — DB-yə yazır.
         .route("/crash", post(crash::crash_report))
+        // Loop 83 (sahib direktivi: „backendi apkdan əlavə webdən də idarə
+        // edə bilmək üçün web projesi başlat“): WEB İDARƏ PANELİ — tək
+        // self-contained HTML (inline CSS/JS, build addımı YOX) Rust
+        // binary-nin ÖZÜNDƏN servis edilir (include_str! — Docker imajına
+        // əlavə fayl qatmanı lazım deyil). Səhifənin YÜKLƏNMƏSİ açıqdır
+        // (yalnız statik shell); bütün data əməliyyatları /admin/* və
+        // /jobs/* route-larına gedir və x-admin-token qorumasından keçir.
+        // CORS lazım DEYİL: panel də, API də eyni origin-dən (m4) xidmət
+        // olunur — brauzer cross-origin sorğu göndərmir.
+        .route(
+            "/admin-ui",
+            get(|| async {
+                (
+                    [(axum::http::header::CONTENT_TYPE, "text/html; charset=utf-8")],
+                    include_str!("../static/admin-ui.html"),
+                )
+            }),
+        )
         .with_state(state.clone());
     let protected_routes = Router::new()
         .route("/jobs/reminders/run", post(run_reminders_now))

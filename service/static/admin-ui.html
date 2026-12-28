@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Qoshul.az — M4 Admin Paneli</title>
+<style>
+:root{
+  --bg:#0b1220;--panel:#111a2c;--panel2:#0e1524;--line:#22304a;--txt:#e8eefc;
+  --mut:#8fa3c8;--acc:#4f8cff;--acc2:#2d6bf0;--ok:#34c759;--warn:#ff9500;--err:#ff453a;
+  --mono:ui-monospace,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--txt);font:15px/1.55 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;min-height:100vh}
+.wrap{max-width:1180px;margin:0 auto;padding:20px 16px 60px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:18px;padding:14px 18px;background:linear-gradient(135deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:14px}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,#4f8cff,#2d6bf0);display:grid;place-items:center;font-weight:800;font-size:18px}
+.brand h1{font-size:17px;font-weight:700}
+.brand small{display:block;color:var(--mut);font-weight:400;font-size:12px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:99px;font-size:12px;font-weight:600;border:1px solid var(--line)}
+.pill.ok{color:var(--ok);border-color:rgba(52,199,89,.4);background:rgba(52,199,89,.08)}
+.pill.err{color:var(--err);border-color:rgba(255,69,58,.4);background:rgba(255,69,58,.08)}
+.dot{width:8px;height:8px;border-radius:50%;background:currentColor}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px}
+input[type=password],input[type=text],select{background:var(--panel2);border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:9px 12px;font-size:14px;outline:none;min-width:170px}
+input:focus,select:focus{border-color:var(--acc)}
+button{background:var(--acc2);color:#fff;border:0;border-radius:10px;padding:9px 16px;font-size:14px;font-weight:600;cursor:pointer;transition:.15s}
+button:hover{background:var(--acc)}
+button.ghost{background:transparent;border:1px solid var(--line);color:var(--txt)}
+button.ghost:hover{border-color:var(--acc);color:#fff}
+button.danger{background:transparent;border:1px solid rgba(255,69,58,.5);color:var(--err)}
+button.danger:hover{background:rgba(255,69,58,.15)}
+button.mini{padding:5px 10px;font-size:12px;border-radius:8px}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+nav button{background:transparent;border:1px solid var(--line);color:var(--mut)}
+nav button.active{background:var(--acc2);border-color:var(--acc2);color:#fff}
+main{display:none}
+main.on{display:block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+.card h2{font-size:15px;font-weight:700;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.card h2 .badge{font-size:11px;color:var(--mut);font-weight:500}
+.grid{display:grid;gap:12px}
+@media(min-width:720px){.grid.c2{grid-template-columns:1fr 1fr}.grid.c3{grid-template-columns:repeat(3,1fr)}.grid.c4{grid-template-columns:repeat(4,1fr)}}
+.stat{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px}
+.stat b{display:block;font-size:22px;font-weight:800}
+.stat span{color:var(--mut);font-size:12px}
+.stat.ok b{color:var(--ok)}.stat.err b{color:var(--err)}.stat.warn b{color:var(--warn)}
+pre{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px;font:12px/1.5 var(--mono);overflow-x:auto;max-height:320px;overflow-y:auto;white-space:pre-wrap;word-break:break-all}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;color:var(--mut);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:8px 10px;border-bottom:1px solid rgba(34,48,74,.5);vertical-align:top}
+tr:last-child td{border-bottom:0}
+.tblwrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+.tblwrap table{margin:-1px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}
+.hint{color:var(--mut);font-size:12.5px}
+#toast{position:fixed;bottom:18px;right:18px;max-width:340px;display:flex;flex-direction:column;gap:8px;z-index:9}
+.toast{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:10px;padding:10px 14px;font-size:13px;box-shadow:0 8px 30px rgba(0,0,0,.4);animation:tin .2s}
+.toast.ok{border-left-color:var(--ok)}.toast.err{border-left-color:var(--err)}
+@keyframes tin{from{transform:translateY(8px);opacity:0}}
+.label{font-size:12px;color:var(--mut);margin-bottom:4px;display:block}
+.field{display:flex;flex-direction:column;min-width:160px;flex:1}
+.actions{display:flex;gap:6px;flex-wrap:wrap}
+.empty{color:var(--mut);font-size:13px;padding:14px;text-align:center}
+footer{color:var(--mut);font-size:12px;text-align:center;margin-top:24px}
+a{color:var(--acc)}
+.tag{display:inline-block;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:600}
+.tag.OPEN{background:rgba(255,149,0,.15);color:var(--warn)}
+.tag.RESOLVED{background:rgba(52,199,89,.15);color:var(--ok)}
+.tag.DISMISSED{background:rgba(143,163,200,.15);color:var(--mut)}
+.tag.RESTRICT,.tag.REPORT_{background:rgba(255,69,58,.15);color:var(--err)}
+.tag.UNRESTRICT,.tag.REVIEW_APPROVE{background:rgba(52,199,89,.15);color:var(--ok)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="brand">
+    <div class="logo">Q</div>
+    <div><h1>Qoshul.az — M4 İdarə Paneli<small id="sub">Rust backend (qoshul-m4) web idarəsi</small></h1></div>
+  </div>
+  <div class="toolbar">
+    <span class="pill" id="connPill"><span class="dot"></span><span id="connTxt">bağlantı yoxlanılır…</span></span>
+    <input type="password" id="tok" placeholder="ADMIN_TOKEN" autocomplete="off" style="width:230px">
+    <button id="btnTok" class="ghost">Tokeni tətbiq et</button>
+  </div>
+</header>
+
+<nav>
+  <button data-v="vhealth" class="active">Sağlamlıq</button>
+  <button data-v="vreports">Şikayətlər</button>
+  <button data-v="vactions">Audit log</button>
+  <button data-v="vjobs">Cron işləri</button>
+  <button data-v="vconfig">Konfiqurasiya</button>
+  <button data-v="vtools">Alətlər</button>
+</nav>
+
+<main id="vhealth" class="on">
+  <div class="card">
+    <h2>🩺 Servis sağlamlığı <span class="badge">/health · /health/live · /health/ready</span></h2>
+    <div class="grid c4" id="hstats"></div>
+    <pre style="margin-top:12px" id="hraw"></pre>
+  </div>
+</main>
+
+<main id="vreports">
+  <div class="card">
+    <h2>🚩 İstifadəçi şikayətləri <span class="badge">/admin/reports</span></h2>
+    <div class="row">
+      <select id="repStatus">
+        <option value="OPEN">Açıq (OPEN)</option>
+        <option value="RESOLVED">Həll olundu (RESOLVED)</option>
+        <option value="DISMISSED">Rədd edildi (DISMISSED)</option>
+      </select>
+      <button id="btnRep">Siyahını yenilə</button>
+      <span class="hint" id="repCount"></span>
+    </div>
+    <div class="tblwrap"><table id="repTbl"><thead><tr>
+      <th>ID</th><th>Tip / hədəf</th><th>Bildirən</th><th>Mətn</th><th>Yaradılıb</th><th>Əməliyyat</th>
+    </tr></thead><tbody></tbody></table></div>
+    <div class="empty" id="repEmpty" style="display:none">Bu statusda şikayət yoxdur</div>
+  </div>
+  <div class="card">
+    <h2>👤 Profil idarəsi <span class="badge">/admin/profiles/{id}</span></h2>
+    <div class="row">
+      <div class="field"><label class="label">Profil ID (UUID)</label><input type="text" id="profId" placeholder="00000000-…"></div>
+      <div class="field"><label class="label">Günlər (1-365)</label><input type="text" id="profDays" value="7"></div>
+      <div class="field"><label class="label">Səbəb</label><input type="text" id="profReason" placeholder="admin qərarı"></div>
+    </div>
+    <div class="row">
+      <button id="btnRestrict" class="danger">Məhdudlaşdır (restrict)</button>
+      <button id="btnUnrestrict" class="ghost">Məhdudlaşdırmanı götür</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>⭐ Rəy moderasiyası <span class="badge">/admin/reviews/{id}</span></h2>
+    <div class="row">
+      <div class="field"><label class="label">Rəy ID</label><input type="text" id="revId" placeholder="UUID"></div>
+    </div>
+    <div class="row">
+      <button id="btnRevOk" class="ghost">Təsdiqlə</button>
+      <button id="btnRevNo" class="danger">Rədd et</button>
+    </div>
+  </div>
+</main>
+
+<main id="vactions">
+  <div class="card">
+    <h2>🧾 Audit izi <span class="badge">/admin/actions — son 100</span></h2>
+    <div class="row"><button id="btnAct" class="ghost">Yenilə</button></div>
+    <div class="tblwrap"><table id="actTbl"><thead><tr>
+      <th>Vaxt</th><th>Əməliyyat</th><th>Tip</th><th>Hədəf</th><th>Qeyd</th>
+    </tr></thead><tbody></tbody></table></div>
+    <div class="empty" id="actEmpty" style="display:none">Audit yazısı yoxdur</div>
+  </div>
+</main>
+
+<main id="vjobs">
+  <div class="card">
+    <h2>⏰ Cron işləri — manual tetikləmə <span class="badge">/jobs/*/run</span></h2>
+    <p class="hint" style="margin-bottom:12px">Bu işlər serverdə dövri (JOBS_INTERVAL_SECS) işləyir; buradan əl ilə də tetiklənə bilər.</p>
+    <div class="grid c3">
+      <div class="stat"><b>🔔 Reminderlar</b><span>Rezervasiya xatılatmaları — planlanmış push bildirişlər göndərilir.</span><div style="margin-top:10px"><button id="jobRem" class="ghost">İndi işlət</button></div></div>
+      <div class="stat"><b>🛡️ Moderasiya</b><span>Gözləmədəki məzmun/vərəqlər yoxlanılır (təsdiq/rədd).</span><div style="margin-top:10px"><button id="jobMod" class="ghost">İndi işlət</button></div></div>
+      <div class="stat"><b>🗑️ Silinmə</b><span>14+ gün gözləmiş hesab silmə istəkləri qalıcı icra olunur.</span><div style="margin-top:10px"><button id="jobDel" class="danger ghost">İndi işlət</button></div></div>
+    </div>
+    <pre style="margin-top:12px" id="jobOut"></pre>
+  </div>
+</main>
+
+<main id="vconfig">
+  <div class="card">
+    <h2>⚙️ İctimai konfiqurasiya <span class="badge">/config</span></h2>
+    <pre id="cfgRaw"></pre>
+    <p class="hint" style="margin-top:10px">D-156: APK Google WEB klient ID-ni buradan run-time oxuyur. Tokenlərin ÖZ dəyərləri heç vaxt açıq endpointdən qayıtmır.</p>
+  </div>
+  <div class="card">
+    <h2>🔐 Konfiq doluluq auditoriyası</h2>
+    <div class="grid c3" id="cfgStats"></div>
+    <p class="hint" style="margin-top:10px">/health/ready cavabından oxunur — real env doluluğu (dəyərlər göstərilmir).</p>
+  </div>
+</main>
+
+<main id="vtools">
+  <div class="card">
+    <h2>💬 Gemini sınaq <span class="badge">POST /ai/chat — JWT-lı istifadəçi tələb edir</span></h2>
+    <p class="hint" style="margin-bottom:10px">Bu endpoint GoTrue JWT gözləyir — admin paneli adından sınamaq üçün istifadəçi tokeni lazımdır (əks halda 401 normaldır).</p>
+    <div class="row">
+      <div class="field"><label class="label">Access token (JWT)</label><input type="password" id="aiTok" placeholder="eyJhbGciOi…" style="min-width:260px"></div>
+    </div>
+    <div class="row">
+      <div class="field" style="flex:3"><label class="label">Sual</label><input type="text" id="aiQ" value="Salam! Qoshul nədir?" style="min-width:280px"></div>
+      <button id="btnAi" class="ghost">Göndər</button>
+    </div>
+    <pre id="aiOut"></pre>
+  </div>
+  <div class="card">
+    <h2>📡 Xam endpoint yoxlaması</h2>
+    <p class="hint" style="margin-bottom:10px">İstənilən m4 endpointini əl ilə çağır (çap etməzdən əvvəl cavab ölçüsü məhdudlaşdırılır).</p>
+    <div class="row">
+      <div class="field"><label class="label">Metod</label><select id="rawM"><option>GET</option><option>POST</option></select></div>
+      <div class="field" style="flex:2"><label class="label">Yol</label><input type="text" id="rawP" value="/admin/reports"></div>
+      <button id="btnRaw" class="ghost">Çağır</button>
+    </div>
+    <div class="row"><div class="field" style="flex:4"><label class="label">POST body (JSON, opsional)</label><input type="text" id="rawB" placeholder='{"status":"OPEN"}'></div></div>
+    <pre id="rawOut"></pre>
+  </div>
+</main>
+
+<footer>Qoshul.az M4 · axum · Loop 83 — web admin panel · bütün yazı əməliyyatları audit izinə düşür</footer>
+</div>
+<div id="toast"></div>
+<script>
+'use strict';
+/* ═══════════ Konfiq ═══════════ */
+const BASE = location.pathname.replace(/\/admin-ui.*$/, ''); // /m4 və ya '' (birbaşa port)
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const TOKEN_KEY = 'qoshul_admin_token';
+let TOKEN = localStorage.getItem(TOKEN_KEY) || '';
+$('#tok').value = TOKEN;
+
+function toast(msg, cls=''){ const t=document.createElement('div'); t.className='toast '+cls; t.textContent=msg; $('#toast').appendChild(t); setTimeout(()=>t.remove(), 4200); }
+function esc(s){ return String(s??'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function cut(s, n=300){ s=typeof s==='string'?s:JSON.stringify(s,null,1); return s.length>n?s.slice(0,n)+'…('+s.length+' simvol)':s; }
+function tbl(t){ const tb=t.querySelector('tbody'); tb.innerHTML=''; t.closest('.tblwrap').style.display=''; return tb; }
+function empty(id, show){ const e=$(id); if(e) e.style.display = show?'':'none'; }
+
+/* ═══════════ Fetch (token header həmişə) ═══════════ */
+async function api(path, opts={}){
+  const h = { ...(opts.headers||{}) };
+  if (TOKEN) h['x-admin-token'] = TOKEN;
+  let body = opts.body;
+  if (body && typeof body === 'object' && !(body instanceof FormData)) { h['Content-Type']='application/json'; body = JSON.stringify(body); }
+  const r = await fetch(BASE+path, { ...opts, headers:h, body });
+  let data = null; const ct = r.headers.get('content-type')||'';
+  if (ct.includes('json')) { try{ data = await r.json(); }catch{ data = null; } }
+  else { data = await r.text(); }
+  return { ok:r.ok, status:r.status, data };
+}
+
+/* ═══════════ Tab naviqasiyası ═══════════ */
+$$('nav button').forEach(b => b.onclick = () => {
+  $$('nav button').forEach(x => x.classList.remove('active'));
+  b.classList.add('active');
+  $$('main').forEach(m => m.classList.remove('on'));
+  $('#'+b.dataset.v).classList.add('on');
+  const v = b.dataset.v;
+  if (v==='vhealth') loadHealth();
+  if (v==='vreports') loadReports();
+  if (v==='vactions') loadActions();
+  if (v==='vconfig') loadConfig();
+});
+
+$('#btnTok').onclick = () => { TOKEN = $('#tok').value.trim(); localStorage.setItem(TOKEN_KEY, TOKEN); toast('Token yadda saxlanıdı (localStorage)', 'ok'); loadHealth(); };
+
+/* ═══════════ Sağlamlıq ═══════════ */
+async function loadHealth(){
+  const [h, l, r] = await Promise.all([api('/health'), api('/health/live'), api('/health/ready')]);
+  const ok = h.ok && l.ok;
+  const p = $('#connPill'); p.className = 'pill '+(ok?'ok':'err');
+  $('#connTxt').textContent = ok ? 'qoshul-m4: ONLAYN' : 'əlçatmaz ('+h.status+')';
+  const d = (h.data||{});
+  const conf = [ ['supabase', d.supabase], ['fcm', d.fcm], ['admin_api', d.admin_api], ['versiya', d.version] ];
+  $('#hstats').innerHTML = conf.map(([k,v]) =>
+    `<div class="stat ${v==='CONFIGURED'||k==='versiya'?'ok':(v?'err':'')}"><b>${esc(v||'—')}</b><span>${esc(k)}</span></div>`).join('');
+  $('#hraw').textContent = `GET /health → ${h.status}\n${cut(h.data, 2000)}\n\nGET /health/live → ${l.status}\n${cut(l.data, 800)}\n\nGET /health/ready → ${r.status}\n${cut(r.data, 800)}`;
+  // konfiq doluluq kartları
+  const rd = r.data||{};
+  $('#cfgStats').innerHTML = Object.entries(rd).filter(([k])=>k!=='service'&&k!=='version'&&k!=='ok').map(([k,v]) =>
+    `<div class="stat ${v===true||v==='CONFIGURED'?'ok':'warn'}"><b>${v===true?'OK':esc(v||'—')}</b><span>${esc(k)}</span></div>`).join('') || '<div class="hint">/health/ready əlçatmaz</div>';
+}
+
+/* ═══════════ Şikayətlər ═══════════ */
+async function loadReports(){
+  const st = $('#repStatus').value;
+  const { ok, status, data } = await api('/admin/reports?status='+st);
+  const t = $('#repTbl'), tb = tbl(t);
+  empty('#repEmpty', !ok || !Array.isArray(data) || !data.length);
+  t.style.display = Array.isArray(data)&&data.length ? '' : 'none';
+  if (!ok) { toast('Şikayətlər alınmadı: HTTP '+status+(data&&data.error?' — '+data.error:'')+' (token?)', 'err'); return; }
+  $('#repCount').textContent = (data||[]).length + ' yazı';
+  (data||[]).forEach(rw => {
+    const id = rw.id||rw.report_id||'—'; const tr=document.createElement('tr');
+    tr.innerHTML = `<td class="mono" style="font-family:var(--mono);font-size:11px">${esc(String(id).slice(0,8))}</td>
+      <td>${esc(rw.report_type||rw.type||'—')}<br><span class="hint">${esc(rw.target_type||'')} ${esc(rw.target_id||'')}</span></td>
+      <td class="mono" style="font-size:11px">${esc(String(rw.reporter_id||'—').slice(0,8))}</td>
+      <td>${esc(cut(rw.reason||rw.details||rw.text||'—', 120))}</td>
+      <td class="hint">${esc(String(rw.created_at||'').replace('T',' ').slice(0,16))}</td>
+      <td><div class="actions">
+        <button class="mini ghost" onclick="act('resolve','${esc(id)}')">✔ Həll</button>
+        <button class="mini danger" onclick="act('dismiss','${esc(id)}')">✕ Rədd</button>
+      </div></td>`;
+    tb.appendChild(tr);
+  });
+}
+window.act = async (kind, id) => {
+  const { ok, data } = await api('/admin/reports/'+id, { method:'POST', body:{ action: kind==='resolve'?'RESOLVED':'DISMISSED' } });
+  toast(ok ? 'Şikayət '+(kind==='resolve'?'həll edildi':'rədd edildi') : 'Xəta: '+(data&&data.error||'?'), ok?'ok':'err');
+  loadReports();
+};
+$('#btnRep').onclick = loadReports; $('#repStatus').onchange = loadReports;
+
+/* ═══════════ Profil / rəy ═══════════ */
+$('#btnRestrict').onclick = async () => {
+  const id=$('#profId').value.trim(), days=parseInt($('#profDays').value||'7'), reason=$('#profReason').value.trim();
+  if(!id) return toast('Profil ID daxil et', 'err');
+  const { ok, data } = await api('/admin/profiles/'+id, { method:'POST', body:{ days, reason:reason||'admin qərarı' } });
+  toast(ok?'Profil '+days+' gün məhdudlaşdırıldı':'Xəta: '+(data&&data.error||'?'), ok?'ok':'err');
+};
+$('#btnUnrestrict').onclick = async () => {
+  const id=$('#profId').value.trim();
+  if(!id) return toast('Profil ID daxil et', 'err');
+  const { ok, data } = await api('/admin/profiles/'+id, { method:'POST', body:{ unrestrict:true } });
+  toast(ok?'Məhdudlaşdırma götürüldü':'Xəta: '+(data&&data.error||'?'), ok?'ok':'err');
+};
+const revSend = async approve => {
+  const id=$('#revId').value.trim();
+  if(!id) return toast('Rəy ID daxil et', 'err');
+  const { ok, data } = await api('/admin/reviews/'+id, { method:'POST', body:{ approve } });
+  toast(ok?'Rəy '+(approve?'təsdiq':'rədd')+' edildi':'Xəta: '+(data&&data.error||'?'), ok?'ok':'err');
+};
+$('#btnRevOk').onclick = () => revSend(true);
+$('#btnRevNo').onclick = () => revSend(false);
+
+/* ═══════════ Audit ═══════════ */
+async function loadActions(){
+  const { ok, data } = await api('/admin/actions');
+  const t=$('#actTbl'), tb=tbl(t);
+  empty('#actEmpty', !ok || !Array.isArray(data) || !data.length);
+  t.style.display = Array.isArray(data)&&data.length ? '' : 'none';
+  if(!ok) { toast('Audit alınmadı (token?) HTTP', 'err'); return; }
+  (data||[]).forEach(a => { const tr=document.createElement('tr');
+    tr.innerHTML = `<td class="hint">${esc(String(a.created_at||'').replace('T',' ').slice(0,19))}</td>
+      <td><span class="tag ${esc(a.action||'')}">${esc(a.action||'—')}</span></td>
+      <td>${esc(a.target_type||'—')}</td>
+      <td class="mono" style="font-size:11px">${esc(String(a.target_id||'—').slice(0,14))}</td>
+      <td class="hint">${esc(a.note||'')}</td>`;
+    tb.appendChild(tr); });
+}
+$('#btnAct').onclick = loadActions;
+
+/* ═══════════ Jobs ═══════════ */
+async function job(path, name){
+  $('#jobOut').textContent = name + ' → göndərildi, cavab gözlənilir…';
+  const { ok, status, data } = await api(path, { method:'POST' });
+  $('#jobOut').textContent = `${name} → HTTP ${status}\n${cut(data, 1200)}`;
+  toast(name+(ok?' tamamlandı':' xəta verdi'), ok?'ok':'err');
+}
+$('#jobRem').onclick = () => job('/jobs/reminders/run', 'Reminderlar');
+$('#jobMod').onclick = () => job('/jobs/moderation/run', 'Moderasiya');
+$('#jobDel').onclick = () => job('/jobs/deletion/run', 'Silinmə');
+
+/* ═══════════ Konfiq ═══════════ */
+async function loadConfig(){
+  const { data } = await api('/config');
+  $('#cfgRaw').textContent = cut(data, 1500);
+}
+
+/* ═══════════ Gemini + xam ═══════════ */
+$('#btnAi').onclick = async () => {
+  const tok=$('#aiTok').value.trim(), q=$('#aiQ').value.trim();
+  if(!tok) return toast('JWT access token lazımdır', 'err');
+  $('#aiOut').textContent = 'gözlə…';
+  try {
+    const r = await fetch(BASE+'/ai/chat', { method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer '+tok}, body: JSON.stringify({ message: q }) });
+    let d; try { d = await r.json(); } catch { d = await r.text(); }
+    $('#aiOut').textContent = `HTTP ${r.status}\n${cut(d, 900)}`;
+  } catch(e) { $('#aiOut').textContent = 'Xəta: '+e; }
+};
+$('#btnRaw').onclick = async () => {
+  const m=$('#rawM').value, p=$('#rawP').value.trim(), b=$('#rawB').value.trim();
+  $('#rawOut').textContent = 'gözlə…';
+  let body = undefined;
+  if (m==='POST' && b) { try { body = b; } catch { body = b; } }
+  const { ok, status, data } = await api(p, { method:m, body: m==='POST'&&b ? b : undefined, headers: m==='POST' ? {'Content-Type':'application/json'} : {} });
+  $('#rawOut').textContent = `${m} ${p} → HTTP ${status}\n${cut(data, 1500)}`;
+};
+
+/* ═══════════ Başlanğıc ═══════════ */
+loadHealth();
+setInterval(loadHealth, 60000);
+</script>
+</body>
+</html>

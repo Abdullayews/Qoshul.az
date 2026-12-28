@@ -289,13 +289,19 @@ jobs:
       - name: Testlər (14 — 6 lib + 8 inteqrasiya; JWT openssl sübutu)
         run: cargo test
 
-      - name: Health yoxlaması (bin 3 saniyə işə düşür)
+      - name: Health + admin-ui yoxlaması (bin 3 saniyə işə düşür)
         run: |
           cargo build --release
           PORT=9911 ./target/release/qoshul-service &
           SRV=$!
           sleep 2
           curl -sf http://127.0.0.1:9911/health | grep -q '"ok":true'
+          # Loop 83: web panel Rust binary-sindən servis olunur —
+          # statik HTML + düzgün content-type.
+          curl -sf http://127.0.0.1:9911/admin-ui | grep -q '<!DOCTYPE html>'
+          curl -sI http://127.0.0.1:9911/admin-ui | grep -qi 'content-type: text/html'
+          # Panel shell-i açıqdır, amma data route-ları token qorumasındadır:
+          curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:9911/admin/reports | grep -q '403'
           kill $SRV 2>/dev/null || true
 
 
