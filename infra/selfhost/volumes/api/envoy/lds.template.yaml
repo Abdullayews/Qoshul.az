@@ -1254,6 +1254,31 @@ resources:
                                 name: apikey
                                 string_match:
                                   exact: '${SERVICE_ROLE_KEY_ASYMMETRIC}'
+                        # Loop 83: WEB İDARƏ PANELİ — Rust m4-dən servis
+                        # edilir. Brauzer apikey headeri göndərmir (APK-dan
+                        # fərqli); ona görə bu path-lər RBAC-da açıqdır.
+                        # Təhlükəsizlik: /m4/admin/* və /m4/jobs/* Rust-da
+                        # x-admin-token qorumasındadır (constant-time) —
+                        # kənar brauzer token olmadan 403 alır; panel də
+                        # yalnız statik HTML/JS-dir. /m4/ai/chat və s.
+                        # qalan m4 route-ları 'apikey' policy-sində qalır.
+                        admin-ui-shell:
+                          permissions:
+                            - url_path:
+                                path:
+                                  prefix: /m4/admin-ui
+                          principals:
+                            - any: true
+                        admin-ui-api:
+                          permissions:
+                            - url_path:
+                                path:
+                                  prefix: /m4/admin/
+                            - url_path:
+                                path:
+                                  prefix: /m4/jobs/
+                          principals:
+                            - any: true
                         apikey:
                           permissions:
                             - url_path:
