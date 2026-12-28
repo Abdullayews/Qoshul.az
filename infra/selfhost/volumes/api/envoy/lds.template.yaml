@@ -1254,40 +1254,14 @@ resources:
                                 name: apikey
                                 string_match:
                                   exact: '${SERVICE_ROLE_KEY_ASYMMETRIC}'
-                        # Loop 83: WEB İDARƏ PANELİ — Rust m4-dən servis
-                        # edilir. Brauzer apikey headeri göndərmir (APK-dan
-                        # fərqli); ona görə bu path-lər RBAC-da açıqdır.
-                        # Təhlükəsizlik: /m4/admin/* və /m4/jobs/* Rust-da
-                        # x-admin-token qorumasındadır (constant-time) —
-                        # kənar brauzer token olmadan 403 alır; panel də
-                        # yalnız statik HTML/JS-dir. /m4/ai/chat və s.
-                        # qalan m4 route-ları 'apikey' policy-sində qalır.
-                        # /m4/health*: D-082 degrade kontraktı — health
-                        # heç bir sirr qaytarmır (yalnız CONFIGURED status),
-                        # APK və CI də istifadə edir.
-                        admin-ui-shell:
-                          permissions:
-                            - url_path:
-                                path:
-                                  prefix: /m4/admin-ui
-                          principals:
-                            - any: true
-                        admin-ui-api:
-                          permissions:
-                            - url_path:
-                                path:
-                                  prefix: /m4/admin/
-                            - url_path:
-                                path:
-                                  prefix: /m4/jobs/
-                            - url_path:
-                                path:
-                                  prefix: /m4/health
-                            - url_path:
-                                path:
-                                  prefix: /m4/config
-                          principals:
-                            - any: true
+                        # Loop 83 (SAHİB DÜZƏLİŞİ): web panel İCTİMAİ deyil —
+                        # yalnız lokal preview (sandbox-da mock API ilə).
+                        # Ona görə burada heç bir /m4/ açıqlığı YOXdur:
+                        # bütün /m4/* 'apikey' policy-sində qalır (APK
+                        # istifadəsi), xarici brauzer 403 alır. Panelin
+                        # özü Rust-da /admin-ui route-da qalır — build
+                        # qurulub, gələcəkdə tələb olunarsa buradan
+                        # açılarmış kimi PATH-ə hazır saxlanılır.
                         apikey:
                           permissions:
                             - url_path:
