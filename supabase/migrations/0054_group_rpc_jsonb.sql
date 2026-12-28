@@ -26,6 +26,17 @@
 --   istifadəçi tərəfindən çağırıla bilmir (PGRST125 öldürür).
 -- ══════════════════════════════════════════════════════════════════════
 
+-- ── 0) köhnə TABLE-formalı funksiyaları at (RETURNS tipini dəyişmək
+--      üçün PostgreSQL DROP tələb edir; CREATE OR REPLACE kifayət etmir;
+--      qranlar aşağıda yenidən verilir) ──
+do $$ begin
+  drop function if exists public.create_group(text, text, text, text);
+  drop function if exists public.join_group(text);
+  drop function if exists public.leave_group(text);
+  drop function if exists public.search_groups(text);
+  drop function if exists public.search_users(text);
+end $$;
+
 -- ── 1) create_group — Telegram createNewSupergroupChat paraleli ──
 create or replace function public.create_group(p_username text, p_name text, p_bio text, p_city text)
     returns jsonb
