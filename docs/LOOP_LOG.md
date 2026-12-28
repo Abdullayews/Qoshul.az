@@ -5032,3 +5032,60 @@ tetikləmə cavabı, konfiq, Gemini sınaq cavabı, həll axını toast ilə.
 
 **Nəticə:** panel KODU Rust-da qalır (build qurulub, CI yaşıl), amma
 ictimai açıqlığı yoxdur — yalnız sahibin istəyi ilə gələcəkdə açılar.
+
+### Loop 84 (2026-12-28) — P4 METRİK LOOPU (kod dəyişikliyi YOX — təmiz ölçmə)
+
+Sandbox recycle olundu (repo + skriptlər itdi; JDK + gradle keşi sağ qaldı —
+bilinən naxış). Loop nömrəsi remote-dan: son başlıq "Loop 83 düzəliş" (12:00)
+→ metrik loop = **84**. Bu günkü parallel işlər LOOP_LOG-da sənədləşib:
+**Loop 82 (parallel): KMP Redesign slice** (shared/commonMain Freshness —
+injected Clock, SOFT_TTL 10 dəq/HARD_TTL 24 saat, classify FRESH/STALE/EXPIRED,
+relativeLabel, CacheStamp; expect/actual platformLabel; HomeCache inteqrasiyası)
++ Token Audit (6 env dəyişəni dolu) + GEMINI_MODEL repo-ya commit edildi
+(a9621ac — "server konfiqurasiyası həmişə repo-da olmalıdır" dərsi) +
+**versiya bump 0.128.0/139 + v0.128.0 release**; **Loop 83: Web Admin Paneli**
+(Rust binary-də include_str! self-contained HTML — health/şikayətlər/profil/
+rəy/audit/cron/konfiq/Gemini alətləri; əvvəlcə Envoy RBAC açıq idi, sahib
+direktivi ilə İCTİMAİ DEYİL → policies silindi (cee3994), xarici 403, yalnız
+lokal preview mock server ilə 9 screenshot).
+
+**VERİFİKASİYA (base b72be0b)**: zəncir 5/5 RC=0 (compile, app-test, shared-test
+birər pəncərə; lint ×1 retry; assemble bir pəncərə). App testləri **723 ümumi /
+0 alınmayan / 13 ötürülməz** (72 JUnit XML — KMP slice host testləri gəldi);
+Shared **40/0/0** (2 XML — commonTest Freshness invariantları; @Test grep
+commonTest 40). CI (cee3994, son kod commit — RBAC revert): 4/4 kod job success
+(Native, Service, Supabase, oracle-backend; Release main-push-da skipped —
+gözlənilən). CI (b72be0b docs): yox — paths filter, gözlənilən.
+
+**P0 STATUS**: 4/4 verified — reqressiya yoxdur (testlər + CI yaşıl).
+**ACIQ**: 0054 repo↔DB drift (repo 44 fayl/son 0053; live DB 0054) — "açıq
+(owner)", Oracle keçidi fonunda; Oracle DB konteyneri VPS-də hələ yoxdur
+(oracle-backend binary hazır, DB qoşulması növbəti DEV mərhələ); v0.128.0 APK
+real cihazda smoke-test (cihaz lazım).
+
+### Metrik qeydi — Loop 84 (± əvvəlki metrik baza = Loop 82; arada KMP slice + panel + v0.128.0)
+- Testlər (APP): **723 total / 0 alınmayan / 13 ötürülməz** (Loop 82: 720/0/13 —
+  **+3 test**; CI artifact eyni: 710 keçən / 0 alınmayan / 13 ötürülməz).
+- Testlər (SHARED): **40 / 0 / 0** (Loop 82: 29/0/0 — **+11 test**: KMP commonTest
+  Freshness invariantları; 2 JUnit XML).
+- Lint: **0 Error / 31 Warning / 0 Hint** (Loop 82: 0E/31W — **±0**; eyni 12 unikal ID).
+- Debug APK: **62,296,115 B (59.41 MB)** (Loop 82: 62,290,780 B — **+5,335 B /
+  +0.0086%**: KMP Freshness slice + panel mənbəyi + versiya bump).
+- Release: **v0.128.0 = 17,392,992 B (16.6 MB)** — YENİ TAG (parallel session);
+  vs v0.127.0 = 17,392,220 B → **+772 B / +0.004%**.
+- CI: cee3994 4/4 kod job success; Rust clippy 0 (-D warnings yaşıl təsdiq).
+- SQL lint: OK — 44 fayl / 61 cədvəl / 283 funksiya (±0); migrasiya 44 (son 0053).
+- Soyuq başlanğıc / login vaxtı: **ölçülmədi — cihaz tələb olunur** (uydurma YOX).
+- İrəliləyiş qiyməti: Loop 84 ölçmə loopudur; app metrikaları REAL irəliləyib —
+  +14 test (3 app + 11 shared), 0 alınmayan, APK +0.0086% (testlər üçün sərf
+  olunan ölçü maksimal minimaldır). Layihə səviyyəsində parallel sessiyalarda
+  REAL irəliləyiş: KMP Freshness slice + web admin paneli + v0.128.0 release.
+  "2 loop irəliləyişsiz dayan" şərti TƏTBIQ OLUNMUR.
+### Metrik qeydi — 2026-12-28 05:49 (avtomatik)
+
+- Release: v0.128.0 · APK 17392992 bayt (16.6 MB) · əvvəlki v0.127.0 (16.6 MB) → ± +1 KB
+- CI (main, cee3994): success
+- Testlər (CI artifact, real run): 710 keçən / 0 alınmayan / 13 ötürülməz — 723 ümumi (72 JUnit fayl; @Test grep sayı: 723)
+- Android lint: 31 issue — 31 Warning + 0 Hint + 0 Error (lokal lintDebug report: android-app/app/build/reports/lint-results-debug.xml) · SQL lint: OK — 0 xəbərdarlıq (44 fayl, 61 cədvəl, 283 funksiya) · Rust clippy: 0 xəbərdarlıq (CI-də -D warnings — cee3994 yaşılırsa təsdiq)
+- Soyuq başlanğıc / login vaxtı: ölçülmədi — real cihaz tələb olunur
+
