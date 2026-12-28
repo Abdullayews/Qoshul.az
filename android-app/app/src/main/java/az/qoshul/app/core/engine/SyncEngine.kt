@@ -296,9 +296,20 @@ class SyncEngine internal constructor(c: QoshulCore) : EngineBase(c) {
                     val raw = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                         az.qoshul.app.core.backend.HomeCache.load(uid)
                     }
-                    raw?.let { r ->
+                    // Loop 82 (KMP Freshness): keşin yaşı — shared nüvədən
+                    // (Android+iOS eyni qayda). EXPIRED (24 saatdan köhnə)
+                    // halında keş əsas UI mənbəyi DEYİL — boş state + arxa
+                    // plan refresh (keş yalnız offline fallback kimi qalır).
+                    val stamp = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        az.qoshul.app.core.backend.HomeCache.loadStamp(uid)
+                    }
+                    val cacheOk = stamp == null ||
+                        az.qoshul.app.core.freshness.Freshness.classify(
+                            stamp.savedAt, az.qoshul.app.core.backend.HomeCache.CLOCK,
+                        ) != az.qoshul.app.core.freshness.FreshnessState.EXPIRED
+                    if (raw != null && cacheOk) {
                         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
-                            az.qoshul.app.core.backend.SupabaseReader.fromHomeJson(r, now())
+                            az.qoshul.app.core.backend.SupabaseReader.fromHomeJson(raw, now())
                         }?.let { applyServerData(it, fromCache = true) }
                     }
                 }

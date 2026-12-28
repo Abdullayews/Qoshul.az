@@ -1,5 +1,7 @@
 package az.qoshul.app.core.backend
 
+import az.qoshul.app.core.freshness.Freshness
+import az.qoshul.app.core.freshness.FreshnessState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -22,8 +24,12 @@ import kotlinx.serialization.json.put
  *  3. Şəbəkə refresh arxa planda davam edir → yeni məlumat keşi yazılır;
  *  4. Çıxış → [clear] (başqa hesabın datası göstərilməz).
  *
- * KEŞ FAYLI: filesDir/home_cache.json — {"user": "<uid>", "payload": {...}}.
- * İstifadəçi uyğunsuzluğu (başqa hesabla giriş) keşi LƏĞV edir.
+ * KEŞ FAYLI: filesDir/home_cache.json — {"user": "<uid>", "savedAt": <epoch-ms>,
+ * "payload": {...}}. İstifadəçi uyğunsuzluğu (başqa hesabla giriş) keşi LƏĞV edir.
+ *
+ * Loop 82 (KMP): keşin YAŞI artıq ölçülür — [Freshness] (shared/commonMain,
+ * Android+iOS üçün eyni nüvə) savedAt-ı oxuyub FRESH/STALE/EXPIRED
+ * verir; "N saat əvvəl" etiketi UI-a [loadStamp]/[label] ilə çatır.
  *
  * JVM/Robolectric testlərində [instance] null-dur → bütün əməliyyatlar
  * səssiz no-op-dur (testlər diskə asılı deyil).
@@ -31,6 +37,40 @@ import kotlinx.serialization.json.put
 object HomeCache {
 
     private const val FILE_NAME = "home_cache.json"
+
+    /** Loop 82: platforma saati — Android tərəfi (Freshness.Clock inject).
+     *  public: SyncEngine açılış qərarında eyni saatı istifadə edir. */
+    val CLOCK: Freshness.Clock = Freshness.Clock { System.currentTimeMillis() }
+
+    private val clock: Freshness.Clock get() = CLOCK
+
+    /**
+     * Keşin vaxtı (savedAt) — köhnə formatda (Loop ≤81) yoxdur → null.
+     * [Freshness.CacheStamp.fromSavedAt] qayda: 0/mənfi/null → null
+     * (saat geri alınıbsa keş etibarsız sayılır, təhlükəsiz default).
+     */
+    fun loadStamp(userId: String?): Freshness.CacheStamp? {
+        if (userId.isNullOrBlank()) return null
+        return runCatching {
+            val ctx = az.qoshul.app.QoshulApplication.instance
+            val f = ctx.filesDir.resolve(FILE_NAME)
+            if (!f.exists()) return@runCatching null
+            val obj: JsonObject = Json.parseToJsonElement(f.readText()).jsonObject
+            if (obj["user"]?.jsonPrimitive?.contentOrNull != userId) return@runCatching null
+            Freshness.CacheStamp.fromSavedAt(
+                userId,
+                obj["savedAt"]?.jsonPrimitive?.contentOrNull?.toLongOrNull()
+            )
+        }.getOrNull()
+    }
+
+    /** Keşin freshnesi — fayl yoxdursa/vaxt keçərsizdirsə [null]. */
+    fun loadState(userId: String?): FreshnessState? =
+        loadStamp(userId)?.let { Freshness.classify(it.savedAt, clock) }
+
+    /** "5 saat əvvəl" etiketi — keş yoxdursa null (UI öz fallback-i). */
+    fun label(userId: String?): String? =
+        loadStamp(userId)?.let { Freshness.relativeLabel(it.savedAt, clock) }
 
     /**
      * Test/proses-death müdafiəsi: [QoshulApplication.instance] lateinit-dır —
@@ -43,6 +83,9 @@ object HomeCache {
             val ctx = az.qoshul.app.QoshulApplication.instance
             val wrapper = buildJsonObject {
                 put("user", userId)
+                // Loop 82 (KMP Freshness): yazılış vaxtı — keşin yaşı
+                // açılışda ölçülsün (FRESH/STALE/EXPIRED qaydası shared-də).
+                put("savedAt", clock.now())
                 put("payload", Json.parseToJsonElement(json))
             }
             ctx.filesDir.mkdirs()
