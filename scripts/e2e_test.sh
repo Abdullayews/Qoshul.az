@@ -42,12 +42,18 @@ echo "══ 3. EVENTS SIYAHISI (authenticated, boş olmalı — heç kim yaratm
 EV=$(curl -s -m 15 "$API/rest/v1/events?select=id,title" -H "apikey: $ANON" -H "Authorization: Bearer $TOKEN")
 echo "   cavab: $EV"
 
-echo "══ 4. EVENT YARAT (create_event RPC)"
+echo "══ 4. EVENT YARAT (create_event RPC — APK 22-param imzası, 0056)"
+# Loop 85: MapEvent.kt CreateEventIntent açar dəsti DƏQİQ (p_tags YOXDUR —
+# PostgREST açar dəstinə görə overload seçir; az-açarlı çağırış PGRST202 idi).
 CREATE=$(curl -s -m 15 -X POST "$API/rest/v1/rpc/create_event" \
   -H "apikey: $ANON" -H "Authorization: Bearer $TOKEN" -H "$J" \
   -d '{"p_title":"E2E Test Tədbiri","p_category":"qehve","p_city":"Bakı",
-       "p_location":"Test kafе","p_event_date":"2026-12-20","p_event_time":"18:00",
-       "p_capacity":5,"p_description":"E2E test"}')
+       "p_location":"Test kafе","p_event_date":"2027-01-20","p_event_time":"18:00",
+       "p_capacity":5,"p_description":"E2E test","p_price_azn":0,
+       "p_age_limit":null,"p_language":"Azərbaycan dili","p_level":"Hamı üçün",
+       "p_format":"Oflayn","p_approval":false,"p_recurring":"Bir dəfəlik",
+       "p_lat":null,"p_lng":null,"p_venue_id":null,"p_image":"friends",
+       "p_media_urls":[],"p_video_url":null,"p_duration_minutes":90}')
 EVENT_ID=$(echo "$CREATE" | tr -d '"')
 echo "   event id: $EVENT_ID"
 [ ${#EVENT_ID} -ge 10 ] || { echo "   ✗ CREATE FAIL: $CREATE"; exit 1; }
