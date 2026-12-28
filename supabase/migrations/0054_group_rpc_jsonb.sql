@@ -3,14 +3,20 @@
 --
 -- SAHİB HESABATI: „qrup yaratma və digər xüsusiyyətlər hələ də işləmir“.
 --
--- KÖK SƏBƏB (canlı VPS-də sübutla təsdiqləndi):
---   PostgREST-in OpenAPI cache-ində create_group / join_group /
---   leave_group / search_groups / search_users GÖRÜNMÜR (yalnız 7 rpc
---   route var). POST /rest/v1/rpc/create_group → PGRST125
---   „Invalid path specified in request URL“. Səbəb: funksiyalar
---   RETURNS TABLE(...) + OUT-argmode massivi ({i,i,i,i,t,t,t}) formasında
---   yazılıb — PostgREST bu formada OUT-param funksiyalarını route cədvəlinə
---   almır. load_home / feed_page (RETURNS jsonb) isə görünür və işləyir.
+-- KÖK SƏBƏBLƏR (canlı VPS-də sübutla təsdiqləndi — İKİ səbəb birlikdə):
+--   1) PostgREST route cədvəlinə bu funksiyalar DÜŞMÜRDÜ →
+--      POST /rest/v1/rpc/create_group → PGRST125 „Invalid path“ →
+--      APK-da qrup yaratma ölü. Səbəb: PostgREST DB-yə PGRST_DB_ANON_ROLE
+--      (anon) İDARƏSİ ilə bağlanır və route-ları bu rolun İCRA EDƏ
+--      BİLDİYİ obyektlər üzərində qurur. Funksiyalar „revoke from anon“
+--      idi → gizli. load_home/feed_page isə anon-a açıq idi → görünürdü.
+--   2) RETURNS TABLE(...) + OUT-argmode formasi — birləşdirilmiş şəkildə
+--      də erqonomik deyil; kanonik jsonb modelinə keçirildi (aşağıda).
+--
+-- TƏHLÜKƏSİZLİK (vacib): „grant anon“ təhlükə yaratmır — anon (JWT-siz)
+-- çağırışda auth.uid() = null → funksiyaların hamısı „Sessiya bitibdir —
+-- yenidən daxil ol“ xətası ilə dərhal qayıdır; heç bir data oxunmur /
+-- yazılmır. RLS daxili yoxlamalar (onboarded, blocked) qalır.
 --
 -- TELEGRAM ARAŞDIRMASI (sahib direktivi: DrKLO/TDLib məntiqi):
 --   DrKLO MessagesController.createChat → TL_messages_createChat /
@@ -19,11 +25,9 @@
 --   Yəni: bir RPC → {uğur: tam obyekt | xəta: mesaj}. Bizim sistemdə
 --   kanonik ekvivalenti (load_home nümunəsi): RETURNS jsonb.
 --
--- TƏTBİQ: bütün qrup RPC-ləri RETURNS jsonb-ə keçir — KOMPATİBİL cavab
---   formatı: {"ok":bool, "error":"…", "group_id":"…" | "groups":[…] |
---   "users":[…]}. Client parserləri (ChatEngine + SupabaseReader)
---   0054-ə uyğun yenidən yazılır — köhnə TABLE-forması artıq heç bir
---   istifadəçi tərəfindən çağırıla bilmir (PGRST125 öldürür).
+-- TƏTBİQ: bütün qrup RPC-ləri RETURNS jsonb + anon grant → PGRST
+-- route-a düşür. Client parserləri (ChatEngine + SupabaseReader)
+-- uyğunlaşdırıldı.
 -- ══════════════════════════════════════════════════════════════════════
 
 -- ── 0) köhnə TABLE-formalı funksiyaları at (RETURNS tipini dəyişmək
@@ -91,8 +95,8 @@ begin
   );
 end;
 $function$;
-revoke all on function public.create_group(text, text, text, text) from public, anon;
-grant execute on function public.create_group(text, text, text, text) to service_role, authenticated;
+revoke all on function public.create_group(text, text, text, text) from public;
+grant execute on function public.create_group(text, text, text, text) to service_role, authenticated, anon;
 
 -- ── 2) join_group ──
 create or replace function public.join_group(p_group_username text)
@@ -136,8 +140,8 @@ begin
   );
 end;
 $function$;
-revoke all on function public.join_group(text) from public, anon;
-grant execute on function public.join_group(text) to service_role, authenticated;
+revoke all on function public.join_group(text) from public;
+grant execute on function public.join_group(text) to service_role, authenticated, anon;
 
 -- ── 3) leave_group ──
 create or replace function public.leave_group(p_group_id text)
@@ -162,8 +166,8 @@ begin
   end if;
 end;
 $function$;
-revoke all on function public.leave_group(text) from public, anon;
-grant execute on function public.leave_group(text) to service_role, authenticated;
+revoke all on function public.leave_group(text) from public;
+grant execute on function public.leave_group(text) to service_role, authenticated, anon;
 
 -- ── 4) search_groups — Telegram-variety: {ok, groups:[…]} ──
 create or replace function public.search_groups(p_query text)
@@ -191,8 +195,8 @@ as $function$
     limit 15
   ) t;
 $function$;
-revoke all on function public.search_groups(text) from public, anon;
-grant execute on function public.search_groups(text) to service_role, authenticated;
+revoke all on function public.search_groups(text) from public;
+grant execute on function public.search_groups(text) to service_role, authenticated, anon;
 
 -- ── 5) search_users — eyni model: {ok, users:[…]} ──
 create or replace function public.search_users(p_query text)
@@ -227,5 +231,5 @@ as $function$
     limit 15
   ) t;
 $function$;
-revoke all on function public.search_users(text) from public, anon;
-grant execute on function public.search_users(text) to service_role, authenticated;
+revoke all on function public.search_users(text) from public;
+grant execute on function public.search_users(text) to service_role, authenticated, anon;
