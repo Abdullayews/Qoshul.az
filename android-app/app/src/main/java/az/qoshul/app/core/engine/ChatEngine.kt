@@ -162,8 +162,10 @@ class ChatEngine internal constructor(c: QoshulCore) : EngineBase(c) {
                 az.qoshul.app.core.backend.SupabaseBackend.rpcNow(call)
             }.getOrDefault(Result.failure(Exception("Bağlantı hazır deyil")))
             res.getOrNull()?.let { el ->
-                val o = (el as? kotlinx.serialization.json.JsonArray)
-                    ?.firstOrNull() as? kotlinx.serialization.json.JsonObject
+                // Loop 84 (0054): create_group RETURNS jsonb → bir atomar
+                // obyekt (Telegram createNewSupergroupChat paraleli).
+                // Köhnə TABLE-forması PGRST125-lə ölüydü.
+                val o = el as? kotlinx.serialization.json.JsonObject
                 if (o != null) {
                     val ok = (o["ok"] as? kotlinx.serialization.json.JsonPrimitive)?.content == "true"
                     val err = (o["error"] as? kotlinx.serialization.json.JsonPrimitive)?.content ?: ""
@@ -204,8 +206,8 @@ class ChatEngine internal constructor(c: QoshulCore) : EngineBase(c) {
                 az.qoshul.app.core.backend.SupabaseBackend.rpcNow(call)
             }.getOrDefault(Result.failure(Exception("Bağlantı hazır deyil")))
             res.getOrNull()?.let { el ->
-                val o = (el as? kotlinx.serialization.json.JsonArray)
-                    ?.firstOrNull() as? kotlinx.serialization.json.JsonObject
+                // Loop 84 (0054): join_group RETURNS jsonb → atomar obyekt.
+                val o = el as? kotlinx.serialization.json.JsonObject
                 if (o != null) {
                     val ok = (o["ok"] as? kotlinx.serialization.json.JsonPrimitive)?.content == "true"
                     val err = (o["error"] as? kotlinx.serialization.json.JsonPrimitive)?.content ?: ""

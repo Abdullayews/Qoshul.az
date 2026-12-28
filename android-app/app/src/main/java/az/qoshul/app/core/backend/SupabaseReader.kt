@@ -618,7 +618,12 @@ object SupabaseReader {
         )
         return SupabaseBackend.rpcNow(call).getOrNull()
             ?.let { el ->
-                (el as? kotlinx.serialization.json.JsonArray)?.mapNotNull { row ->
+                // Loop 84 (0054): search_users RETURNS jsonb → {ok, users:[…]}
+                // (köhnə TABLE-forması PGRST125-lə ölüydü).
+                val rows = (el as? JsonObject)
+                    ?.get("users") as? kotlinx.serialization.json.JsonArray
+                    ?: (el as? kotlinx.serialization.json.JsonArray) // fallback: köhnə format
+                rows?.mapNotNull { row ->
                     val r = row as? JsonObject ?: return@mapNotNull null
                     runCatching {
                         SearchUserResult(
@@ -647,7 +652,11 @@ object SupabaseReader {
         )
         return SupabaseBackend.rpcNow(call).getOrNull()
             ?.let { el ->
-                (el as? kotlinx.serialization.json.JsonArray)?.mapNotNull { row ->
+                // Loop 84 (0054): search_groups RETURNS jsonb → {ok, groups:[…]}
+                val rows = (el as? JsonObject)
+                    ?.get("groups") as? kotlinx.serialization.json.JsonArray
+                    ?: (el as? kotlinx.serialization.json.JsonArray) // fallback: köhnə format
+                rows?.mapNotNull { row ->
                     val r = row as? JsonObject ?: return@mapNotNull null
                     runCatching {
                         SearchGroupResult(
