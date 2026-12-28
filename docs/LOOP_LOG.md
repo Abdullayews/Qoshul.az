@@ -4971,3 +4971,42 @@ BREVO_API_KEY 91b, GOOGLE_WEB_CLIENT_ID 73b, GEMINI_MODEL 14b
 
 **Versiya:** 0.128.0 / versionCode 139 (v0.127.0-da gradle 0.126.0
 qalmışdı — bump keçilməmişdi).
+
+## Loop 83 — Web Admin Paneli (28 dekabr 2026)
+
+**Sahib direktivi:** „rust ilə yazılmış backendi apkdan əlavə webdən də idarə
+edə bilmək üçün web projesi də başlat. hər xüsusiyyət olmalıdır və keçici
+olaraq zip kimi saxlanmalıdır, hər işin sonunda mənə zip kimi projenin
+indiki halını paylaş“.
+
+**Dizayn (fullstack YOX — AGENTS.md qaydası):** panel TƏK self-contained
+HTML (inline CSS/JS, build addımı YOX). Servis: Rust binary-nin ÖZÜNDƏN
+(include_str! — Docker imajına əlavə qatman yoxdur). CORS lazım deyil:
+panel də, API də eyni origin-dən (/m4) xidmət olunur.
+
+**Xüsusiyyətlər (bütün m4 səthi):** Sağlamlıq (health/live/ready + konfiq
+doluluğu), Şikayətlər (status filtr, həll/rədd), Profil idarısi (restrict
+1-365 gün / unrestrict), Rəy moderasiyası (təsdiq/rədd), Audit izi (son
+100 əməliyyat), Cron işləri (reminderlar/moderasiya/silinmə manual
+tetikləmə), Konfiqurasiya (/config + /health/ready audit kartları),
+Alətlər (Gemini /ai/chat sınaq — JWT ilə, xam endpoint yoxlayıcısı).
+
+**Təhlükəsizlik arxitekturası:** panel shell-i açıq statik HTML; HƏR data
+əməliyyatı Rust-da x-admin-token qorumasındadır (constant-time müqayisə).
+Envoy RBAC-a 3 yeni policy: admin-ui-shell (/m4/admin-ui), admin-ui-api
+(/m4/admin/, /m4/jobs/, /m4/health*, /m4/config — brauzer apikey
+göndərmir). APK istifadə etdiyi qalan /m4/* route-ları 'apikey'
+policy-sində qalır. Token paneldə localStorage-da (istifadəçi özü daxil
+edir, serverdən gəlmir).
+
+**Canlı sübutlar:** panel xaricdən 200
+(https://supabase.qoshul.com/m4/admin-ui); health üçlüyü 200 (brauzerdə
+yoxlandı — agent-browser snapshot: "qoshul-m4: ONLAYN", /health raw 200);
+/m4/admin/reports token-siz 403 (Rust FORBIDDEN — RBAC keçdi, token qatı
+işləyir), token ilə 200 [] (boş cədvəl). Envoy restart sonrası sağlam.
+
+**CI:** 4/4 yaşıl (52217938494); service job-a yeni yoxlamalar:
+admin-ui HTML + content-type + /admin/reports 403 (token-siz qoruma).
+
+**ZIP:** Qoshul.az_loop83_webpanel.zip (2.92 MB, 606 fayl) — download/.
+"Hər işin sonunda" — bu loopdan etibarən hər loop sonunda təzələnəcək.
