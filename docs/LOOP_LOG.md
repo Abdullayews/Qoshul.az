@@ -5010,3 +5010,25 @@ admin-ui HTML + content-type + /admin/reports 403 (token-siz qoruma).
 
 **ZIP:** Qoshul.az_loop83_webpanel.zip (2.92 MB, 606 fayl) — download/.
 "Hər işin sonunda" — bu loopdan etibarən hər loop sonunda təzələnəcək.
+
+### Loop 83 düzəliş (28 dekabr, saat 12:00) — panel İCTİMAİ DEYİL
+
+**Sahib direktivi:** „nəzərdə tutduğum web saytı serverdə yada başqa yerdə
+açma, yalnız özün preview olaraq aç və göstər“.
+
+**Geri alma:** Envoy RBAC-dan admin-ui-shell və admin-ui-api policy-ləri
+TAMAMİLƏ silindi (commit cee3994) — bütün /m4/* yenidən 'apikey'
+policy-sində, xarici brauzer 403 alır. VPS-də envoy restart edildi;
+canlı təsdiq: /m4/admin-ui, /m4/health, /m4/admin/reports → hamısı 403
+(RBAC: access denied). m4 portuna birbaşa çıxış yoxdur (docker ps PORTS
+boş); konteyner şəbəkəsi daxilindən /admin-ui 200 qalır (APK toxunmaz).
+
+**Yalnız LOCAL PREVIEW (sandbox, xarici bağlantısız):** mock m4 API
+server (scripts/loop83_preview_server.py, token: preview-token) + panel
+HTML → agent-browser ilə 9 screenshot alındı (download/preview83/):
+health tab dolu (CONFIGURED x3 + versiya 0.22.0), şikayətlər cədvəli 3
+mock yazı (EVENT_SPAM/FAKE_PROFILE/REVIEW_ABUSE), audit 4 yazı, cron
+tetikləmə cavabı, konfiq, Gemini sınaq cavabı, həll axını toast ilə.
+
+**Nəticə:** panel KODU Rust-da qalır (build qurulub, CI yaşıl), amma
+ictimai açıqlığı yoxdur — yalnız sahibin istəyi ilə gələcəkdə açılar.
