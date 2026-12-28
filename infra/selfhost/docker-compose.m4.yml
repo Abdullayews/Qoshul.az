@@ -59,6 +59,12 @@ services:
       # tərəfindən oxunur; GOOGLE_CLIENT_IDS artıq heç bir kod oxumur (D-191).
       BREVO_API_KEY: ${BREVO_API_KEY:-}
       JOBS_INTERVAL_SECS: ${JOBS_INTERVAL_SECS:-60}
+      # Loop 81/82: Gemini Interactions API — model adı YALNIZ ENV-dən
+      # (ai_chat.rs:38, kodda hardcode YOX). .env.m4-də GEMINI_MODEL=gemini-helium.
+      # DƏRSLƏR: Loop 81-də bu sətir VPS-də əl ilə edilib, COMMIT EDİLMƏYİB →
+      # Loop 82 VPS reset --hard ilə silindi → konteyner GEMINI_MODEL-siz
+      # qalxdı. Server konfiqurasiyası HƏMİŞƏ repo-da olmalıdır.
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-helium}
     # Loop 65b: FCM service-account JSON fayl-mount (dotenv '+' çökür)
     volumes:
       - ../../service/fcm-service-account.json:/fcm.json:ro
