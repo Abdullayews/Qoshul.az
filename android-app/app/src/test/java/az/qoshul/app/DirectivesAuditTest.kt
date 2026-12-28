@@ -925,13 +925,18 @@ class DirectivesAuditTest {
         val dir = java.io.File(repoDir().parentFile!!, "supabase/migrations")
         val demoMigrations = dir.listFiles { f -> f.name.endsWith(".sql") }!!
             .filter { "insert into auth.users" in it.readText() }
-        // 0048-dən başqa heç bir miqrasiya auth.users-ə yazmamalıdır
+        // Loop 85: 0056 (bələdçi bot — SİSTEM hesabı, sahib direktivi
+        // ilə) də auth.users-ə yazır; icazəli: 0048 (demo) + 0056 (system
+        // bot). Qalan hər şey QADAĞANDIR.
         assertTrue(
-            "yalnız 0048 demo seed auth.users-ə yaza bilər (tapıldı: ${demoMigrations.map { it.name }})",
-            demoMigrations.all { it.name.startsWith("0048") },
+            "yalnız 0048 (demo) və 0056 (system bot) auth.users-ə yaza bilər " +
+                "(tapıldı: ${demoMigrations.map { it.name }})",
+            demoMigrations.all { it.name.startsWith("0048") || it.name.startsWith("0056") },
         )
-        if (demoMigrations.isNotEmpty()) {
-            val m = demoMigrations.first().readText()
+        // 0048 demo seed özü yoxlanılır (idempotentlik/silmə/toxunma qaydaları)
+        val m48 = demoMigrations.firstOrNull { it.name.startsWith("0048") }
+        if (m48 != null) {
+            val m = m48.readText()
             assertTrue(
                 "demo seed idempotent olmalıdır (ON CONFLICT DO NOTHING)",
                 m.contains("on conflict (id) do nothing"),

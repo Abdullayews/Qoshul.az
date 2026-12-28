@@ -79,7 +79,7 @@ class Loop85AuditTest {
 
     @Test
     fun `unify_jwt_secrets_yeni_32plus_sirr_generasiya_edir`() {
-        val f = src("infra/selfhost/unify-jwt-secrets.sh")
+        val f = src("../infra/selfhost/unify-jwt-secrets.sh")
         assertTrue(
             "unify-jwt-secrets.sh YENİ təsadüfi sirr generasiya etməlidir " +
                 "(openssl rand) — köhnə 28-simvollu kanon sirri götürmək " +
@@ -98,7 +98,7 @@ class Loop85AuditTest {
 
     @Test
     fun `migration_0055_repoda_ve_ledgerde`() {
-        val file = File(repoDir(), "supabase/migrations/0055_rpc_route_visibility.sql")
+        val file = File(repoDir(), "../supabase/migrations/0055_rpc_route_visibility.sql")
         assertTrue("0055 miqrasiyası repoda olmalıdır (canlı DB-də tətbiq edilib)", file.exists())
         val f = file.readText()
         assertTrue(
