@@ -354,6 +354,8 @@ end;
 $function$;
 
 -- ── 8) recommend_events: RETURN tipli uuid (events.id uuid) ──
+-- (RETURNS TABLE tipi dəyişir → CREATE OR REPLACE imkansız: əvvəlcə DROP)
+drop function if exists public.recommend_events();
 create or replace function public.recommend_events()
 returns table(event_id uuid, score integer)
 language plpgsql
