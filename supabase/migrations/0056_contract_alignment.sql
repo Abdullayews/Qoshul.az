@@ -68,11 +68,15 @@ begin
         v_media := '[]'::jsonb;
     end if;
     new_id := gen_random_uuid();
+    -- Loop 85: canlı xəttin NOT NULL sütunları — starts_at (tarix+saat),
+    -- latitude/longitude (coalesce 0: koordinatsız tədbir), host_id (auth.users
+    -- FK — auth.uid() həm users.id, həm profiles.id-dir).
     insert into events (
         id, title, category, city, location, location_geo,
         epoch_day, event_time, event_date, capacity, description,
         price_azn, age_limit, language, level, format, approval, recurring,
-        image, host_profile_id, venue_id, media_urls, video_url, duration_minutes
+        image, host_profile_id, venue_id, media_urls, video_url, duration_minutes,
+        starts_at, latitude, longitude, host_id
     ) values (
         new_id, p_title, p_category, p_city, p_location,
         case when p_lat is not null and p_lng is not null
@@ -83,7 +87,9 @@ begin
         coalesce(p_level, 'Hamı üçün'), p_format, p_approval, p_recurring,
         p_image, me, p_venue_id, v_media,
         case when coalesce(p_video_url, '') ~ '^https?://' then p_video_url else null end,
-        case when p_duration_minutes between 15 and 1440 then p_duration_minutes else null end
+        case when p_duration_minutes between 15 and 1440 then p_duration_minutes else null end,
+        (p_event_date::timestamp + coalesce(p_event_time, '18:00')::time) at time zone 'Asia/Baku',
+        coalesce(p_lat, 0.0), coalesce(p_lng, 0.0), me
     );
     return new_id::text;
 end;
