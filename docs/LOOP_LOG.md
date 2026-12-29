@@ -5225,3 +5225,67 @@ GoTrue id_token grant (apikey artıq etibarlı) → GoTrue google client_id
 **Növbəti (Loop 86):** real cihazda Google girişinin tam təsdiqi (sahib);
 demo məzmun (tədbir/məkan seed) — istəyə bağlı; FCM yalnız sahib
 „FCM SDK əlavə et və push bağla“ əmrindən sonra.
+
+## Loop 86 — „APK daxili + server strukturunu yenidən qur“ — tam auditoriya + self-update kök bərpası (29 dekabr, 19:30)
+
+**Sahib direktivi:** „bunlara əsasən apk faylının içində olan hərşeyi və
+server strukturunu yenidən qur. sonda github action-server işləri və
+hərşey bitmiş olsun“ (40-maddəlik siyahıya istinadən).
+
+**Mühit xəbərdarlığı (Loop 35 precedentinin təkrarı):** sandbox resikl
+oldu — GitHub push tokeni itirildi (qısa sorğu: anonymous push = auth
+xətası; token heç yerdə yoxdur — sandbox/VPS/env tam süpürüldü).
+BÜTÜN iş lokal klonda tamamlandı; push üçün sahib tokeni gözlənilir
+(bundle + push əmrləri hesabatda, Loop 35 modeli).
+
+**Canlı auditoriya (bu gün, APK-nın DƏQİQ anon açarı ilə — v0.130.0
+APK-dan çıxarılan baytlar):**
+- auth: /auth/v1/health 200 · settings google=enabled+client_id ·
+  id_token grant fake-token → 400 (401 YOX — Loop-85 zənciri sağlam).
+- m4: /config WEB ID düzgün · /health ok (admin_api/fcm/supabase
+  CONFIGURED).
+- 49 yazı/oxu RPC (APK-nın dəqiq param dəstləri ilə, canlı JWT):
+  hamısı 200/biznes-cavab — PGRST202/42883 YOX. chat_mark_read/
+  chat_clear_for_me p_conversation_id (düzgün) · posts_create
+  p_content dəsti (düzgün) · feed_page jsonb {items,has_more,
+  next_cursor} 200.
+- 20 SELECT oxu yolu (APK-nın dəqiq sütun dəstləri): hamısı 200
+  (profiles/events/venues/coupons_offers/profile_cards/venue_slots/
+  … ) — 42703 YOX.
+- e2e_test.sh VPS-də: TAM KEÇDİ (signup→trigger→create→join→dedup→RLS).
+- Kod audit: TODO/mock/empty-onClick YOX; QoshulApi (typed xəta +
+  timeout + retry) sağlam; AuthScreen/AuthManager/SupabaseBackend
+  Google axını (nonce, Credential Manager, NoCredential fallback)
+  sağlam; manifest icazələr tam; cleartext HTTP yoxdur.
+
+**Server strukturunun yenidən qurulması (repodan, VPS-də):**
+- VPS checkout → HEAD a84734a (ff-only merge; əvvəl 2383030 idi).
+- migrate_selfhost.sh: BÜTÜN fayllar SKIP (DB = repo tam vəziyyəti;
+  50/50, +4 köhnə adlı tarixçi qeydi artifacts idi).
+- validate_selfhost.sh: BÜTÜN yoxlamalar keçdi (bash sintaksis, 8
+  compose config, JWT self-test).
+- Test qalıqları təmizləndi: „Diag/Probe Userov“ 2 user (cascade),
+  „Loop85 Diag Probe“ event — DB artıq yalnız real məlumat
+  (events=1, profiles=5, community_posts=0).
+
+**KÖK BUG tapıldı və düzəldildi (UpdateChecker):**
+GitHub `/releases/latest` YALNIZ qeyri-pre-release qaytarır (canlı
+sübut: latest=v0.127.0, əsl son=v0.130.0 prerelease). Layihə qaydası
+= BÜTÜN buraxılışlar --prerelease → v0.128+ istifadəçisi yeniləmə
+bannerini HEÇ VAXT görmürdü (self-update kanalı sönmüşdü; 21.12
+diaqnostika loqunda da görünürdü: „son buraxılış v0.119.0“).
+Düzəliş: `/releases?per_page=10` (prerelease-lər daxil) → draft
+filtiri → APK asset tələbi → aralarından semver-ən yenisi; yalnız
+lokal-dan YENİ olanda banner. Saf parseBestRelease funksiyası +
+7 test (UpdateCheckerReleaseTest). releaseUrl artıq həmin buraxılışın
+html_url-i („releases/latest“ səhifəsi YOX).
+
+**Buraxılış:** v0.131.0 (versionCode 142) — APK-nın server əlaqə
+qatı artıq prerelease-ləri də görən tək update kanalına sahibdir.
+
+**Push statusu:** token gözlənilir → dəyişikliklər lokal commit +
+git bundle (download/) + push əmrləri hesabatda. Tag v0.131.0 token
+gələn kimi kəsiləcək → CI (4 job) → pre-release APK.
+
+**Növbəti (Loop 87):** sahib tokeni → push + tag + CI yaşıl +
+release; real cihazda Google girişinin tam təsdiqi (sahib).
