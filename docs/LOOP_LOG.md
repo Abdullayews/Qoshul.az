@@ -5289,3 +5289,49 @@ gələn kimi kəsiləcək → CI (4 job) → pre-release APK.
 
 **Növbəti (Loop 87):** sahib tokeni → push + tag + CI yaşıl +
 release; real cihazda Google girişinin tam təsdiqi (sahib).
+
+## Loop 87 — Storage avatar yükləmə 500 — kök: .env-dən iki sətir itməsi (30 dekabr, 12:00)
+
+**Tətik:** sahib ekranşotu (30.12 11:25): avatar yükləmə
+„storage upload HTTP 500 · InternalError · backend could not
+confirm deletion of 2 keys“ — „Profil yarat“ axınında (v0.131.0).
+
+**Kök səbəb (canlı sübutla):** storage-api v1.89.12 logu:
+`deleteBackendObjects → ObjectAdminDelete (sync) → InvalidKey:
+/storage-single-tenant/avatars/{uid}/avatar-{ts}.jpg/{version}
+must be a relative path`. `GLOBAL_S3_BUCKET` (file backend prefiksi)
+konteynerdə BOŞ idi → silmə açarı `${bucket}/${key}` =
+`/storage-…` mütləq yolla qurulur → secure-path rədd edir →
+silinmə təsdiqi alınmır → 500 (yazma yolu da eyni prefiksdən
+asılıdır — PUT özü də qırılır). Disk faktı: köhnə uğurlu
+yükləmələr `volumes/storage/stub/stub/avatars/…` layoutundadır →
+düzgün konfiq `GLOBAL_S3_BUCKET=stub` + `TENANT_ID=stub` olub.
+**Nə vaxt qırıldı:** .env son redaktəsi 28.12 17:34 (Loop 85-in
+JWT rotasiyası) — həmin redaktədə `GLOBAL_S3_BUCKET=stub` və
+`STORAGE_TENANT_ID=stub` sətirləri itdi; konteyner həmin anda
+yenidən yaradıldı → o andan BÜTÜN storage yazmaları 500.
+Oxumaq əməliyyatları işləyirdi (ona görə yalnız yükləmə görünürdü).
+
+**Təmir (server strukturunun bərpası, repo dəyərləri ilə):**
+- .env ehtiyat nüsxəsi → `GLOBAL_S3_BUCKET=stub` +
+  `STORAGE_TENANT_ID=stub` əlavə (repo .env.example ilə eyni).
+- `docker compose --profile storage up -d storage` → healthy.
+
+**Təsdiqləyici prob-lər (canlı, APK axınının dəqiq forması):**
+- Service PUT x-upsert → 200; public GET → 200 (bayt-üzbayt);
+  DELETE → 200 „Successfully deleted“; GET-after-delete → tapılmır.
+- KÖHNƏ obyektin oxunması → 200 (tenant bərpası köhnə obyektləri
+  də oxuyur).
+- İSTİFADƏÇİ axını: signup → user-JWT PUT `avatars/{uid}/avatar-…`
+  → 200 → public GET 200 → DELETE 200 → təmizlik (avatars=17 geri,
+  test user silindi, diskdə prob qalığı 0).
+- storage logunda yeni „confirm deletion“ sayı: 0.
+
+**Repo qoruyucusu:** validate_selfhost.sh-ə 4-cü bölmə —
+.env.example-da və (.env varsa) .env-də `GLOBAL_S3_BUCKET=stub` +
+`STORAGE_TENANT_ID=stub` məcburi yoxlaması (CI-da .env olmadığından
+yalnız example qorunur; VPS-də hər validate çağırışında tutulur).
+
+**APK dəyişikliyi lazım deyildi** — tətbiq tərəfi (PUT + x-upsert
++ RLS-uyğun qovluq) artıq düzgündür; xəta tamamilə server konfiqi
+idi. Versiya v0.131.0 qalır.

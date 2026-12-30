@@ -98,5 +98,26 @@ for name, key, want_role in (
 print("  OK   JWT self-test keçdi")
 PY
 
+echo "── 4. storage konfiq-qoruyucu (Loop 87) ──"
+# Loop 87 kök səbəbi: .env redaktəsində GLOBAL_S3_BUCKET/STORAGE_TENANT_ID
+# itmişdi → storage-api file backend silmə/yazma açarını mütləq yolla qururdu
+# ("/storage-single-tenant/... must be a relative path") → bütün upload-lar 500.
+# Bu yoxlama hər validate çağırışında reqressiyanı tutur (VPS-də .env də yoxlanır;
+# CI-da .env olmadığından yalnız .env.example qorunur).
+for var in GLOBAL_S3_BUCKET STORAGE_TENANT_ID; do
+  grep -Eq "^${var}=stub$" "${ENV_EXAMPLE}" \
+    || fail ".env.example: ${var}=stub sətri yoxdur"
+  pass ".env.example: ${var}=stub"
+done
+if [ -f "${SELFHOST}/.env" ]; then
+  for var in GLOBAL_S3_BUCKET STORAGE_TENANT_ID; do
+    grep -Eq "^${var}=stub$" "${SELFHOST}/.env" \
+      || fail ".env: ${var}=stub yoxdur — storage upload 500 qaytarır (Loop 87)"
+    pass ".env: ${var}=stub"
+  done
+else
+  echo "  SKIP: .env yoxdur (CI mühiti) — yalnız .env.example qorunur"
+fi
+
 echo ""
 echo "BÜTÜN yoxlamalar keçdi ✓"
