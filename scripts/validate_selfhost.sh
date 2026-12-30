@@ -104,14 +104,15 @@ echo "── 4. storage konfiq-qoruyucu (Loop 87) ──"
 # ("/storage-single-tenant/... must be a relative path") → bütün upload-lar 500.
 # Bu yoxlama hər validate çağırışında reqressiyanı tutur (VPS-də .env də yoxlanır;
 # CI-da .env olmadığından yalnız .env.example qorunur).
+# ([[:space:]]*$ — .env.example CRLF sətir-sonlarını da qəbul edir)
 for var in GLOBAL_S3_BUCKET STORAGE_TENANT_ID; do
-  grep -Eq "^${var}=stub$" "${ENV_EXAMPLE}" \
+  grep -Eq "^${var}=stub[[:space:]]*$" "${ENV_EXAMPLE}" \
     || fail ".env.example: ${var}=stub sətri yoxdur"
   pass ".env.example: ${var}=stub"
 done
 if [ -f "${SELFHOST}/.env" ]; then
   for var in GLOBAL_S3_BUCKET STORAGE_TENANT_ID; do
-    grep -Eq "^${var}=stub$" "${SELFHOST}/.env" \
+    grep -Eq "^${var}=stub[[:space:]]*$" "${SELFHOST}/.env" \
       || fail ".env: ${var}=stub yoxdur — storage upload 500 qaytarır (Loop 87)"
     pass ".env: ${var}=stub"
   done
